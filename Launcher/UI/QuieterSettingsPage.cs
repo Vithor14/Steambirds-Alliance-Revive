@@ -34,7 +34,7 @@ internal sealed class QuieterSettingsPage : UserControl
 
         status = Ui.Wrapping("", 760, gray: true);
         restore = Ui.Button(L.T("Restore defaults"), (_, _) => Restore());
-        context.ToolTip.SetToolTip(restore, L.T("Turns every option on, which is how the plugin ships."));
+        context.ToolTip.SetToolTip(restore, L.T("Puts every option back to how the plugin ships: the fixes on, absolute steering off."));
 
         var header = new TableLayoutPanel
         {
@@ -52,7 +52,7 @@ internal sealed class QuieterSettingsPage : UserControl
         header.Controls.Add(status, 0, 0);
         header.Controls.Add(restore, 1, 0);
 
-        // The BepInEx file keeps two sections (Fixes, Logs); the page splits them by what the player gets from each switch.
+        // The BepInEx file keeps three sections (Controls, Fixes, Logs); the page splits them by what the player gets from each switch.
         // A key a newer plugin adds to a section still shows: "More fixes" and "Logs" take what the other groups did not.
         string[] world = { "PlayLocationMusic", "IslandMission" };
         string[] radar = { "PlayerRadarAnyDistance" };
@@ -62,6 +62,8 @@ internal sealed class QuieterSettingsPage : UserControl
         string[] claimed = world.Concat(radar).Concat(play).Concat(account).Concat(capture).ToArray();
         var groups = new List<Control?>
         {
+            Group(L.T("Controls"), L.T("How your plane answers the stick and the keys. Off, each plane steers the way the game ships it."),
+                s => s.Section == "Controls"),
             Group(L.T("Sound and look of the world"), L.T("Music and missions the game ships turned off. Off, that part stays as this client build ships it."),
                 s => world.Contains(s.Key)),
             Group(L.T("Radar"), L.T("Which players show as markers around your plane. Off, the game's own distance cutoff and cap."),
@@ -168,7 +170,7 @@ internal sealed class QuieterSettingsPage : UserControl
 
     private void Restore()
     {
-        if (!Ui.Confirm(FindForm(), L.T("Turn every Quieter option on? That is how the plugin ships. Options you turned off come back on, and the file in the game folder is rewritten.")))
+        if (!Ui.Confirm(FindForm(), L.T("Put every Quieter option back to how the plugin ships? The fixes come back on, absolute steering goes off, and the file in the game folder is rewritten.")))
             return;
         try
         {

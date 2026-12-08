@@ -6,10 +6,10 @@ using BepInEx.Logging;
 using HarmonyLib;
 using UnityEngine;
 
-[BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", "1.33.0")]
+[BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", "1.34.0")]
 public class QuieterPlugin : BaseUnityPlugin
 {
-    internal const string Version = "1.33.0";
+    internal const string Version = "1.34.0";
 
     private ConfigEntry<bool> hideDebug;
     private ConfigEntry<bool> playLocationMusic;
@@ -22,7 +22,11 @@ public class QuieterPlugin : BaseUnityPlugin
     private ConfigEntry<bool> abuseReportsToHost;
     private ConfigEntry<bool> gifRecorder;
     private ConfigEntry<KeyCode> saleStallKey;
+    private ConfigEntry<bool> absoluteSteering;
+    private ConfigEntry<KeyCode> absoluteSteeringKey;
 
+    // 1.34.0: absolute steering for every plane, a choice of the player (AbsoluteSteering.cs): planes such as the Duster turn toward
+    // the direction the stick points, as the walker-style planes do. Off by default, which is how the game ships.
     // 1.33.0: shots and skills in the Nexus, when the host allows them (network.json nexusCombat): the client's own Nexus checks in
     // SendGunFire, applyController, doManeuver and doDropCloudRaw see the open world while the host says so (NexusCombat.cs).
     // 1.32.0: the game's pre-release plane classes, Big Bird and Angler, load like the others and stay hidden until the account has
@@ -95,6 +99,11 @@ public class QuieterPlugin : BaseUnityPlugin
         saleStallKey = Config.Bind("Fixes", "SaleStallKey", KeyCode.F6,
             "Key that opens and closes your sale stall (the game's own stall code is there but nothing calls it). The server shows the stall to the other pilots and lets the ones at it trade with you. None: no key (the chat command /stall still works).");
 
+        absoluteSteering = Config.Bind("Controls", "AbsoluteSteering", false,
+            "Every plane turns toward the direction your stick or keys point on the map, as the walker-style planes do, and keeps flying forward. Off: the game's own steering of each plane (planes such as the Duster turn left and right from where their nose points).");
+        absoluteSteeringKey = Config.Bind("Controls", "AbsoluteSteeringKey", KeyCode.F7,
+            "Key that switches AbsoluteSteering on and off while you play (saved for the next game). None: no key.");
+
         Logger.LogInfo("Steambirds Quieter " + Version + " started.");
 
         // 1.21.0: export mode of the Steambirds Game Files tool (STEAMBIRDS_EXPORT): writes the data files, draws the pictures of
@@ -124,6 +133,7 @@ public class QuieterPlugin : BaseUnityPlugin
         if (abuseReportsToHost.Value)
             AbuseReportRelay.Apply(harmony, Logger);
         StallHotkey.Apply(harmony, Logger, saleStallKey.Value);
+        AbsoluteSteering.Apply(harmony, Logger, absoluteSteering, absoluteSteeringKey.Value);
         // No switch of its own: the host decides (GET /revive/info "nexusCombat"), and off it changes nothing.
         NexusCombat.Apply(harmony, Logger);
 
@@ -166,6 +176,7 @@ public class QuieterPlugin : BaseUnityPlugin
         GifRecorder.Tick();
         GifClips.Tick();
         NexusCombat.Tick();
+        AbsoluteSteering.Tick();
     }
 
     // The game's SteambirdsAudioMixer picks the track every frame and throws while the config or the terrain is missing. Returning

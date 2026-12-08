@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 07/12/2026** — launcher **0.13.2** (released 07/12/2026), **0.14.0 in progress** (`docs\update-notes-0.14.0.md`), Steambirds Quieter plugin **1.33.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The 0.10.1 log shipped inside 0.11.0 and is not a separate release. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 07/12/2026** — launcher **0.13.2** (released 07/12/2026), **0.14.0 in progress** (`docs\update-notes-0.14.0.md`), Steambirds Quieter plugin **1.34.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The 0.10.1 log shipped inside 0.11.0 and is not a separate release. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done (built; a playtest nobody asked for does not keep it open) · `- [ ] 🟡` partial (it is in the code, but a named piece is still missing or the answer is empty) · `- [ ]` missing.
 
@@ -15,7 +15,7 @@
 | # | Area | Done | Partial | Missing |
 |---|---|---|---|---|
 | 1 | Base: connection, login and account | 14 | 0 | 0 |
-| 2 | Plane, classes and hangar | 13 | 1 | 0 |
+| 2 | Plane, classes and hangar | 14 | 1 | 0 |
 | 3 | Pilot, permadeath and progression | 13 | 0 | 1 |
 | 4 | Combat and enemies | 15 | 1 | 0 |
 | 5 | Items, inventory and loot | 17 | 0 | 0 |
@@ -32,7 +32,7 @@
 | 16 | Launcher — Server tab | 14 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 9 | 0 | 0 |
 | 18 | Editors: maps, AI and formations | 22 | 0 | 0 |
-| | **Total** | **216** | **9** | **7** |
+| | **Total** | **217** | **9** | **7** |
 
 Notes and appendices are outside the count.
 
@@ -79,6 +79,7 @@ The client brings the **data** (the server reads the 1953 files of the `configBi
 - [x] Retire a plane (`12153`: removes the plane, pays the pilot XP and the currency)
 - [x] XP boost (`planexpboost`, `48944`)
 - [x] Permanent plane upgrades (`_accumulatedItems` and `Permanents_`, kept per plane and sent with the inventory)
+- [x] Absolute steering for every plane, a player option (plugin 1.34.0, Client > Quieter > Controls, F7 in the game); not flown yet
 - [ ] 🟡 Pre-release classes Big Bird and Angler (plugin 1.32.0, host gives `playerclass_bigbird` / `playerclass_angler`): Angler's anchor does nothing (a stub in the game data)
 
 ## 3. Pilot, permadeath and progression

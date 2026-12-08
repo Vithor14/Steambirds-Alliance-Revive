@@ -4,7 +4,8 @@ using System.Text.RegularExpressions;
 namespace SteambirdsLauncher.Core;
 
 // The BepInEx config of the Quieter plugin: <game>\BepInEx\config\local.steambirds.quieter.cfg.
-// Keys mirror QuieterPlugin.Awake (plugin 1.33.0). A new Config.Bind there needs a row in All.
+// Keys mirror QuieterPlugin.Awake (plugin 1.34.0). A new Config.Bind there needs a row in All (switches only: the key settings,
+// SaleStallKey and AbsoluteSteeringKey, are edited in the file).
 // Writing changes one value and leaves every other line (comments, unknown keys, the plugin's own
 // header) as it was. The plugin reads the file when the game opens and writes it back when the game
 // closes, so a change made while the game is open would be lost.
@@ -15,23 +16,27 @@ internal static class QuieterConfig
 
     // Header version used only when the launcher creates the file. The plugin rewrites the header
     // with its own version the next time the game closes.
-    private const string FallbackVersion = "1.33.0";
+    private const string FallbackVersion = "1.34.0";
+
+    // Sections in the order BepInEx writes them (alphabetical).
+    private static readonly string[] Sections = { "Controls", "Fixes", "Logs" };
 
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
     internal sealed class Setting
     {
-        public Setting(string section, string key, string label, string description)
+        public Setting(string section, string key, string label, string description, bool defaultValue = true)
         {
             Section = section;
             Key = key;
             Label = label;
             Description = description;
+            Default = defaultValue;
         }
 
         public string Section { get; }
         public string Key { get; }
-        public bool Default => true;
+        public bool Default { get; }
         public string Label { get; }
         public string Description { get; }
     }
@@ -41,6 +46,10 @@ internal static class QuieterConfig
     // only when SteambirdsGameFiles.exe opens the game). A file written by an older plugin still has those keys: they are left alone.
     public static readonly Setting[] All =
     {
+        new("Controls", "AbsoluteSteering", "Absolute steering for every plane",
+            "Every plane turns toward the direction your stick or keys point on the map, as the walker-style planes do, and keeps flying forward. Off uses the game's own steering of each plane: planes such as the Duster turn left and right from where their nose points. A key switches it while you play (F7, AbsoluteSteeringKey in the plugin's file).",
+            defaultValue: false),
+
         new("Fixes", "PlayLocationMusic", "Play the music of each place",
             "Title screen, Rebel City, the open world, dungeons and boss fights. Off leaves the game's mixer as it is."),
         new("Fixes", "FixDeathScreen", "Fix the death window",
@@ -69,7 +78,7 @@ internal static class QuieterConfig
 
     public static bool HasFile(string gameFolder) => File.Exists(FilePath(gameFolder));
 
-    // Known keys. A missing file, or a key the file does not mention yet, comes back as the plugin default (on).
+    // Known keys. A missing file, or a key the file does not mention yet, comes back as the plugin default (on, but AbsoluteSteering off).
     public static Dictionary<string, bool> Read(string gameFolder)
     {
         var values = All.ToDictionary(s => s.Key, s => s.Default);
@@ -99,7 +108,7 @@ internal static class QuieterConfig
         AtomicWrite(path, Join(lines, nl));
     }
 
-    // Every known key back to on. Keys the plugin wrote that this launcher does not know stay as they are.
+    // Every known key back to the plugin default. Keys the plugin wrote that this launcher does not know stay as they are.
     public static void RestoreDefaults(string gameFolder)
     {
         string path = FilePath(gameFolder);
@@ -190,7 +199,9 @@ internal static class QuieterConfig
             Check(restored.Contains("ExtraFlag = false", StringComparison.Ordinal), "restore dropped an unknown key");
             Check(restored.Contains("IslandMission = true", StringComparison.Ordinal), "restore did not turn a known key on");
             Check(restored.Contains("PlayLocationMusic = true", StringComparison.Ordinal), "restore did not turn PlayLocationMusic on");
-            Check(Read(game).Values.All(v => v), "restore left a known key off");
+            Dictionary<string, bool> defaults = Read(game);
+            Check(All.All(s => defaults[s.Key] == s.Default), "restore left a known key away from its default");
+            Check(restored.Contains("AbsoluteSteering = false", StringComparison.Ordinal), "restore did not write a default that is off");
         }
         finally
         {
@@ -307,7 +318,7 @@ internal static class QuieterConfig
         var sb = new StringBuilder();
         sb.Append("## Settings file was created by plugin Steambirds Quieter v").Append(version).Append(nl);
         sb.Append("## Plugin GUID: ").Append(Guid).Append(nl).Append(nl);
-        foreach (string section in new[] { "Fixes", "Logs" })
+        foreach (string section in Sections)
         {
             sb.Append('[').Append(section).Append(']').Append(nl).Append(nl);
             foreach (Setting setting in All)
@@ -315,7 +326,7 @@ internal static class QuieterConfig
                 if (setting.Section != section) continue;
                 sb.Append("## ").Append(setting.Description).Append(nl);
                 sb.Append("# Setting type: Boolean").Append(nl);
-                sb.Append("# Default value: true").Append(nl);
+                sb.Append("# Default value: ").Append(setting.Default ? "true" : "false").Append(nl);
                 sb.Append(setting.Key).Append(" = ").Append(values[setting.Key] ? "true" : "false").Append(nl);
                 sb.Append(nl);
             }
