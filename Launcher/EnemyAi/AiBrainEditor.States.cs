@@ -71,6 +71,8 @@ internal sealed partial class AiBrainEditor
         top.Controls.Add(graph);
         statesSplit = new SplitContainer
         {
+            // A new SplitContainer is 150x100: the min sizes below do not fit in it on a high DPI screen and throw.
+            Size = new Size(LogicalToDeviceUnits(800), LogicalToDeviceUnits(800)),
             Dock = DockStyle.Fill,
             Orientation = Orientation.Horizontal,
             SplitterWidth = LogicalToDeviceUnits(5),
