@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 08/12/2026** — launcher **0.14.0** (released 08/12/2026), **0.15.0 in progress** (`docs\update-notes-0.15.0.md`), Steambirds Quieter plugin **1.34.0** (released with 0.14.0), client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The 0.10.1 log shipped inside 0.11.0 and is not a separate release. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 10/12/2026** — launcher **0.14.1** (released 10/12/2026), **0.15.0 in progress** (`docs\update-notes-0.15.0.md`), Steambirds Quieter plugin **1.34.0** (released with 0.14.0; 0.14.1 makes it report that version), client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The 0.10.1 log shipped inside 0.11.0 and is not a separate release. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done (built; a playtest nobody asked for does not keep it open) · `- [ ] 🟡` partial (it is in the code, but a named piece is still missing or the answer is empty) · `- [ ]` missing.
 
@@ -165,7 +165,7 @@ Code in `Server\World`, doc in `docs/open-world.md`.
 - [x] Enemy spawns per region: groups (leader and followers) or solitary, only near the players, asleep until someone gets close, respawn
 - [x] Dungeon carriers in the world (`dungeons.json`: `maxAtOnce`, `everySeconds`, `lifetimeSeconds`)
 - [x] Server > Open world page of the launcher: map per zone with players and carriers; tested on 22/11
-- [x] The Open world map draws what the settings do (safe zone, spawn sites per biome, reach at the mouse, world edge, carrier distance; 0.15.0, checked in the launcher window)
+- [x] The Open world map draws what the settings do (safe zone, spawn sites per biome, reach at the mouse, world edge, carrier distance; 0.14.1, checked in the launcher window)
 - [x] Enemies of each biome editable (Server > Open world > Enemies of each biome: exact groups, AI, formation and minimum alive per enemy; `world-enemies.json`)
 - [x] Biome boss and carrier requested from the launcher's map (right click)
 - [x] Boss arenas: each world boss's own hidden region of the game stamped in its zone, the boss spawns there (`WorldArenas`, `bossArenas`); size, spot and walls rebuilt
@@ -308,7 +308,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Redeem codes page (make and edit the host's codes, uses and state) and Abuse reports page (read the reports, filter, copy)
 - [x] Deaths page: the deaths of every player with their GIF (the copies of players on other PCs and the host's own game's, read in place; delete to the Recycle Bin; checked in the launcher window with sample clips)
 - [x] Discord feed of the deaths (Deaths > Discord tab): every death posted to the host's own webhook with its GIF, or as text only when there is none, optionally with the items it cost; guide to make the webhook, test message, sentence template, discord.json kept out of releases and backups (docs/discord-deaths.md; posted to a real channel 07/12; the host's own deaths were text only until plugin 1.31.1, not tried yet)
-- [x] Reset to defaults on every Server page that keeps settings (the project's `Server\*.json` embedded; the old file kept in `server\_backup`; 0.15.0, checked in the launcher window)
+- [x] Reset to defaults on every Server page that keeps settings (the project's `Server\*.json` embedded; the old file kept in `server\_backup`; 0.14.1, checked in the launcher window)
 
 ## 17. Standalone launcher (final goal)
 
@@ -347,7 +347,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Enemy AI: Whole AI page (0.14.0, first the Life and death tab): first shot delay, lifetime, room clear and units left where the unit dies, in the AI file; checked in the launcher window, not played
 - [x] Formation editor (Formation tab): members (also summoned ones), links, points, open the AI of the leader and of the members
 - [x] Enemy AI and Formation tabs redesigned (0.14.0): context bar, folding panels, sections, one simulator toolbar, problems panel, layout remembered, several summon lines per state; checked in the launcher window
-- [x] Enemy AI and Formation: new generic options (0.15.0): arc move, hold facing, sway, unit swap (`becomes`, also at birth), `turned` and `summonerInState` conditions, formation `killBehind`; the Rhino, Bomb Kitten, Catipede and Pufferfish are made with them (`docs\enemy-ai.md`); checked in the simulator and the launcher window, not played in the game
+- [x] Enemy AI and Formation: new generic options (0.14.1): arc move, hold facing, sway, unit swap (`becomes`, also at birth), `turned` and `summonerInState` conditions, formation `killBehind`; the Rhino, Bomb Kitten, Catipede and Pufferfish are made with them (`docs\enemy-ai.md`); checked in the simulator and the launcher window, not played in the game
 - [x] Enemy AI checklist of every unit by biome and dungeon (`docs/enemy-ai-checklist.md`, written by `tools\make_ai_checklist.py`): which units have an AI, which are formation pieces
 - [x] Map, world and AI editor talk to each other: changing the AI or the formation in one changes it in the other; the unit list is the same in the three
 - [x] Settings > Units (`server\unit-origins.json`): where each unit comes from; every unit picker lists what is assigned (Enemy AI, Formation, map editor, biome enemies, units of a procedural dungeon); *Fill from maps and world lists*; checked in the real window
