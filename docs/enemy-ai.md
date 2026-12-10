@@ -288,3 +288,5 @@ ignores the file**: it only decides what can be *picked*; a map or a world list 
   lists of the world); `SettingsDefaults` copies it only when missing. *Fill from maps and world lists* never removes anything and adds nothing the second time.
 - The *Units* page of Settings is part of CREATE: it exists only after the CREATE button of the header was clicked (the pickers read the file whether or not the page exists).
 - Code: `Launcher\Core\UnitOriginsFile.cs` (load, save, fill), `Launcher\UI\UnitOriginsPage.cs` and `UnitOriginsPickForm.cs` (the page), `Launcher\EnemyAi\AiUnitOrigins.cs` (the pickers).
+- `docs\enemy-ai-checklist.md` is the same grouping as a checklist: each unit under its biome or dungeon, ticked when a non-generic AI is made for it (an AI file that lists it in `units`, a
+  map or `enemies.json` type that runs one, or a formation that gives it one) and marked when it leads or is part of a formation. `python tools\make_ai_checklist.py` writes it again.

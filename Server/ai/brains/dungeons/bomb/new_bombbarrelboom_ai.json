@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "new_bombbarrelboom_ai",
+  "name": "new_bombbarrelboom_ai",
+  "author": "",
+  "description": "The invisible shooter a bomb leaves where it dies: it stands still, fires its ring of bullets at once, with or without a player near, and blows up 1.5 s later. A dungeon room does not wait for it.",
+  "initial": "main",
+  "firstShotDelay": 0,
+  "durationSeconds": 1.5,
+  "excludeFromRoomClear": true,
+  "states": [
+    {
+      "id": "main",
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": true, "always": true},
+      "transitions": []
+    }
+  ],
+  "units": ["bombbarrelboom"]
+}

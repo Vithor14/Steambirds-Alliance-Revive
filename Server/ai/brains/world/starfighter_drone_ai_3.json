@@ -8,7 +8,18 @@
   "states": [
     {
       "id": "main",
-      "move": {"mode": "orbitLeader", "builtin": "chase", "distance": 9, "deviation": 70, "spin": -1, "farFactor": 2, "speed": 0.7},
+      "move": {
+        "mode": "orbitLeader",
+        "builtin": "chase",
+        "distance": 3,
+        "deviation": 70,
+        "spin": -1,
+        "farFactor": 3,
+        "speed": 0.7,
+        "shape": "custom",
+        "farSpeed": 4,
+        "waveAngle": 10
+      },
       "fire": {"enabled": true, "range": 10},
       "shield": true
     }

@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "spiritleader_ai",
+  "name": "spiritleader_ai",
+  "author": "",
+  "description": "Dives at the player, passes through, turns and dives again (the built-in \"charge\" flight).",
+  "initial": "main",
+  "states": [{"id": "main", "move": {"mode": "builtin", "builtin": "charge"}, "fire": {"enabled": true, "always": false, "range": 10}}],
+  "units": ["spiritleader"]
+}

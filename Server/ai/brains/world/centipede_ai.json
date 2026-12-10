@@ -12,20 +12,20 @@
       "id": "patrol",
       "graphX": 40,
       "graphY": 40,
-      "move": { "mode": "wander", "distance": 45, "interval": 7, "speed": 0.75, "waveAngle": 35, "wavePeriod": 3.4 },
-      "fire": { "enabled": false },
+      "move": {"mode": "wander", "distance": 45, "interval": 7, "speed": 0.75, "waveAngle": 35, "wavePeriod": 3.4},
+      "fire": {"enabled": true},
       "transitions": [
-        { "to": "hunt", "when": [ { "type": "playerWithin", "value": 45 } ] }
+        {"to": "hunt", "when": [{"type": "playerWithin", "value": 45}]}
       ]
     },
     {
       "id": "hunt",
       "graphX": 260,
       "graphY": 40,
-      "move": { "mode": "orbit", "distance": 14, "deviation": 70, "speed": 0.9, "farSpeed": 1, "farFactor": 1.6, "waveAngle": 30, "wavePeriod": 3.4 },
-      "fire": { "enabled": true },
+      "move": {"mode": "orbit", "distance": 14, "deviation": 70, "speed": 0.9, "farSpeed": 1, "farFactor": 1.6, "waveAngle": 30, "wavePeriod": 3.4},
+      "fire": {"enabled": true},
       "transitions": [
-        { "to": "patrol", "when": [ { "type": "playerBeyond", "value": 70 } ] }
+        {"to": "patrol", "when": [{"type": "playerBeyond", "value": 70}]}
       ]
     }
   ]

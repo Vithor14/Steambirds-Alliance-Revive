@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "tieleader2_ai",
+  "name": "tieleader2_ai",
+  "author": "",
+  "description": "Dives at the player, passes through, turns and dives again (the built-in \"charge\" flight).",
+  "initial": "main",
+  "states": [{"id": "main", "move": {"mode": "builtin", "builtin": "charge"}, "fire": {"enabled": true, "range": 15, "rateMult": 1}, "behavior": "dive"}],
+  "units": ["tieleader2"]
+}

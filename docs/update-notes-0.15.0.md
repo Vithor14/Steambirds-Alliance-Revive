@@ -82,6 +82,25 @@ Base: 0.14.0 (08/12/2026). Client **201219.1413**. Steambirds Quieter **1.34.0**
   New `FieldSpec.Note` in `JsonForm` (any number field can carry one), `Launcher\EnemyAi\AiUnitBase.cs` (the numbers and the texts),
   `AiSimView.UnitStats` / `UnitTuning` / `TuningEdited`, F1 of the Enemy AI tab.
 
+## Enemy AI: files and checklist
+
+- **The AIs made in the test copy are in `Server\ai` now (so they ship).** 25 new AI files and 3 new formations: the Bomb Factory's `homingbomb_ai`
+  and `new_bombbarrelboom_ai`; for the open world `bombbarrel_ai`, `deer_ai`, `fighter_ai`, `foxtrot_ai`, `gridboss_ai`, `gridbosssaucer_ai`,
+  `grunt_ai`, `hunter_ai`, `lasership_ai`, `lasershipleader_ai`, `mantaray_ai`, `remora_ai`, `spirit_ai`, `spiritleader_ai`, `squid_ai`,
+  `squirrel_ai`, `stingray_ai`, `tieleader2_ai`, `tiewingman_ai`, `tiewingman_big_ai`, `whaleshark_ai`, `willowisp_ai`,
+  `formation_ghostship_m8`, and the formations `ghostship`, `spirit_leader` and `tie_leader_dread_rachel`. Fifteen files that already shipped
+  take the tuning made since (`beehex`, `beequeen`, `centipede_ai`, `fivestar_ai`, `flamer_ai`, `grid`, `ninjaa_ai`, `poison_farmer_navileader_ai`,
+  `starfighter_drone_ai_3`, `unicorn_ai`, `world_train_head`, and the formations `centipede`, `grunt_leader`, `shield_convoy`,
+  `shield_convoy_2`); the comments of `ninjaa_ai` and `unicorn_ai` are kept. `ninjaa_ai` now turns to the player in its `aim` state (it was a
+  random heading); its description says so. Four copies were left out: `new_fighter_ai`, `new_mantaray_ai` and `centipede01_ai` (a
+  second AI for a unit whose list already uses another one) and `starfighterleader_ai` (the same file as `new_starfighterleader_ai`). The
+  inner `id` of `fighter_ai`, `bombbarrel_ai` and `foxtrot_ai` is their file name now (the loader only warned). The server loads all 121 AIs
+  with no problem.
+- **A checklist of every unit by biome and dungeon.** `docs\enemy-ai-checklist.md` lists each unit of the game under its biome, dungeon or the
+  event bosses, ticks the ones that have an AI made for them and marks the ones that lead or are part of a formation. It is written by the new
+  `tools\make_ai_checklist.py` (standard library only) from `unit-origins.json`, the AI files, the dungeon maps and `enemies.json`; run it again
+  after making AIs.
+
 ## Open world
 
 - **The starting beach has enemies again: the safe zone around the spawn is 30 units, not 70.** `world.json` > `spawn.safeZoneRadius` (the

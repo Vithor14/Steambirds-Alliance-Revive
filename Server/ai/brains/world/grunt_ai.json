@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "id": "grunt_ai",
+  "name": "grunt_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "Not has player",
+  "states": [
+    {
+      "id": "Not has player",
+      "move": {"mode": "orbitLeader", "builtin": "charge", "distance": 2},
+      "fire": {"enabled": true},
+      "transitions": [
+        {"to": "has player", "when": [{"type": "hasTarget", "value": 3}]}
+      ]
+    },
+    {
+      "id": "has player",
+      "move": {"mode": "orbit", "distance": 2, "speed": 0.7},
+      "fire": {"enabled": true, "always": false},
+      "transitions": [
+        {"to": "Not has player", "when": [{"type": "hasTarget", "value": 3, "not": true}]}
+      ]
+    }
+  ],
+  "units": ["grunt"]
+}

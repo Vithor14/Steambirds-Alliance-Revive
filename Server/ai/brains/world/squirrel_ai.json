@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "squirrel_ai",
+  "name": "squirrel_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "move": {"mode": "orbit", "builtin": "chase", "distance": 4, "farFactor": 2, "around": "player", "faceForward": false},
+      "fire": {"enabled": true}
+    }
+  ],
+  "units": ["squirrel"]
+}

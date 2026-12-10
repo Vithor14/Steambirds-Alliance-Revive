@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "id": "bombbarrel_ai",
+  "name": "bombbarrel_ai",
+  "author": "",
+  "description": "Stored Bomb: stands still with its look until a player comes within 3, then blows up. Where it dies (blown up or shot down) it leaves the invisible bombbarrelboom, which fires the ring of bullets.",
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "move": {"mode": "hold", "builtin": "chase", "face": false},
+      "fire": {"enabled": true},
+      "effect": "enemyShieldZone_1",
+      "transitions": [
+        {"to": "state 2", "when": [{"type": "playerWithin", "value": 3}]}
+      ]
+    },
+    {
+      "id": "state 2",
+      "move": {"mode": "hold", "distance": 14, "speed": 0.7, "face": false},
+      "fire": {"enabled": true},
+      "selfDestruct": true
+    }
+  ],
+  "deathSummons": [
+    {"unit": "bombbarrelboom", "ai": "new_bombbarrelboom_ai", "place": "here", "count": 1}
+  ],
+  "units": ["bombbarrel"]
+}

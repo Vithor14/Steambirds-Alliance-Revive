@@ -11,21 +11,17 @@
       "id": "hexagon",
       "graphX": 40,
       "graphY": 40,
-      "move": {
-        "mode": "steps",
-        "shape": "hexagon",
-        "distance": 12,
-        "speed": 0.75,
-        "spin": 1
-      },
-      "fire": { "enabled": false },
+      "move": {"mode": "steps", "shape": "hexagon", "distance": 12, "speed": 0.75, "spin": 1},
+      "fire": {"enabled": false},
       "summon": "beehex",
       "summonAi": "beehex",
       "summonCount": 1,
       "summonEvery": 6,
-      "summonMax": 4,
+      "summonMax": 6,
       "summonPlace": "near",
       "summonDistance": 2
     }
-  ]
+  ],
+  "killSummonsOnDeath": true,
+  "killSummonsAfter": 1
 }

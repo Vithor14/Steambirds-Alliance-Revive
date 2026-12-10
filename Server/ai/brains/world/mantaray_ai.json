@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "mantaray_ai",
+  "name": "mantaray_ai",
+  "author": "",
+  "description": "Goes around the player at the unit type's preferredDistance, shooting (the built-in \"circle\" flight).",
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "move": {"mode": "orbit", "builtin": "circle", "distance": 5, "around": "player"},
+      "fire": {"enabled": true},
+      "summon": "remora",
+      "summonMax": 4
+    }
+  ],
+  "units": ["mantaray"]
+}

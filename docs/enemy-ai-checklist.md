@@ -1,0 +1,2127 @@
+# Enemy AI checklist
+
+Every unit of the game by biome of the open world and by dungeon, and which ones already have an AI made for them.
+Written by `tools/make_ai_checklist.py` from `Server/unit-origins.json` (where a unit belongs; Settings > Units), the AI files in `Server/ai`,
+the types of the dungeon maps and `Server/enemies.json`. Run it again after making AIs; do not tick boxes by hand.
+
+- `[x]` a non-generic AI is made for the unit: an AI file that lists it in `units`, a map or `enemies.json` type that runs one, or a formation that gives it one.
+  The unit is then green in the Enemy AI tab. `[ ]` the unit runs a generic AI or none (a unit of the open world with no entry in the host's list runs `generic_chase`).
+- **leads formation** the unit is the leader of that formation file (`Server/ai/formations`).
+- **part of formation** the unit is one of the pieces another unit brings (shields, a chain, escorts): its own AI is the formation's, not a file of its own.
+- *Walls and scenery* and *unarmed units* rarely need an AI; they are listed so no unit of the game is missing. A unit that is in several places is listed in each.
+
+## Summary
+
+| Place | Units | Armed and bosses | With an AI | Part of a formation |
+|---|---:|---:|---:|---:|
+| Open world: City Ruins | 15 | 12 | 12 | 7 |
+| Open world: Mecha Hunting Grounds | 7 | 6 | 6 | 0 |
+| Open world: Local Guard Post | 8 | 8 | 8 | 1 |
+| Open world: Poison Farms | 8 | 7 | 5 | 2 |
+| Open world: Dog Base | 9 | 8 | 1 | 0 |
+| Open world: Graveyard | 27 | 26 | 4 | 2 |
+| Open world: Fishing Zone | 8 | 8 | 7 | 0 |
+| Open world: Hospital Area | 7 | 7 | 0 | 0 |
+| Open world: Egyptian Dig | 13 | 12 | 2 | 0 |
+| Open world: Robot Factory | 18 | 15 | 1 | 0 |
+| Open world: Noble Estates | 15 | 15 | 2 | 0 |
+| Open world: Imperial Palace | 31 | 29 | 8 | 2 |
+| Dungeon: Iron Lair | 4 | 3 | 1 | 0 |
+| Dungeon: Bomb Factory | 26 | 10 | 2 | 0 |
+| Dungeon: Laser Playground | 28 | 21 | 1 | 0 |
+| Dungeon: The Arena | 18 | 11 | 1 | 0 |
+| Dungeon: Home for Special Children | 32 | 23 | 2 | 0 |
+| Dungeon: Crypt of Cathulhu | 28 | 21 | 1 | 0 |
+| Dungeon: Reeducation Camp | 31 | 22 | 2 | 0 |
+| Dungeon: Frozen Owl Monastery | 34 | 27 | 2 | 0 |
+| Dungeon: Venom Compound | 36 | 22 | 1 | 0 |
+| Dungeon: The Vaults | 31 | 15 | 0 | 0 |
+| Dungeon: Super Secret Base | 33 | 26 | 2 | 0 |
+| Dungeon: Temple of Bast | 28 | 18 | 2 | 0 |
+| Dungeon: The Elder Arena | 22 | 16 | 1 | 0 |
+| Dungeon: The Dig | 30 | 11 | 3 | 0 |
+| Dungeon: The Great Leader's Command Center | 20 | 16 | 1 | 0 |
+| Dungeon: The Three Brothers | 13 | 5 | 3 | 0 |
+| Dungeon: The Great Leader's Inner Sanctum | 16 | 15 | 1 | 0 |
+| Dungeon: Training Grounds (tutorial) | 11 | 4 | 1 | 0 |
+| Open world: event bosses | 7 | 6 | 6 | 0 |
+| Not in any biome or dungeon | 1024 | 416 | 2 | 0 |
+| **Whole game (each unit once)** | **1635** | **860** | **91** | **14** |
+
+## Open world: City Ruins
+
+`beach`, tier 0 - 15 units, 12 of 12 armed units and bosses have an AI.
+
+**Armed units** (12)
+
+- [x] `fivestar` - Scavenger Scanner - AI `fivestar_ai`, `world_formation_turret` - **part of formation** `five_star`
+- [x] `fivestarleader` - Scavenger Scanner - AI `world_fivestar_leader` - **leads formation** `five_star`
+- [x] `hunter` - Dead City Pirate - AI `hunter_ai`
+- [x] `spotter` - Klaxon - AI `klaxon_spotter_ai`, `new_spotter_ai`
+- [x] `starfighter` - Drone - AI `starfighter_drone_ai_3` - **part of formation** `scavenger_drone_leader`
+- [x] `starfighterleader` - Scavenger Drone - AI `new_starfighterleader_ai` - **leads formation** `scavenger_drone_leader`
+- [x] `tailtrain02` - Shield Convoy - AI `world_formation_turret` - **part of formation** `shield_convoy`, `shield_convoy_2`
+- [x] `tailtrain03` - Shield Convoy - AI `world_formation_turret` - **part of formation** `shield_convoy`
+- [x] `tieleader2` - Dread Rachel - AI `tieleader2_ai` - **leads formation** `tie_leader_dread_rachel`
+- [x] `tiewingman` - Peg Boy - AI `tiewingman_ai` - **part of formation** `tie_leader_dread_rachel`
+- [x] `tiewingman_big` - Big Boy - AI `tiewingman_big_ai` - **part of formation** `tie_leader_dread_rachel`
+- [x] `trainA01` - Scavenger Convoy - AI `world_train_head` - **leads formation** `shield_convoy`
+
+**Unarmed units** (3)
+
+- [x] `grunt` - Rubble Rat - AI `grunt_ai`, `world_formation_turret` - **part of formation** `grunt_leader`
+- [x] `gruntleader` - Rubble Rat - AI `gruntleader_ai` - **leads formation** `grunt_leader`
+- [x] `trainA02` - Scavenger - AI `world_formation_turret`, `world_train_head` - **leads formation** `shield_convoy_2`
+
+## Open world: Mecha Hunting Grounds
+
+`lowlands`, tier 2 - 7 units, 6 of 6 armed units and bosses have an AI.
+
+**Armed units** (6)
+
+- [x] `deer` - Mecha-Deer - AI `deer_ai`
+- [x] `fighter` - Fire Hound - AI `fighter_ai`
+- [x] `flamer` - Fire Hunter - AI `flamer_ai`
+- [x] `foxtrot` - Fire Retriever - AI `foxtrot_ai`
+- [x] `grid` - Laser Fence - AI `grid`
+- [x] `squirrel` - Mecha-Squirrel - AI `squirrel_ai`
+
+**Unarmed units** (1)
+
+- [x] `gridleader` - Zookeeper - AI `gridleader`
+
+## Open world: Local Guard Post
+
+`lowlands2`, tier 2 - 8 units, 8 of 8 armed units and bosses have an AI.
+
+**Armed units** (8)
+
+- [x] `gridboss` - Guard Turret - AI `gridboss_ai`
+- [x] `gridbosssaucer` - Cation Beam - AI `gridbosssaucer_ai`
+- [x] `lasership` - Irish Setter - AI `lasership_ai`
+- [x] `lasershipleader` - Setter Master - AI `lasershipleader_ai`
+- [x] `ninjaA` - Bomb Kitten - AI `ninjaa_ai`
+- [x] `pod` - Riflepup - AI `formation_sergeant_pup_pod1`, `world_formation_turret` - **part of formation** `sergeant_pup`
+- [x] `podleader` - Pug Sergeant - AI `world_podleader` - **leads formation** `sergeant_pup`
+- [x] `unicorn` - Rhino - AI `unicorn_ai`
+
+## Open world: Poison Farms
+
+`lowlands3`, tier 2 - 8 units, 5 of 7 armed units and bosses have an AI.
+
+**Armed units** (7)
+
+- [x] `beehex` - Worker Bee - AI `beehex`
+- [x] `centipede01` - Catipede - AI `centipede_ai` - **leads formation** `centipede`
+- [ ] `centipede02` - Catipede - AI in its formation: `generic_orbit_leader` - **part of formation** `centipede`
+- [ ] `centipede03` - Catipede - AI in its formation: `generic_orbit_leader` - **part of formation** `centipede`
+- [x] `navi` - Defense Bug - AI `navi_defense_bugai`, `new_navi_ai`
+- [x] `navileader` - Poison Farmer - AI `new_navileader_ai`, `poison_farmer_navileader_ai`
+- [x] `willowisp` - Poison Sprayer - AI `willowisp_ai`
+
+**Unarmed units** (1)
+
+- [x] `beequeen` - Bee Queen - AI `beequeen`
+
+## Open world: Dog Base
+
+`midlands`, tier 3 - 9 units, 1 of 8 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [x] `tank` - Big Dog - AI `tank_ai`
+
+**Armed units** (7)
+
+- [ ] `advancer` - Terrier Carrier
+- [ ] `drone` - Mutt
+- [ ] `hopper` - Mini-Terrier
+- [ ] `hopperleader` - Max-Terrier
+- [ ] `stardog` - Beta Dog
+- [ ] `stardogleader` - Alpha Dog
+- [ ] `steamjet` - Greyhound
+
+**Unarmed units** (1)
+
+- [ ] `minelayer` - Great Pooper
+
+## Open world: Graveyard
+
+`midlands2`, tier 3 - 27 units, 4 of 26 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [x] `clockboss` - Time Ghost - AI `clockboss_ai`
+
+**Armed units** (25)
+
+- [ ] `clockbosshandhour` - Time Ghost
+- [ ] `clockbosshandminute` - Time Ghost
+- [ ] `clockbossnumber01` - Time Ghost
+- [ ] `clockbossnumber02` - Time Ghost
+- [ ] `clockbossnumber03` - Time Ghost
+- [ ] `clockbossnumber04` - Time Ghost
+- [ ] `clockbossnumber05` - Time Ghost
+- [ ] `clockbossnumber06` - Time Ghost
+- [ ] `clockbossnumber07` - Time Ghost
+- [ ] `clockbossnumber08` - Time Ghost
+- [ ] `clockbossnumber09` - Time Ghost
+- [ ] `clockbossnumber10` - Time Ghost
+- [ ] `clockbossnumber11` - Time Ghost
+- [ ] `clockbossnumber12` - Time Ghost
+- [ ] `ghostship` - Ghost Ship - **leads formation** `ghostship`
+- [x] `skull` - Skull - AI `charger`, `formation_ghostship_m8` - **part of formation** `ghostship`
+- [x] `spirit` - Spirit - AI `spirit_ai` - **part of formation** `spirit_leader`
+- [x] `spiritleader` - Spirit Lord - AI `spiritleader_ai` - **leads formation** `spirit_leader`
+- [ ] `trainB01` - Ghost Train
+- [ ] `trainB02` - Ghost Train
+- [ ] `wraith` - Wraith
+- [ ] `zombie28days` - Zombie
+- [ ] `zombieherder` - Zombie Herder
+- [ ] `zombiequeen` - Zombie Queen
+- [ ] `zombieromero` - Zombie
+
+**Unarmed units** (1)
+
+- [ ] `trainB03` - Ghost Train
+
+## Open world: Fishing Zone
+
+`midlands3`, tier 3 - 8 units, 7 of 8 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [x] `crawler` - Fisher Crab - AI `crawler_ai`
+
+**Armed units** (7)
+
+- [ ] `crawlershell` - Fisher Crab Security
+- [x] `mantaray` - Manta Ray - AI `mantaray_ai`
+- [x] `pufferfish` - Pufferfish - AI `pufferfish_ai`
+- [x] `remora` - Remora - AI `remora_ai`
+- [x] `squid` - Dark Squid - AI `squid_ai`
+- [x] `stingray` - Stingray - AI `stingray_ai`
+- [x] `whaleshark` - Whale Shark - AI `whaleshark_ai`
+
+## Open world: Hospital Area
+
+`highlands2`, tier 4 - 7 units, 0 of 7 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [ ] `berserker` - Berserker
+
+**Armed units** (6)
+
+- [ ] `hurtsnake` - Blood Scalpel
+- [ ] `hurtsnakeleader` - Surgeon
+- [ ] `pulser` - Plague Reactor
+- [ ] `pulserminion` - Fever Virus
+- [ ] `sweeper` - Disinfector
+- [ ] `sweeperminion` - Disinfector
+
+## Open world: Egyptian Dig
+
+`highlands3`, tier 4 - 13 units, 2 of 12 armed units and bosses have an AI.
+
+**Bosses** (2)
+
+- [x] `pharaoh` - Doom Scarab - AI `pharaoh_ai`
+- [x] `teslahq` - Temple of Ra - AI `teslahq_ai`
+
+**Armed units** (10)
+
+- [ ] `blink` - Blink
+- [ ] `pharaohminion`
+- [ ] `pharaohpyramidnode`
+- [ ] `pharaohpyramidnode_apex`
+- [ ] `pharaohpyramidnode_singleblue`
+- [ ] `scorpion` - Ice Scorpion
+- [ ] `sniper` - Acolyte of Bast
+- [ ] `teslafortress` - Fortress of Ra
+- [ ] `teslaroach`
+- [ ] `tetra` - Hexad
+
+**Unarmed units** (1)
+
+- [ ] `blinkleader` - Blink Command
+
+## Open world: Robot Factory
+
+`highlands`, tier 5 - 18 units, 1 of 15 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [x] `gargantua` - Gargantua - AI `gargantua_ai`
+
+**Armed units** (14)
+
+- [ ] `angel2` - Mecha-Angel
+- [ ] `bonesnake01` - Robot Snake
+- [ ] `bonesnake02` - Robot Snake
+- [ ] `bonesnake03` - Robot Snake
+- [ ] `broadside` - Side Guard
+- [ ] `flakleader` - Sister Bomber
+- [ ] `gargantuafistleft` - Gargantua Left Fist
+- [ ] `gargantuafistright` - Gargantua Right Fist
+- [ ] `gargantualaser` - Gargantua Laser
+- [ ] `highgnat` - Hammeroid
+- [ ] `hoppertwo` - Ultra Pouncer
+- [ ] `hoppertwoleader` - Mega Pouncer
+- [ ] `robo` - Robot of Unusual Design
+- [ ] `shmupblimp3` - Cat Droid
+
+**Unarmed units** (3)
+
+- [ ] `flakblimp2` - Brother Bomber
+- [ ] `flakboss` - Robo Bomber
+- [ ] `robomineshield` - Robot of Unusual Design
+
+## Open world: Noble Estates
+
+`mountains`, tier 6 - 15 units, 2 of 15 armed units and bosses have an AI.
+
+**Bosses** (3)
+
+- [ ] `bosstrain01` - Doctor Octo
+- [x] `hypnotist` - Lobbyist - AI `hypnotist_ai`
+- [x] `jester` - Jester - AI `jester_ai`
+
+**Armed units** (12)
+
+- [ ] `birdcatcher` - Groundskeeper
+- [ ] `bosstrain02` - Doctor Octo
+- [ ] `bosstrain03` - Doctor Octo
+- [ ] `bosstrain04` - Doctor Octo
+- [ ] `dragonbaby` - Guard Beast
+- [ ] `dragonmama` - Guard Lion
+- [ ] `hypnotistMinion` - Spin Doctor
+- [ ] `hypnotistPet` - Mechanical Shill
+- [ ] `lightcycle` - Bureaucat
+- [ ] `tuna` - Slave Worker
+- [ ] `tunaleader` - Slave Driver
+- [ ] `vampire` - Estate Guard
+
+## Open world: Imperial Palace
+
+`highmountains`, tier 8 - 31 units, 8 of 29 armed units and bosses have an AI.
+
+**Bosses** (4)
+
+- [x] `notra` - Doctor Notra - AI `notra_ai`
+- [x] `solarissun` - Ra Generator - AI `solarissun_ai`
+- [x] `sprinkles` - Noble Politician - AI `sprinkles_ai`
+- [x] `ufo` - Ambassador - AI `ambassador` - **leads formation** `ambassador_body`
+
+**Armed units** (25)
+
+- [ ] `barrager` - Riot Guard
+- [ ] `bunny` - Pleasure Drone
+- [ ] `destroyer` - Retaliator
+- [ ] `duelist` - Moneyed Duelist
+- [ ] `highmountaingrunt` - City Guard
+- [ ] `highmountaingruntleader` - City Officer
+- [x] `highmountainhunter` - Inquisitor - AI `inquisitor_chase`
+- [ ] `hyperdrive` - Assassin
+- [ ] `lion` - Grand Lion
+- [ ] `lioncub` - Grand Cub
+- [ ] `marksman` - Highborn Marksman
+- [ ] `ninja` - Secret Police
+- [ ] `ninjaleader` - Secret Police
+- [ ] `ninjaleaderballnchain` - Secret Police
+- [ ] `notraminion` - Doctor Notra's Specimen
+- [ ] `notraremora` - Doctor Notra's Assistant
+- [ ] `sentinel` - Sentinel
+- [ ] `solarismoon` - Khonsu Drone
+- [ ] `solarisplanet` - Geb Mechanism
+- [ ] `solarisplanet2` - Geb Mechanism II
+- [ ] `solarisring` - Ra Shield
+- [ ] `sprinkleshyperdrive` - Noble Assassin
+- [x] `ufohopper` - Diplomat - AI `ambassador_diplomat`
+- [x] `ufosaucer` - Cat Representative - AI `ambassador_cat`, `ambassador_cat_inner`, `ambassador_cat_outer` +1 - **part of formation** `ambassador_body`
+- [x] `ufosaucermini` - Cat Representative - AI `ambassador_cat`, `ambassador_cat_inner`, `ambassador_cat_outer` +1 - **part of formation** `ambassador_body`
+
+**Unarmed units** (2)
+
+- [ ] `hammerplanet` - Crowd Control
+- [ ] `hammerplanet2` - Crowd Control II
+
+## Dungeon: Iron Lair
+
+`sneezy` - 4 units, 1 of 3 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [x] `sneezy` - SN-Z - AI `dungeon_sneezy_sneezy`
+
+**Armed units** (2)
+
+- [ ] `bombbossexploderBIG` - The Bomb Maker
+- [ ] `sneezybomb` - SN-Z Beacon
+
+**Unarmed units** (1)
+
+- [ ] `sneezyDEATH` - SN-Z
+
+## Dungeon: Bomb Factory
+
+`bomb` - 26 units, 2 of 10 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [x] `bombboss` - The Bomb Maker - AI `dungeon_bomb_bombboss`
+
+**Armed units** (9)
+
+- [x] `bombbarrelboom` - Stored Bomb - AI `new_bombbarrelboom_ai`
+- [ ] `bombbossexploder` - The Bomb Maker
+- [ ] `bombbossexploderBIG` - The Bomb Maker
+- [ ] `bomberjetexploder`
+- [ ] `bombfactoryworker` - Factory Worker
+- [ ] `bombguard` - Ammunitions Guard
+- [ ] `bombturret` - Factory Turret
+- [ ] `flakblimpexploder` - Munitions Engineer
+- [ ] `flakblimpexploderstrong` - Munitions Engineer
+
+**Walls and scenery** (2)
+
+- [ ] `bombdungeondestroyablewall`
+- [ ] `bombdungeondestroyablewallstrong`
+
+**Unarmed units** (14)
+
+- [ ] `altar` - Guard Barracks
+- [x] `bombbarrel` - Stored Bomb - AI `bombbarrel_ai`
+- [ ] `bombbossDEATH` - The Bomb Maker
+- [ ] `bombdungeontreasure` - Treasure
+- [ ] `bombdungeontreasureBIG` - Big Treasure
+- [ ] `bombdungeontreasureBIG_dud` - Treasure
+- [ ] `bombdungeontreasureBIG_reward` - Big Treasure
+- [ ] `bomberjet`
+- [ ] `fatblimp` - Overseer Charles
+- [ ] `flakblimp` - Munitions Engineer
+- [ ] `flakblimpbig` - Big Red
+- [x] `homingbomb` - Loose Bomb - AI `homingbomb_ai`
+- [ ] `homingbomblayer` - Bomb Carrier
+- [ ] `homingbomblayercenter` - Bomb Carrier
+
+## Dungeon: Laser Playground
+
+`obstacle` - 28 units, 1 of 21 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [x] `turbineking` - Lazer, the Victorious - AI `dungeon_obstacle_turbineking`
+
+**Armed units** (20)
+
+- [ ] `bulletbeltchunkyE` - Bullet Belt
+- [ ] `bulletbeltchunkyN` - Bullet Belt
+- [ ] `bulletbeltchunkyS` - Bullet Belt
+- [ ] `bulletbeltchunkyW2` - Bullet Belt
+- [ ] `buzzard` - Scavenger
+- [ ] `fathunter` - Harasser
+- [ ] `fathuntermini` - Tormentor
+- [ ] `giantgate` - Dicer
+- [ ] `mazedrawer` - Slicer
+- [ ] `shockwaver` - Bouncer
+- [ ] `turbine` - Mincer
+- [ ] `turbinekingattack`
+- [ ] `turbinekingattack2`
+- [ ] `turbinekingattack3`
+- [ ] `turbinekingbuzzard` - Royal Scavenger
+- [ ] `wavemaker4_inv` - Greater Grater
+- [ ] `wavemakerN` - Grater
+- [ ] `wavemakerW` - Grater
+- [ ] `wavemaster` - The Grinder
+- [ ] `wavemasterminion` - Pest
+
+**Walls and scenery** (3)
+
+- [ ] `obstacledungeondestroyablewall` - Wall
+- [ ] `obstacledungeondestroyablewall_barricade`
+- [ ] `obstacledungeondestroyablewallstrong` - Wall
+
+**Unarmed units** (4)
+
+- [ ] `obstacledungeontreasure` - Treasure
+- [ ] `obstacledungeontreasureBIG` - Big Treasure
+- [ ] `obstacledungeontreasureBIG_reward` - Big Treasure
+- [ ] `turbinekingDEATH` - Lazer, the Victorious
+
+## Dungeon: The Arena
+
+`arena` - 18 units, 1 of 11 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [x] `swarmboss` - Commodus - AI `dungeon_arena_swarmboss`
+
+**Armed units** (10)
+
+- [ ] `arenaangel` - Chariot
+- [ ] `arenacloud` - Smog Beast
+- [ ] `arenacloudleader` - Smog Beast
+- [ ] `arenalasereye` - Heckler
+- [ ] `arenasniper` - Malicious Acolyte
+- [ ] `arenaswarm` - Frenzied Mob
+- [ ] `arenatackler` - Exotic Rhino
+- [ ] `arenatetra` - Bruiser
+- [ ] `arenawhaleshark` - Frenzied Shark
+- [ ] `swarmbossswarm` - Commodus Mob
+
+**Walls and scenery** (1)
+
+- [ ] `arena2_destructiblewall1` - Wall
+
+**Unarmed units** (6)
+
+- [ ] `arenadungeontreasure` - Treasure
+- [ ] `arenadungeontreasureBIG` - Big Treasure
+- [ ] `arenadungeontreasureBIG_reward` - Big Treasure
+- [ ] `bonusswarm` - Bonus Pinata
+- [ ] `swarmbossDEATH` - Commodus
+- [ ] `swarmbosstrap`
+
+## Dungeon: Home for Special Children
+
+`grind` - 32 units, 2 of 23 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [x] `summonermaster` - Dr. Geckelston - AI `dungeon_grind_summonermaster`
+
+**Armed units** (22)
+
+- [ ] `cloud` - Nanny
+- [ ] `cloudleader` - Nanny
+- [x] `cloudleaderbig` - N.A.N.A. - AI `dungeon_grind_cloudleaderbig`
+- [ ] `cloudleaderbigminion` - N.A.N.A.
+- [ ] `doc`
+- [ ] `docmini` - Nurse
+- [ ] `electricbeltA_start_6`
+- [ ] `electricbeltB_start_6`
+- [ ] `evo` - Orphan
+- [ ] `evo2` - Enraged Orphan
+- [ ] `raildocA` - Blood Nurse
+- [ ] `raildocAmini` - Nurse
+- [ ] `spiral` - Orderly
+- [ ] `summoner` - Breeder Class I
+- [ ] `summoner2` - Breeder Class II
+- [ ] `summonercentipede01` - The Conjoined
+- [ ] `summonerhunter` - Flesh Disposal
+- [ ] `summonersquirrel` - Sticky Fledgling
+- [ ] `summonerzombie28days` - Edmund No. 6
+- [ ] `summonerzombiefinal` - Geckel-Clone
+- [ ] `teslaclone` - Shock Doc
+- [ ] `zombieshatcherzombie` - Radiant Zombie
+
+**Walls and scenery** (2)
+
+- [ ] `grindhousedungeondestroyablewall`
+- [ ] `grindhousedungeondestroyablewallstrong`
+
+**Unarmed units** (7)
+
+- [ ] `dochatcher` - Blood Nurse
+- [ ] `evo3` - Monstrous Orphan
+- [ ] `evohatcher` - Unstable Womb
+- [ ] `grindhousedungeontreasure` - Treasure
+- [ ] `raildoc_patient` - Patient
+- [ ] `summonermasterDEATH` - Dr. Geckelston
+- [ ] `zombiehatcher` - Radiant Womb
+
+## Dungeon: Crypt of Cathulhu
+
+`eye` - 28 units, 1 of 21 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [x] `octopus` - Cyclopus - AI `dungeon_eye_octopus`
+
+**Armed units** (20)
+
+- [ ] `cyclopus` - Psychopus
+- [ ] `cyclopus2` - Psychopus
+- [ ] `cyclopuslaser` - Psychopus Eye
+- [ ] `lasereye` - Laser Eye
+- [ ] `laserpointer_E`
+- [ ] `laserpointer_W`
+- [ ] `laserspinner_CCW_N`
+- [ ] `laserspinner_CW_N`
+- [ ] `laserspinner_long_CCW_N`
+- [ ] `laserspinner_long_CW_N`
+- [ ] `octopuslaser` - Watcher
+- [ ] `octopuslaser2` - Cyclopus
+- [ ] `octopuslaser3` - Cyclopus
+- [ ] `orbiter` - Cat Eye
+- [ ] `poppermini` - Popper Jr.
+- [ ] `scanner` - Scanner
+- [ ] `teslaeye` - Tesla Eye
+- [ ] `triguard` - Gazer
+- [ ] `triguardleader` - Gazer
+- [ ] `warper` - Watcher
+
+**Walls and scenery** (3)
+
+- [ ] `eyedungeondestroyablewall` - Wall
+- [ ] `eyedungeondestroyablewall_barricade`
+- [ ] `eyedungeondestroyablewallstrong` - Wall
+
+**Unarmed units** (4)
+
+- [ ] `eyedungeontreasure` - Treasure
+- [ ] `octopusDEATH` - Cyclopus
+- [ ] `popper` - Popper
+- [ ] `popper2` - Mini Popper
+
+## Dungeon: Reeducation Camp
+
+`fire` - 31 units, 2 of 22 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [x] `phoenix5` - Traitor Phoenix - AI `phoenix5_ai`
+
+**Armed units** (21)
+
+- [ ] `curleader` - Fire Strafer
+- [ ] `dronette` - Augmentation Therapist
+- [ ] `firebarrelboom` - Flame Probe Cache
+- [ ] `fireeyecorner` - Flame Thrower
+- [ ] `fireeyerotate`
+- [ ] `firesprinkler` - Furnace
+- [ ] `flamebat` - Mad prisoner
+- [x] `flamebatleader` - Converted Prisoner - AI `dungeon_fire_flamebatleader`
+- [ ] `heatventA`
+- [ ] `heatventB`
+- [ ] `heatventC`
+- [ ] `heatventD`
+- [ ] `lavapillar` - Lava
+- [ ] `phoenix` - Traitor Phoenix
+- [ ] `phoenix2` - Phoenix Egg
+- [ ] `phoenix3` - Traitor Phoenix
+- [ ] `phoenix4` - Phoenix Egg
+- [ ] `riotguard` - MaxSec Guard
+- [ ] `scavenger` - Fire Guard
+- [ ] `scavengerclose` - Fire Guard
+- [ ] `scavengerleader` - Prison Klaxon
+
+**Walls and scenery** (3)
+
+- [ ] `prisoncage` - Cage
+- [ ] `prisondestroyablewall` - Wall
+- [ ] `prisonsniper` - Sniper Tower
+
+**Unarmed units** (6)
+
+- [ ] `firebarrel` - Flame Probe Cache
+- [ ] `firedungeontreasure` - Treasure
+- [ ] `phoenixDEATH` - Traitor Phoenix
+- [ ] `prisonescapee` - Prisoner
+- [ ] `riotguardleader` - MaxSec Guard
+- [ ] `riotguardshield` - MaxSec Guard
+
+## Dungeon: Frozen Owl Monastery
+
+`ice` - 34 units, 2 of 27 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [x] `iceboss` - The Frozen Horror - AI `dungeon_ice_iceboss`
+
+**Armed units** (26)
+
+- [ ] `blizzard` - Blizzard
+- [ ] `blizzardcore` - Blizzard Generator
+- [ ] `blizzardiciclesmaster` - Ice Node
+- [ ] `frostgiant` - Frost Giant
+- [ ] `frostgiant_noxp` - Frost Giant
+- [ ] `hedgeleader2` - Ice Fountain
+- [ ] `hedgeminion2` - Ice Fountain
+- [ ] `husky` - Husky
+- [x] `huskyleader` - Husky Gang Leader - AI `dungeon_ice_huskyleader`
+- [ ] `icebossfrostmissile` - The Frozen Horror
+- [ ] `icebosshailstorm`
+- [ ] `icebossicestorm`
+- [ ] `icebossnode1`
+- [ ] `icebossnode2`
+- [ ] `icebossnode3`
+- [ ] `icebossnode4`
+- [ ] `icebossnode5`
+- [ ] `icebossnode6`
+- [ ] `icebosssnakeleader` - Fresh Frost Serpent Hatchling
+- [ ] `icecrystalA`
+- [ ] `icecrystalB`
+- [ ] `icesnake` - Frost Serpent Hatchling
+- [ ] `icesnakeleader` - Frost Serpent Hatchling
+- [ ] `mountaingrunt` - Mini Cryosect
+- [ ] `mountaingruntleader` - Cryosect
+- [ ] `mountainhunter` - Snow Banshee
+
+**Walls and scenery** (1)
+
+- [ ] `icedungeondestroyablewall` - Wall
+
+**Unarmed units** (6)
+
+- [ ] `huskyfreezing` - Husky
+- [ ] `huskyfreezingminion` - Husky
+- [ ] `icebossDEATH` - The Frozen Horror
+- [ ] `icebosssnowflake` - The Frozen Horror
+- [ ] `icedungeontreasure` - Treasure
+- [ ] `icesnakeegg` - Frost Serpent Hatchling
+
+## Dungeon: Venom Compound
+
+`snake` - 36 units, 1 of 22 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [x] `dragonsnake01` - Poison God - AI `dungeon_snake_dragonsnake01`
+
+**Armed units** (21)
+
+- [ ] `coilsnake01` - Poison Convoy
+- [ ] `coilsnake02` - Poison Convoy
+- [ ] `coilsnake03` - Poison Convoy
+- [ ] `conveyorbelt_egg`
+- [ ] `dragonsnake02` - Poison God Engine
+- [ ] `dragonsnake03_big` - Poison God
+- [ ] `dragonsnakeminion01` - Snake Servant
+- [ ] `dragonsnakeminion02` - Snake Servant
+- [ ] `hurtsnake2` - Factory Security
+- [ ] `magnetbeltP_N` - Poison Belt
+- [ ] `magnetbeltP_S` - Poison Belt
+- [ ] `poisonventA`
+- [ ] `poisonventC`
+- [ ] `snake` - Cargo Snake
+- [ ] `snakebig` - Cargo Snake
+- [ ] `snakeleader` - Cargo Collector
+- [ ] `snaketurret` - Scanner Drone
+- [ ] `speedsnake` - Offering Shepherd
+- [ ] `speedsnakeleader` - Offering Shepherd
+- [ ] `wallsnake2` - Venom Barrier
+- [ ] `wallsnakeleader3` - Containment Barrier
+
+**Walls and scenery** (5)
+
+- [ ] `belt_end_wall`
+- [ ] `belt_start_wall`
+- [ ] `snakedungeondestroyablewall` - Wall
+- [ ] `snakedungeondestroyablewall_barricade`
+- [ ] `snakedungeondestroyablewallstrong` - Wall
+
+**Unarmed units** (9)
+
+- [ ] `coilsnake01neck`
+- [ ] `conveyorbelt_straight_N_12` - Conveyor Belt
+- [ ] `conveyorbeltZ_N` - Conveyor Belt
+- [ ] `dragonsnakeDEATH` - Poison God
+- [ ] `dragonsnakeegg` - Giant Egg
+- [ ] `snakedungeontreasure` - Treasure
+- [ ] `snakeegg2` - Egg
+- [ ] `snakeegg3` - Egg
+- [ ] `wallsnakeleader2` - Venom Barrier
+
+## Dungeon: The Vaults
+
+`thief` - 31 units, 0 of 15 armed units and bosses have an AI.
+
+**Armed units** (15)
+
+- [ ] `keylock` - Security Chief 001
+- [ ] `keylock2` - Security Chief 002
+- [ ] `keylock3` - Security Chief 003
+- [ ] `keynode` - Security Node
+- [ ] `lasergateWE` - Laser Gate
+- [ ] `lasergrid` - Laser Grid
+- [ ] `shockeye` - Shock Eye
+- [ ] `thieffence` - Security Node
+- [ ] `thieffenceleader` - Security Satellite
+- [ ] `thiefguard` - Immortal Guard
+- [ ] `thieftrooper` - Treasure Guard
+- [ ] `thiefturretstrong` - Anti-theft Turret
+- [ ] `thiefwatcher` - Thief Zapper
+- [ ] `trapmine` - X-Mine II
+- [ ] `trapmineshort` - X-Mine
+
+**Walls and scenery** (3)
+
+- [ ] `thiefdungeonwallgate1` - Locked
+- [ ] `thiefdungeonwallgate2` - Locked
+- [ ] `thiefdungeonwallgate3`
+
+**Unarmed units** (13)
+
+- [ ] `cart` - Delivery Drone
+- [ ] `thiefchest` - Strange Altar to Horus
+- [ ] `thiefchesttreasure` - Strange Altar to Horus
+- [ ] `thiefdungeontreasure` - Treasure
+- [ ] `thiefidol1` - Horus Idol
+- [ ] `thiefidol1_awake`
+- [ ] `thiefidol2` - Geb Idol
+- [ ] `thiefidol2_awake`
+- [ ] `thiefidol3` - Thoth Idol
+- [ ] `thiefidol3_awake`
+- [ ] `thiefkey` - Golden Key
+- [ ] `thiefkey_glow` - Essence of Worthiness
+- [ ] `thieftrooperleader` - Guard Dropship
+
+## Dungeon: Super Secret Base
+
+`space` - 33 units, 2 of 26 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [x] `avatar` - Doomsday Mechanism - AI `dungeon_space_avatar`
+
+**Armed units** (25)
+
+- [ ] `avatarbattlemech` - Mammoth-2
+- [ ] `avatarbattlemech3` - Mammoth-2
+- [ ] `avatarbattlemechshieldbomb`
+- [ ] `avatarcannon` - Doomsday Mechanism
+- [ ] `avatarnova1` - Omega
+- [x] `battlemech` - Mammoth-1 - AI `dungeon_space_battlemech`
+- [ ] `battlemechshieldbomb` - Bomb
+- [ ] `blocker` - Sentinel-2
+- [ ] `blocker0` - Sentinel-1
+- [ ] `blocker2slider` - Sentinel-2B
+- [ ] `blocker3` - Sentinel-3
+- [ ] `blocker4` - Sentinel-3D
+- [ ] `blocker5` - Sentinel-2D
+- [ ] `mage` - Defender Cannon
+- [ ] `nova1` - Omega
+- [ ] `nova2` - Omega
+- [ ] `nova3` - Omega
+- [ ] `nova4` - Omega
+- [ ] `nova5` - Omega
+- [ ] `nova6` - Omega
+- [ ] `spaceturret` - Concealed Turret
+- [ ] `sunfox` - Winter Guard
+- [ ] `sunfoxbig` - Winter Commander
+- [ ] `sunfoxleader` - Gun Platform
+- [ ] `sunfoxleaderchill` - Gun Platform
+
+**Walls and scenery** (2)
+
+- [ ] `ambushgate`
+- [ ] `spacedungeondestroyablewall` - Wall
+
+**Unarmed units** (5)
+
+- [ ] `avatarDEATH` - Doomsday Mechanism
+- [ ] `avatarlaunchtower`
+- [ ] `avatarlaunchtower2`
+- [ ] `spacedungeontreasure` - Treasure
+- [ ] `sunfoxtrap` - Winter Guard
+
+## Dungeon: Temple of Bast
+
+`temple` - 28 units, 2 of 18 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [x] `smokeboss` - High Priestess Tiffany - AI `dungeon_temple_smokeboss`
+
+**Armed units** (17)
+
+- [x] `bansheeleader5` - Bast Statue - AI `dungeon_temple_bansheeleader5`
+- [ ] `bansheeleader5treasureroom` - Bast Statue
+- [ ] `bansheesacrifice` - Sacrificial Cultist
+- [ ] `duoguard` - Bast Guardian
+- [ ] `smokebossswarm` - Shade
+- [ ] `temple_cultist` - Bishop
+- [ ] `temple_droneBIG` - Godly Drone
+- [ ] `temple_fireball` - Fire Ball
+- [ ] `temple_trooper` - Priest
+- [ ] `templedrone` - Temple Drone
+- [ ] `templemonk` - Maw Guardian
+- [ ] `trooper` - Cultist
+- [ ] `trooperleader` - Cultist Dropship
+- [ ] `turret` - Altar of Death
+- [ ] `warpmine` - Templar
+- [ ] `warpmine2` - Moon Templar
+- [ ] `warpmineleader` - Templar
+
+**Walls and scenery** (3)
+
+- [ ] `temple_altar` - Altar of Bast
+- [ ] `templedungeondestroyablewall` - Wall
+- [ ] `templedungeondestroyablewallstrong` - Wall
+
+**Unarmed units** (7)
+
+- [ ] `bansheefake` - Bast Statue
+- [ ] `smokebossDEATH` - High Priestess Tiffany
+- [ ] `temple_banishee` - Banishee
+- [ ] `temple_cultistBIG` - High Priestess Tiffany
+- [ ] `temple_spawner_tower_visible`
+- [ ] `templedungeontreasure` - Treasure
+- [ ] `templemonk2` - Claw Guardian
+
+## Dungeon: The Elder Arena
+
+`arena2` - 22 units, 1 of 16 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [x] `arenacube` - Dark Sphinx - AI `dungeon_arena2_arenacube`
+
+**Armed units** (15)
+
+- [ ] `arena2ballnchain` - Chains
+- [ ] `arena2beehex` - Hornet
+- [ ] `arena2lasereye` - Laser X
+- [ ] `arena2spotter` - Death Wish
+- [ ] `arena2stardog` - Underdog
+- [ ] `arena2tripod` - Corpse Pulveriser
+- [ ] `arena2warper` - Smoke Ninja
+- [ ] `arenacubebiglaserwall` - Dark Sphinx
+- [ ] `arenacubebiglaserwall2` - Dark Sphinx
+- [ ] `arenacubelasercross` - Laser X 2
+- [ ] `arenacubenode` - Sphinx Cannon
+- [ ] `arenacubespiral` - Riddle
+- [ ] `arenacubetendril` - Riddle
+- [ ] `arenacubetendrilrandom` - Riddle
+- [ ] `beartrap` - Dark Sphinx
+
+**Walls and scenery** (2)
+
+- [ ] `arena2_destructiblewall1` - Wall
+- [ ] `arena2_destructiblewall3`
+
+**Unarmed units** (4)
+
+- [ ] `arena2tripodminionmaster` - Hex
+- [ ] `arenacubeDEATH` - Dark Sphinx
+- [ ] `arenacubemini` - Arena Bomber
+- [ ] `bonusswarm` - Bonus Pinata
+
+## Dungeon: The Dig
+
+`rescue` - 30 units, 3 of 11 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [x] `escortevilorb` - Buried Guardian - AI `dungeon_rescue_escortevilorb`
+
+**Armed units** (10)
+
+- [x] `escortgoliath` - Deep Leviathan - AI `dungeon_rescue_escortgoliath`
+- [ ] `escortgrunt1` - Rust Borer
+- [ ] `escortgrunt2` - Stone Crawler
+- [ ] `escortgrunt2fat` - Stone Soldier
+- [ ] `escortgrunt3` - Stone Elite
+- [ ] `escortgrunt3_noxp` - Stone Elite
+- [ ] `escortspotter1` - War Relic
+- [ ] `escortspotter2` - Super Relic
+- [x] `escorttrain1` - Stone Worm - AI `dungeon_rescue_escorttrain1`
+- [ ] `escorttrain2` - Stone Worm Segment
+
+**Walls and scenery** (2)
+
+- [ ] `escort_wallgate` - Vault Door
+- [ ] `escortdungeondestroyablewall` - Stone Wall
+
+**Unarmed units** (17)
+
+- [ ] `escort_milestone1`
+- [ ] `escort_milestone2`
+- [ ] `escort_milestone3`
+- [ ] `escortbomb` - Magnet Bomb
+- [ ] `escortdungeontreasure` - Abandoned Supplies
+- [ ] `escortdungeontreasure2` - Ancient Supplies
+- [ ] `escortdungeontreasure3` - Legendary Supplies
+- [ ] `escortevilorbDEATH`
+- [ ] `escortexit` - Exit
+- [ ] `escortgoliathmissile`
+- [ ] `escorthealdrone` - ALLY: Repair Drone
+- [ ] `escortmission` - ALLY: Tunneling Drill
+- [ ] `escortmission_poop`
+- [ ] `escortmissionDEATH` - ALLY: Tunneling Drill
+- [ ] `escortturret` - Ancient Turret
+- [ ] `escortturretmissile` - Missile
+- [ ] `escortturretstrong` - Large Ancient Turret
+
+## Dungeon: The Great Leader's Command Center
+
+`finalboss` - 20 units, 1 of 16 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [x] `meowza` - Godleader Meowza - AI `dungeon_finalboss_meowza`
+
+**Armed units** (15)
+
+- [ ] `meowzaB1m` - Godleader Meowza
+- [ ] `meowzaB2m` - Godleader Meowza
+- [ ] `meowzablocker` - The Viceroy
+- [ ] `meowzaC1m1` - Godleader Meowza
+- [ ] `meowzaC2m` - Godleader Meowza
+- [ ] `meowzaD2m` - Godleader Meowza
+- [ ] `meowzahurtsnake` - Supplicant of Meowza
+- [ ] `meowzalaserA` - Godleader Meowza
+- [ ] `meowzalaserB` - Godleader Meowza
+- [ ] `meowzalaserC` - Godleader Meowza
+- [ ] `meowzalaserD` - Godleader Meowza
+- [ ] `meowzalasergateWE`
+- [ ] `meowzanuke1m1` - Godleader Meowza
+- [ ] `meowzastardog` - Hound of Meowza
+- [ ] `meowzaturtle` - Acolyte of Meowza
+
+**Walls and scenery** (1)
+
+- [ ] `meowzadungeondestroyablewall`
+
+**Unarmed units** (3)
+
+- [ ] `meowza_playerkicker` - Banishee
+- [ ] `meowzaDEATH` - Godleader Meowza
+- [x] `meowzahealthnode` - Spirit Vessel of Meowza - AI `meowzahealthnode_ai`
+
+## Dungeon: The Three Brothers
+
+`3brothers` - 13 units, 3 of 5 armed units and bosses have an AI.
+
+**Bosses** (3)
+
+- [x] `kaiju3B` - Golden Kai - AI `kaiju3b_ai`
+- [x] `raijin3B` - Golden Jinn - AI `raijin3b_ai`
+- [x] `thunderboss3B` - Golden Rei - AI `thunderboss3b_ai`
+
+**Armed units** (2)
+
+- [ ] `duelist_3Bclone` - Duelist Protector
+- [ ] `hallwayturretS` - Laser Cannon
+
+**Walls and scenery** (2)
+
+- [ ] `3brothers_gate`
+- [ ] `3brothersdungeondestroyablewall`
+
+**Unarmed units** (6)
+
+- [ ] `3brosportalally`
+- [ ] `3brothers_portalmaker`
+- [ ] `3brothers_reward` - Treasure
+- [ ] `kaiju3BDEATH` - Golden Kai
+- [ ] `raijin3BDEATH` - Golden Jinn
+- [ ] `thunderboss3BDEATH` - Golden Rei
+
+## Dungeon: The Great Leader's Inner Sanctum
+
+`finalboss2` - 16 units, 1 of 15 armed units and bosses have an AI.
+
+**Bosses** (2)
+
+- [x] `meowza2` - Godleader Meowza - AI `dungeon_finalboss2_meowza2`
+- [ ] `meowza2DEATH`
+
+**Armed units** (13)
+
+- [ ] `9star2`
+- [ ] `meowza2_claw_2` - Godleader Meowza
+- [ ] `meowza2_firering` - Godleader Meowza
+- [ ] `meowza2_hunter` - Meowzaghast
+- [ ] `meowza2_infinity_2` - Godleader Meowza
+- [ ] `meowza2_lasereye` - Godleader Meowza
+- [ ] `meowza2_lightningspiral` - Godleader Meowza
+- [ ] `meowza2_nuke` - Godleader Meowza
+- [ ] `meowza2_orochi_2` - Godleader Meowza
+- [ ] `meowza2_turret_E` - Godleader Defense Grid
+- [ ] `meowza2_turret_N` - Godleader Defense Grid
+- [ ] `meowza2_turret_S` - Godleader Defense Grid
+- [ ] `meowza2_turret_W` - Godleader Defense Grid
+
+**Unarmed units** (1)
+
+- [ ] `meowza2_frost_1` - Godleader Meowza
+
+## Dungeon: Training Grounds (tutorial)
+
+`tutorial` - 11 units, 1 of 4 armed units and bosses have an AI.
+
+**Armed units** (4)
+
+- [ ] `tutorialattacker` - Training Drone
+- [x] `tutorialattacker4` - Large Training Drone - AI `tutorial_boss`
+- [ ] `tutorialattacker4minion`
+- [ ] `tutorialcannon` - Training Turret
+
+**Walls and scenery** (3)
+
+- [ ] `tutorialwall`
+- [ ] `tutorialwall0`
+- [ ] `tutorialwallboss`
+
+**Unarmed units** (4)
+
+- [ ] `tutorialattacker2minion_walker`
+- [ ] `tutorialattacker4DEATH` - Large Training Drone
+- [ ] `tutorialwalkerally` - Drill Sergeant Davis
+- [ ] `tutorialwalkerdungeontreasure` - Treasure
+
+## Open world: event bosses
+
+`world.json` > `eventBossList`: they appear anywhere in the open world - 7 units, 6 of 6 armed units and bosses have an AI.
+
+**Bosses** (6)
+
+- [x] `kaiju` - Kai - AI `kaiju_ai`
+- [x] `kraken` - Kraken - AI `kraken_ai`
+- [x] `raceboss` - Chariot Judge - AI `raceboss_ai`
+- [x] `raijin` - Jinn - AI `raijin_ai`
+- [x] `spiderboss` - White Spider - AI `spiderboss_ai`
+- [x] `thunderboss` - Rei - AI `thunderboss_ai`
+
+**Unarmed units** (1)
+
+- [ ] `treasureship` - Great Trawler
+
+## Not in any biome or dungeon
+
+summons, bullets, mines, allied turrets, tests and leftovers; the long lists are folded - 1024 units, 2 of 416 armed units and bosses have an AI.
+
+**Bosses** (5)
+
+- [ ] `DQ_KS_23MID_whalesharkDEATH` - Jumbo Whale Shark
+- [ ] `orbitroid` - Urchin
+- [ ] `orbitroid_lasergrid`
+- [ ] `orbitroid_minion` - Urchin Spawn
+- [ ] `orbitroidDEATH`
+
+<details><summary><b>Armed units</b> (411)</summary>
+
+- [ ] `allyanchorminion`
+- [ ] `allymine10_explode`
+- [ ] `allymine1_explode`
+- [ ] `allymine2_explode`
+- [ ] `allymine3_explode`
+- [ ] `allymine4_explode`
+- [ ] `allymine5_explode`
+- [ ] `allymine6_explode`
+- [ ] `allymine7_explode`
+- [ ] `allymine8_explode`
+- [ ] `allymine9_explode`
+- [ ] `allymine_explode`
+- [ ] `allymine_spec_explode`
+- [ ] `allyturret` - Training Turret
+- [ ] `allyturret1` - Basic Turret
+- [ ] `allyturret10` - Last Turret
+- [ ] `allyturret2` - Marine Turret
+- [ ] `allyturret3` - Assault Turret
+- [ ] `allyturret4` - Eiffel Turret
+- [ ] `allyturret5` - Bastille Turret
+- [ ] `allyturret6` - Blasted Turret
+- [ ] `allyturret7` - Ruined Turret
+- [ ] `allyturret8` - Haunted Pillbox
+- [ ] `allyturret9` - Sunken Turret
+- [ ] `allyturret_beauty`
+- [ ] `allyturret_charmer`
+- [ ] `allyturret_special1`
+- [ ] `allyturret_special2`
+- [ ] `arena2ballnchainminion` - Chains
+- [ ] `arena2tripodminion` - Corpse Minion
+- [ ] `arena2warpergrenade` - Smoke Ninja
+- [ ] `arenacloudleaderbolt`
+- [ ] `arenacubesmalllaserwall`
+- [ ] `arenaswarminstant`
+- [ ] `arenaturret` - Arena Turret
+- [ ] `avatarbattlemech2` - Mammoth-2
+- [ ] `avatarbattlemech4` - Mammoth-2
+- [ ] `avatarnova2` - Omega
+- [ ] `avatarnova3` - Omega
+- [ ] `avatarnova4` - Omega
+- [ ] `avatarnova5` - Omega
+- [ ] `avatarnova6` - Omega
+- [ ] `barragermissile` - Riot Guard
+- [ ] `battlemechshieldbomb2` - Bomb
+- [ ] `beartrap2` - Dark Sphinx
+- [ ] `berserkerclaw` - Berserker
+- [ ] `berserkerclawlong` - Berserker
+- [ ] `berserkerclawshort` - Berserker
+- [ ] `berserkermine` - Berserker Mine
+- [ ] `bigspiral`
+- [ ] `birdcatchermissile`
+- [ ] `blizzard2` - Blizzard
+- [ ] `blizzardicicles`
+- [ ] `blizzardicicles2`
+- [ ] `blizzardiciclesmaster_noxp` - Ice Node
+- [ ] `blocker2` - Sentinel-2B
+- [ ] `bombfuse`
+- [ ] `bosstrain01grenade`
+- [ ] `bulletbeltchunky_all`
+- [ ] `bulletbeltchunkyE2` - Bullet Belt
+- [ ] `bulletbeltchunkyE2_T10`
+- [ ] `bulletbeltchunkyE_T10`
+- [ ] `bulletbeltchunkyN2` - Bullet Belt
+- [ ] `bulletbeltchunkyN2_T10`
+- [ ] `bulletbeltchunkyN_T10`
+- [ ] `bulletbeltchunkyS2` - Bullet Belt
+- [ ] `bulletbeltchunkyS2_T10`
+- [ ] `bulletbeltchunkyS_T10`
+- [ ] `bulletbeltchunkyW` - Bullet Belt
+- [ ] `bulletbeltchunkyW2_T10`
+- [ ] `bulletbeltchunkyW_T10`
+- [ ] `bulletbeltE`
+- [ ] `bulletbeltN`
+- [ ] `bulletbeltS`
+- [ ] `bulletbeltW`
+- [ ] `cloudleaderbigbolt`
+- [ ] `cloudleaderbolt`
+- [ ] `conveyorbelt_egg2`
+- [ ] `convoybase` - Convoy Colony
+- [ ] `convoybasebroken` - Convoy Colony
+- [ ] `convoydrone` - Convoy Colonizer
+- [ ] `convoyleader` - Convoy
+- [ ] `convoypod` - Convoy
+- [ ] `convoytri` - Convoy Colony
+- [ ] `destroyerbomb` - Retaliator
+- [ ] `destroyermissile` - Retaliator
+- [ ] `DQ_CS_11LOW_deer` - Mecha-Moose
+- [ ] `DQ_CS_12LOW_ninjaA` - Bomb Cat
+- [ ] `DQ_CS_12LOW_ninjaAgrenade` - Bomb Cat
+- [ ] `DQ_CS_13LOW_willowisp` - Poison Sprayer
+- [ ] `DQ_CS_13LOW_willowispleader` - Poison Sweeper
+- [ ] `DQ_CS_21MID_minelayergrenade` - Toxic Dog Waste
+- [ ] `DQ_CS_22MID_wraith` - Soul Collector
+- [ ] `DQ_CS_23MID_crawler` - Mini Crab
+- [ ] `DQ_CS_23MID_crawlershell` - Mini Crab Security
+- [ ] `DQ_CS_31HGH_angel2` - Mecha-Angel Squadron
+- [ ] `DQ_CS_32HGH_sweeper` - Eradicator
+- [ ] `DQ_CS_32HGH_sweeperminion` - Eradicator Minor
+- [ ] `DQ_CS_33HGH_teslafortress` - Fortress of Ra
+- [ ] `DQ_CS_33HGH_teslatower` - Mini Tower of Ra
+- [ ] `DQ_CS_33HGH_teslatowerlaser` - Mini Tower of Ra
+- [ ] `DQ_CS_41MTN_vampire` - Elite Guard
+- [ ] `DQ_CS_51HMT_hammerplanet2` - Riot Ender
+- [ ] `DQ_KS_11LOW_squirrel` - Mecha-Squirrel
+- [ ] `DQ_KS_11LOW_squirrelleader` - Squirrel Boss
+- [ ] `DQ_KS_12LOW_gridboss` - Guard Turret Mk. II
+- [ ] `DQ_KS_12LOW_gridbosssaucer` - Guard Turret Mk. II.2
+- [ ] `DQ_KS_13LOW_navi` - Defense Bug
+- [ ] `DQ_KS_13LOW_navileader` - Poison Lord
+- [ ] `DQ_KS_13LOW_navileaderexploder`
+- [ ] `DQ_KS_21MID_dogturretactive` - Fixed Turret
+- [ ] `DQ_KS_21MID_dogturretrepairdrone` - Cat Drone
+- [ ] `DQ_KS_21MID_dogturretrepairdroneattack` - Cat Drone
+- [ ] `DQ_KS_22MID_trainB01` - War Horse
+- [ ] `DQ_KS_22MID_trainB02` - War Horse
+- [ ] `DQ_KS_22MID_trainB03` - War Horse
+- [ ] `DQ_KS_23MID_remora` - Remora Newborn
+- [ ] `DQ_KS_23MID_remora2` - Remora Newborn V2
+- [ ] `DQ_KS_23MID_whaleshark` - Jumbo Whale Shark
+- [ ] `DQ_KS_31HGH_flakboss` - Fire Bomber
+- [ ] `DQ_KS_31HGH_flakbossexploder` - Fire Bomber Bomb
+- [ ] `DQ_KS_32HGH_berserker` - Hyena
+- [ ] `DQ_KS_33HGH_sniper` - Disciple of Bast
+- [ ] `DQ_KS_33HGH_sniper2` - Enlightened Disciple of Bast
+- [ ] `DQ_KS_41MTN_bosstrain01` - Octo Pup
+- [ ] `DQ_KS_41MTN_bosstrain01grenade` - Octo Pup
+- [ ] `DQ_KS_41MTN_bosstrain02` - Octo Pup
+- [ ] `DQ_KS_41MTN_bosstrain03` - Octo Pup
+- [ ] `DQ_KS_51HMT_hyperdrive` - Mystic
+- [ ] `DQ_KS_51HMT_hyperdriveminion` - Mystic Mirage
+- [ ] `DQ_SP_2XMID_gasstation_commandturret` - Water Cannon
+- [ ] `DQ_SP_2XMID_gasstation_gastankboom`
+- [ ] `DQ_SP_2XMID_gasstation_turret` - Water Cannon
+- [ ] `DQ_SP_5XHMT_heist_barracksguard` - Bank Watch
+- [ ] `DQ_SP_5XHMT_heist_riotguard` - Bank Guard
+- [ ] `DQ_SP_5XHMT_heist_riotguardshield` - Bank Guard Shield
+- [ ] `DQ_SP_5XHMT_heist_turret` - Bank Turret
+- [ ] `DQ_SP_5XHMT_mine_avalancheworm` - Avalanche Worm
+- [ ] `DQ_SP_5XHMT_mine_snakemancer` - Snakemancer
+- [ ] `DQ_SP_5XHMT_mine_snakemancersnake01` - Spark Snake
+- [ ] `DQ_SP_5XHMT_mine_snakemancersnake02` - Spark Snake
+- [ ] `DQ_SP_5XHMT_mine_snakemancersnake03` - Spark Snake
+- [ ] `DQ_SP_5XHMT_mine_thumper` - Thumper
+- [ ] `DQ_SP_5XHMT_mine_thumpernavi` - Thumperling
+- [ ] `dragonbabyfireball` - Guard Beast
+- [ ] `dragonmamafireball` - Guard Lion
+- [ ] `dragonsnake02_2` - Poison God Engine
+- [ ] `dragonsnake03` - Poison God
+- [ ] `dragonsnake03_inv`
+- [ ] `dragonsnake03_inv_big` - Poison God
+- [ ] `dragonsnakeminion03` - Snake Servant
+- [ ] `drifter`
+- [ ] `electricbeltA`
+- [ ] `electricbeltA_start_4`
+- [ ] `electricbeltA_start_8`
+- [ ] `electricbeltA_T10`
+- [ ] `electricbeltA_T10_start_4`
+- [ ] `electricbeltB`
+- [ ] `electricbeltB_start_4`
+- [ ] `electricbeltB_start_8`
+- [ ] `electricbeltB_T10`
+- [ ] `electricbeltB_T10_start_6`
+- [ ] `electricfenceA`
+- [ ] `electricfenceA_NW`
+- [ ] `electricfenceB`
+- [ ] `electricfenceB_NW`
+- [ ] `electricfenceC`
+- [ ] `electricfenceC_NW`
+- [ ] `electricfenceD`
+- [ ] `electricfenceD_NW`
+- [ ] `escortgrunt1fat` - Steel Borer
+- [ ] `escortlasergate` - Laser Gate
+- [ ] `evo3fireball` - Monstrous Orphan
+- [ ] `explodertemplate`
+- [ ] `fireeye` - Flame Thrower
+- [ ] `flakblimp2exploder` - Brother Bomber
+- [ ] `flakbossexploder` - Robo Bomber
+- [ ] `ghostshipghost1` - Ghost
+- [ ] `hammerplanet2_hammer` - Crowd Control II
+- [ ] `hammerplanet_hammer` - Crowd Control
+- [ ] `healattacker` - Water Base
+- [ ] `healbase` - Water Base
+- [ ] `healdrone` - Water Base
+- [ ] `healleader` - Water Base
+- [ ] `heatventAC`
+- [ ] `heatventalways`
+- [ ] `heatventBD`
+- [ ] `homingbombboom` - Stored Bomb
+- [ ] `hypnotistClone` - Lobbyist
+- [ ] `hypnotistClone2` - Lobbyist
+- [ ] `icebossicicles` - The Frozen Horror
+- [ ] `icebossicicles2` - The Frozen Horror
+- [ ] `icebosssnake` - Fresh Frost Serpent Hatchling
+- [ ] `icebosssnowflakespike` - The Frozen Horror
+- [ ] `icebosssnowflakespike2` - The Frozen Horror
+- [ ] `icebosssnowflakespike2short` - The Frozen Horror
+- [ ] `icecrystalC`
+- [ ] `icecrystalD`
+- [ ] `ikaruga` - Ikaruga
+- [ ] `ikarugaMinion` - Ikaruga Minion
+- [ ] `jesterchest`
+- [ ] `jestermissile2`
+- [ ] `jestermissilelaser`
+- [ ] `kaijubigbubble` - Hydrosphere
+- [ ] `kaijubigbubble2` - Shielded Sphere
+- [ ] `kaijubigbubble2bubble` - Mini Hydrosphere
+- [ ] `kaijubigbubble2missile` - Smart Missile
+- [ ] `kaijubigbubblebomb` - Timed Bomb
+- [ ] `kaijuboth` - Tidal Cannon
+- [ ] `kaijububble` - Kai
+- [ ] `kaijububblemedium` - Kai
+- [ ] `kaijububblesmall` - Kai
+- [ ] `kaijugiantlefty` - Tidal Destroyer
+- [ ] `kaijugrenade` - Bubble Bomber
+- [ ] `kaijugrenadelefty` - Bubble Bomber
+- [ ] `kaijulefty` - Tidal Cannon
+- [ ] `kaijuminion` - Water Serpent
+- [ ] `kaijuringminion` - Siren
+- [ ] `kaijushieldbubble`
+- [ ] `kaijuspraylefty` - Tidal Cannon
+- [ ] `kaijuspraylefty2` - Tidal Cannon
+- [ ] `krakentempsquid` - Kraken Squidling
+- [ ] `lasergatediagonal1` - Laser Gate
+- [ ] `lasergatediagonal2` - Laser Gate
+- [ ] `lasergateNS` - Laser Gate
+- [ ] `laserpointer_N`
+- [ ] `laserpointer_S`
+- [ ] `laserspinner_CCW_E`
+- [ ] `laserspinner_CCW_S`
+- [ ] `laserspinner_CCW_W`
+- [ ] `laserspinner_CW_E`
+- [ ] `laserspinner_CW_S`
+- [ ] `laserspinner_CW_W`
+- [ ] `lion_3Bclone` - Royal Guard Lion
+- [ ] `lioncub_3Bclone` - Royal Guard Lion Cub
+- [ ] `lioncubfireball`
+- [ ] `lioncubfireball_3Bclone` - Royal Guard Lion
+- [ ] `lionfireball`
+- [ ] `lionfireball_3Bclone` - Royal Guard Lion Cub
+- [ ] `magnetbeltA` - Poison Belt
+- [ ] `magnetbeltA_alt` - Poison Belt
+- [ ] `magnetbeltB` - Poison Belt
+- [ ] `magnetbeltB_alt` - Poison Belt
+- [ ] `magnetbeltP_alt_E` - Poison Belt
+- [ ] `magnetbeltP_alt_N` - Poison Belt
+- [ ] `magnetbeltP_alt_S` - Poison Belt
+- [ ] `magnetbeltP_alt_W` - Poison Belt
+- [ ] `magnetbeltP_E` - Poison Belt
+- [ ] `magnetbeltP_W` - Poison Belt
+- [ ] `marksman_magicbullet`
+- [ ] `meowza2_frost_1_2` - Godleader Meowza
+- [ ] `meowza2_frost_2_2` - Godleader Meowza
+- [ ] `meowza2_infinity_1` - Godleader Meowza
+- [ ] `meowza2_shine` - Godleader Meowza
+- [ ] `meowzaB2` - Godleader Meowza
+- [ ] `meowzaC1m2` - Godleader Meowza
+- [ ] `meowzanuke1m2` - Godleader Meowza
+- [ ] `minelayergrenade` - Waste Bomb
+- [ ] `molehead`
+- [ ] `molering`
+- [x] `ninjaAgrenade` - Bomb Kitten Grenade - AI `ninjaagrenade_ai`
+- [ ] `ninjagrenade` - Secret Police
+- [ ] `ninjaleadergrenade`
+- [ ] `octotriguard`
+- [ ] `orbitersolo`
+- [ ] `orbitroid_minionmaster`
+- [ ] `orbitroidhopper`
+- [ ] `pacifist` - Gate Guardian
+- [ ] `pacifistgate` - Gate Guardian
+- [ ] `pacifisthunter` - Gate Guard
+- [ ] `pacifistleader` - Gate Guardian
+- [ ] `pacifistsnakebody` - Gate Snake
+- [ ] `pacifistsnakeleader` - Gate Snake
+- [ ] `poisonventB`
+- [ ] `poisonventD`
+- [ ] `racebossminion01` - Racer
+- [ ] `racebossminion02` - Racer
+- [ ] `racehunter` - Race Meddler
+- [ ] `racehunter2` - Race Meddler
+- [ ] `racetrack` - Slave Chariot
+- [ ] `racetracktail` - Slave Chariot
+- [ ] `raijinminion` - Holy Serpent
+- [ ] `raijinring` - Flame Disc
+- [ ] `raijinringminion` - Flame Disc
+- [ ] `raijinthunderball` - Jinn Inferno
+- [ ] `raijinthunderball2` - Jinn Inferno
+- [ ] `raildocB` - Blood Nurse
+- [ ] `raildocBmini` - Nurse
+- [ ] `raildocbolt`
+- [ ] `raildocC` - Blood Nurse
+- [ ] `raildocCmini` - Nurse
+- [ ] `ring`
+- [ ] `ringtailleader`
+- [ ] `robomineshieldgrenade`
+- [ ] `robotowerlaser`
+- [ ] `roftest`
+- [ ] `sentinellaser` - Sentinel
+- [ ] `shieldswarm`
+- [ ] `sky_boss1` - Gunrunner
+- [ ] `sky_boss1_turret` - Stasis Coil
+- [ ] `sky_boss2` - Zoner
+- [ ] `sky_boss2_shieldball` - Repulsor
+- [ ] `sky_boss3` - Sharpshooter
+- [ ] `sky_boss4_exploder` - Thermal Bomb
+- [ ] `sky_boss4_exploder2` - Thermal Bomb
+- [ ] `sky_boss5` - Tanker
+- [ ] `sky_boss6` - Summoner
+- [ ] `sky_boss6_spirit` - Summoned
+- [ ] `sky_boss7_infiltrator` - Infiltrator
+- [ ] `skyboss` - Control Unit
+- [ ] `smokebosstrainA` - High Priestess Tiffany
+- [ ] `sneezyforce1` - Robo Squadron I
+- [ ] `sneezyforce2` - Robo Squadron II
+- [ ] `sneezyforce3` - Robo Squadron III
+- [ ] `SP_5XHMT_arena2entrance_mazerunner` - Minotaur
+- [ ] `SP_5XHMT_arena2entrance_mazerunnerbomb` - Mazer Beam
+- [ ] `SP_5XHMT_fireentrance_flamebatleader` - Converted Prisoner
+- [ ] `SP_5XHMT_iceentrance_blizzardcore` - Blizzard Generator
+- [ ] `spiderbossblink`
+- [ ] `spiderbossfence` - White Spider
+- [ ] `spiderbossswarmer` - Dreadful Spider
+- [ ] `spiderbossswarmer2` - Hateful Spider
+- [ ] `spiderbossswarmer3` - Dutiful Spider
+- [ ] `spiderbossswarmer4` - Bashful Spider
+- [ ] `spiderbossswarmer5` - Fearful Spider
+- [ ] `spiderbossswarmer5_2` - Blissful Spider
+- [ ] `spiderbossweb1` - White Spider
+- [ ] `spiderbossweb2` - White Spider
+- [ ] `spiderbossweb3` - White Spider
+- [ ] `spiderbossweb4` - White Spider
+- [ ] `spiderbossweb5` - White Spider
+- [ ] `sprinkleschest` - Bribes
+- [ ] `squidclone`
+- [ ] `summoner3` - Breeder Class III
+- [ ] `summonercentipede02` - The Conjoined
+- [ ] `summonercentipede03` - The Conjoined
+- [ ] `sunfoxbig_combatsim`
+- [x] `tailtrain01` - Shield Convoy - AI `world_formation_turret`
+- [ ] `tankmine` - Dogmine
+- [ ] `tankmissile` - Dog Missile
+- [ ] `temple_iceball`
+- [ ] `templemonk2attack` - Claw Guardian
+- [ ] `teslaclonelaser` - Shock Doc
+- [ ] `teslaeyelaser`
+- [ ] `teslaeyelaser2`
+- [ ] `teslaeyelaser3`
+- [ ] `teslahqlaser` - Temple of Ra
+- [ ] `teslahqlaser2` - Temple of Ra
+- [ ] `teslatower` - Tower of Ra
+- [ ] `teslatowercannon` - Minion of Ra
+- [ ] `teslatowercannon_hq` - Minion of Ra
+- [ ] `teslatowercannon_noparent` - Minion of Ra
+- [ ] `teslatowerlaser` - Tower of Ra
+- [ ] `thiefguard2` - Immortal Guard
+- [ ] `thunderbeam` - Transimitter
+- [ ] `thunderbolt` - Rei's Lightning
+- [ ] `thunderboltmini` - Rei's Lightning
+- [ ] `thunderbossgrid` - Defence Grid
+- [ ] `thunderbossgridleader` - Defence Grid
+- [ ] `thunderbosslightningwall` - Suppressor
+- [ ] `thunderbossorb` - Defence Orb
+- [ ] `thunderbossorb2` - Defence Orb
+- [ ] `thunderbossorb3` - Defence Orb
+- [ ] `thunderbossshieldblade` - Defence Grid 2
+- [ ] `thunderbossthunderball` - Rei Plasma
+- [ ] `thunderbossthunderball2` - Rei Plasma
+- [ ] `thunderminion` - Rei
+- [ ] `thunderminion2` - Rei
+- [ ] `turretleader` - Altar of Death
+- [ ] `tut_02_flakblimpexploderstrong` - Com Platform
+- [ ] `tut_03_centipede01` - Catipede Guard
+- [ ] `tut_03_centipede02` - Catipede Guard
+- [ ] `tut_03_centipede03` - Catipede Guard
+- [ ] `tut_03_fathunter` - Guard Cat
+- [ ] `tut_03_gargantua` - Base Commander
+- [ ] `tut_03_gargantuafistleft` - Base Commander
+- [ ] `tut_03_gargantuafistright` - Base Commander
+- [ ] `tut_03_gargantualaser` - Base Commander
+- [ ] `tut_03_giantgate` - Mini Dicer
+- [ ] `tut_03_spotter` - Nefarious Lobber
+- [ ] `tut_04_berserker` - Depot Guardian
+- [ ] `tut_04_berserkerclaw` - Depot Guardian
+- [ ] `tut_04_berserkerclawlong` - Depot Guardian
+- [ ] `tut_04_berserkerclawshort` - Depot Guardian
+- [ ] `tut_04_berserkermine` - Depot Guardian
+- [ ] `tut_05_arena2lasereye` - Firefly
+- [ ] `tut_05_arenalasereye` - Laser Turret
+- [ ] `tut_05_centipede01` - Catipede Guard
+- [ ] `tut_05_centipede01_2` - Catipede Guard
+- [ ] `tut_05_centipede02` - Catipede Guard
+- [ ] `tut_05_centipede03` - Catipede Guard
+- [ ] `tut_05_lasereye` - Laser Eye
+- [ ] `tut_05_navi` - Noble Crawler
+- [ ] `tut_05_navileader` - Noble Crawler
+- [ ] `tut_05_trainA01` - Hunter Crawler
+- [ ] `tutorial_heatventA`
+- [ ] `tutorial_heatventB`
+- [ ] `tutorial_laserwall`
+- [ ] `wallsnake3` - Containment Barrier
+- [ ] `wasp` - Wasp
+- [ ] `waspbaby` - Baby Wasp
+- [ ] `waterzoneA`
+- [ ] `waterzoneB`
+- [ ] `waterzoneC`
+- [ ] `waterzoneD`
+- [ ] `wavemaker` - Grater
+- [ ] `wavemaker4_T10_inv`
+- [ ] `wavemakerN_inv` - Greater Grater
+- [ ] `wavemakerN_T10_inv`
+- [ ] `wavemakerW_inv` - Greater Grater
+- [ ] `wavemakerW_T10_inv`
+
+</details>
+
+<details><summary><b>Walls and scenery</b> (18)</summary>
+
+- [ ] `arena2_destructiblewall2`
+- [ ] `bigspiraldestroyablewall`
+- [ ] `bigspiralindestructiblewall`
+- [ ] `DQ_SP_2XMID_gasstation_wallgate`
+- [ ] `DQ_SP_5XHMT_heist_hackdoorchain_wallgate` - Locked Door
+- [ ] `DQ_SP_5XHMT_mine_avalancheparent_destructiblewall` - Avalanche Worm
+- [ ] `DQ_SP_5XHMT_mine_keystone_destructiblewall` - Keystone
+- [ ] `DQ_SP_5XHMT_mine_rock_destructiblewall` - Rock
+- [ ] `fairygate`
+- [ ] `sky_destructiblewall`
+- [ ] `tutgate`
+- [ ] `tutorialbackwall`
+- [ ] `tutorialwallcloud`
+- [ ] `tutorialwallcloud_short`
+- [ ] `wallgate`
+- [ ] `wallgate2`
+- [ ] `wallgate_roomclear`
+- [ ] `wallgate_roomclear_visible`
+
+</details>
+
+<details><summary><b>Unarmed units</b> (590)</summary>
+
+- [ ] `3brothersmaster` - Three Brothers
+- [ ] `9star1`
+- [ ] `allyanchor`
+- [ ] `allymine` - Aerial Mine
+- [ ] `allymine1` - Aerial Mine
+- [ ] `allymine10` - Aerial Mine
+- [ ] `allymine2` - Aerial Mine
+- [ ] `allymine3` - Aerial Mine
+- [ ] `allymine4` - Aerial Mine
+- [ ] `allymine5` - Aerial Mine
+- [ ] `allymine6` - Aerial Mine
+- [ ] `allymine7` - Aerial Mine
+- [ ] `allymine8` - Aerial Mine
+- [ ] `allymine9` - Aerial Mine
+- [ ] `allymine_spec`
+- [ ] `ambushenemyspawner_blocker0_3`
+- [ ] `ambushenemyspawner_mage`
+- [ ] `ambushenemyspawner_nova1`
+- [ ] `ambushenemyspawner_spaceturret`
+- [ ] `ambushenemyspawner_sunfoxleaderchill`
+- [ ] `ambushenemyspawner_sunfoxtrap1_4`
+- [ ] `ambushenemyspawner_sunfoxtrap5_8`
+- [ ] `ambushgatespawner`
+- [ ] `ambushmaster`
+- [ ] `arena2ballnchainsleeping`
+- [ ] `arena2master` - Arena Master
+- [ ] `arena2masterbaby` - Arena Master
+- [ ] `arena2spotterspawner` - Arena Master
+- [ ] `arena2wave_harassers_1` - Arena Master
+- [ ] `arena2wave_harassers_2` - Arena Master
+- [ ] `arena2wave_harassers_3` - Arena Master
+- [ ] `arena2wave_swarm_1` - Arena Master
+- [ ] `arena2wave_swarm_2` - Arena Master
+- [ ] `arena2wave_swarm_3` - Arena Master
+- [ ] `arenacubeminispawner`
+- [ ] `arenacubenodemaster`
+- [ ] `arenacubenodemaster2`
+- [ ] `arenacubenodemaster3`
+- [ ] `arenamaster` - (invisible master unit)
+- [ ] `arenamasterbaby` - Lord of the Arena
+- [ ] `arenaswarminstantleader` - Drop Ship
+- [ ] `arenaswarminstantleader2` - Drop Ship
+- [ ] `arenaswarminstantleader3` - Drop Ship
+- [ ] `arenaswarminstantleader4` - Drop Ship
+- [ ] `arenaswarmspawner`
+- [ ] `arenawave_harassers_1`
+- [ ] `arenawave_harassers_2`
+- [ ] `arenawave_harassers_3`
+- [ ] `arenawave_swarm_1`
+- [ ] `arenawave_swarm_2`
+- [ ] `arenawave_swarm_3`
+- [ ] `avatarbattlemechmaster`
+- [ ] `avatarcannonmarkerhandler`
+- [ ] `berserkerDEATH` - Berserker
+- [ ] `blizzardcore_combatsim`
+- [ ] `blizzardcore_combatsim_spawner`
+- [ ] `bonesnake01neck` - Robot Snake
+- [ ] `bossarenatreasure1` - Reward
+- [ ] `bossarenatreasure10` - Reward
+- [ ] `bossarenatreasure2` - Reward
+- [ ] `bossarenatreasure3` - Reward
+- [ ] `bossarenatreasure4` - Reward
+- [ ] `bossarenatreasure5` - Reward
+- [ ] `bossarenatreasure6` - Reward
+- [ ] `bossarenatreasure7` - Reward
+- [ ] `bossarenatreasure8` - Reward
+- [ ] `bossarenatreasure9` - Reward
+- [ ] `bossdefeatmusicplayer`
+- [ ] `bosstrain01DEATH` - Doctor Octo
+- [ ] `cartspawnerE` - cartspawner
+- [ ] `cartspawnerN` - cartspawner
+- [ ] `cartspawnerS` - cartspawner
+- [ ] `cartspawnerW` - cartspawner
+- [ ] `cartstopper` - cartstopper
+- [ ] `cartwheelmaster` - cartwheelmaster
+- [ ] `cartwheelmastershort` - cartwheelmaster
+- [ ] `cartwheelmastershortspawner` - cartwheelmaster
+- [ ] `chainreaction`
+- [ ] `chainreaction2`
+- [ ] `chest1` - Treasure
+- [ ] `chest10` - Treasure
+- [ ] `chest10spawner`
+- [ ] `chest1item` - Small Treasure Pod
+- [ ] `chest1spawner`
+- [ ] `chest2` - Treasure
+- [ ] `chest2item` - Treasure Pod
+- [ ] `chest2spawner`
+- [ ] `chest3` - Treasure
+- [ ] `chest3spawner`
+- [ ] `chest4` - Treasure
+- [ ] `chest4spawner`
+- [ ] `chest5` - Treasure
+- [ ] `chest5spawner`
+- [ ] `chest6` - Treasure
+- [ ] `chest6spawner`
+- [ ] `chest7` - Treasure
+- [ ] `chest7spawner`
+- [ ] `chest8` - Treasure
+- [ ] `chest8spawner`
+- [ ] `chest9` - Treasure
+- [ ] `chest9spawner`
+- [ ] `clockbossDEATH` - Time Ghost
+- [ ] `combatsim_floor_art`
+- [ ] `combatsim_floor_art_spawner`
+- [ ] `combatsim_master` - Combat Simulator
+- [ ] `combatsim_master_startbutton` - Start Beacon
+- [ ] `combatsim_spawner_boss`
+- [ ] `combatsim_spawner_harasser`
+- [ ] `combatsim_spawner_heavy`
+- [ ] `combatsim_spawner_leader`
+- [ ] `combatsim_spawner_miniboss`
+- [ ] `combatsim_spawner_minion`
+- [ ] `compass`
+- [ ] `compass_turn_CCW`
+- [ ] `compass_turn_CCW_slow`
+- [ ] `compass_turn_CW`
+- [ ] `compass_turn_CW_slow`
+- [ ] `compassN`
+- [ ] `compassW`
+- [ ] `conveyorbelt_straight_E_12` - Conveyor Belt
+- [ ] `conveyorbelt_straight_E_4` - Conveyor Belt
+- [ ] `conveyorbelt_straight_E_8` - Conveyor Belt
+- [ ] `conveyorbelt_straight_N_4` - Conveyor Belt
+- [ ] `conveyorbelt_straight_N_8` - Conveyor Belt
+- [ ] `conveyorbelt_straight_S_12` - Conveyor Belt
+- [ ] `conveyorbelt_straight_S_4` - Conveyor Belt
+- [ ] `conveyorbelt_straight_S_8` - Conveyor Belt
+- [ ] `conveyorbelt_straight_W_12` - Conveyor Belt
+- [ ] `conveyorbelt_straight_W_4` - Conveyor Belt
+- [ ] `conveyorbelt_straight_W_8` - Conveyor Belt
+- [ ] `conveyorbeltA` - Conveyor Belt
+- [ ] `conveyorbeltA_end` - Conveyor Belt
+- [ ] `conveyorbeltA_intersection_E` - Conveyor Belt
+- [ ] `conveyorbeltA_intersection_N` - Conveyor Belt
+- [ ] `conveyorbeltA_intersection_S` - Conveyor Belt
+- [ ] `conveyorbeltA_intersection_W` - Conveyor Belt
+- [ ] `conveyorbeltA_start` - Conveyor Belt
+- [ ] `conveyorbeltA_start_alwaysegg` - Conveyor Belt
+- [ ] `conveyorbeltA_start_alwaysturret` - Conveyor Belt
+- [ ] `conveyorbeltB` - Conveyor Belt
+- [ ] `conveyorbeltB_end` - Conveyor Belt
+- [ ] `conveyorbeltB_intersection_E` - Conveyor Belt
+- [ ] `conveyorbeltB_intersection_N` - Conveyor Belt
+- [ ] `conveyorbeltB_intersection_S` - Conveyor Belt
+- [ ] `conveyorbeltB_intersection_W` - Conveyor Belt
+- [ ] `conveyorbeltB_start` - Conveyor Belt
+- [ ] `conveyorbeltB_start_alwaysegg` - Conveyor Belt
+- [ ] `conveyorbeltB_start_alwaysturret` - Conveyor Belt
+- [ ] `conveyorbeltP_E` - Conveyor Belt
+- [ ] `conveyorbeltP_end_E` - Conveyor Belt
+- [ ] `conveyorbeltP_end_N` - Conveyor Belt
+- [ ] `conveyorbeltP_end_S` - Conveyor Belt
+- [ ] `conveyorbeltP_end_W` - Conveyor Belt
+- [ ] `conveyorbeltP_N` - Conveyor Belt
+- [ ] `conveyorbeltP_S` - Conveyor Belt
+- [ ] `conveyorbeltP_start` - Conveyor Belt
+- [ ] `conveyorbeltP_W` - Conveyor Belt
+- [ ] `conveyorbeltZ_E` - Conveyor Belt
+- [ ] `conveyorbeltZ_empty_E` - Conveyor Belt
+- [ ] `conveyorbeltZ_empty_N` - Conveyor Belt
+- [ ] `conveyorbeltZ_empty_S` - Conveyor Belt
+- [ ] `conveyorbeltZ_empty_W` - Conveyor Belt
+- [ ] `conveyorbeltZ_intersection_SW` - Conveyor Belt
+- [ ] `conveyorbeltZ_S` - Conveyor Belt
+- [ ] `conveyorbeltZ_W` - Conveyor Belt
+- [ ] `crawlerchestspawner` - Crab Treasure
+- [ ] `crawlerDEATH` - Fisher Crab
+- [ ] `DQ_CS_21MID_minelayer` - Greater Pooper
+- [ ] `DQ_CS_22MID_loot` - Soul Collector
+- [ ] `DQ_CS_22MID_master` - Suspicious Location
+- [ ] `DQ_CS_22MID_wraithtrap` - Soul Collector
+- [ ] `DQ_CS_31HGH_angel2master` - Mecha-Angel Squadron
+- [ ] `DQ_CS_32HGH_sweeperminionmaster` - Eradicator
+- [ ] `DQ_KS_21MID_dogturret` - Broken Turret
+- [ ] `DQ_KS_21MID_master` - Mission Beacon
+- [ ] `DQ_KS_21MID_reward` - Reward
+- [ ] `DQ_KS_23MID_whalesharkANGRY` - Jumbo Whale Shark
+- [ ] `DQ_KS_23MID_whalesharkANGRY2` - Jumbo Whale Shark
+- [ ] `DQ_KS_33HGH_snipermaster` - Disciple of Bast
+- [ ] `DQ_SP_2XMID_gasstation_command` - Fuel Station Command
+- [ ] `DQ_SP_2XMID_gasstation_commandDEATH` - Fuel Station Command
+- [ ] `DQ_SP_2XMID_gasstation_gastank` - Fuel Tank
+- [ ] `DQ_SP_5XHMT_heist_barracks` - Bank Barracks
+- [ ] `DQ_SP_5XHMT_heist_hackconsole` - Lock Console
+- [ ] `DQ_SP_5XHMT_heist_hackdoorchainsignal` - Locked Door
+- [ ] `DQ_SP_5XHMT_heist_treasure` - Coin Cache
+- [ ] `DQ_SP_5XHMT_mine_avalanchesignal` - Avalanche Worm
+- [ ] `DQ_SP_5XHMT_mine_snakemancersnake01neck` - Spark Snake
+- [ ] `DQ_SP_5XHMT_mine_treasure` - Buried Treasure
+- [ ] `dragonsnakemaster` - Poison God
+- [ ] `duoguardmaster` - Bast Guardian
+- [ ] `electricbeltA_end`
+- [ ] `electricbeltA_T10_end`
+- [ ] `electricbeltB_end`
+- [ ] `electricbeltB_T10_end`
+- [ ] `escort_01_escortmission` - Goose
+- [ ] `escort_01_escortmissionDEATH` - Goose
+- [ ] `escort_01_escortmissionOUCH`
+- [ ] `escort_01_goal` - Destination
+- [ ] `escort_01_master` - Mobile Bird Com Tower
+- [ ] `escort_01_missile` - Missile
+- [ ] `escort_01_missilespawner` - Missile
+- [ ] `escort_01_reward` - Reward
+- [ ] `escort_01_startbutton` - Mission Beacon
+- [ ] `escort_02_escortmission` - Goose
+- [ ] `escort_02_escortmissionDEATH` - Goose
+- [ ] `escort_02_escortmissionOUCH`
+- [ ] `escort_02_goal` - Destination
+- [ ] `escort_02_master` - Mobile Bird Com Tower
+- [ ] `escort_02_missile` - Missile
+- [ ] `escort_02_missilespawner` - Missile
+- [ ] `escort_02_reward` - Reward
+- [ ] `escort_02_startbutton` - Mission Beacon
+- [ ] `escort_03_escortmission` - Goose
+- [ ] `escort_03_escortmissionDEATH` - Goose
+- [ ] `escort_03_escortmissionOUCH`
+- [ ] `escort_03_goal` - Destination
+- [ ] `escort_03_master` - Mobile Bird Com Tower
+- [ ] `escort_03_missile` - Missile
+- [ ] `escort_03_missilespawner` - Missile
+- [ ] `escort_03_reward` - Reward
+- [ ] `escort_03_startbutton` - Mission Beacon
+- [ ] `escort_milestone1_spawner`
+- [ ] `escort_milestone2_spawner`
+- [ ] `escort_milestone3_spawner`
+- [ ] `escortblank`
+- [ ] `escortbombspawner` - Magnet Bomb
+- [ ] `escortbossstopper`
+- [ ] `escortevilorbmaster` - Buried Guardian
+- [ ] `escortfastforward`
+- [ ] `escortfleetspawner`
+- [ ] `escortfleetspawner2`
+- [ ] `escortgoliathmasterleft` - Deep Leviathan
+- [ ] `escortgoliathmasterright` - Deep Leviathan
+- [ ] `escortgrunt3spawner`
+- [ ] `escortspotter1spawner`
+- [ ] `escortspotter2spawner`
+- [ ] `escorttrainmaster` - Stone Worm
+- [ ] `escortturretpillar`
+- [ ] `escortturretspawner` - Shock Turret
+- [ ] `escortturretstrongspawner`
+- [ ] `fairy`
+- [ ] `fairyfountain`
+- [ ] `fivestarleadertest`
+- [ ] `fivestartest`
+- [ ] `fivestartestrotate`
+- [ ] `forcecapture`
+- [ ] `gargantuaDEATH` - Gargantua
+- [ ] `groupchest1` - Treasure
+- [ ] `groupchest10` - Treasure
+- [ ] `groupchest2` - Treasure
+- [ ] `groupchest3` - Treasure
+- [ ] `groupchest4` - Treasure
+- [ ] `groupchest5` - Treasure
+- [ ] `groupchest6` - Treasure
+- [ ] `groupchest7` - Treasure
+- [ ] `groupchest8` - Treasure
+- [ ] `groupchest9` - Treasure
+- [ ] `hallwayturretcontroller`
+- [ ] `highmountaingrunt_controller` - City Guard
+- [ ] `hypnotistDEATH` - Lobbyist
+- [ ] `icebossnodemaster`
+- [ ] `icebosssnakeegg` - Fresh Frost Serpent Hatchling
+- [ ] `jesterDEATH` - Jester
+- [ ] `jestermissile`
+- [ ] `kaijububblemaster` - Kai
+- [ ] `kaijuDEATH` - Kai
+- [ ] `kaijuringminionleader` - Siren
+- [ ] `killfamtestchild`
+- [ ] `killfamtestparent`
+- [ ] `krakenDEATH` - Kraken
+- [ ] `lasergridspawner` - Laser Grid
+- [ ] `lasergridspawner2`
+- [ ] `lavapillarmaster`
+- [ ] `lavapillarmaster2`
+- [ ] `lavapillarmaster_30seconddelay`
+- [ ] `magnetbeltA_end` - Poison Belt
+- [ ] `magnetbeltA_start` - Poison Belt
+- [ ] `magnetbeltB_end` - Poison Belt
+- [ ] `magnetbeltB_start` - Poison Belt
+- [ ] `magnetbeltP_end` - Poison Belt
+- [ ] `magnetbeltP_start` - Poison Belt
+- [ ] `meatshield` - Meatshield
+- [ ] `meatshieldbig` - Big Meatshield
+- [ ] `meowza2_animationtest`
+- [ ] `meowza2_chaser` - Godleader Meowza
+- [ ] `meowza2_claw_1` - Godleader Meowza
+- [ ] `meowza2_frost_2` - Godleader Meowza
+- [ ] `meowza2_hunter_spawner`
+- [ ] `meowza2_lasereyegrid_1` - Godleader Meowza
+- [ ] `meowza2_lasereyegrid_2` - Godleader Meowza
+- [ ] `meowza2_nukestorm` - Godleader Meowza
+- [ ] `meowza2_orochi_1` - Godleader Meowza
+- [ ] `meowza2_silence`
+- [ ] `meowza2_silence2`
+- [ ] `meowza2_steamdropper` - Steam Drop
+- [ ] `meowza2spawner`
+- [ ] `meowzaB1` - Godleader Meowza
+- [ ] `meowzaC1` - Godleader Meowza
+- [ ] `meowzaC2` - Godleader Meowza
+- [ ] `meowzaD2` - Godleader Meowza
+- [ ] `meowzaDeath3BrothersPortal`
+- [ ] `meowzaDeathPortal`
+- [ ] `meowzafinallaserminion` - Godleader Meowza
+- [ ] `meowzahealthleader2` - Godleader Meowza
+- [ ] `meowzahealthnode2` - Spirit Vessel of Meowza
+- [ ] `meowzahurtsnakespawner` - Godleader Meowza
+- [ ] `meowzanuke1` - Godleader Meowza
+- [ ] `meowzanukeminion`
+- [ ] `meowzaportalmaker`
+- [ ] `meowzastardogspawner1` - Hound of Meowza
+- [ ] `meowzastardogspawner2` - Hound of Meowza
+- [ ] `missionbeacon` - Mission Beacon
+- [ ] `mole`
+- [ ] `moleringparent`
+- [ ] `notraDEATH` - Doctor Notra
+- [ ] `octotriguardleader` - Gazer
+- [ ] `orbitermaster` - Cat Eye
+- [ ] `orbitermaster2` - Cat Eye
+- [ ] `orbitroid_entrance` - Mysterious Spiky Box
+- [ ] `orbitroid_spawner`
+- [ ] `pacifist_healthdropper`
+- [ ] `pacifistchest1`
+- [ ] `pacifistchest10`
+- [ ] `pacifistchest2`
+- [ ] `pacifistchest3`
+- [ ] `pacifistchest4`
+- [ ] `pacifistchest5`
+- [ ] `pacifistchest6`
+- [ ] `pacifistchest7`
+- [ ] `pacifistchest8`
+- [ ] `pacifistchest9`
+- [ ] `pacifistchesthealth`
+- [ ] `pharaohDEATH` - Doom Scarab
+- [ ] `pharaohsignal1`
+- [ ] `pharaohsignal2`
+- [ ] `pharaohsignal3`
+- [ ] `pharaohsignal4`
+- [ ] `prisonescapeeleader`
+- [x] `pufferfishpre` - Pufferfish - AI `puffer_small`
+- [ ] `racebossDEATH` - Chariot Judge
+- [ ] `racetracksignal` - Slave Chariot
+- [ ] `raijinDEATH` - Jinn
+- [ ] `raijinringmaster` - Flame Disc
+- [ ] `raildoc_patient_help`
+- [ ] `raildocA_master`
+- [ ] `raildocA_node_1`
+- [ ] `raildocA_node_10`
+- [ ] `raildocA_node_2`
+- [ ] `raildocA_node_3`
+- [ ] `raildocA_node_4`
+- [ ] `raildocA_node_5`
+- [ ] `raildocA_node_6`
+- [ ] `raildocA_node_7`
+- [ ] `raildocA_node_8`
+- [ ] `raildocA_node_9`
+- [ ] `raildocB_master`
+- [ ] `raildocB_node_1`
+- [ ] `raildocB_node_10`
+- [ ] `raildocB_node_2`
+- [ ] `raildocB_node_3`
+- [ ] `raildocB_node_4`
+- [ ] `raildocB_node_5`
+- [ ] `raildocB_node_6`
+- [ ] `raildocB_node_7`
+- [ ] `raildocB_node_8`
+- [ ] `raildocB_node_9`
+- [ ] `raildocC_master`
+- [ ] `raildocC_node_1`
+- [ ] `raildocC_node_10`
+- [ ] `raildocC_node_2`
+- [ ] `raildocC_node_3`
+- [ ] `raildocC_node_4`
+- [ ] `raildocC_node_5`
+- [ ] `raildocC_node_6`
+- [ ] `raildocC_node_7`
+- [ ] `raildocC_node_8`
+- [ ] `raildocC_node_9`
+- [ ] `rebelcitybeacon` - Mission Beacon
+- [ ] `ringtail`
+- [ ] `riotguardleader2`
+- [ ] `shieldswarmspawner`
+- [ ] `sky_boss1_hotspot`
+- [ ] `sky_boss2_hotspot`
+- [ ] `sky_boss3_hotspot`
+- [ ] `sky_boss3_hotspot2`
+- [ ] `sky_boss3_reticle`
+- [ ] `sky_boss4` - Bomber
+- [ ] `sky_boss4_hotspot`
+- [ ] `sky_boss5_shield`
+- [ ] `sky_boss6_spirit_controller`
+- [ ] `sky_boss7`
+- [ ] `sky_boss7_sunfoxtrap`
+- [ ] `sky_boss8` - Fixer
+- [ ] `sky_boss_markerremover`
+- [ ] `sky_capturepoint01`
+- [ ] `sky_capturepoint01_complete`
+- [ ] `sky_capturepoint02`
+- [ ] `sky_capturepoint02_complete`
+- [ ] `sky_capturepoint03`
+- [ ] `sky_capturepoint03_complete`
+- [ ] `sky_capturepoint04`
+- [ ] `sky_capturepoint04_complete`
+- [ ] `sky_capturepoint05`
+- [ ] `sky_capturepoint05_complete`
+- [ ] `sky_capturepoint_child` - Capture Point
+- [ ] `sky_capturepoint_next` - Capture Point
+- [ ] `sky_spawner_marker`
+- [ ] `sky_spawner_master`
+- [ ] `sky_spawner_spawnpoint`
+- [ ] `skybossDEATH`
+- [ ] `skydungeon_steamdropper`
+- [ ] `skydungeontreasure`
+- [ ] `smokebossmarker` - High Priestess Tiffany
+- [ ] `snakeegg4` - Egg
+- [ ] `snakeeggNW` - Egg
+- [ ] `snakeeggSW` - Egg
+- [ ] `snaketurretshield`
+- [ ] `snaketurretshield2`
+- [ ] `sneezyblackbox` - Mysterious Black Box
+- [ ] `sneezymaster` - SN-Z
+- [ ] `sneezymaster_combatsim`
+- [ ] `solarisplanetmaster`
+- [ ] `solarisplanetmaster2`
+- [ ] `solarisringleader` - Ra Generator
+- [ ] `solarisringleader2`
+- [ ] `solarissunDEATH` - Ra Generator
+- [ ] `SP_5XHMT_arena2entrance_mazerunnerDEATH`
+- [ ] `SP_5XHMT_arena2entrance_mazerunnergoeast`
+- [ ] `SP_5XHMT_arena2entrance_mazerunnergoeast_switcher`
+- [ ] `SP_5XHMT_arena2entrance_mazerunnergonorth`
+- [ ] `SP_5XHMT_arena2entrance_mazerunnergonorth_switcher`
+- [ ] `SP_5XHMT_arena2entrance_mazerunnergosouth`
+- [ ] `SP_5XHMT_arena2entrance_mazerunnergosouth_switcher`
+- [ ] `SP_5XHMT_arena2entrance_mazerunnergowest`
+- [ ] `SP_5XHMT_arena2entrance_mazerunnergowest_switcher`
+- [ ] `SP_5XHMT_arena2entrance_thiefdungeonmaster`
+- [ ] `SP_5XHMT_arena2entrance_treasure` - Treasure
+- [ ] `SP_5XHMT_arena2entrance_treasurelocked` - Treasure
+- [ ] `SP_5XHMT_fireentrance_treasure` - Treasure
+- [ ] `SP_5XHMT_fireentrance_treasurelocked` - Treasure
+- [ ] `SP_5XHMT_iceentrance_hackdoorchain1`
+- [ ] `SP_5XHMT_iceentrance_hackdoorchain2`
+- [ ] `SP_5XHMT_iceentrance_hackdoorchain3`
+- [ ] `SP_5XHMT_iceentrance_hackdoorchain4`
+- [ ] `SP_5XHMT_iceentrance_hackdoorchainsignal1`
+- [ ] `SP_5XHMT_iceentrance_hackdoorchainsignal2`
+- [ ] `SP_5XHMT_iceentrance_hackdoorchainsignal3`
+- [ ] `SP_5XHMT_iceentrance_hackdoorchainsignal4`
+- [ ] `SP_5XHMT_iceentrance_treasure` - Treasure
+- [ ] `SP_5XHMT_iceentrance_treasurelocked` - Treasure
+- [ ] `SP_5XHMT_thiefentrance_key` - Vault Key
+- [ ] `SP_5XHMT_thiefentrance_keyspawner1`
+- [ ] `SP_5XHMT_thiefentrance_keyspawner2`
+- [ ] `SP_5XHMT_thiefentrance_keyspawner3`
+- [ ] `SP_5XHMT_thiefentrance_keyspawner4`
+- [ ] `SP_5XHMT_thiefentrance_lock` - Vault Lock
+- [ ] `SP_5XHMT_thiefentrance_treasure` - Treasure
+- [ ] `SP_5XHMT_thiefentrance_treasurelocked` - Treasure
+- [ ] `spaceturretspawner`
+- [ ] `spawneffect`
+- [ ] `spawneffectminion`
+- [ ] `spawneffectminion2`
+- [ ] `spiderbossDEATH` - White Spider
+- [ ] `spiderbossfence2` - White Spider
+- [ ] `spiderbossfencemaster` - White Spider
+- [ ] `spiderbosswebmaster1` - White Spider
+- [ ] `spiderbosswebmaster2` - White Spider
+- [ ] `spiderbosswebmaster3` - White Spider
+- [ ] `spiralmaster` - Orderly
+- [ ] `spiralmasterjr` - Orderly
+- [ ] `spirit_controller`
+- [ ] `spiritleader_controller`
+- [ ] `spiritleader_controller2`
+- [ ] `sprinklesDEATH` - Noble Politician
+- [ ] `sunfoxtrap2` - Winter Guard
+- [ ] `sunfoxtrap3` - Winter Guard
+- [ ] `sunfoxtrap3_combatsim`
+- [ ] `sunfoxtrap4` - Winter Guard
+- [ ] `sunfoxtrap5` - Winter Guard
+- [ ] `sunfoxtrap6` - Winter Guard
+- [ ] `sunfoxtrap7` - Winter Guard
+- [ ] `sunfoxtrap8`
+- [ ] `swarmbossswarmspawner`
+- [ ] `sweeperminionmaster`
+- [ ] `tankDEATH` - Big Dog
+- [ ] `tavernbeacon` - Mission Beacon
+- [ ] `temple_altar_heal`
+- [ ] `temple_spawner_tower` - Summoning Circle
+- [ ] `temple_spawner_tower2` - Summoning Circle
+- [ ] `teslahqDEATH` - Temple of Ra
+- [ ] `teslaroachhatcher`
+- [ ] `test_buffcheck`
+- [ ] `test_buffer`
+- [ ] `test_simprogresser`
+- [ ] `testChooseEvent`
+- [ ] `testDescendants`
+- [ ] `testDescendants_Egg`
+- [ ] `testDescendants_Hen`
+- [ ] `testVariable`
+- [ ] `thief_marker_1`
+- [ ] `thief_marker_10`
+- [ ] `thief_marker_2`
+- [ ] `thief_marker_3`
+- [ ] `thief_marker_4`
+- [ ] `thief_marker_5`
+- [ ] `thief_marker_6`
+- [ ] `thief_marker_7`
+- [ ] `thief_marker_8`
+- [ ] `thief_marker_9`
+- [ ] `thiefdungeonevent1spawner` - Event1spawner
+- [ ] `thiefidol1_key`
+- [ ] `thiefidol2_key`
+- [ ] `thiefidol3_key`
+- [ ] `thiefkey_old`
+- [ ] `thieftrooperleaderspawner` - Guard Dropship
+- [ ] `thiefwatcherspawnerE` - Thief Zapper
+- [ ] `thiefwatcherspawnerS` - Thief Zapper
+- [ ] `thiefwatcherspawnerW` - Thief Zapper
+- [ ] `thunderbeammaster` - Transimitter
+- [ ] `thunderboltmine` - Attack Orb
+- [ ] `thunderbosscloud` - Rei's Storm
+- [ ] `thunderbosscloudleader` - Rei's Storm
+- [ ] `thunderbossDEATH` - Rei
+- [ ] `thunderbossorbmaster` - Defence Orb
+- [ ] `thunderbossshieldbladeleader` - Defence Grid 2
+- [ ] `trapbutton`
+- [ ] `trapbuttonchild`
+- [ ] `trapmaster` - trap mechanism
+- [ ] `trapmaster_2count` - trap mechanism
+- [ ] `trapmaster_2count_fast` - trap mechanism
+- [ ] `trapmaster_2count_randomspeed` - trap mechanism
+- [ ] `trapmaster_2count_slow` - trap mechanism
+- [ ] `trapmaster_3count` - trap mechanism
+- [ ] `trapmaster_3count_fast` - trap mechanism
+- [ ] `trapmaster_3count_randomspeed` - trap mechanism
+- [ ] `trapmaster_3count_slow` - trap mechanism
+- [ ] `trapmaster_fast` - trap mechanism
+- [ ] `trapmaster_fast_ABC_CBA` - trap mechanism
+- [ ] `trapmaster_randomspeed` - trap mechanism
+- [ ] `trapmaster_slow` - trap mechanism
+- [ ] `trapmineorbiter`
+- [ ] `trapmineorbitermaster`
+- [ ] `trapmineorbitermaster2`
+- [ ] `treasureshiptreasure`
+- [ ] `triguardmaster`
+- [ ] `tut_02_fatblimp` - Com Platform
+- [ ] `tut_02_fatblimpDEATH` - Com Platform
+- [ ] `tut_02_flakblimp` - Com Grenadier
+- [ ] `tut_02_supplies`
+- [ ] `tut_03_gargantuaDEATH` - Base Commander
+- [ ] `tut_03_portalbarker`
+- [ ] `tut_04_berserkerDEATH` - Depot Guardian
+- [ ] `tut_05_navileaderDEATH` - Noble Crawler
+- [ ] `tut_05_trainA02` - Hunter Crawler
+- [ ] `tut_xx_ally` - Messenger Ship
+- [ ] `tut_xx_allyspawner`
+- [ ] `tutorial_heatventmaster`
+- [ ] `tutorial_heatventmasterjr`
+- [ ] `tutorial_laserwallmaster`
+- [ ] `tutorial_laserwallmasterjr`
+- [ ] `tutorialally` - Drill Sergeant Davis
+- [ ] `tutorialally2` - Drill Sergeant Davis
+- [ ] `tutorialattacker2`
+- [ ] `tutorialattacker2_walker`
+- [ ] `tutorialattacker2minion`
+- [ ] `tutorialattacker2spawner`
+- [ ] `tutorialattacker2spawner_walker`
+- [ ] `tutorialbackwallmaster`
+- [ ] `tutorialbackwallspawner`
+- [ ] `tutorialdungeontreasure` - Treasure
+- [ ] `tutorialdungeontreasure2` - Treasure
+- [ ] `tutorialmarker`
+- [ ] `tutorialmarker2`
+- [ ] `tutorialmarker2_1`
+- [ ] `tutorialmarker2_2`
+- [ ] `tutorialmarker2_3`
+- [ ] `tutorialportalmaker`
+- [ ] `tutorialportalmarkermaker`
+- [ ] `tutorialwalkerally2` - Drill Sergeant Davis
+- [ ] `tutorialwalkerdungeontreasure2` - Treasure
+- [ ] `tutrefugee`
+- [ ] `ufoDEATH` - Ambassador
+- [ ] `ufosaucermanager` - Ambassador
+- [ ] `wallsnakeleader2_noxp` - Venom Barrier
+- [ ] `weapontestmaster`
+- [ ] `weapontestrangemarker`
+- [ ] `willowispBUG`
+- [ ] `xpgiver`
+- [ ] `xpgiver_5`
+
+</details>

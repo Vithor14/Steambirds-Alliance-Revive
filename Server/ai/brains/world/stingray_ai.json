@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "id": "stingray_ai",
+  "name": "stingray_ai",
+  "author": "",
+  "description": "Dives at the player; when it gets close it keeps going straight for a moment (a pass), then turns around and dives again (the built-in \"charge\").",
+  "initial": "dive",
+  "states": [
+    {
+      "id": "dive",
+      "behavior": "dive",
+      "transitions": [
+        {"to": "pass", "when": [{"type": "playerWithin", "value": 6}]},
+        {"to": "Slow", "when": [{"type": "facingTarget", "value": 15, "not": true}]}
+      ]
+    },
+    {
+      "id": "Slow",
+      "move": {"mode": "approach", "distance": 14, "speed": 0.1, "lead": 0.15},
+      "fire": {"enabled": true},
+      "transitions": [
+        {"to": "dive", "when": [{"type": "facingTarget", "value": 10}]}
+      ],
+      "graphX": 329,
+      "graphY": -76
+    },
+    {
+      "id": "pass",
+      "behavior": "pass_through",
+      "transitions": [
+        {"to": "dive", "when": [{"type": "timeInState", "value": 0.4, "max": 1.2}]}
+      ],
+      "graphX": 310,
+      "graphY": 135
+    }
+  ],
+  "units": ["stingray"]
+}

@@ -9,9 +9,9 @@
     {
       "id": "Aproach",
       "move": {"mode": "approach", "builtin": "chase", "speed": 1},
-      "fire": {"enabled": true, "range": 15, "rateMult": 0.9},
+      "fire": {"enabled": true, "range": 15, "rateMult": 0.9, "always": true},
       "transitions": [
-        {"to": "Spawn Flys", "when": [{"type": "summonsAtMost", "value": -0}, {"type": "playerWithin", "value": 10}, {"type": "timeInState", "value": 0.5}]}
+        {"to": "Spawn Flys", "when": [{"type": "summonsAtMost", "value": -0}, {"type": "playerWithin", "value": 4}, {"type": "timeInState", "value": 0.5}]}
       ],
       "graphX": -23,
       "graphY": 8
@@ -55,5 +55,7 @@
       "graphY": 155
     }
   ],
-  "units": ["navileader"]
+  "units": ["navileader"],
+  "killSummonsOnDeath": true,
+  "killSummonsAfter": 1
 }

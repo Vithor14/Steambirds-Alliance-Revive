@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "hunter_ai",
+  "name": "hunter_ai",
+  "author": "",
+  "description": "Dives at the player; when it gets close it keeps going straight for a moment (a pass), then turns around and dives again (the built-in \"charge\").",
+  "initial": "dive",
+  "states": [{"id": "dive", "behavior": "dive", "transitions": []}],
+  "units": ["hunter"],
+  "deathSummons": []
+}

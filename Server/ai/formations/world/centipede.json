@@ -25,6 +25,7 @@
         "spin": 0,
         "angle": 0,
         "count": 9,
+        "distance": 1,
         "motion": "patrol",
         "point": "",
         "speed": 4
@@ -43,6 +44,7 @@
         "spin": 0,
         "angle": 0,
         "count": 1,
+        "distance": 1,
         "motion": "patrol",
         "point": "",
         "speed": 4

@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "id": "squid_ai",
+  "name": "squid_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "approach",
+  "states": [
+    {
+      "id": "approach",
+      "move": {"mode": "approach", "builtin": "chase", "lead": 0.1, "speed": 0.8},
+      "fire": {"enabled": false},
+      "transitions": [
+        {"to": "turns around", "when": [{"type": "playerWithin", "value": 2}]}
+      ]
+    },
+    {
+      "id": "turns around",
+      "move": {"mode": "flee", "distance": 14, "speed": 0},
+      "fire": {"enabled": false},
+      "transitions": [
+        {"to": "flees and shoots", "when": [{"type": "facingTarget", "value": 175, "not": true}]}
+      ],
+      "graphX": 306,
+      "graphY": 112
+    },
+    {
+      "id": "flees and shoots",
+      "move": {"mode": "flee", "distance": 14, "speed": 1.55},
+      "fire": {"enabled": true, "always": true},
+      "transitions": [
+        {"to": "flees_copy", "when": [{"type": "timeInState", "value": 1}]}
+      ]
+    },
+    {
+      "id": "flees_copy",
+      "move": {"mode": "flee", "distance": 14, "speed": 1.55},
+      "fire": {"enabled": false, "always": false},
+      "transitions": [
+        {"to": "approach", "when": [{"type": "timeInState", "value": 5}]}
+      ]
+    }
+  ],
+  "units": ["squid"]
+}

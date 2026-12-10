@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "id": "homingbomb_ai",
+  "name": "homingbomb_ai",
+  "author": "",
+  "description": "Waits until a player comes within 6, shows a red ! and turns to them for a second, then flies at them. Within 3 it flashes and blows up half a second later. Where it dies (blown up or shot down) it leaves the invisible bombbarrelboom, which fires the ring of bullets.",
+  "initial": "waiting",
+  "states": [
+    {
+      "id": "waiting",
+      "move": {"mode": "hold", "builtin": "kamikaze", "face": false, "spinRate": 30},
+      "fire": {"enabled": true},
+      "transitions": [
+        {"to": "waiting2", "when": [{"type": "playerWithin", "value": 6}]}
+      ],
+      "graphX": 86,
+      "graphY": 86
+    },
+    {
+      "id": "waiting2",
+      "move": {"mode": "hold", "builtin": "kamikaze", "face": true, "spinRate": -0},
+      "fire": {"enabled": true},
+      "emote": "Enemy_Exclamation",
+      "transitions": [
+        {"to": "chase", "when": [{"type": "timeInState", "value": 1}]}
+      ],
+      "graphX": 365,
+      "graphY": 8
+    },
+    {
+      "id": "chase",
+      "move": {"mode": "approach", "builtin": "kamikaze", "face": false, "spinRate": 30, "lead": 0.2},
+      "fire": {"enabled": true},
+      "transitions": [
+        {"to": "explode", "when": [{"type": "playerWithin", "value": 3}]}
+      ],
+      "graphX": 572,
+      "graphY": 116
+    },
+    {
+      "id": "explode",
+      "move": {"mode": "hold", "builtin": "kamikaze", "face": false, "spinRate": 30},
+      "fire": {"enabled": true},
+      "transitions": [
+        {"to": "BOOM", "when": [{"type": "timeInState", "value": 0.5}]}
+      ],
+      "effect": "enemyEffect_DamageZone_medium",
+      "graphX": 197,
+      "graphY": 207
+    },
+    {
+      "id": "BOOM",
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": true},
+      "selfDestruct": true,
+      "transitions": [],
+      "graphX": 606,
+      "graphY": 287,
+      "effect": "enemyEffect_DamageZone_medium"
+    }
+  ],
+  "deathSummons": [
+    {"unit": "bombbarrelboom", "ai": "new_bombbarrelboom_ai", "place": "here", "count": 1}
+  ],
+  "units": ["homingbomb"]
+}

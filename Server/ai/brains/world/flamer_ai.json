@@ -11,7 +11,7 @@
       "move": {"mode": "builtin", "builtin": "charge"},
       "fire": {"enabled": true, "range": 10},
       "transitions": [
-        {"to": "Hold", "when": [{"type": "playerWithin", "value": 2}]}
+        {"to": "Hold", "when": [{"type": "playerWithin", "value": 3}]}
       ]
     },
     {

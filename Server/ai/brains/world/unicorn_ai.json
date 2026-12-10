@@ -11,7 +11,7 @@
       "id": "roam",
       "graphX": 40,
       "graphY": 40,
-      "move": { "mode": "wander", "distance": 45, "interval": 7, "speed": 0.4, "topSpeed": 5 },
+      "move": { "mode": "wander", "distance": 45, "interval": 7, "speed": 0.4, "topSpeed": 0.5, "turnMult": 0.5 },
       "fire": { "enabled": false },
       "transitions": [
         { "to": "aim", "when": [ { "type": "playerWithin", "value": 40 } ] }
@@ -22,7 +22,7 @@
       "id": "aim",
       "graphX": 260,
       "graphY": 40,
-      "move": { "mode": "approach", "speed": 1, "topSpeed": 12, "turnMult": 0.6 },
+      "move": { "mode": "approach", "speed": 1, "topSpeed": 5, "turnMult": 0.4 },
       "fire": { "enabled": false },
       "transitions": [
         { "to": "roam", "when": [ { "type": "playerBeyond", "value": 55 } ] },
@@ -35,10 +35,10 @@
       "id": "dash",
       "graphX": 480,
       "graphY": 40,
-      "move": { "mode": "straight", "speed": 1, "topSpeed": 34, "turnMult": 0.05 },
+      "move": { "mode": "straight", "speed": 1, "topSpeed": 16, "turnMult": 0.05 },
       "fire": { "enabled": true, "always": true, "guns": [0, 2, 3], "rateMult": 2 },
       "transitions": [
-        { "to": "fan", "when": [ { "type": "timeInState", "value": 0.5 } ] }
+        { "to": "fan", "when": [ { "type": "timeInState", "value": 0.4 } ] }
       ]
     },
     {
@@ -56,10 +56,10 @@
       "id": "recover",
       "graphX": 920,
       "graphY": 40,
-      "move": { "mode": "hold", "face": false, "topSpeed": 100 },
+      "move": { "mode": "wander", "face": false, "topSpeed": 4 },
       "fire": { "enabled": false },
       "transitions": [
-        { "to": "aim", "when": [ { "type": "timeInState", "value": 0.8 } ] }
+        { "to": "aim", "when": [ { "type": "timeInState", "value": 3, "max": 5 } ] }
       ]
     }
   ]

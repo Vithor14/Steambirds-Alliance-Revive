@@ -1,0 +1,169 @@
+{
+  "format": 1,
+  "id": "ghostship",
+  "name": "ghostship",
+  "author": "",
+  "description": "",
+  "bindToUnit": true,
+  "leader": {
+    "unit": "ghostship",
+    "ai": ""
+  },
+  "spacing": 1.7,
+  "points": [],
+  "members": [
+    {
+      "id": "m1",
+      "unit": "skull",
+      "ai": "charger",
+      "role": "m1",
+      "place": {
+        "kind": "follow",
+        "x": 0,
+        "y": -3,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "m2",
+      "unit": "skull",
+      "ai": "charger",
+      "role": "m2",
+      "place": {
+        "kind": "follow",
+        "x": 2,
+        "y": -2,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "m3",
+      "unit": "skull",
+      "ai": "charger",
+      "role": "m3",
+      "place": {
+        "kind": "follow",
+        "x": 3,
+        "y": 0,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "m4",
+      "unit": "skull",
+      "ai": "charger",
+      "role": "m4",
+      "place": {
+        "kind": "follow",
+        "x": 2,
+        "y": 2,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "m5",
+      "unit": "skull",
+      "ai": "charger",
+      "role": "m5",
+      "place": {
+        "kind": "follow",
+        "x": 0,
+        "y": 3,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "m6",
+      "unit": "skull",
+      "ai": "charger",
+      "role": "m6",
+      "place": {
+        "kind": "follow",
+        "x": -2,
+        "y": 2,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "m7",
+      "unit": "skull",
+      "ai": "charger",
+      "role": "m7",
+      "place": {
+        "kind": "follow",
+        "x": -3,
+        "y": 0,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "m8",
+      "unit": "skull",
+      "ai": "charger",
+      "role": "m8",
+      "place": {
+        "kind": "follow",
+        "x": -2,
+        "y": -2,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    }
+  ],
+  "links": [
+    {
+      "when": {
+        "died": "leader"
+      },
+      "do": "killAll"
+    }
+  ],
+  "leaderAi": ""
+}

@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "id": "foxtrot_ai",
+  "name": "foxtrot_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "start",
+  "states": [
+    {
+      "id": "start",
+      "move": {"mode": "orbit", "distance": 4, "speed": 0.7, "around": "summoner"},
+      "fire": {"enabled": true},
+      "transitions": [
+        {"to": "far", "when": [{"type": "hasTarget", "value": 3}]}
+      ]
+    },
+    {
+      "id": "far",
+      "move": {"mode": "approach", "builtin": "chase", "lead": 0.5},
+      "fire": {"enabled": true},
+      "transitions": [
+        {"to": "near", "when": [{"type": "playerWithin", "value": 3}]}
+      ]
+    },
+    {
+      "id": "near",
+      "move": {"mode": "hold", "distance": 14, "speed": 0.7},
+      "fire": {"enabled": true},
+      "transitions": [
+        {"to": "far", "when": [{"type": "playerBeyond", "value": 3}]}
+      ]
+    }
+  ],
+  "units": ["foxtrot"]
+}

@@ -9,9 +9,12 @@
   "states": [
     {
       "id": "main",
-      "move": {"mode": "orbit", "builtin": "chase", "distance": 15, "around": "player"},
+      "move": {"mode": "orbit", "builtin": "chase", "distance": 4, "around": "player", "lead": 0.25},
       "fire": {"enabled": true, "range": 5, "aimLead": 1},
-      "summonCount": 0
+      "summonCount": 0,
+      "becomes": "trainA01",
+      "becomesAi": "world_train_head",
+      "becomesState": "main"
     }
   ],
   "units": ["trainA01"]

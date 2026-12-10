@@ -1,0 +1,10 @@
+{
+  "name": "formation_ghostship_m8",
+  "author": "",
+  "description": "Created from the formation editor. It holds still and shoots; the formation places it.",
+  "initial": "main",
+  "units": ["skull"],
+  "states": [{"id": "main", "move": {"mode": "builtin", "builtin": "circle"}, "fire": {"enabled": true, "range": 15, "aimLead": 2}}],
+  "format": 1,
+  "id": "formation_ghostship_m8"
+}

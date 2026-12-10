@@ -7,7 +7,7 @@
     {
       "id": "attack",
       "move": {"mode": "hold", "distance": 14, "deviation": 30, "speed": 0.7, "farSpeed": 1, "face": false},
-      "fire": {"enabled": true, "range": 20},
+      "fire": {"enabled": true, "range": 20, "always": true},
       "transitions": []
     }
   ],

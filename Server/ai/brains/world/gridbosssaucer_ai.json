@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "gridbosssaucer_ai",
+  "name": "gridbosssaucer_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "move": {"mode": "hold", "builtin": "chase", "spinRate": -0, "face": false},
+      "fire": {"enabled": true, "range": 20, "always": true},
+      "transitions": []
+    }
+  ],
+  "units": ["gridbosssaucer"]
+}
