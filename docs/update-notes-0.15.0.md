@@ -101,6 +101,13 @@ Base: 0.14.0 (08/12/2026). Client **201219.1413**. Steambirds Quieter **1.34.0**
   `tools\make_ai_checklist.py` (standard library only) from `unit-origins.json`, the AI files, the dungeon maps and `enemies.json`; run it again
   after making AIs.
 
+## Nexus
+
+- **The welcome line in the Nexus is correct again.** It still said "Map rebuilt from Open Beta videos; the stores open, but buying does not
+  work yet", which stopped being true on 22/11 (the stores sell: `docs/stores.md`). It now reads "Welcome to Rebel City! The stores, the
+  Workshop and the Pub are open. Type /help to see the chat commands." (`Program.Transfers.cs`, the Nexus branch of the plane spawn). The
+  host's own welcome message and the Nexus combat notice that follow it are unchanged.
+
 ## Open world
 
 - **The starting beach has enemies again: the safe zone around the spawn is 30 units, not 70.** `world.json` > `spawn.safeZoneRadius` (the

@@ -284,7 +284,7 @@ public static partial class Program
                 // The portal to the open world (world.json).
                 WorldServer.SendNexusPortal(server, connection, Clock.Elapsed.TotalSeconds, Log);
                 WorldObjects.SendChat(server, connection,
-                    $"Welcome to {Nexus.Name}! (Map rebuilt from Open Beta videos; the stores open, but buying does not work yet.)");
+                    $"Welcome to {Nexus.Name}! The stores, the Workshop and the Pub are open. Type /help to see the chat commands.");
                 ServerNetworkSettings network = ServerNetworkSettingsFile.Current;
                 if (!string.IsNullOrWhiteSpace(network.WelcomeMessage)) WorldObjects.SendChat(server, connection, network.WelcomeMessage);
                 if (network.NexusCombat)
