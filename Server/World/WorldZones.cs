@@ -50,14 +50,34 @@ public static class WorldZones
     }
 
     // Gives every cell inside the land limit the zone it falls in. Returns the number of cells given.
-    public static int Assign(WorldMap map, float[,] cx, float[,] cy, float landLimit, int seed)
+    // biomeSizes of 1 on every band leaves the weights and the palace ring exactly as they are.
+    public static int Assign(WorldMap map, float[,] cx, float[,] cy, float landLimit, int seed, IReadOnlyDictionary<string, float>? biomeSizes)
     {
         float radius = map.Radius;
         var regions = Original.Select(s => WorldData.Regions.First(r => r.Name == s.Tile)).ToArray();
         int palace = Array.FindIndex(Original, s => s.Tile == "highmountains");
         // The same arrangement, drawn inside the inner disk, so every zone shrinks and the palace ring stays even.
         float k = radius * Spread * InnerReach;
+        bool custom = !SteambirdsShared.WorldBiomeScales.IsDefault(biomeSizes);
         float palaceAt = landLimit * InnerReach;
+        if (custom)
+        {
+            // The palace ring's share of the radius, and the inner disk's, each scaled and fitted back onto the land.
+            float palaceScale = SteambirdsShared.WorldBiomeScales.Of(biomeSizes, "highmountains");
+            float innerScale = 0f;
+            int innerBands = 0;
+            foreach (string band in SteambirdsShared.WorldBiomeScales.Bands)
+            {
+                if (band == "highmountains") continue;
+                innerScale += SteambirdsShared.WorldBiomeScales.Of(biomeSizes, band);
+                innerBands++;
+            }
+            innerScale /= Math.Max(1, innerBands);
+            float ring = 1f - InnerReach;
+            float palaceShare = ring * palaceScale;
+            float inner = InnerReach * innerScale;
+            palaceAt = landLimit * inner / Math.Max(0.05f, inner + palaceShare);
+        }
         float amount = radius * WarpAmount;
         float size = radius * WarpSize;
         int count = 0;
@@ -82,7 +102,9 @@ public static class WorldZones
                 for (int s = 0; s < Original.Length; s++)
                 {
                     float dx = px - Original[s].U * k, dy = py - Original[s].V * k;
-                    float score = MathF.Sqrt(dx * dx + dy * dy) / Original[s].Weight;
+                    float weight = Original[s].Weight;
+                    if (custom) weight *= SteambirdsShared.WorldBiomeScales.Of(biomeSizes, regions[s].Base);
+                    float score = MathF.Sqrt(dx * dx + dy * dy) / weight;
                     if (score < bestScore)
                     {
                         bestScore = score;

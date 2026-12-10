@@ -13,9 +13,9 @@ public static partial class WorldServer
     // What decides the map and the sites: if one of these changes in world.json, a standby world is built again.
     private static string Signature(WorldSettings s)
     {
-        return string.Join("|", s.Seed, s.SizeScale, s.BiomeScale, s.Layout, s.LandFraction, s.Spawn.X, s.Spawn.Y, s.Spawn.Rotation,
-            s.Spawn.SafeZoneRadius, s.Enemies.SiteSpacingTiles, string.Join(",", s.Enemies.Skip),
-            s.BossArenas, s.BossArenaSize, s.BossArenaMinDistance, System.Text.Json.JsonSerializer.Serialize(s.BossArenaBosses));
+        return string.Join("|", s.Seed, s.SizeScale, s.BiomeScale, SteambirdsShared.WorldBiomeScales.Signature(s.BiomeSizes), s.Layout, s.LandFraction,
+            s.Spawn.X, s.Spawn.Y, s.Spawn.Rotation, s.Spawn.SafeZoneRadius, s.Enemies.SiteSpacingTiles, s.Enemies.Density,
+            string.Join(",", s.Enemies.Skip), s.BossArenas, s.BossArenaSize, s.BossArenaMinDistance, System.Text.Json.JsonSerializer.Serialize(s.BossArenaBosses));
     }
 
     // Called by Update with the world locked. Builds the standby world, or builds it again when world.json changed.

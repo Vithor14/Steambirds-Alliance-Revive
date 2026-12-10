@@ -31,10 +31,13 @@ public static class WorldRings
     public static bool Usable() => WorldZones.Usable();
 
     // Gives every cell inside the land limit the ring (and variant) it falls in. Returns the number of cells given.
-    public static int Assign(WorldMap map, float[,] cx, float[,] cy, float landLimit, int seed)
+    // biomeSizes of 1 on every band keeps the elevation path below, so a world at the game's sizes does not move.
+    public static int Assign(WorldMap map, float[,] cx, float[,] cy, float landLimit, int seed, IReadOnlyDictionary<string, float>? biomeSizes)
     {
         // The scale fitted to the land: OriginElevation at the center, 0 at the land limit.
         map.UnitsPerElevation = Math.Max(1f, landLimit) / WorldData.OriginElevation;
+        bool custom = !SteambirdsShared.WorldBiomeScales.IsDefault(biomeSizes);
+        float[] outer = custom ? WorldBiomeSizes.OuterRadii(landLimit, biomeSizes) : Array.Empty<float>();
         var sites = WorldZones.Original
             .Select(s => (Region: WorldData.Regions.First(r => r.Name == s.Tile), Angle: Compass(s.U, s.V)))
             .ToArray();
@@ -55,8 +58,11 @@ public static class WorldRings
                                        + (WorldZones.Noise(seed, x / fineSize, y / fineSize, 5) - 0.5f) * 2f * fine);
                 float py = y + calm * ((WorldZones.Noise(seed, x / size, y / size, 4) - 0.5f) * 2f * amount
                                        + (WorldZones.Noise(seed, x / fineSize, y / fineSize, 6) - 0.5f) * 2f * fine);
-                float elevation = map.ElevationAt(MathF.Sqrt(px * px + py * py));
-                List<WorldData.Region> options = WorldData.RegionsAtElevation(elevation);
+                float warped = MathF.Sqrt(px * px + py * py);
+                List<WorldData.Region> options = custom
+                    ? WorldBiomeSizes.RegionsOf(WorldBiomeSizes.BandAt(warped, outer))
+                    : WorldData.RegionsAtElevation(map.ElevationAt(warped));
+                if (options.Count == 0) options = WorldData.RegionsAtElevation(map.ElevationAt(warped));
                 WorldData.Region region = options[0];
                 if (options.Count > 1)
                 {

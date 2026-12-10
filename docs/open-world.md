@@ -60,7 +60,11 @@ The client has the data structures (`WorldLayout`, `GroundAssetContainer`, `Terr
   `GRP<n>_xleader` are a group, `SLO<n>_x` / `SLO-x` / `SOL<n>_x` a solo enemy (so are `SPC`, `HVY`, `XXX_` and `unit_` files: each unit comes alone), `BOS` bosses and their parts (a boss is created only when the host asks, see
   "Lists, bosses and requests" below). Helpers of other units
   (controllers, grenades, clones, exploders...) and what units fire (names ending in missile, bomb, laser, fireball, hammer...) are left out by name.
-- A region has "spawn sites" on a jittered grid (`siteSpacingTiles`). A player within `spawnRadius` makes the site create one
+- A region has "spawn sites" on a jittered grid (`siteSpacingTiles`). `enemies.density` (default 2) divides that spacing by the
+  square root of the density, so 2 places twice as many sites, and gives each player their own alive count: `maxAlive` times the
+  density (100 at density 2 keeps 200 near that player), instead of one cap shared by the whole world. The world stops at 480.
+  Server > Open world > Enemies. The sites change the next time the world is built; the count applies at once.
+- A player within `spawnRadius` makes the site create one
   group (a leader and followers, or one solo) of the region's pool, asleep: it wakes when a player is within `wakeRadius`, or on a hit.
   Farther than `despawnRadius` from every player the group is taken away. After the group dies the site rests
   `secondsPerStandardEnemyIn10x10 x enemies x respawnScale`.
@@ -68,7 +72,7 @@ The client has the data structures (`WorldLayout`, `GroundAssetContainer`, `Terr
   about 68 units wide in the `rings` layout, and left City Ruins with no enemy). A biome that ends up with no site has no enemies and cannot
   keep its `minimum`; the Map tab's *Spawn sites* layer counts the sites per biome and warns about a biome with none.
 - The type is `world/<template>` (the game's unit, free to roam, no area limit). A unit with no AI picked for its biome runs `generic_chase`. Biome lists, exact group counts, `generic_orbit_leader` and the boss formations are in *Lists, bosses and requests* (`world-enemies.json`, `formations.json`, `Server/ai/brains/world`).
-- The server limit is 140 enemies per instance; `maxAlive` (100) stays under it.
+- A dungeon instance starts at 140 enemies. The open world raises that to the density cap (up to 480) before it spawns, because one player can keep more than 140.
 
 ### What each client is told about (`Enemies.Interest.cs`, `viewRadius`)
 
@@ -141,6 +145,12 @@ outward:
   Local Guard Post east, Poison Farms south-west, Graveyard west, Fishing Zone east, Dog Base north and south, Egyptian Dig north-west,
   Hospital Area south-west and Robot Factory south-east.
 - The map keeps its elevation scale (`WorldMap.UnitsPerElevation`), which the live World map tab and the position chat command use.
+- **Biome size.** `world.json` > `biomeSizes` is a multiplier on each band's share of the radius (1 = the game's own span: beach 8,
+  lowlands 20, midlands 21, highlands 20, mountains 13, highmountains 18 elevation points). The bands are fitted so they still
+  fill the land: a bigger City Ruins takes room from the rings outside it. The ground, the borders and the spawn sites follow
+  on the next build (`WorldBiomeSizes`). At 1 on every band the rings stay on the elevation path, so the land does not move.
+  When a band is not 1×, the random layout uses the same shares, and the original layout grows each zone's weight and the Imperial Palace ring.
+  Server > Open world > World settings has a slider per band, and one for the world size (`sizeScale`).
 
 ## Boss arenas (05/12, 0.12.0)
 

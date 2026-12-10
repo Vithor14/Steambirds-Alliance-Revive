@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SteambirdsShared;
 
 namespace SteambirdsLauncher.Core;
 
@@ -17,6 +18,10 @@ public sealed class WorldOverlaySettings
     public float ViewRadius { get; private set; } = 90f;
     public float WakeRadius { get; private set; } = 75f;
     public float SiteSpacingTiles { get; private set; } = 4f;
+    public float Density { get; private set; } = WorldEnemyDensity.Default;
+
+    // The spacing the server actually places sites at (density 2 packs them twice as tight in area).
+    public float EffectiveSiteSpacing => WorldEnemyDensity.SpacingTiles(SiteSpacingTiles, Density);
     public string EdgeMode { get; private set; } = "wall";
     public float EdgeMargin { get; private set; } = 24f;
     public float EdgeNexusDistance { get; private set; } = 20f;
@@ -53,6 +58,7 @@ public sealed class WorldOverlaySettings
                 result.ViewRadius = Math.Max(0f, Number(enemies, "viewRadius", result.ViewRadius));
                 result.WakeRadius = Math.Max(0f, Number(enemies, "wakeRadius", result.WakeRadius));
                 result.SiteSpacingTiles = Math.Max(1f, Number(enemies, "siteSpacingTiles", result.SiteSpacingTiles));
+                result.Density = WorldEnemyDensity.Clamp(Number(enemies, "density", result.Density));
             }
             if (root.TryGetProperty("edgeMode", out JsonElement mode) && mode.ValueKind == JsonValueKind.String)
                 result.EdgeMode = (mode.GetString() ?? "wall").Trim().ToLowerInvariant();

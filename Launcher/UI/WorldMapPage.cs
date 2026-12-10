@@ -255,12 +255,12 @@ internal sealed class WorldMapPage : UserControl
                     role = TextRole.Warn;
                 }
                 bool stale = map.SiteSettings != null && (Math.Abs(map.SiteSettings.SafeZoneRadius - overlaySettings.SafeZoneRadius) > 0.01f ||
-                                                          Math.Abs(map.SiteSettings.SiteSpacingTiles - overlaySettings.SiteSpacingTiles) > 0.01f);
+                                                          Math.Abs(map.SiteSettings.SiteSpacingTiles - overlaySettings.EffectiveSiteSpacing) > 0.05f);
                 if (stale)
                 {
-                    text = (text.Length > 0 ? text + "\n" : "") + L.F("The sites shown were built with safe zone {0} and spacing {1}; world.json now says {2} and {3}. The server builds the world again with the new values when it runs.",
+                    text = (text.Length > 0 ? text + "\n" : "") + L.F("The sites shown were built with safe zone {0} and spacing {1}; the settings now use safe zone {2} and spacing {3} (enemy density is included in the spacing). The server builds the world again with the new values when it runs.",
                         map.SiteSettings!.SafeZoneRadius.ToString("0.#"), map.SiteSettings.SiteSpacingTiles.ToString("0.#"),
-                        overlaySettings.SafeZoneRadius.ToString("0.#"), overlaySettings.SiteSpacingTiles.ToString("0.#"));
+                        overlaySettings.SafeZoneRadius.ToString("0.#"), overlaySettings.EffectiveSiteSpacing.ToString("0.#"));
                     role = TextRole.Warn;
                 }
             }

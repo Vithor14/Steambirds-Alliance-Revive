@@ -22,13 +22,19 @@ internal sealed class WorldPage : UserControl
         var top = Ui.WrapFlow(rerollButton, rerollStatus);
         top.Dock = DockStyle.Top;
 
+        // An older world.json has no biome-size object and no enemy density: write them in so the sliders and the Enemies tab can show them.
+        SteambirdsShared.WorldFileEnsure.Apply(LauncherPaths.ServerFile("world.json"), null);
+
         string savedNote = L.T("The server builds the new world right away if nobody is in the open world.");
+        SettingsSection generation = SettingsSection.Part(L.T("Map generation"), "world.json",
+            new[] { "layout", "sizeScale", "biomeSizes", "seed", "pregenerate", "biomeScale", "landFraction", "edgeMode", "edgeMargin", "edgeNexusDistance" }, savedNote);
+        generation.CustomEditors["sizeScale"] = WorldScaleSlider.Editor;
+        generation.CustomEditors["biomeSizes"] = BiomeSizeSliders.Editor;
         var settings = new SettingsPage(tip,
             L.T("Settings of the open world (world.json). The server reads the file by itself: if nobody is in the world, the new map is built at once (see the Map tab); " +
                 "with players inside it starts when the world is empty. How enemies spawn is in the Enemies tab and which enemies live in each biome in the Enemies of each biome tab; carriers and the spawn point are in the file itself (Settings tab, Files)."),
             SettingsSection.Part(L.T("The world"), "world.json", new[] { "enabled", "name", "maxPlayers" }, savedNote),
-            SettingsSection.Part(L.T("Map generation"), "world.json",
-                new[] { "layout", "sizeScale", "seed", "pregenerate", "biomeScale", "landFraction", "edgeMode", "edgeMargin", "edgeNexusDistance" }, savedNote),
+            generation,
             SettingsSection.Part(L.T("Boss arenas and guidance"), "world.json",
                 new[] { "bossArenas", "bossArenaSize", "bossArenaMinDistance", "meowzaGuardMinTier", "meowzaTransport", "meowzaGuidance", "questGuidance" }, savedNote),
             SettingsSection.Part(L.T("Event bosses"), "world.json",

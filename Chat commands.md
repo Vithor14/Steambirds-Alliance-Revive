@@ -157,7 +157,7 @@ Open world server (port 1114, terrain `Basic`, settings in `world.json`). The Ne
 | Command | Where | What it does |
 | --- | --- | --- |
 | `/world` | anywhere | Goes to the open world (builds the map if nobody is in it) |
-| `/worldinfo` | anywhere | Seed, players, spawn sites with enemies, your position, region and elevation, the carriers and the event bosses alive |
+| `/worldinfo` | anywhere | Seed, players, spawn sites with enemies, enemy density and enemies per player, your position, region and elevation, the carriers and the event bosses alive |
 | `/carrier [NAME]` | in the world | Puts a dungeon carrier of an open dungeon next to you (to test; with no name, the first open dungeon) |
 | `/eventboss [UNIT]` | in the world, host's PC | Calls an event boss of `eventBossList` now (to test; with no unit, a random one), ignoring the chance and the events it needs |
 | `/events` | anywhere | The scheduled events running now and the next four (UTC) |

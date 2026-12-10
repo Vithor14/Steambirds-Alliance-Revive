@@ -29,7 +29,7 @@ public static class NetworkFileKeys
     private readonly record struct KeySpan(string Key, int ValueEnd);
 
     // The keys it added (empty when the file had them all, or could not be changed).
-    public static List<string> AddMissing(string path, string defaultText, Action<string, string>? log)
+    public static List<string> AddMissing(string path, string defaultText, Action<string, string>? log, string category = "NETWORK")
     {
         var added = new List<string>();
         try
@@ -68,13 +68,13 @@ public static class NetworkFileKeys
             string temp = path + ".tmp";
             File.WriteAllBytes(temp, bytes);
             File.Move(temp, path, true);
-            log?.Invoke("NETWORK", Path.GetFileName(path) + ": added the key(s) " + string.Join(", ", added) +
+            log?.Invoke(category, Path.GetFileName(path) + ": added the key(s) " + string.Join(", ", added) +
                 " with their default values (the file came from an older version); the launcher shows them now");
             return added;
         }
         catch (Exception e)
         {
-            log?.Invoke("NETWORK", "could not add the new keys to " + path + " (" + e.Message + "): the server uses their default values");
+            log?.Invoke(category, "could not add the new keys to " + path + " (" + e.Message + "): the server uses their default values");
             return new List<string>();
         }
     }

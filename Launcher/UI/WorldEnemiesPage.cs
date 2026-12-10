@@ -108,6 +108,9 @@ internal sealed class WorldEnemiesPage : UserControl
         // ---------------------------------------------------------------- numbers
         fields = new List<Field>
         {
+            new Field("density", L.T("Enemy density"),
+                L.T("How full the world is around each player. 1 keeps the distance between spawn sites and gives each player the per-player count below. 2 (the default) places twice as many spawn sites and lets each player keep twice as many enemies alive nearby. 4 is the fullest. The old world shared one cap among everybody. Spawn sites change the next time the world is built; how many stay alive applies at once."),
+                0.5m, 4m, 2, 0.25m, 2m),
             new Field("spawnRadius", L.T("A spawn site wakes up when a player is closer than"),
                 L.T("Distance (units) from a player at which a spawn site creates its enemies. Farther away the land is empty."), 40, 400, 0, 10, 150),
             new Field("despawnRadius", L.T("Enemies are taken away when every player is farther than"),
@@ -116,10 +119,10 @@ internal sealed class WorldEnemiesPage : UserControl
                 L.T("Enemies are created asleep. They wake up when a player comes this close (units) or when they are hit."), 10, 300, 0, 5, 75),
             new Field("viewRadius", L.T("A player sees enemies within (0 = all)"),
                 L.T("A client is only told about the enemies within this distance of its plane, so the radar does not fill with arrows. 0 tells every player about every enemy. Keep it above the wake distance."), 0, 800, 0, 10, 90),
-            new Field("maxAlive", L.T("Most enemies alive at once"),
-                L.T("Limit of enemies from spawn sites in the whole world (the server's own limit is 140 per instance)."), 1, 130, 0, 5, 100),
+            new Field("maxAlive", L.T("Enemies per player, before density"),
+                L.T("How many enemies from spawn sites one player keeps alive, before Enemy density multiplies it. Each player has their own count. 100 at density 2 keeps 200 near that player."), 1, 130, 0, 5, 100),
             new Field("siteSpacingTiles", L.T("Distance between spawn sites (tiles)"),
-                L.T("A tile is 12 units. Smaller = more spawn sites, so more enemies. Applies the next time the world is built."), 1.5m, 30, 1, 0.5m, 4),
+                L.T("A tile is 12 units, before Enemy density. Smaller = more spawn sites. Density 2 places twice as many (the distance is divided by the square root of the density). Applies the next time the world is built."), 1.5m, 30, 1, 0.5m, 4),
             new Field("safeZoneRadius", L.T("No spawn site closer to the spawn point than (units)"),
                 L.T("The safe zone around where players are born: no enemy spawn site is placed inside it. Keep it smaller than the starting beach (about 68 units at the default size): a zone that covers the whole beach leaves City Ruins without enemies. The Map tab draws it. Applies the next time the world is built."), 0, 300, 0, 5, 30, "spawn"),
             new Field("groupSizeMax", L.T("Most enemies in a group"),
@@ -371,7 +374,7 @@ internal sealed class WorldEnemiesPage : UserControl
             enabledLoaded = !values.TryGetValue("enabled", out JsoncProperty? enabled) || enabled.RawValue != "false";
             enabledBox.Checked = enabledLoaded;
             if (problem != null) Ui.SetStatus(settingsStatus, problem, TextRole.Warn);
-            else Ui.SetStatus(settingsStatus, L.T("The server reads world.json by itself: changes apply at once, except the distance between spawn sites (next world)."), TextRole.Muted);
+            else Ui.SetStatus(settingsStatus, L.T("The server reads world.json by itself. How many enemies each player keeps applies at once. Spawn sites (their distance and the density) apply the next time the world is built."), TextRole.Muted);
         }
         finally
         {

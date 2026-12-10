@@ -30,7 +30,7 @@ public static class WorldGenerator
     private static readonly (int Di, int Dj)[] Neighbor4 = { (0, 1), (1, 0), (0, -1), (-1, 0) };
 
     public static WorldMap Build(int seed, float sizeScale, float biomeScale, string layout, float landFraction, float spawnX, float spawnY, float spawnRotation, float safeRadius,
-        IReadOnlyList<WorldArenas.Request> arenas, float arenaMinDistance, Action<string, string> log)
+        IReadOnlyList<WorldArenas.Request> arenas, float arenaMinDistance, Action<string, string> log, IReadOnlyDictionary<string, float>? biomeSizes = null)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
         float worldRadius = WorldMap.RadiusFor(sizeScale);
@@ -44,6 +44,9 @@ public static class WorldGenerator
         // (WorldZones); anything else: islands made of random disks.
         bool rings = string.Equals(layout, "rings", StringComparison.OrdinalIgnoreCase) && WorldRings.Usable();
         bool original = !rings && string.Equals(layout, "original", StringComparison.OrdinalIgnoreCase) && WorldZones.Usable();
+        bool customBands = !SteambirdsShared.WorldBiomeScales.IsDefault(biomeSizes);
+        float[] bandOuter = customBands ? WorldBiomeSizes.OuterRadii(landLimit, biomeSizes) : Array.Empty<float>();
+        if (customBands) log("WORLD", "[world] biome sizes " + SteambirdsShared.WorldBiomeScales.Signature(biomeSizes));
 
         // Center and mask of every cell.
         var cx = new float[map.Cells, map.Cells];
@@ -106,8 +109,17 @@ public static class WorldGenerator
 
         WorldData.Region PickRegion(float x, float y)
         {
-            float elevation = WorldData.ElevationAt(MathF.Sqrt(x * x + y * y) / sizeScale);
-            List<WorldData.Region> options = WorldData.RegionsAtElevation(elevation);
+            float distance = MathF.Sqrt(x * x + y * y);
+            List<WorldData.Region> options;
+            if (customBands)
+            {
+                options = WorldBiomeSizes.RegionsOf(WorldBiomeSizes.BandAt(distance, bandOuter));
+                if (options.Count == 0) options = WorldData.RegionsAtElevation(WorldData.ElevationAt(distance / sizeScale));
+            }
+            else
+            {
+                options = WorldData.RegionsAtElevation(WorldData.ElevationAt(distance / sizeScale));
+            }
             if (options.Count == 1) return options[0];
             // The variant (lowlands, lowlands2, lowlands3...) belongs to a big patch of the world, not to each disk, so a
             // biome is one wide region instead of many small ones.
@@ -121,6 +133,7 @@ public static class WorldGenerator
         if (!original && !rings)
         {
         float beachBand = (WorldData.OriginElevation - beaches.Min(r => r.MinElevation)) * WorldData.DistancePerElevation * sizeScale;
+        if (customBands && bandOuter.Length > 0) beachBand = bandOuter[0];
         float core = Math.Clamp(beachBand * 0.95f, WorldData.MinDiskRadius, diskMax);
         Apply(new Disk { X = 0f, Y = 0f, R = core, Region = beaches[rng.Next(beaches.Count)] });
         for (int k = 0; k < 6; k++)
@@ -163,8 +176,8 @@ public static class WorldGenerator
             }
         }
 
-        int zonesLand = rings ? WorldRings.Assign(map, cx, cy, landLimit, seed)
-            : original ? WorldZones.Assign(map, cx, cy, landLimit, seed) : 0;
+        int zonesLand = rings ? WorldRings.Assign(map, cx, cy, landLimit, seed, biomeSizes)
+            : original ? WorldZones.Assign(map, cx, cy, landLimit, seed, biomeSizes) : 0;
 
         // ---- 2b: the boss arenas (the boss's own region stamped where it lives, WorldArenas)
         WorldArenas.Stamp(map, arenas, cx, cy, landLimit, seed, spawnX, spawnY, safeRadius, arenaMinDistance);

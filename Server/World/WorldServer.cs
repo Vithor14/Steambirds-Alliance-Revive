@@ -396,13 +396,15 @@ public static partial class WorldServer
             // The enemy lists first: the boss arenas go to the bosses each zone keeps.
             WorldEnemyPools.Build(settings.Enemies.Skip, log);
             s.Map = WorldGenerator.Build(s.Seed, settings.SizeScale, settings.BiomeScale, settings.Layout, settings.LandFraction, settings.Spawn.X, settings.Spawn.Y, settings.Spawn.Rotation,
-                settings.Spawn.SafeZoneRadius, WorldArenas.Requests(settings), settings.BossArenaMinDistance, log);
+                settings.Spawn.SafeZoneRadius, WorldArenas.Requests(settings), settings.BossArenaMinDistance, log, settings.BiomeSizes);
             BuildSites(s, settings);
             WorldLive.WriteMap(s.Map, settings.Spawn.X, settings.Spawn.Y, s.Sites.Select(site => (site.X, site.Y, site.Region.Name, site.Arena.Length > 0)).ToList(),
-                settings.Spawn.SafeZoneRadius, settings.Enemies.SiteSpacingTiles, log);
+                settings.Spawn.SafeZoneRadius, SteambirdsShared.WorldEnemyDensity.SpacingTiles(settings.Enemies.SiteSpacingTiles, settings.Enemies.Density), log);
             BuildGuards(s, settings, log);
             s.NextCarrierAt = now + 20.0;
-            log("WORLD", "[world] new world: " + s.Map.Summary + "; " + s.Sites.Count + " spawn site(s)");
+            log("WORLD", "[world] new world: " + s.Map.Summary + "; " + s.Sites.Count + " spawn site(s), density " +
+                settings.Enemies.Density.ToString("0.##") + ", " +
+                SteambirdsShared.WorldEnemyDensity.PerPlayer(settings.Enemies.MaxAlive, settings.Enemies.Density) + " enemies per player");
         }
         catch (Exception e)
         {

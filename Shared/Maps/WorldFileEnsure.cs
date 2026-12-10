@@ -1,0 +1,66 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace SteambirdsShared;
+
+// Writes the open-world keys this version adds into an older world.json, once, without touching the host's other values.
+// The launcher's settings pages only show keys the file already has, and the server reads a missing key as its default, so
+// both call this: the sliders and the density field show up, and the file says what the server is using.
+public static class WorldFileEnsure
+{
+    private static readonly Regex EnemiesOpen = new Regex(@"""enemies""\s*:\s*\{", RegexOptions.CultureInvariant);
+
+    private static readonly JsonDocumentOptions DocumentOptions = new JsonDocumentOptions
+    {
+        CommentHandling = JsonCommentHandling.Skip,
+        AllowTrailingCommas = true
+    };
+
+    public static void Apply(string path, Action<string, string>? log)
+    {
+        if (string.IsNullOrEmpty(path) || !File.Exists(path)) return;
+        NetworkFileKeys.AddMissing(path, WorldBiomeScales.Snippet, log, "WORLD");
+        InsertDensity(path, log);
+    }
+
+    // enemies.density, with its comment, as the first key of the enemies object.
+    private static void InsertDensity(string path, Action<string, string>? log)
+    {
+        try
+        {
+            byte[] bytes = File.ReadAllBytes(path);
+            bool bom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
+            string text = new UTF8Encoding(false).GetString(bytes, bom ? 3 : 0, bytes.Length - (bom ? 3 : 0));
+            if (HasDensity(text)) return;
+
+            Match open = EnemiesOpen.Match(text);
+            if (!open.Success) return;
+
+            string newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+            string insert = open.Value + newline +
+                "    // Enemy density: 1 keeps the spawn spacing below and gives each player the per-player count. 2 (default)" + newline +
+                "    // places twice as many spawn sites and lets each player keep twice as many enemies alive nearby." + newline +
+                "    \"density\": 2,";
+            string updated = text.Substring(0, open.Index) + insert + text.Substring(open.Index + open.Length);
+            JsonDocument.Parse(updated, DocumentOptions).Dispose();
+
+            string temp = path + ".tmp";
+            File.WriteAllText(temp, updated, new UTF8Encoding(bom));
+            File.Move(temp, path, true);
+            log?.Invoke("WORLD", Path.GetFileName(path) + ": added enemies.density (2), so each player gets more spawn sites and more enemies");
+        }
+        catch (Exception e)
+        {
+            log?.Invoke("WORLD", "could not add enemies.density to " + Path.GetFileName(path) + " (" + e.Message + "): the server uses 2");
+        }
+    }
+
+    private static bool HasDensity(string text)
+    {
+        using JsonDocument document = JsonDocument.Parse(text, DocumentOptions);
+        return document.RootElement.TryGetProperty("enemies", out JsonElement enemies) &&
+               enemies.ValueKind == JsonValueKind.Object &&
+               enemies.TryGetProperty("density", out _);
+    }
+}

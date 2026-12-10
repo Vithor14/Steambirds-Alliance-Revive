@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using SteambirdsShared;
 
 // Host settings of the open world (world.json, next to dungeons.json and enemies.json).
 // The file is created with the defaults the first time the server starts and read again when it changes:
@@ -26,6 +27,10 @@ public sealed class WorldSettings
 
     // Size of each island and biome (1 = the disk sizes of the game's config, 24.5 to 61 units). Bigger = fewer, larger regions with room for enemies.
     public float BiomeScale { get; set; } = 2.5f;
+
+    // Size of each biome band compared with the game (1 = the game's own share of the radius). The rings still fill the world.
+    // Keys: beach, lowlands, midlands, highlands, mountains, highmountains (WorldBiomeScales).
+    public Dictionary<string, float> BiomeSizes { get; set; } = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
 
     // "rings": concentric rings by the game's elevation bands, the tier going up outwards (Ruined City in the center, then the
     // lowlands, midlands, highlands, Noble Estates and Imperial Palace around the whole map; the variant of each ring comes from its
@@ -186,9 +191,12 @@ public sealed class WorldSettings
         // fill the screen with arrows for enemies far away. An enemy leaves the client a little beyond it. 0 = tell everybody
         // about every enemy. Keep it above wakeRadius, or enemies wake up before they show.
         public float ViewRadius { get; set; } = 90f;
-        // Distance between spawn sites, in tiles (12 units). Smaller = more enemies.
+        // Distance between spawn sites, in tiles (12 units), before Enemy density. Smaller = more enemies.
         public float SiteSpacingTiles { get; set; } = 4f;
-        // Most enemies alive in the world at once (the server limit is 140 per instance).
+        // How full the world is around each player (WorldEnemyDensity). 2 places twice the sites and lets each player keep
+        // twice MaxAlive enemies nearby. 1 keeps the spacing and gives each player MaxAlive, instead of one shared cap.
+        public float Density { get; set; } = WorldEnemyDensity.Default;
+        // Enemies one player keeps alive before density multiplies it. Each player has their own count.
         public int MaxAlive { get; set; } = 100;
         // Most enemies in a group (a leader and its followers).
         public int GroupSizeMax { get; set; } = 4;
@@ -273,6 +281,7 @@ public static class WorldSettingsFile
                     log("WORLD", "could not create " + FilePath + ": " + e.Message);
                 }
             }
+            WorldFileEnsure.Apply(FilePath, logger);
             ReloadIfChanged(true);
         }
     }
@@ -326,6 +335,10 @@ public static class WorldSettingsFile
         s.LandFraction = Math.Clamp(s.LandFraction, 0.1f, 1f);
         s.SizeScale = Math.Clamp(s.SizeScale, 1f, 4f);
         s.BiomeScale = Math.Clamp(s.BiomeScale, 1f, 6f);
+        s.BiomeSizes ??= new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+        var biomeSizes = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+        foreach (string band in WorldBiomeScales.Bands) biomeSizes[band] = WorldBiomeScales.Of(s.BiomeSizes, band);
+        s.BiomeSizes = biomeSizes;
         s.Layout = string.IsNullOrWhiteSpace(s.Layout) ? "rings" : s.Layout.Trim().ToLowerInvariant();
         s.EdgeMode = ReadEdgeMode(s);
         s.EdgeMargin = Math.Clamp(s.EdgeMargin, 6f, 120f);
@@ -366,6 +379,7 @@ public static class WorldSettingsFile
         e.DespawnRadius = Math.Clamp(e.DespawnRadius, e.SpawnRadius + 30f, 800f);
         e.ViewRadius = e.ViewRadius <= 0f ? 0f : Math.Clamp(e.ViewRadius, 40f, 800f);
         e.SiteSpacingTiles = Math.Clamp(e.SiteSpacingTiles, 1.5f, 30f);
+        e.Density = WorldEnemyDensity.Clamp(e.Density);
         e.MaxAlive = Math.Clamp(e.MaxAlive, 1, 130);
         e.GroupSizeMax = Math.Clamp(e.GroupSizeMax, 1, 8);
         e.WakeRadius = Math.Clamp(e.WakeRadius, 10f, 300f);
@@ -402,6 +416,11 @@ public static class WorldSettingsFile
 
   // Size of each island and biome (1 = the disk sizes of the game's config, 24.5 to 61 units). Bigger = fewer, larger regions with room for enemies.
   ""biomeScale"": 2.5,
+
+  // Size of each biome compared with the game (1 = the game's own size). The rings still fill the world, so a bigger biome takes space from
+  // the others. beach is City Ruins, then lowlands, midlands, highlands, mountains (Noble Estates) and highmountains (Imperial Palace).
+  // The ground, the borders and the spawn sites follow it the next time the world is built. The same shares are used for every layout.
+  ""biomeSizes"": { ""beach"": 1, ""lowlands"": 1, ""midlands"": 1, ""highlands"": 1, ""mountains"": 1, ""highmountains"": 1 },
 
   // ""rings"": concentric rings by the game's elevation bands, the tier going up outwards (Ruined City in the center, then the
   // lowlands, midlands, highlands, Noble Estates and Imperial Palace around the whole map; the variant of each ring comes from its
@@ -489,6 +508,9 @@ public static class WorldSettingsFile
   // mountains, highmountains). The AI is the same as everywhere else (enemies.json / the Enemy AI tab).
   ""enemies"": {
     ""enabled"": true,
+    // Enemy density: 1 keeps the spawn spacing below and gives each player the per-player count. 2 (default) places twice as many
+    // spawn sites and lets each player keep twice as many enemies alive nearby. 4 is the fullest.
+    ""density"": 2,
     ""spawnRadius"": 150,
     ""despawnRadius"": 260,
     // A client is only told about the enemies within viewRadius units of its plane (so the radar shows no arrows for the far ones).

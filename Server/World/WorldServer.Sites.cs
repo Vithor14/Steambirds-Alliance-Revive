@@ -6,7 +6,8 @@ using Lidgren.Network;
 // enemy appeared. Here the land has "spawn sites" on a jittered grid; a site gets its enemies when a player comes within
 // spawnRadius, they sleep until a player is within wakeRadius, and they are taken away when every player is farther than
 // despawnRadius. After the enemies of a site die it waits the region's secondsPerStandardEnemyIn10x10 (from the game's config)
-// times the enemies it had, times respawnScale of world.json.
+// times the enemies it had, times respawnScale of world.json. enemies.density packs the sites (twice as many at 2) and gives
+// each player their own alive count (maxAlive times the density) instead of one cap for the whole world.
 public static partial class WorldServer
 {
     private sealed class Site
@@ -32,7 +33,7 @@ public static partial class WorldServer
         s.Sites.Clear();
         WorldMap map = s.Map!;
         var rng = new Random(s.Seed ^ 0x5174);
-        float spacing = settings.Enemies.SiteSpacingTiles;
+        float spacing = SteambirdsShared.WorldEnemyDensity.SpacingTiles(settings.Enemies.SiteSpacingTiles, settings.Enemies.Density);
         float clearRadius = settings.Spawn.SafeZoneRadius;
         int steps = (int)(map.Half / spacing) + 1;
         for (int n = -steps; n <= steps; n++)
@@ -148,16 +149,29 @@ public static partial class WorldServer
             }
         }
 
+        int playerCount = Math.Max(1, players.Count);
+        int perPlayer = SteambirdsShared.WorldEnemyDensity.PerPlayer(settings.MaxAlive, settings.Density);
+        int worldCap = SteambirdsShared.WorldEnemyDensity.WorldCap(settings.MaxAlive, settings.Density, playerCount);
+        // The instance starts at 140. Density lets one player keep more than that, so the cap has to rise before anything is created.
+        Enemies.SetMaxEnemies(s.Server, handle, Role, worldCap, now);
+
         int alive = AliveAtSites(s);
         // Minimums first, so a full world of ordinary groups cannot crowd out the units the biome keeps.
-        alive += KeepMinimums(s, handle, players, settings, now, log, spawn2, alive);
+        alive += KeepMinimums(s, handle, players, settings, now, log, spawn2, alive, worldCap);
 
+        Dictionary<long, int> owned = CountOwned(s, players);
         foreach (Site site in s.Sites)
         {
             if (site.Active || site.Arena.Length > 0) continue;
-            float nearest2 = NearestSquared(site, players);
-            if (now < site.ReadyAt || nearest2 > spawn2 || alive >= settings.MaxAlive) continue;
-            alive += SpawnSite(s, handle, site, settings, now, log);
+            if (now < site.ReadyAt || alive >= worldCap) continue;
+            long owner = NearestPlayer(site, players, out float nearest2);
+            if (nearest2 > spawn2) continue;
+            owned.TryGetValue(owner, out int have);
+            if (have >= perPlayer) continue;
+            int created = SpawnSite(s, handle, site, settings, now, log);
+            if (created <= 0) continue;
+            alive += created;
+            owned[owner] = have + created;
         }
     }
 
@@ -173,20 +187,46 @@ public static partial class WorldServer
 
     private static float NearestSquared(Site site, List<(NetConnection Connection, float X, float Y)> players)
     {
-        float nearest2 = float.MaxValue;
-        foreach ((NetConnection _, float px, float py) in players)
+        NearestPlayer(site, players, out float nearest2);
+        return nearest2;
+    }
+
+    // The player closest to the site, and how far (squared). 0 when nobody is in the world.
+    private static long NearestPlayer(Site site, List<(NetConnection Connection, float X, float Y)> players, out float nearest2)
+    {
+        nearest2 = float.MaxValue;
+        long owner = 0;
+        foreach ((NetConnection connection, float px, float py) in players)
         {
             float dx = site.X - px, dy = site.Y - py;
             float d2 = dx * dx + dy * dy;
-            if (d2 < nearest2) nearest2 = d2;
+            if (d2 >= nearest2) continue;
+            nearest2 = d2;
+            owner = connection.RemoteUniqueIdentifier;
         }
-        return nearest2;
+        return owner;
+    }
+
+    // Enemies already alive, counted for the player they are closest to, so each player fills their own budget.
+    private static Dictionary<long, int> CountOwned(Session s, List<(NetConnection Connection, float X, float Y)> players)
+    {
+        var owned = new Dictionary<long, int>();
+        if (players.Count == 0) return owned;
+        foreach (Site site in s.Sites)
+        {
+            if (!site.Active || site.Units.Count == 0) continue;
+            long owner = NearestPlayer(site, players, out _);
+            if (owner == 0) continue;
+            owned.TryGetValue(owner, out int count);
+            owned[owner] = count + site.Units.Count;
+        }
+        return owned;
     }
 
     // Brings each biome a player is near up to the minimum of each unit it keeps (a Five Star or a train, with its formation).
     // Returns how many units were created.
     private static int KeepMinimums(Session s, NetConnection handle, List<(NetConnection Connection, float X, float Y)> players,
-        WorldSettings.EnemySettings settings, double now, Action<string, string> log, float spawn2, int alive)
+        WorldSettings.EnemySettings settings, double now, Action<string, string> log, float spawn2, int alive, int cap)
     {
         var near = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (Site site in s.Sites)
@@ -217,7 +257,7 @@ public static partial class WorldServer
                 }
                 int need = count - have;
                 int spawnedLeaders = 0;
-                while (need > 0 && alive + made < settings.MaxAlive)
+                while (need > 0 && alive + made < cap)
                 {
                     Site? free = NearestReadySite(s, regionName, unit, players, spawn2, now);
                     if (free == null) break;

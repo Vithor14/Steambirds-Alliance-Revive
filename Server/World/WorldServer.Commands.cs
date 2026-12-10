@@ -49,8 +49,12 @@ public static partial class WorldServer
                             : "The open world is turned off in " + WorldSettingsFile.FileName + ".");
                         return true;
                     }
+                    WorldSettings.EnemySettings enemies = WorldSettingsFile.Current.Enemies;
                     WorldObjects.SendChat(server, connection, "Open world: seed " + s.Seed + ", " + s.Members.Count + " player(s), " +
-                        s.Sites.Count + " spawn site(s) (" + s.Sites.Count(x => x.Active) + " with enemies), " + s.Carriers.Count + " carrier(s).");
+                        s.Sites.Count + " spawn site(s) (" + s.Sites.Count(x => x.Active) + " with enemies), density " +
+                        enemies.Density.ToString("0.##") + "x, " +
+                        SteambirdsShared.WorldEnemyDensity.PerPlayer(enemies.MaxAlive, enemies.Density) + " enemies per player, " +
+                        s.Carriers.Count + " carrier(s).");
                     if (Game.GetPlane(connection.RemoteUniqueIdentifier, out float x, out float y, out _, out _))
                     {
                         WorldData.Region? region = s.Map.RegionOfPoint(x, y);
