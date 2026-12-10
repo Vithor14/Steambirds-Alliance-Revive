@@ -52,7 +52,7 @@ internal static class AiFields
         yield return new FieldSpec("move.spin", "Spin (1 right, -1 left, 0 random)", FieldKind.Int)
         {
             Min = -1, Max = 1,
-            Help = "orbit: 1 goes around clockwise, -1 counter-clockwise, 0 picks at random for each unit. steps: 1 turns right at each corner, -1 turns left, so a square, hexagon, triangle or octagon closes. On Custom, 0 alternates left and right. Grid ignores this.",
+            Help = "orbit: 1 goes around clockwise, -1 counter-clockwise, 0 picks at random for each unit. arc: 1 curves right, -1 curves left, 0 tosses a coin each time the state starts. steps: 1 turns right at each corner, -1 turns left, so a square, hexagon, triangle or octagon closes. On Custom, 0 alternates left and right. Grid ignores this.",
             EnabledWhen = StepsOrOrbitSpin
         };
         yield return new FieldSpec("move.face", "Face the player (hold)", FieldKind.Bool)
@@ -89,6 +89,24 @@ internal static class AiFields
         yield return Number("move.spinRate", "Spin (degrees/s)", 0, -1440, 1440, 1,
             "How fast the body turns by itself, up to 1440. On hold, the unit stays put and spins. On a path, the body spins while it slides. A piece of a formation spins in place on top of its place. The Turn multiplier of this state and of the unit type scale it.",
             UsedBy("hold", "path", "orbit"));
+        yield return new FieldSpec("move.facing", "Turns to (hold)", FieldKind.Choice)
+        {
+            Choices = () => AiCatalog.HoldFacings.Select(o => o.Id),
+            ChoiceLabel = id => L.T(AiCatalog.HoldFacings.FirstOrDefault(o => o.Id == id)?.Label ?? id),
+            AllowEmpty = true,
+            PlainIds = true,
+            Help = "hold: where the unit turns to. Empty = by the face switch above. random picks a new heading each time the state starts; a transition with the \"Pointing where it wanted\" condition waits until the unit points there.",
+            EnabledWhen = UsedBy("hold")
+        };
+        yield return Number("move.curve", "Curve (degrees/s)", 40, 0, 360, 5,
+            "arc: how fast the heading turns while it flies, so the unit draws a circle arc (0 flies straight). Spin picks the side. A state with a summon line leaves a trail of units along the arc. 70 degrees a second at 6 units a second is an arc about 5 units wide.",
+            UsedBy("arc"));
+        yield return Number("move.waveAngle", "Sway (degrees)", 0, 0, 80, 1,
+            "How far, to each side, the heading swings from the straight line to where it is going, so the unit flies a snake instead of a line. 0 = straight. A formation chain follows the head's path, so a swaying head makes a swaying body (the Catipede). Gray for hold, spin and arc.",
+            Sways);
+        yield return Number("move.wavePeriod", "Sway period (s)", 4, 0.5, 60, 0.5,
+            "Seconds the sway takes to go left, right and back. Gray while Sway is 0.",
+            data => Sways(data) && Json.Num(Json.ObjOrNull(data, "move"), "waveAngle") > 0.5);
         yield return Number("move.topSpeed", "Top speed (units/s)", 0, 0, 40, 0.5,
             "Replaces the unit's own top speed while this state lasts. 0 = the unit's speed. A unit the game gives speed 0 needs this to move.");
         yield return Number("move.turnMult", "Turn multiplier", 1, 0.1, 20, 0.1, "Multiplies how fast the unit may turn and how fast it spins (Spin degrees/s). 1 = as the unit says.");
@@ -169,15 +187,15 @@ internal static class AiFields
             PlainIds = true,
             Writer = WritePlace,
             DropDownWidth = 520,
-            Help = "Where the units appear. Each place says what it does next to its name. random spreads them anywhere inside a circle of radius Summon distance; near gathers them close to the summoner; ring and around put them evenly on that circle; here puts them on the summoner, facing up the map, so a fixed gun keeps its pattern. A formation point is point:formation/id and sits there (x to the right, y in front of this unit). Empty = behind. Gray when this line summons nothing.",
+            Help = "Where the units appear. Each place says what it does next to its name. random spreads them anywhere inside a circle of radius Summon distance; near gathers them close to the summoner; ring puts them on fixed slots of that circle, one for each At most alive (the ring fills up and a freed slot is filled again); here puts them on the summoner, facing up the map, so a fixed gun keeps its pattern. A formation point is point:formation/id and sits there (x to the right, y in front of this unit). Empty = behind. Gray when this line summons nothing.",
             EnabledWhen = SummonLive
         };
         yield return Number("summonDistance", "Summon distance", 5, 0, 80, 0.5,
-            "How far from the summoner they appear: the radius of the circle for random, near, ring and around. 0 = 5 (near: 0 puts them on the summoner). Gray for here and the places of a formation, which ignore it, and when this line summons nothing.",
+            "How far from the summoner they appear: the radius of the circle for random, near and ring. 0 = 5 (near: 0 puts them on the summoner). Gray for here and the places of a formation, which ignore it, and when this line summons nothing.",
             SummonDistance);
-        yield return Number("summonAngle", "Summon angle", 0, -360, 360, 5,
-            "Where a ring or around starts, in degrees. Gray for every other place, and when this line summons nothing.",
-            SummonAngle);
+        yield return Number("summonAngle", "Summon angle", 0, -360, 360, 5, AngleHelp, data => SummonLive(data) && AiSummonEntry.IsRing(SummonPlaceOf(data)));
+        yield return FacingField("summonFacing", SummonLive);
+        yield return Number("summonTurn", "Turn", 0, -360, 360, 5, TurnHelp, data => SummonLive(data) && FacingUsesTurn(Json.Str(data, "summonFacing")));
         yield return new FieldSpec("summonCount", "Amount each time", FieldKind.Int)
         {
             Min = 0, Max = 30, Default = 1,
@@ -239,15 +257,15 @@ internal static class AiFields
             },
             OnChanged = (data, _, value) => FillFromMember(data, PlaceIdOf(value), formation()),
             DropDownWidth = 520,
-            Help = "Where the units appear. random spreads them anywhere inside a circle of radius Summon distance; near gathers them close to the summoner; ring and around put them evenly on that circle; here puts them on the summoner, facing up the map. A formation point is point:formation/id. member:id puts them in the places of a summoned piece of the AI's formation, and fills an empty unit, AI and role from that piece. Empty = behind.",
+            Help = "Where the units appear. random spreads them anywhere inside a circle of radius Summon distance; near gathers them close to the summoner; ring puts them on fixed slots of that circle, one for each At most alive (the ring fills up and a freed slot is filled again); here puts them on the summoner, facing up the map. A formation point is point:formation/id. member:id puts them in the places of a summoned piece of the AI's formation, and fills an empty unit, AI and role from that piece. Empty = behind.",
             EnabledWhen = data => LineCount(data) > 0
         };
         yield return Number("distance", "Summon distance", 5, 0, 80, 0.5,
-            "How far from the summoner they appear: the radius of the circle for random, near, ring and around. 0 = 5 (near: 0 puts them on the summoner). Gray for here, the formation points and pieces, which ignore it, and when this line summons nothing.",
+            "How far from the summoner they appear: the radius of the circle for random, near and ring. 0 = 5 (near: 0 puts them on the summoner). Gray for here, the formation points and pieces, which ignore it, and when this line summons nothing.",
             data => LineLive(data) && LineSpreads(data));
-        yield return Number("angle", "Summon angle", 0, -360, 360, 5,
-            "Where a ring or around starts, in degrees. Gray for every other place, and when this line summons nothing.",
-            data => LineLive(data) && LinePlaceOf(data) is "ring" or "around");
+        yield return Number("angle", "Summon angle", 0, -360, 360, 5, AngleHelp, data => LineLive(data) && AiSummonEntry.IsRing(LinePlaceOf(data)));
+        yield return FacingField("facing", LineLive);
+        yield return Number("turn", "Turn", 0, -360, 360, 5, TurnHelp, data => LineLive(data) && FacingUsesTurn(Json.Str(data, "facing")));
         yield return new FieldSpec("count", "Amount each time", FieldKind.Int)
         {
             Min = 0, Max = 30, Default = 1,
@@ -351,11 +369,11 @@ internal static class AiFields
             EnabledWhen = DeathLineLive
         };
         yield return Number("distance", "Summon distance", 5, 0, 80, 0.5,
-            "How far from the spot they appear: the radius of the circle for random, near, ring and around. 0 = 5 (near: 0 puts them on the spot). Gray for here, which ignores it, and when this line leaves nothing.",
+            "How far from the spot they appear: the radius of the circle for random, near and ring. 0 = 5 (near: 0 puts them on the spot). Gray for here, which ignores it, and when this line leaves nothing.",
             data => DeathLineLive(data) && !AiSummonEntry.IsHere(DeathPlaceOf(data)));
-        yield return Number("angle", "Summon angle", 0, -360, 360, 5,
-            "Where a ring or around starts, in degrees. Gray for every other place, and when this line leaves nothing.",
-            data => DeathLineLive(data) && DeathPlaceOf(data) is "ring" or "around");
+        yield return Number("angle", "Summon angle", 0, -360, 360, 5, AngleHelp, data => DeathLineLive(data) && AiSummonEntry.IsRing(DeathPlaceOf(data)));
+        yield return FacingField("facing", DeathLineLive);
+        yield return Number("turn", "Turn", 0, -360, 360, 5, TurnHelp, data => DeathLineLive(data) && FacingUsesTurn(Json.Str(data, "facing")));
         yield return new FieldSpec("count", "Amount", FieldKind.Int)
         {
             Min = 0, Max = 30, Default = 1,
@@ -399,7 +417,7 @@ internal static class AiFields
         };
     }
 
-    public static IEnumerable<FieldSpec> State()
+    public static IEnumerable<FieldSpec> State(Func<string> becomesUnit, Func<string> becomesAiId)
     {
         yield return new FieldSpec("id", "State name", FieldKind.Text) { Help = "Name of the state. Transitions and the \"first state\" refer to it. F2 in the list of states renames it too." };
         yield return FieldSpec.Header("When it starts");
@@ -420,6 +438,26 @@ internal static class AiFields
         yield return new FieldSpec("selfDestruct", "Blows up when it starts", FieldKind.Bool)
         {
             Help = "The unit explodes (no XP, no loot) as soon as it enters this state: a fuse."
+        };
+        yield return FieldSpec.Header("Becomes another unit");
+        yield return new FieldSpec("becomes", "Becomes", FieldKind.UnitTree)
+        {
+            OnChanged = (_, _, _) => { },
+            Help = "When the state starts, this unit is swapped for another one in place (the Pufferfish swells: pufferfishpre becomes pufferfish). The body, the art, the guns and the stats change; the health fraction, the place, the heading and the unit's id are kept, and its summons and formation stay with it. The new unit runs the AI below. As the first state it is a swap at birth: the unit is born as that other one. Empty = nothing changes."
+        };
+        yield return new FieldSpec("becomesAi", "AI of the new unit", FieldKind.Choice)
+        {
+            Choices = () => UnitLists.Applicable(becomesUnit()).Select(row => row.Id),
+            ChoiceLabel = id => UnitLists.AiText(becomesUnit(), id),
+            Help = "The AI the new unit runs. The list is the AIs made for it, then the generic ones. Empty = the AI of the unit type. Gray while Becomes is empty.",
+            EnabledWhen = data => Json.Str(data, "becomes").Length > 0
+        };
+        yield return new FieldSpec("becomesState", "Starts in state", FieldKind.EditableChoice)
+        {
+            Choices = () => UnitLists.StatesOf(becomesAiId()),
+            PlainIds = true,
+            Help = "The state of that AI the new unit starts in. Empty = the first state of that AI. Gray while Becomes is empty.",
+            EnabledWhen = data => Json.Str(data, "becomes").Length > 0
         };
     }
 
@@ -455,6 +493,11 @@ internal static class AiFields
             Help = "timeInState only: the time is picked at random between value and this number, each time the state starts."
         };
         yield return new FieldSpec("not", "Not (the opposite)", FieldKind.Bool) { Help = "The condition is true when it is NOT met." };
+        yield return new FieldSpec("state", "Summoner's state", FieldKind.Text)
+        {
+            Help = "summonerInState only: the name of the state of the summoner's AI this condition waits for (the Bomb Kitten's bombs wait for its state \"aim\").",
+            EnabledWhen = data => Json.Str(data, "type") == "summonerInState"
+        };
         yield return new FieldSpec("unit", "Count only this unit", FieldKind.Text)
         {
             Help = "summonsAtMost only: count summons of this unit name. Empty = every unit."
@@ -490,12 +533,16 @@ internal static class AiFields
     private static bool StepsOrOrbitSpin(JsonObject data)
     {
         string mode = ModeOf(data);
-        if (mode is "orbit" or "orbitLeader") return true;
+        if (mode is "orbit" or "orbitLeader" or "arc") return true;
         return mode == "steps" && !ShapeOf(data).Equals("grid", StringComparison.OrdinalIgnoreCase);
     }
 
     // A movement field is active only for the modes that read it (the list is the "Uses:" of each mode in AiCatalog.MoveModes);
     // for the others it is greyed out.
+    // The moves that can sway while they fly (AiRuntime.SwaysAlong).
+    private static bool Sways(JsonObject data) =>
+        ModeOf(data) is "orbit" or "orbitLeader" or "approach" or "straight" or "wander" or "flee" or "home" or "path";
+
     private static Func<JsonObject, bool> UsedBy(params string[] modes) => data => modes.Contains(ModeOf(data), StringComparer.Ordinal);
 
     // The weapon fields are read only while the unit shoots ("enabled" is on when it is missing, as in the file reader).
@@ -568,12 +615,37 @@ internal static class AiFields
         return place.Length == 0 ? "here" : place;
     }
 
-    private static bool SummonAngle(JsonObject data)
+    private const string AngleHelp =
+        "Where slot 0 of a ring sits, in degrees on the map (0 = up, 90 = right, clockwise). The other slots follow, evenly apart. Gray for every other place, and when this line summons nothing.";
+
+    private const string TurnHelp =
+        "Degrees added to Facing, clockwise (90 turns the units to the right of that heading). With a fixed heading on the map it is the heading itself: 0 = up the map, 90 = right, 180 = down. Gray while Facing is the unit's own way, and when this line summons nothing.";
+
+    // "Facing": which way the summoned units point. The stored value is empty for the unit's own way, shown as "default".
+    private static FieldSpec FacingField(string key, Func<JsonObject, bool> live) => new FieldSpec(key, "Facing", FieldKind.Choice)
     {
-        if (!SummonLive(data)) return false;
-        string place = SummonPlaceOf(data);
-        return place.Equals("ring", StringComparison.OrdinalIgnoreCase) || place.Equals("around", StringComparison.OrdinalIgnoreCase);
+        Choices = () => new[] { "default" }.Concat(AiCatalog.SummonFacings.Where(o => o.Id.Length > 0).Select(o => o.Id)),
+        ChoiceLabel = FacingLabel,
+        PlainIds = true,
+        AllowEmpty = false,
+        Reader = data => AiSummonEntry.IsFacing(Json.Str(data, key)) ? Json.Str(data, key).Trim().ToLowerInvariant() : "default",
+        Writer = (data, value) =>
+        {
+            string id = PlaceIdOf(value).ToLowerInvariant();
+            if (AiSummonEntry.IsFacing(id)) data[key] = id;
+            else data.Remove(key);
+        },
+        Help = "Which way the summoned units point. default: each unit is born the way its type is (facing the player, or up the map for a fixed pattern). same: the way the summoner points, so a summon flies off in the summoner's direction. away: straight out from the summoner. toward: at the summoner. map: a fixed heading, set by Turn. Gray when this line summons nothing.",
+        EnabledWhen = live
+    };
+
+    private static string FacingLabel(string id)
+    {
+        AiOption? option = AiCatalog.SummonFacing(id == "default" ? "" : id);
+        return option == null ? id : id + "  (" + L.T(option.Label) + ")";
     }
+
+    private static bool FacingUsesTurn(string facing) => AiSummonEntry.IsFacing(facing);
 
     private static bool ShieldOn(JsonObject data) => Json.Bool(data, "shield");
 
@@ -581,7 +653,7 @@ internal static class AiFields
 
     // The keys of the single summon line a state keeps in itself ("summon", "summonCount"...).
     public static readonly string[] SingleSummonKeys =
-        { "summon", "summonAi", "summonRole", "summonPlace", "summonCount", "summonEvery", "summonMax", "summonDistance", "summonAngle", "summonOn" };
+        { "summon", "summonAi", "summonRole", "summonPlace", "summonCount", "summonEvery", "summonMax", "summonDistance", "summonAngle", "summonFacing", "summonTurn", "summonOn" };
 
     // A line of a "summons" list summons something: a unit (or a summoned piece of the formation, which names one) and an amount.
     private static bool LineLive(JsonObject data) =>
@@ -638,7 +710,10 @@ internal static class AiFields
         line["every"] = Json.Num(line, "every");
         line["max"] = Json.Int(line, "max");
         line["distance"] = Json.Num(line, "distance", 5);
+        string facing = Json.Str(line, "facing").Trim().ToLowerInvariant();
         line["angle"] = Json.Num(line, "angle");
+        line["facing"] = AiSummonEntry.IsFacing(facing) ? facing : "";
+        line["turn"] = Json.Num(line, "turn");
     }
 
     // A new line of a "summons" list: the unit of the first piece of the AI's formation, else none yet.
@@ -648,7 +723,7 @@ internal static class AiFields
         return new JsonObject
         {
             ["unit"] = unit, ["ai"] = "", ["role"] = "", ["place"] = "behind",
-            ["count"] = 1, ["every"] = 0, ["max"] = 0, ["distance"] = 5, ["angle"] = 0
+            ["count"] = 1, ["every"] = 0, ["max"] = 0, ["distance"] = 5, ["angle"] = 0, ["facing"] = "", ["turn"] = 0
         };
     }
 
@@ -680,6 +755,8 @@ internal static class AiFields
         ["max"] = Json.Int(state, "summonMax"),
         ["distance"] = Json.Num(state, "summonDistance", 5),
         ["angle"] = Json.Num(state, "summonAngle"),
+        ["facing"] = Json.Str(state, "summonFacing"),
+        ["turn"] = Json.Num(state, "summonTurn"),
         ["on"] = Json.Str(state, "summonOn")
     };
 
@@ -822,7 +899,12 @@ internal static class AiFields
         AiOption? option = AiCatalog.ConditionTypes.FirstOrDefault(o => o.Id == type);
         string label = option == null ? type : L.T(option.Label);
         string text = label;
-        if (type != "always" && type != "hasTarget")
+        if (type == "summonerInState")
+        {
+            string wanted = Json.Str(condition, "state").Trim();
+            text += " " + (wanted.Length == 0 ? "?" : "\"" + wanted + "\"");
+        }
+        else if (type != "always" && type != "hasTarget")
         {
             text += " " + Json.Num(condition, "value").ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
             if (type == "timeInState" && Json.Has(condition, "max"))

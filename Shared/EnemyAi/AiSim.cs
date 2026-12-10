@@ -111,6 +111,17 @@ public sealed class AiSim
     // How a summoned unit is made (by the name the AI gives): null = the type is not known, a dummy comes instead.
     public Func<string, AiSimSetup?>? SummonResolver { get; set; }
 
+    // The compiled AI with this id (null = no such file): for a summon line or a state that names the AI the new unit runs.
+    public Func<string, AiBrain?>? BrainResolver { get; set; }
+
+    // The AI a new unit runs: the one a line or a state names when it is known here, else the unit's own.
+    internal AiBrain? BrainFor(AiSimSetup? setup, string? aiId)
+    {
+        string id = AiCatalog.IdOfReference(aiId);
+        AiBrain? named = id.Length > 0 ? BrainResolver?.Invoke(id) : null;
+        return named ?? setup?.Brain;
+    }
+
     // Pieces glued to the edited unit. Set before SetBrain / Reset. Null = the unit is alone.
     public FormationFile? Formation { get; set; }
 
@@ -269,7 +280,7 @@ public sealed class AiSim
             {
                 Unit = setup?.Unit ?? new AiUnitStats { Name = slot.Unit, MaxHealth = 40f, VelMin = 0f, VelMax = 8f, Radius = 1.2f },
                 Tuning = setup?.Tuning ?? new AiSimTuning(),
-                Brain = setup?.Brain,
+                Brain = BrainFor(setup, slot.Ai),
                 Summoner = Main,
                 Leader = Main,
                 Glued = slot.Glued,
@@ -432,6 +443,19 @@ public sealed class AiSim
         if (order.Count <= 0 || string.IsNullOrWhiteSpace(order.Type)) return;
         AiSimSetup? setup = SummonResolver?.Invoke(order.Type);
         int count = Math.Min(30, order.Count);
+        bool ring = AiSummonEntry.IsRing(order.Place);
+        int ringSlots = AiSummonEntry.RingSlots(order.Max, count);
+        var heldSlots = new HashSet<int>();
+        if (ring && !fromDeath)
+        {
+            foreach (AiSimUnit u in units)
+            {
+                if (u.Dead || u.RingSlot < 0 || !ReferenceEquals(u.Summoner, by)) continue;
+                if (!u.SummonUnit.Equals(order.Type, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!u.SummonRole.Equals(order.Role ?? "", StringComparison.OrdinalIgnoreCase)) continue;
+                heldSlots.Add(u.RingSlot);
+            }
+        }
         for (int i = 0; i < count; i++)
         {
             if (units.Count(u => u.Role == AiSimUnit.RoleSummon && !u.Dead) >= MaxSummons)
@@ -439,21 +463,26 @@ public sealed class AiSim
                 Log("too many summoned units: " + MaxSummons + " is the limit of the simulator");
                 return;
             }
-            SummonPoint(by, order, i, count, out float x, out float y);
+            int slot = ring ? AiSummonEntry.PickRingSlot(ringSlots, heldSlots.Contains, i) : -1;
+            if (ring) heldSlots.Add(slot);
+            SummonPoint(by, order, i, count, slot, ringSlots, out float x, out float y);
             var unit = new AiSimUnit(this, AiSimUnit.RoleSummon, order.Type)
             {
                 Unit = setup?.Unit ?? new AiUnitStats { Name = order.Type, MaxHealth = 20f, VelMin = 0f, VelMax = 0f, Radius = 1.2f },
                 Tuning = setup?.Tuning ?? new AiSimTuning(),
-                Brain = setup?.Brain,
+                Brain = BrainFor(setup, order.Ai),
                 Summoner = fromDeath ? null : by,
                 Leader = fromDeath ? null : by.Leader ?? by,
                 SummonUnit = order.Type,
-                SummonRole = order.Role
+                SummonRole = order.Role,
+                RingSlot = slot
             };
             if (setup == null && i == 0) Log("the summoned type '" + order.Type + "' is not known here: a dummy that stands still takes its place");
             units.Add(unit);
             unit.Spawn(x, y);
             if (AiSummonEntry.IsHere(order.Place)) unit.Rot = 0f;
+            float? facing = AiSummonEntry.FacingRot(order.Facing, order.Turn, by.Rot, by.X, by.Y, x, y);
+            if (facing.HasValue) unit.Rot = facing.Value;
         }
     }
 
@@ -494,7 +523,7 @@ public sealed class AiSim
             {
                 Unit = setup?.Unit ?? new AiUnitStats { Name = slot.Unit, MaxHealth = 40f, VelMin = 0f, VelMax = 8f, Radius = 1.2f },
                 Tuning = setup?.Tuning ?? new AiSimTuning(),
-                Brain = setup?.Brain,
+                Brain = BrainFor(setup, slot.Ai),
                 Summoner = by,
                 Leader = by,
                 Glued = slot.Glued,
@@ -513,9 +542,17 @@ public sealed class AiSim
         if (made > 0) Log(made + " summoned into the formation piece '" + memberId + "'");
     }
 
-    private void SummonPoint(AiSimUnit by, AiSummonOrder order, int index, int count, out float x, out float y)
+    private void SummonPoint(AiSimUnit by, AiSummonOrder order, int index, int count, int ringSlot, int ringSlots, out float x, out float y)
     {
         string place = (order.Place ?? "behind").ToLowerInvariant();
+        if (AiSummonEntry.IsRing(place))
+        {
+            float ringRad = AiSummonEntry.RingAngle(order.Angle, ringSlot, ringSlots) * AiMath.Rad;
+            float radius = order.Distance <= 0f ? 5f : order.Distance;
+            x = by.X + MathF.Sin(ringRad) * radius;
+            y = by.Y + MathF.Cos(ringRad) * radius;
+            return;
+        }
         if (place.StartsWith("point:", StringComparison.OrdinalIgnoreCase))
         {
             string rest = place.Substring(6);
@@ -547,13 +584,12 @@ public sealed class AiSim
             return;
         }
         float distance = order.Distance <= 0f ? 5f : order.Distance;
-        float spread = count <= 1 ? 0f : (index - (count - 1) * 0.5f) * (place == "ring" ? 360f / count : 40f);
+        float spread = count <= 1 ? 0f : (index - (count - 1) * 0.5f) * 40f;
         float facing = place switch
         {
             "front" => by.Rot,
             "left" => by.Rot - 90f,
             "right" => by.Rot + 90f,
-            "ring" or "around" => order.Angle + (count <= 1 ? 0f : index * 360f / count),
             _ => by.Rot + 180f + spread
         };
         float rad = facing * AiMath.Rad;
@@ -591,7 +627,8 @@ public sealed class AiSim
             {
                 Id = part.SlotId, Role = role, RoleOrder = n, IsLeader = false, Alive = !part.Dead,
                 HealthFraction = part.MaxHealth > 0f ? part.Health / part.MaxHealth : 0f,
-                ShieldSuppressed = part.ShieldSuppressed
+                ShieldSuppressed = part.ShieldSuppressed,
+                ChainIndex = part.Slot?.ChainIndex ?? -1
             });
         }
         var orders = new List<FormationOrder>();

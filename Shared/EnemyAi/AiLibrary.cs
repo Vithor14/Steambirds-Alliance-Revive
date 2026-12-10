@@ -40,6 +40,10 @@ public sealed class AiCompiledState
     public bool Shield;
     public float ShieldSeconds;
     public string ShieldEffect = "";
+    // The unit turns into this game unit when the state starts (AiStateFile.Becomes); empty = it does not.
+    public string Becomes = "";
+    public string BecomesAi = "";
+    public string BecomesState = "";
     public string Effect = "";
     public bool? Homing;
     public AiCompiledTransition[] Transitions = Array.Empty<AiCompiledTransition>();
@@ -324,6 +328,8 @@ public sealed class AiLibrary
                 Max = state.SummonMax,
                 Distance = state.SummonDistance > 0f ? state.SummonDistance : 5f,
                 Angle = state.SummonAngle,
+                Facing = state.SummonFacing ?? "",
+                Turn = state.SummonTurn,
                 On = state.SummonOn ?? ""
             }, problems, where));
         }
@@ -352,7 +358,9 @@ public sealed class AiLibrary
                 Place = string.IsNullOrWhiteSpace(line.Place) ? "here" : line.Place,
                 Count = line.Count,
                 Distance = line.Distance,
-                Angle = line.Angle
+                Angle = line.Angle,
+                Facing = line.Facing ?? "",
+                Turn = line.Turn
             }, problems, at);
             if (clean.Count > 0) lines.Add(clean);
         }
@@ -369,7 +377,7 @@ public sealed class AiLibrary
             count = 30;
         }
         float every = Math.Max(0f, line.Every);
-        if (every > 0f && every < 0.5f) every = 0.5f;
+        if (every > 0f && every < 0.1f) every = 0.1f;
         return new AiSummonEntry
         {
             Id = line.Id ?? "",
@@ -382,8 +390,20 @@ public sealed class AiLibrary
             Max = Math.Max(0, line.Max),
             Distance = line.Distance <= 0f ? 5f : line.Distance,
             Angle = line.Angle,
+            Facing = CleanFacing(line.Facing, problems, where),
+            Turn = line.Turn,
             On = CleanSummonOn(line.On, problems, where)
         };
+    }
+
+    // Empty is the unit's own default; same, away, toward and map are the headings of AiSummonEntry.FacingRot.
+    private static string CleanFacing(string? facing, List<AiProblem> problems, string where)
+    {
+        string text = (facing ?? "").Trim().ToLowerInvariant();
+        if (text.Length == 0 || text == "default") return "";
+        if (AiSummonEntry.IsFacing(text)) return text;
+        problems.Add(new AiProblem(false, where, "unknown summon facing \"" + text + "\": the units keep their own heading"));
+        return "";
     }
 
     // Empty and "timer" are the state's clock. "corner" waits for a steps move to finish a straight step.
@@ -415,6 +435,15 @@ public sealed class AiLibrary
                 problems.Add(new AiProblem(true, where, "unknown step shape \"" + shape + "\""));
         }
         if (move.SpeedMult <= 0f) problems.Add(new AiProblem(false, where, "speedMult 0 or less"));
+        if (move.WaveAngle < 0f || move.WaveAngle > 80f)
+            problems.Add(new AiProblem(false, where, "waveAngle goes from 0 to 80 degrees: " + (move.WaveAngle < 0f ? "0 (no sway)" : "80") + " is used"));
+        if (move.WaveAngle > 0.5f && move.WavePeriod < 0.5f)
+            problems.Add(new AiProblem(false, where, "wavePeriod is shorter than 0.5 seconds: 0.5 is used"));
+        if (string.Equals(move.Mode, "arc", StringComparison.Ordinal) && move.Curve <= 0f)
+            problems.Add(new AiProblem(false, where, "arc with curve 0 or less flies straight"));
+        string facing = (move.Facing ?? "").Trim();
+        if (facing.Length > 0 && !AiCatalog.IsHoldFacing(facing))
+            problems.Add(new AiProblem(true, where, "unknown hold facing \"" + facing + "\""));
     }
 
     private static void CheckFire(List<AiProblem> problems, string where, AiFire? fire)
@@ -492,6 +521,9 @@ public sealed class AiLibrary
                 Shield = s.Shield,
                 ShieldSeconds = Math.Max(0f, s.ShieldSeconds),
                 ShieldEffect = (s.ShieldEffect ?? "").Trim(),
+                Becomes = (s.Becomes ?? "").Trim(),
+                BecomesAi = (s.BecomesAi ?? "").Trim(),
+                BecomesState = (s.BecomesState ?? "").Trim(),
                 Effect = (s.Effect ?? "").Trim(),
                 Homing = string.Equals(s.Homing?.Trim(), "on", StringComparison.OrdinalIgnoreCase) ? true
                     : string.Equals(s.Homing?.Trim(), "off", StringComparison.OrdinalIgnoreCase) ? false : null

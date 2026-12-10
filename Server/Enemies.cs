@@ -296,6 +296,8 @@ public static partial class Enemies
         // The unit name and the role a summon or a formation piece was given, so "summonsAtMost" can count one kind.
         public string SummonUnit = "";
         public string SummonRole = "";
+        // The slot of a ring summon (AiSummonEntry.IsRing) this unit holds, -1 when it was not placed on a ring.
+        public int RingSlot = -1;
         // The formation this unit belongs to (Enemies.Formations.cs). PartIndex >= 0 means it is glued to the leader.
         private FormationState? formation;
         public FormationState? Formation { get => formation; set => formation = value; }
@@ -312,6 +314,11 @@ public static partial class Enemies
         public Enemy? Leader;
         // Next point of the route (behavior "route").
         public int RouteIndex = -1;
+
+        // A unit that became another unit (Enemies.Become.cs) is taken away from every client and shown again as the new one when this
+        // time comes: until then no player is told about it and no update is sent. RespawnPending: the spawn is still to be sent.
+        public double HiddenUntil;
+        public bool RespawnPending;
 
         public int Team = EnemyTeam;
         public string Group = "";

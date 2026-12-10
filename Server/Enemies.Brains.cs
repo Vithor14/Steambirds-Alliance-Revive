@@ -43,7 +43,7 @@ public static partial class Enemies
     }
 
     // The AI of a new unit, or null when the type does not use one (or the file does not exist: the built-in behavior runs).
-    private static AiRuntime? AttachBrain(string typeKey, string? aiId, Action<string, string> log)
+    private static AiRuntime? AttachBrain(string typeKey, string? aiId, Action<string, string> log, string startState = "")
     {
         if (string.IsNullOrWhiteSpace(aiId)) return null;
         AiBrain? brain = aiLibrary.Get(aiId);
@@ -53,7 +53,7 @@ public static partial class Enemies
                 log("ENEMY", "type '" + typeKey + "' (and every type that names it) uses the AI '" + aiId + "', which does not exist in the ai folder (see /brains): the built-in behavior is used");
             return null;
         }
-        return new AiRuntime(brain, rng);
+        return new AiRuntime(brain, rng, startState);
     }
 
     // A formation named on the type overrides an AI picked here or anywhere else: the leader runs the AI saved on
@@ -126,7 +126,8 @@ public static partial class Enemies
             CountMatching = ai.Brain.NeedsSummonCount ? (unit, role) => CountSummons(inst, enemy, unit, role) : null,
             HasSummoner = enemy.Summoner != null && inst.Enemies.ContainsKey(enemy.Summoner.ShortId),
             SummonerX = enemy.Summoner?.X ?? 0f, SummonerY = enemy.Summoner?.Y ?? 0f, SummonerRot = enemy.Summoner?.Rot ?? 0f,
-            CountSiblings = name => CountSiblings(inst, enemy, name)
+            CountSiblings = name => CountSiblings(inst, enemy, name),
+            SummonerState = enemy.Summoner != null && inst.Enemies.ContainsKey(enemy.Summoner.ShortId) ? enemy.Summoner.Ai?.State.Id ?? "" : ""
         };
         AiOutput o = ai.Step(sense);
 
@@ -171,6 +172,22 @@ public static partial class Enemies
             }
         }
 
+        // A state that turns the unit into another unit: the body, the look and the AI change (Enemies.Become.cs). The old AI's
+        // output is what is left of this tick, so it is made harmless: the unit stands still and does nothing until it is back.
+        if (o.BecomeState != null && BecomeUnit(inst, enemy, o.BecomeState, now, log))
+        {
+            o.Hold = true;
+            o.TargetX = enemy.X;
+            o.TargetY = enemy.Y;
+            o.TargetVel = 0f;
+            o.FireEnabled = false;
+            o.AlwaysFire = false;
+            o.Explode = false;
+            o.UseBuiltin = false;
+            o.Summons.Clear();
+            return o;
+        }
+
         foreach (AiSummonOrder order in o.Summons) SummonUnits(inst, enemy, order, now, log);
         return o;
     }
@@ -183,7 +200,8 @@ public static partial class Enemies
         AiRuntime? ai = enemy.Ai;
         if (ai == null || enemy.ShieldSuppressed) return;
         if (ai.Brain.Initial < 0 || ai.Brain.Initial >= ai.Brain.States.Length) return; // an AI with no states
-        AiCompiledState first = ai.Brain.States[ai.Brain.Initial];
+        // The state the AI starts in: the first one, or the one a unit that became another unit was told to start in.
+        AiCompiledState first = ai.State;
         if (!first.Shield) return;
         enemy.ShieldUntil = now + 0.35;
         if (first.ShieldEffect.Length == 0) return;
@@ -243,12 +261,15 @@ public static partial class Enemies
     }
 
     // The type a summon names. A dungeon map keeps its types under "<map>/<name>": the summoner's own map is tried first.
-    private static EnemyType? FindSummonType(Enemy enemy, string name, out string key)
+    private static EnemyType? FindSummonType(Enemy enemy, string name, out string key) => FindSummonType(enemy.TypeKey, name, out key);
+
+    // ownerKey: the type key of the unit that names the other one (a summon, or a unit that becomes another unit).
+    private static EnemyType? FindSummonType(string ownerKey, string name, out string key)
     {
-        int slash = enemy.TypeKey.LastIndexOf('/');
+        int slash = ownerKey.LastIndexOf('/');
         if (slash >= 0)
         {
-            key = enemy.TypeKey.Substring(0, slash + 1) + name;
+            key = ownerKey.Substring(0, slash + 1) + name;
             EnemyType? local = GetEnemyType(key);
             if (local != null) return local;
         }
@@ -392,9 +413,25 @@ public static partial class Enemies
 
         var summoned = new List<Enemy>();
         int count = Math.Clamp(order.Count, 1, 30);
+        // A ring: the slots the live units of this line already hold (a summon by a death has no summoner, so nothing holds one).
+        bool ring = AiSummonEntry.IsRing(order.Place);
+        int ringSlots = AiSummonEntry.RingSlots(order.Max, count);
+        var heldSlots = new HashSet<int>();
+        if (ring && !fromDeath)
+        {
+            foreach (Enemy other in inst.Enemies.Values)
+            {
+                if (other.RingSlot < 0 || !ReferenceEquals(other.Summoner, enemy)) continue;
+                if (!other.SummonUnit.Equals(typeName, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!other.SummonRole.Equals(order.Role ?? "", StringComparison.OrdinalIgnoreCase)) continue;
+                heldSlots.Add(other.RingSlot);
+            }
+        }
         for (int i = 0; i < count; i++)
         {
-            SummonOffset(enemy, order, i, count, out float x, out float y);
+            int slot = ring ? AiSummonEntry.PickRingSlot(ringSlots, heldSlots.Contains, i) : -1;
+            if (ring) heldSlots.Add(slot);
+            SummonOffset(enemy, order, i, count, slot, ringSlots, out float x, out float y);
             // A free-roaming summoner (the open world) flies outside the arena square. Clamping the new unit into
             // that square dropped every summon on the starting beach, and a ring of one always on the same point.
             bool roam = enemy.FreeRoam || type.FreeRoam;
@@ -407,9 +444,13 @@ public static partial class Enemies
             // "here" is the corner the summoner is standing on. Rotation 0 keeps a fixed four-way gun on the map axes
             // (the Laser Fence's mount is 45 degrees, and four bullets 90 degrees apart then leave on the cardinals).
             if (AiSummonEntry.IsHere(order.Place)) fresh.Rot = 0f;
+            // The line's own heading wins over the unit's default (faces the player) and over "here" (up the map).
+            float? facing = AiSummonEntry.FacingRot(order.Facing, order.Turn, enemy.Rot, enemy.X, enemy.Y, fresh.X, fresh.Y);
+            if (facing.HasValue) fresh.Rot = facing.Value;
             fresh.Summoner = fromDeath ? null : enemy;
             fresh.SummonUnit = typeName;
             fresh.SummonRole = order.Role ?? "";
+            fresh.RingSlot = slot;
             fresh.Leader = fromDeath ? null : enemy;
             // Left by a death: it fights at once, like a summon of a live unit that is awake.
             if (fromDeath) fresh.Aggro = true;
@@ -421,9 +462,17 @@ public static partial class Enemies
             (fromDeath ? " where it died" : ""));
     }
 
-    private static void SummonOffset(Enemy enemy, AiSummonOrder order, int index, int count, out float x, out float y)
+    private static void SummonOffset(Enemy enemy, AiSummonOrder order, int index, int count, int ringSlot, int ringSlots, out float x, out float y)
     {
         string place = (order.Place ?? "behind").ToLowerInvariant();
+        if (AiSummonEntry.IsRing(place))
+        {
+            float ringRad = AiSummonEntry.RingAngle(order.Angle, ringSlot, ringSlots) * Rad;
+            float radius = order.Distance <= 0f ? 5f : order.Distance;
+            x = enemy.X + MathF.Sin(ringRad) * radius;
+            y = enemy.Y + MathF.Cos(ringRad) * radius;
+            return;
+        }
         if (AiSummonEntry.IsHere(place))
         {
             x = enemy.X;
@@ -448,7 +497,6 @@ public static partial class Enemies
             "front" => enemy.Rot + step,
             "left" => enemy.Rot - 90f + step,
             "right" => enemy.Rot + 90f + step,
-            "ring" or "around" => order.Angle + (count <= 1 ? 0f : index * 360f / count),
             _ => enemy.Rot + 180f + step
         };
         float rad = facing * Rad;
