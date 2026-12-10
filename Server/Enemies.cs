@@ -72,6 +72,9 @@ public static partial class Enemies
 
     public sealed class EnemyType
     {
+        // A shallow copy (the lists and arrays are shared, they are only read): the type of a unit that becomes another unit.
+        public EnemyType Copy() => (EnemyType)MemberwiseClone();
+
         public string Name { get; set; } = "";
         public string Template { get; set; } = "auto:weak";
         public short Hash { get; set; }

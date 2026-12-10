@@ -136,6 +136,11 @@ internal sealed class FieldSpec
     public Func<JsonObject, string>? Reader { get; init; }
     public Action<JsonObject, string>? Writer { get; init; }
 
+    // Int, Number and OptionalNumber: a short gray text beside the box (a number the user needs to pick this one by, such as the unit's
+    // own top speed). It is asked from the object the form shows, again on every change, and is already in the language of the launcher.
+    // Empty text shows nothing; the note is hidden while the field is off.
+    public Func<JsonObject, string>? Note { get; init; }
+
     // The field is greyed out while this is false (it depends on another field of the same object).
     public Func<JsonObject, bool>? EnabledWhen { get; init; }
 
@@ -158,8 +163,13 @@ internal sealed class JsonForm : Panel
     {
         public FieldSpec Spec = null!;
         public Control Editor = null!;
+        // What goes in the table: the editor itself, or the editor with its note beside it.
+        public Control? Holder;
         public Label? Caption;
+        public Label? Note;
         public bool Hidden;
+
+        public Control Cell => Holder ?? Editor;
     }
 
     private readonly List<Row> rows = new List<Row>();
@@ -295,7 +305,12 @@ internal sealed class JsonForm : Panel
             caption.Anchor = spec.Kind is FieldKind.MultiText or FieldKind.Positions or FieldKind.GunMounts or FieldKind.Condition ? AnchorStyles.Top | AnchorStyles.Left : AnchorStyles.Left;
             row.Caption = caption;
             table.Controls.Add(caption, 0, rowIndex);
-            table.Controls.Add(editor, 1, rowIndex);
+            if (spec.Note != null && spec.Kind is FieldKind.Int or FieldKind.Number or FieldKind.OptionalNumber)
+            {
+                row.Holder = Beside(row, spec);
+                table.Controls.Add(row.Holder, 1, rowIndex);
+            }
+            else table.Controls.Add(editor, 1, rowIndex);
             if (spec.PictureSize > 0)
             {
                 // Same height as a thumbnail row (the wall-art and floor-piece lists are 44).
@@ -316,6 +331,38 @@ internal sealed class JsonForm : Panel
             if (spec.Help.Length > 0) tip.SetToolTip(caption, spec.HelpTranslated ? spec.Help : L.T(spec.Help));
         }
         if (spec.Help.Length > 0) tip.SetToolTip(editor, spec.HelpTranslated ? spec.Help : L.T(spec.Help));
+    }
+
+    // The editor of a number with the gray note of the field beside it (FieldSpec.Note): both in one small cell, so the note sits right
+    // after the box and not at the far edge of the column. The box of an optional number is a text box that fills its column; with a note
+    // it gets the width of a number box.
+    private Control Beside(Row row, FieldSpec spec)
+    {
+        Control editor = row.Editor;
+        if (editor is TextBox)
+        {
+            editor.Dock = DockStyle.None;
+            editor.Anchor = AnchorStyles.Left;
+            editor.Width = LogicalToDeviceUnits(110);
+        }
+        var note = new Label { AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(4, 0, 3, 0) };
+        Ui.SetRole(note, TextRole.Muted);
+        row.Note = note;
+        var holder = new TableLayoutPanel
+        {
+            ColumnCount = 2,
+            RowCount = 1,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Anchor = AnchorStyles.Left,
+            Margin = Padding.Empty
+        };
+        holder.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        holder.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        holder.Controls.Add(editor, 0, 0);
+        holder.Controls.Add(note, 1, 0);
+        if (spec.Help.Length > 0) tip.SetToolTip(note, spec.HelpTranslated ? spec.Help : L.T(spec.Help));
+        return holder;
     }
 
     private Control CreateEditor(FieldSpec spec)
@@ -495,6 +542,7 @@ internal sealed class JsonForm : Panel
             SetEnabled(Data != null);
             foreach (Row row in rows) Load(row);
             ApplyDependencies();
+            RefreshNotes();
         }
         finally
         {
@@ -516,15 +564,29 @@ internal sealed class JsonForm : Panel
             if (row.Caption != null) Ui.SetRole(row.Caption, off ? TextRole.Muted : TextRole.Normal);
             // A disabled text box keeps the theme's text color: gray it like the other fields that are off.
             if (row.Editor is TextBoxBase) Ui.SetRole(row.Editor, row.Editor.Enabled ? TextRole.Normal : TextRole.Muted);
+            // A field that is off has nothing to compare its value with: the note goes away with it.
+            if (row.Note != null && row.Note.Visible == off) row.Note.Visible = !off;
             bool hide = hideUnread && unread && !spec.Disabled;
             if (hide == row.Hidden) continue;
             if (!layout) table.SuspendLayout();
             layout = true;
             row.Hidden = hide;
-            row.Editor.Visible = !hide;
+            row.Cell.Visible = !hide;
             if (row.Caption != null) row.Caption.Visible = !hide;
         }
         if (layout) table.ResumeLayout(true);
+    }
+
+    // Writes the notes beside the fields again from the data. They follow the values (a note about Speed also reads Top speed) and the
+    // unit in the simulator, so they are asked after every change and by whoever knows the unit changed.
+    public void RefreshNotes()
+    {
+        foreach (Row row in rows)
+        {
+            if (row.Note == null || row.Spec.Note == null) continue;
+            string text = Data == null ? "" : row.Spec.Note(Data);
+            if (row.Note.Text != text) row.Note.Text = text;
+        }
     }
 
     private void Load(Row row)
@@ -757,6 +819,7 @@ internal sealed class JsonForm : Panel
         if (!sameGesture) beforeChange();
         change();
         afterChange(spec);
+        RefreshNotes();
     }
 
     private void CommitBool(FieldSpec spec, CheckBox box)

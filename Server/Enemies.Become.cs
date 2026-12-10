@@ -43,13 +43,17 @@ public static partial class Enemies
         return InheritFrom(owner, other, ref key);
     }
 
-    // The type of the unit a swap makes. A type the host made for it (enemies.json) is used as it is. Without one the unit is the game's
-    // own (FindSummonType registers "summon/<unit>" with the default numbers), and it keeps what the old type says about how tough and
-    // fast the whole thing is: the health, speed, turn and fire rate multipliers. The open world's enemy health multiplier is one of
-    // them (WorldServer.EnsureType puts it on the type), so a Pufferfish keeps the health the host asked for after it swells.
+    // The type of the unit a swap makes. A type the host wrote for it (enemies.json) or one of the open world's ("world/...", it already
+    // carries its own numbers) is used as it is. Any other is made by the code (FindSummonType: "summon/<unit>", or the type an AI file
+    // names) with the default numbers, and it keeps what the old type says about how tough and fast the whole thing is: the health,
+    // speed, turn and fire rate multipliers. The open world's enemy health multiplier is one of them (WorldServer.EnsureType puts it on
+    // the type), so a Pufferfish keeps the health the host asked for after it swells.
     private static EnemyType InheritFrom(EnemyType owner, EnemyType made, ref string key)
     {
-        if (!key.StartsWith("summon/", StringComparison.Ordinal)) return made;
+        lock (Game.Lock)
+        {
+            if (config.Types.ContainsKey(key) || key.StartsWith("world/", StringComparison.Ordinal)) return made;
+        }
         float health = Positive(owner.HealthMultiplier), speed = Positive(owner.SpeedMultiplier);
         float turn = Positive(owner.TurnMultiplier), rate = Positive(owner.FireRateMultiplier);
         if (health == 1f && speed == 1f && turn == 1f && rate == 1f) return made;
@@ -60,17 +64,11 @@ public static partial class Enemies
         EnemyType? known = GetEnemyType(inherited);
         if (known == null)
         {
-            known = new EnemyType
-            {
-                Name = made.Name,
-                Template = made.Template,
-                Ai = made.Ai,
-                FreeRoam = made.FreeRoam,
-                HealthMultiplier = health,
-                SpeedMultiplier = speed,
-                TurnMultiplier = turn,
-                FireRateMultiplier = rate
-            };
+            known = made.Copy();
+            known.HealthMultiplier = health;
+            known.SpeedMultiplier = speed;
+            known.TurnMultiplier = turn;
+            known.FireRateMultiplier = rate;
             RegisterDefaultType(inherited, known);
         }
         key = inherited;

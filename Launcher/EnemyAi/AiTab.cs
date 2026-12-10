@@ -75,6 +75,13 @@ internal sealed partial class AiTab : Panel
         simView.RunningStateChanged += id => brainEditor.SetRunningState(id);
         simView.SummonResolver = ResolveSummon;
         simView.BrainResolver = BrainOf;
+        // The speed and turn multipliers of the type are in the simulator: the notes beside the speed and spin fields follow them.
+        simView.TuningEdited += () =>
+        {
+            AiUnitBase.Set(simView.UnitStats, simView.UnitTuning);
+            brainEditor.RefreshNotes();
+            behaviorEditor.RefreshNotes();
+        };
 
         inner = new SplitContainer { Dock = DockStyle.Fill, SplitterWidth = 5, FixedPanel = FixedPanel.Panel2 };
         inner.Panel1.Controls.Add(middle);

@@ -90,7 +90,12 @@ internal sealed class AiSimView : Panel
         fireMult = Number(1, 0.1m, 10, 0.1m, 64);
         aimLead = Number(0, 0, 3, 0.1m, 64);
         freeAim = new ThemedCheckBox { Text = L.T("Free aim"), AutoSize = true, Margin = new Padding(3, 6, 3, 3) };
-        foreach (NumberBox n in new[] { speedMult, turnMult, fireMult, aimLead }) n.ValueChanged += (_, _) => TuningChanged();
+        foreach (NumberBox n in new[] { speedMult, turnMult, fireMult, aimLead })
+            n.ValueChanged += (_, _) =>
+            {
+                TuningChanged();
+                TuningEdited?.Invoke();
+            };
         freeAim.CheckedChanged += (_, _) => TuningChanged();
 
         var tip = context.ToolTip;
@@ -295,6 +300,13 @@ internal sealed class AiSimView : Panel
 
     // The weapons of the unit in the simulator (what the weapons checklist of the editors shows).
     public IReadOnlyList<AiGunStats> UnitGuns => sim.Unit.Guns;
+
+    // The unit in the simulator and the multipliers of its type (what the notes beside the speed and spin fields show).
+    public AiUnitStats UnitStats => sim.Unit;
+    public AiSimTuning UnitTuning => sim.Tuning;
+
+    // One of the type's boxes (Speed x, Turn x, Fire x, Aim lead) was changed, by the user or by loading a unit.
+    public event Action? TuningEdited;
 
     // Planes of the game the player can be drawn as: the friendly ones first (the pictures come from the game files; the player's own
     // classes have none), then a few fighters. "Arrow" is the plain triangle used when there is no picture.

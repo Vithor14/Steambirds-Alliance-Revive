@@ -200,6 +200,11 @@ It draws the trail, the destination the AI is flying to (dashed line and cross),
 *Log* tab of the bottom panel. Its toolbar is `UI\Controls\SimToolbar.cs`, shared with the Formation tab: Play / Pause (F5),
 Restart (Ctrl+R), speed, *-25%*, *Heal*, *Summons* (destroys them), the layers *Ways out* and *Range*, the drop-down panels
 *Player*, *Tested unit* and *Unit type values*, and a **?** with what the mouse does.
+The speed and spin fields of Movement (*Speed*, *Speed when far*, *Speed multiplier*, *Top speed*, *Spin*, *Curve*, *Turn multiplier*) carry a gray
+note beside the box (`FieldSpec.Note`) with the unit's own numbers: its top speed (`VelMax` x the type's *Speed x*, 0 for a turret) and its turn
+rate (`Turn`, 120 when the game gives none, x the type's *Turn x*, the same rule as `Enemies.Become.cs`). `AiUnitBase` holds them: `AiTab.ApplyChoice`
+sets them from the simulator's unit and `AiSimView.TuningEdited` refreshes them (`RefreshNotes` on the forms), and a note reads the other
+fields of the same state (a *Top speed* set there is what *Speed* is a fraction of).
 The "Weapons (mounts)" field (`fire.guns`) is a checklist made from the guns of the unit in the simulator
 (`FieldKind.GunMounts`, `Editor\GunMountList.cs`; the guns come from `AiUnits.CurrentGuns`): checked = shoots in that state,
 all checked = the field is removed (every mount of the unit). At least one mount stays checked (turn off *Shoots* for none).

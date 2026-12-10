@@ -211,6 +211,7 @@ internal sealed partial class AiTab
         ShowTypeOfChoice();
         simView.SetUnit(unit, unit?.LeaderChoice == null ? null : AiSimSetups.Build(unit.LeaderChoice, BrainOf));
         AiUnits.CurrentGuns = simView.UnitGuns.ToList();
+        AiUnitBase.Set(simView.UnitStats, simView.UnitTuning);
         Rebind();
     }
 

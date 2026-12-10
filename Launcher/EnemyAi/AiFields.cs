@@ -33,11 +33,15 @@ internal static class AiFields
             EnabledWhen = UsedBy("steps")
         };
         yield return Number("move.speed", "Speed (fraction of top speed)", 0.7, 0, 3, 0.05,
-            "1 = the unit's top speed. Most modes use it.", UsedBy("orbit", "orbitLeader", "approach", "straight", "wander", "flee", "home", "steps", "path", "zigzag"));
+            "1 = the unit's top speed. Most modes use it.", UsedBy("orbit", "orbitLeader", "approach", "straight", "wander", "flee", "home", "steps", "path", "zigzag"),
+            MoveNote("speed", 0.7, (data, fraction) => AiUnitBase.OfTopSpeed(data, fraction, true)));
         yield return new FieldSpec("move.farSpeed", "Speed when far (orbit)", FieldKind.OptionalNumber)
         {
             Help = "orbit: speed while the player is farther than distance x \"far factor\". Empty = the same speed.",
-            EnabledWhen = UsedBy("orbit", "orbitLeader")
+            EnabledWhen = UsedBy("orbit", "orbitLeader"),
+            Note = data => Json.ObjOrNull(data, "move")?["farSpeed"] == null
+                ? AiUnitBase.OfTopSpeed(data, 0, false)
+                : AiUnitBase.OfTopSpeed(data, Json.Num(Json.ObjOrNull(data, "move"), "farSpeed"), true)
         };
         yield return Number("move.distance", "Distance", 14, 0, 500, 1,
             "orbit: radius of the circle. wander: radius around home. zigzag: length of one dash. steps: length of one straight step.", UsedBy("orbit", "orbitLeader", "wander", "zigzag", "steps"));
@@ -68,7 +72,8 @@ internal static class AiFields
             EnabledWhen = UsedBy("builtin")
         };
         yield return Number("move.speedMult", "Speed multiplier (builtin)", 1, 0.1, 5, 0.1,
-            "builtin: multiplies the speed of the unit (1.2 = a fifth faster than the unit type says).", UsedBy("builtin"));
+            "builtin: multiplies the speed of the unit (1.2 = a fifth faster than the unit type says).", UsedBy("builtin"),
+            MoveNote("speedMult", 1, (_, factor) => AiUnitBase.OfUnitSpeed(factor)));
         yield return new FieldSpec("move.around", "Circle around", FieldKind.Choice)
         {
             Choices = () => new[] { "player", "summoner", "leader", "home" },
@@ -88,7 +93,7 @@ internal static class AiFields
         };
         yield return Number("move.spinRate", "Spin (degrees/s)", 0, -1440, 1440, 1,
             "How fast the body turns by itself, up to 1440. On hold, the unit stays put and spins. On a path, the body spins while it slides. A piece of a formation spins in place on top of its place. The Turn multiplier of this state and of the unit type scale it.",
-            UsedBy("hold", "path", "orbit"));
+            UsedBy("hold", "path", "orbit"), _ => AiUnitBase.UnitTurn());
         yield return new FieldSpec("move.facing", "Turns to (hold)", FieldKind.Choice)
         {
             Choices = () => AiCatalog.HoldFacings.Select(o => o.Id),
@@ -100,7 +105,7 @@ internal static class AiFields
         };
         yield return Number("move.curve", "Curve (degrees/s)", 40, 0, 360, 5,
             "arc: how fast the heading turns while it flies, so the unit draws a circle arc (0 flies straight). Spin picks the side. A state with a summon line leaves a trail of units along the arc. 70 degrees a second at 6 units a second is an arc about 5 units wide.",
-            UsedBy("arc"));
+            UsedBy("arc"), _ => AiUnitBase.UnitTurn());
         yield return Number("move.waveAngle", "Sway (degrees)", 0, 0, 80, 1,
             "How far, to each side, the heading swings from the straight line to where it is going, so the unit flies a snake instead of a line. 0 = straight. A formation chain follows the head's path, so a swaying head makes a swaying body (the Catipede). Gray for hold, spin and arc.",
             Sways);
@@ -108,8 +113,10 @@ internal static class AiFields
             "Seconds the sway takes to go left, right and back. Gray while Sway is 0.",
             data => Sways(data) && Json.Num(Json.ObjOrNull(data, "move"), "waveAngle") > 0.5);
         yield return Number("move.topSpeed", "Top speed (units/s)", 0, 0, 40, 0.5,
-            "Replaces the unit's own top speed while this state lasts. 0 = the unit's speed. A unit the game gives speed 0 needs this to move.");
-        yield return Number("move.turnMult", "Turn multiplier", 1, 0.1, 20, 0.1, "Multiplies how fast the unit may turn and how fast it spins (Spin degrees/s). 1 = as the unit says.");
+            "Replaces the unit's own top speed while this state lasts. 0 = the unit's speed. A unit the game gives speed 0 needs this to move.",
+            note: _ => AiUnitBase.UnitSpeed());
+        yield return Number("move.turnMult", "Turn multiplier", 1, 0.1, 20, 0.1, "Multiplies how fast the unit may turn and how fast it spins (Spin degrees/s). 1 = as the unit says.",
+            note: MoveNote("turnMult", 1, (_, factor) => AiUnitBase.OfUnitTurn(factor)));
         yield return Number("move.jitter", "Dash angle random", 0, 0, 90, 1, "zigzag: the dash angle varies by up to this many degrees.", UsedBy("zigzag"));
         yield return Number("move.pause", "Pause between dashes (s)", 0, 0, 5, 0.1,
             "zigzag: it stops and faces the player between dashes. steps: extra seconds stopped at each corner after the turn. 0 means only the time the turn itself takes.",
@@ -508,9 +515,17 @@ internal static class AiFields
         };
     }
 
-    private static FieldSpec Number(string key, string label, double def, double min, double max, double step, string help, Func<JsonObject, bool>? enabledWhen = null)
+    private static FieldSpec Number(string key, string label, double def, double min, double max, double step, string help, Func<JsonObject, bool>? enabledWhen = null,
+        Func<JsonObject, string>? note = null)
     {
-        return new FieldSpec(key, label, FieldKind.Number) { Default = def, Min = min, Max = max, Increment = step, Help = help, EnabledWhen = enabledWhen };
+        return new FieldSpec(key, label, FieldKind.Number) { Default = def, Min = min, Max = max, Increment = step, Help = help, EnabledWhen = enabledWhen, Note = note };
+    }
+
+    // The note beside a number of "move": it is read from the move object the field lives in, with the default the field shows when the
+    // file does not have it.
+    private static Func<JsonObject, string> MoveNote(string key, double def, Func<JsonObject, double, string> note)
+    {
+        return data => note(data, Json.Num(Json.ObjOrNull(data, "move"), key, def));
     }
 
     // The movement mode of a behavior (or of a state with its own values); an empty one is "orbit", like the file reader.

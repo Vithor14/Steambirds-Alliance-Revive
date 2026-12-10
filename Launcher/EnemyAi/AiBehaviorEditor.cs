@@ -90,6 +90,9 @@ internal sealed class AiBehaviorEditor : Panel
 
     private void ApplyHideUnread() => movement.HideUnread = EditorPrefs.HideUnreadFields;
 
+    // The unit in the simulator changed: the notes beside the speed and spin fields show its numbers.
+    public void RefreshNotes() => movement.RefreshNotes();
+
     private void ShowPage()
     {
         behaviorPage.Visible = pageSwitch.SelectedIndex == 0;

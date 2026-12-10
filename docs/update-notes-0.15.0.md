@@ -45,7 +45,9 @@ Base: 0.14.0 (08/12/2026). Client **201219.1413**. Steambirds Quieter **1.34.0**
 - **A state can turn the unit into another unit.** The State section has **Becomes another unit** (unit, AI and the state it starts in).
   The same short id is kept (so world sites, rooms, scripts and quests still find it): the old unit vanishes, the new one appears a
   quarter of a second later with the same health fraction, place and heading, and its summons and formation stay. As the first state it is
-  a swap at birth. The simulator swaps too. Files: `becomes`, `becomesAi`, `becomesState` on the state (`Server\Enemies.Become.cs`).
+  a swap at birth. The simulator swaps too. The new unit keeps the health, speed, turn and fire rate multipliers of the old one, so the
+  open world's enemy health multiplier still applies after a Pufferfish swells (a type the host wrote for the new unit in `enemies.json` wins).
+  Files: `becomes`, `becomesAi`, `becomesState` on the state (`Server\Enemies.Become.cs`, `InheritFrom`).
 - **A summoned unit can wait for its summoner.** New condition **Summoner is in state** (`summonerInState`, with `state`). A summon line's
   *Again every* goes down to 0.1 s.
 - **A formation link can cut a chain.** New rule **Kill the pieces behind the one that died** (`killBehind`): only the pieces of the chain after
@@ -68,6 +70,17 @@ Base: 0.14.0 (08/12/2026). Client **201219.1413**. Steambirds Quieter **1.34.0**
   right now (`now 74°`) with a dotted line pointing at the player. *Not facing* is drawn as the rest of the circle (the area behind the
   cone), dashed like the *beyond* distance, with `facing > 30°`. The cone is a little stronger while the condition is true. Files:
   `Launcher\EnemyAi\AiSimOverlay.cs` (`DrawFacing`), F1 of the Enemy AI tab.
+
+## Enemy AI: editor
+
+- **The speed and spin fields show the unit's own numbers beside the box.** In Movement (a state's own values and a behavior file) a gray
+  note sits right after *Speed* (`of 1.5 u/s = 1.05 u/s`: the top speed the fraction is a part of, and what it comes to), *Speed when far*,
+  *Speed multiplier (builtin)*, *Top speed* (`unit: 1.5 u/s`, what it replaces; `unit: 0 u/s` for a turret), *Spin*, *Curve* (`unit turns at
+  55 °/s`) and *Turn multiplier*. The unit is the one in the simulator, with the *Speed x* and *Turn x* of its type already multiplied in
+  (`unit: 1.5 × 2 = 3 u/s`), and the notes follow the unit, the type values panel and the other fields (*Top speed* set in the same state is
+  what *Speed* is a fraction of). A fraction of a speed 0 says to set *Top speed*. A field the mode does not read is gray and shows no note.
+  New `FieldSpec.Note` in `JsonForm` (any number field can carry one), `Launcher\EnemyAi\AiUnitBase.cs` (the numbers and the texts),
+  `AiSimView.UnitStats` / `UnitTuning` / `TuningEdited`, F1 of the Enemy AI tab.
 
 ## Open world
 

@@ -189,7 +189,8 @@ internal static class AiHelp
             "- Sway and Sway period: how many degrees to each side the heading swings from the straight line to where the unit is going, and how many seconds one swing takes. The unit flies a snake instead of a line. A formation chain follows the head's path, so a swaying head draws a swaying body: it is how the Catipede crawls. 0 = straight.",
             "- Curve (arc): how fast the heading turns, in degrees a second. Spin is the side.",
             "- Top speed: replaces the unit's own top speed while the state lasts. A unit the game gives speed 0 (the Rhino) needs it to move. A dash is a state with a high top speed for half a second, then a state that brakes: the unit speeds up and slows down at its own acceleration, so a big top speed over a short time is a short burst.",
-            "- Built-in flight and Speed multiplier (built-in only): which flight, and how much faster or slower than the unit type says (1.2 is a fifth faster)."),
+            "- Built-in flight and Speed multiplier (built-in only): which flight, and how much faster or slower than the unit type says (1.2 is a fifth faster).",
+            "- The gray text beside Speed, Speed when far, Top speed, Spin, Curve and the two multipliers is the unit in the simulator: its top speed in units a second and how fast it turns in degrees a second, with the speed and turn multipliers of its type already in. Pick the unit and the numbers follow; \"1.5 × 2 = 3 u/s\" means the type doubles a speed of 1.5. Speed and the multipliers also show what they come to."),
 
         new HelpTopic("Weapons and contact",
             "## Shoots",

@@ -171,6 +171,9 @@ internal sealed partial class AiBrainEditor : Panel
         movementForm.HideUnread = EditorPrefs.HideUnreadFields;
     }
 
+    // The unit in the simulator changed: the notes beside the speed and spin fields show its numbers.
+    public void RefreshNotes() => movementForm.RefreshNotes();
+
     // ------------------------------------------------------------------ binding
 
     public void Bind(AiDoc document)
