@@ -207,6 +207,10 @@ public sealed class AiSummonEntry
     // Empty or "timer": when the state starts, then every "every" seconds. "corner": once each time a steps move
     // finishes a straight step (the Zookeeper's mine, left at the turn).
     public string On { get; set; } = "";
+    // When true, leaving the state and coming back does not summon at once and does not start "every" over.
+    // The next summon stays at the time already chosen, and time spent outside the state still counts.
+    // The first time the state starts, the line still summons at once. False: every entry summons at once.
+    public bool KeepTimer { get; set; }
 
     public const string MemberPrefix = "member:";
 
@@ -364,6 +368,8 @@ public sealed class AiStateFile
     public float SummonAngle { get; set; }
     // Empty or "timer": the line above. "corner": when a steps move finishes a straight step.
     public string? SummonOn { get; set; }
+    // Same as a summon line's keepTimer: leaving the state and coming back does not start summonEvery over.
+    public bool SummonKeepTimer { get; set; }
     // Several lines: a phase can call different units, each with its own cap, AI and place.
     public List<AiSummonEntry>? Summons { get; set; }
 

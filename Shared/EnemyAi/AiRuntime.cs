@@ -134,6 +134,20 @@ public sealed class AiRuntime
 
     // summons and shield of the current state (one clock per summon line)
     private double[] summonAt = Array.Empty<double>();
+    // Next summon time of lines with KeepTimer, kept when the state is left. The value is an absolute time (AiSense.Now),
+    // so time spent outside the state still counts. Keyed by state id.
+    private readonly Dictionary<string, SummonMemory> summonMemory = new(AiCatalog.StateIdComparer);
+
+    private sealed class SummonMemory
+    {
+        public readonly double[] Next;
+        public readonly bool[] Started;
+        public SummonMemory(int count)
+        {
+            Next = new double[count];
+            Started = new bool[count];
+        }
+    }
     private double shieldUntil;
     private int pathIndex;
     // Zigzag dashes finished in this state, and the path points reached, for legsDone.
@@ -293,18 +307,8 @@ public sealed class AiRuntime
         shieldUntil = !state.Shield ? 0.0 : state.ShieldSeconds > 0f ? now + state.ShieldSeconds : double.MaxValue;
 
         // Summons: at once when the state starts, then every "every" seconds, each line on its own clock and its own cap.
-        summonAt = new double[state.Summons.Length];
-        for (int i = 0; i < state.Summons.Length; i++)
-        {
-            // A corner line waits for a steps move to finish a straight step. It is not part of the state's clock.
-            if (AiSummonEntry.IsCorner(state.Summons[i].On))
-            {
-                summonAt[i] = double.MaxValue;
-                continue;
-            }
-            QueueSummon(state.Summons[i], s);
-            summonAt[i] = state.Summons[i].Every > 0f ? now + state.Summons[i].Every : double.MaxValue;
-        }
+        // A line with KeepTimer remembers that clock: leaving and coming back does not summon at once and does not start it over.
+        ArmSummons(state, now, s);
 
         Roll(state);
     }
@@ -318,6 +322,70 @@ public sealed class AiRuntime
             if (alive >= line.Max) return;
         }
         Out.Summons.Add(AiSummonOrder.From(line));
+    }
+
+    // One clock per summon line. A line with KeepTimer keeps the time it already chose: coming back does not summon
+    // until that time, and time spent in another state still counts. The first entry still summons at once.
+    private void ArmSummons(AiCompiledState state, double now, in AiSense s)
+    {
+        summonAt = new double[state.Summons.Length];
+        SummonMemory? memory = null;
+        if (!HasKeptSummonClock(state)) summonMemory.Remove(state.Id);
+        else if (!summonMemory.TryGetValue(state.Id, out memory) || memory.Next.Length != state.Summons.Length)
+        {
+            memory = new SummonMemory(state.Summons.Length);
+            summonMemory[state.Id] = memory;
+        }
+
+        for (int i = 0; i < state.Summons.Length; i++)
+        {
+            AiSummonEntry line = state.Summons[i];
+            // A corner line waits for a steps move to finish a straight step. It is not part of the state's clock.
+            if (AiSummonEntry.IsCorner(line.On))
+            {
+                summonAt[i] = double.MaxValue;
+                continue;
+            }
+
+            if (line.KeepTimer && memory != null && memory.Started[i])
+            {
+                summonAt[i] = memory.Next[i];
+                // Already due, including a visit that ends before the next tick: summon once and start the interval again.
+                if (line.Every > 0f && now + 0.001 >= summonAt[i])
+                {
+                    QueueSummon(line, s);
+                    summonAt[i] = now + line.Every;
+                }
+            }
+            else
+            {
+                QueueSummon(line, s);
+                summonAt[i] = line.Every > 0f ? now + line.Every : double.MaxValue;
+            }
+
+            if (memory == null) continue;
+            if (line.KeepTimer)
+            {
+                memory.Started[i] = true;
+                memory.Next[i] = summonAt[i];
+            }
+            else memory.Started[i] = false;
+        }
+    }
+
+    private static bool HasKeptSummonClock(AiCompiledState state)
+    {
+        for (int i = 0; i < state.Summons.Length; i++)
+            if (state.Summons[i].KeepTimer && !AiSummonEntry.IsCorner(state.Summons[i].On)) return true;
+        return false;
+    }
+
+    private void StoreSummonClock(AiCompiledState state, int index)
+    {
+        if (!state.Summons[index].KeepTimer || AiSummonEntry.IsCorner(state.Summons[index].On)) return;
+        if (!summonMemory.TryGetValue(state.Id, out SummonMemory? memory) || index >= memory.Next.Length) return;
+        memory.Started[index] = true;
+        memory.Next[index] = summonAt[index];
     }
 
     // The numbers the conditions of a state wait for (a timeInState with a maximum is a random time between the two).
@@ -644,6 +712,7 @@ public sealed class AiRuntime
             // line's "every" of 0.15 s and make every summon wait one more step.
             if (state.Summons[i].Every <= 0f || s.Now + 0.001 < summonAt[i]) continue;
             summonAt[i] = s.Now + state.Summons[i].Every;
+            StoreSummonClock(state, i);
             QueueSummon(state.Summons[i], s);
         }
         o.ShieldOn = s.Now < shieldUntil;

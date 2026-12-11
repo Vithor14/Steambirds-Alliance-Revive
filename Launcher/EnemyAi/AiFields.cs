@@ -217,8 +217,13 @@ internal static class AiFields
             EnabledWhen = SummonLive
         };
         yield return Number("summonEvery", "Again every (s)", 0, 0, 600, 0.5,
-            "0 = only when the state starts. Otherwise it summons again every this many seconds while the state lasts. Gray for a corner summon, which ignores this, and when this line summons nothing.",
+            "0 = only when the state starts. Otherwise it summons again every this many seconds while the state lasts. Leaving the state and coming back starts this time over, unless Keep the timer when the state is left is on. Gray for a corner summon, which ignores this, and when this line summons nothing.",
             SummonRepeats);
+        yield return new FieldSpec("summonKeepTimer", "Keep the timer when the state is left", FieldKind.Bool)
+        {
+            Help = "On: leaving this state and coming back does not summon at once and does not start the timer over. The time until the next summon is kept, and time spent outside the state still counts. The line summons once when that time runs out, then the timer starts again. The first time the state starts, it still summons at once. With Again every at 0, it summons only that first time. Off: every time the state starts, the line summons at once and the timer starts over. Gray for a corner summon, which has no timer, and when this line summons nothing.",
+            EnabledWhen = SummonRepeats
+        };
         yield return new FieldSpec("summonMax", "At most alive", FieldKind.Int)
         {
             Min = 0, Max = 100,
@@ -227,8 +232,8 @@ internal static class AiFields
         };
     }
 
-    // One line of a state's "summons" list. The keys are the ones the Formation tab wrote (unit, ai, role, place, count, every, max,
-    // distance, angle, on), and every change writes the whole line the way it did (NormalizeSummonLine), so a line looks the same
+    // One line of a state's "summons" list. The keys are the ones the Formation tab wrote (unit, ai, role, place, count, every,
+    // keepTimer, max, distance, angle, on), and every change writes the whole line the way it did (NormalizeSummonLine), so a line looks the same
     // whichever tab edited it last.
     public static IEnumerable<FieldSpec> SummonLine(Func<string> lineUnit, Func<FormationFile?> formation)
     {
@@ -294,8 +299,13 @@ internal static class AiFields
             EnabledWhen = LineLive
         };
         yield return Number("every", "Again every (s)", 0, 0, 600, 0.5,
-            "0 = only when the state starts. Otherwise it summons again every this many seconds while the state lasts. Gray for a corner summon, which ignores this, and when this line summons nothing.",
-            data => LineLive(data) && !Json.Str(data, "on").Equals("corner", StringComparison.OrdinalIgnoreCase));
+            "0 = only when the state starts. Otherwise it summons again every this many seconds while the state lasts. Leaving the state and coming back starts this time over, unless Keep the timer when the state is left is on. Gray for a corner summon, which ignores this, and when this line summons nothing.",
+            LineRepeats);
+        yield return new FieldSpec("keepTimer", "Keep the timer when the state is left", FieldKind.Bool)
+        {
+            Help = "On: leaving this state and coming back does not summon at once and does not start the timer over. The time until the next summon is kept, and time spent outside the state still counts. The line summons once when that time runs out, then the timer starts again. The first time the state starts, it still summons at once. With Again every at 0, it summons only that first time. Off: every time the state starts, the line summons at once and the timer starts over. Gray for a corner summon, which has no timer, and when this line summons nothing.",
+            EnabledWhen = LineRepeats
+        };
         yield return new FieldSpec("max", "At most alive", FieldKind.Int)
         {
             Min = 0, Max = 100,
@@ -668,13 +678,16 @@ internal static class AiFields
 
     // The keys of the single summon line a state keeps in itself ("summon", "summonCount"...).
     public static readonly string[] SingleSummonKeys =
-        { "summon", "summonAi", "summonRole", "summonPlace", "summonCount", "summonEvery", "summonMax", "summonDistance", "summonAngle", "summonFacing", "summonTurn", "summonOn" };
+        { "summon", "summonAi", "summonRole", "summonPlace", "summonCount", "summonEvery", "summonKeepTimer", "summonMax", "summonDistance", "summonAngle", "summonFacing", "summonTurn", "summonOn" };
 
     // A line of a "summons" list summons something: a unit (or a summoned piece of the formation, which names one) and an amount.
     private static bool LineLive(JsonObject data) =>
         (Json.Str(data, "unit").Length > 0 || AiSummonEntry.IsMemberPlace(LinePlaceOf(data))) && LineCount(data) > 0;
 
     private static int LineCount(JsonObject data) => data["count"] == null ? 1 : Json.Int(data, "count", 1);
+
+    private static bool LineRepeats(JsonObject data) =>
+        LineLive(data) && !Json.Str(data, "on").Equals("corner", StringComparison.OrdinalIgnoreCase);
 
     private static string LinePlaceOf(JsonObject data)
     {
@@ -723,6 +736,8 @@ internal static class AiFields
         if (Json.Str(line, "on").Equals("corner", StringComparison.OrdinalIgnoreCase)) line["on"] = "corner";
         else line.Remove("on");
         line["every"] = Json.Num(line, "every");
+        if (Json.Bool(line, "keepTimer")) line["keepTimer"] = true;
+        else line.Remove("keepTimer");
         line["max"] = Json.Int(line, "max");
         line["distance"] = Json.Num(line, "distance", 5);
         string facing = Json.Str(line, "facing").Trim().ToLowerInvariant();
@@ -759,21 +774,26 @@ internal static class AiFields
     }
 
     // The state's single line (its own "summon..." fields) as a line of a list.
-    private static JsonObject SingleLineOf(JsonObject state) => new JsonObject
+    private static JsonObject SingleLineOf(JsonObject state)
     {
-        ["unit"] = Json.Str(state, "summon"),
-        ["ai"] = Json.Str(state, "summonAi"),
-        ["role"] = Json.Str(state, "summonRole"),
-        ["place"] = Json.Str(state, "summonPlace").Length == 0 ? "behind" : Json.Str(state, "summonPlace"),
-        ["count"] = Json.Int(state, "summonCount", 1),
-        ["every"] = Json.Num(state, "summonEvery"),
-        ["max"] = Json.Int(state, "summonMax"),
-        ["distance"] = Json.Num(state, "summonDistance", 5),
-        ["angle"] = Json.Num(state, "summonAngle"),
-        ["facing"] = Json.Str(state, "summonFacing"),
-        ["turn"] = Json.Num(state, "summonTurn"),
-        ["on"] = Json.Str(state, "summonOn")
-    };
+        var line = new JsonObject
+        {
+            ["unit"] = Json.Str(state, "summon"),
+            ["ai"] = Json.Str(state, "summonAi"),
+            ["role"] = Json.Str(state, "summonRole"),
+            ["place"] = Json.Str(state, "summonPlace").Length == 0 ? "behind" : Json.Str(state, "summonPlace"),
+            ["count"] = Json.Int(state, "summonCount", 1),
+            ["every"] = Json.Num(state, "summonEvery"),
+            ["max"] = Json.Int(state, "summonMax"),
+            ["distance"] = Json.Num(state, "summonDistance", 5),
+            ["angle"] = Json.Num(state, "summonAngle"),
+            ["facing"] = Json.Str(state, "summonFacing"),
+            ["turn"] = Json.Num(state, "summonTurn"),
+            ["on"] = Json.Str(state, "summonOn")
+        };
+        if (Json.Bool(state, "summonKeepTimer")) line["keepTimer"] = true;
+        return line;
+    }
 
     // The summon lines of a state, to read them (the Formation tab's Phase summons overview): its list, or its single line as a
     // copy. The state is not changed.
@@ -791,9 +811,11 @@ internal static class AiFields
         if (unit.Length == 0 && !AiSummonEntry.IsMemberPlace(place)) return L.T("(no unit: summons nothing)");
         string ai = Json.Str(line, "ai");
         string role = Json.Str(line, "role");
+        bool corner = Json.Str(line, "on").Equals("corner", StringComparison.OrdinalIgnoreCase);
         return LineCount(line) + " x " + (unit.Length > 0 ? unit : place) + (ai.Length > 0 ? "  [" + ai + "]" : "") + "   " + place +
                (role.Length > 0 ? "   " + L.T("role") + " " + role : "") +
-               (Json.Str(line, "on").Equals("corner", StringComparison.OrdinalIgnoreCase) ? "   " + L.T("at each corner") : "");
+               (corner ? "   " + L.T("at each corner") : "") +
+               (!corner && Json.Bool(line, "keepTimer") ? "   " + L.T("keeps its timer") : "");
     }
 
     // ------------------------------------------------------------------ section summaries
@@ -843,7 +865,10 @@ internal static class AiFields
         int count = state["summonCount"] == null ? 1 : Json.Int(state, "summonCount", 1);
         if (count <= 0) return L.T("none");
         string place = Json.Str(state, "summonPlace").Trim();
-        return count + " x " + unit + "   " + (place.Length == 0 ? "behind" : place);
+        string text = count + " x " + unit + "   " + (place.Length == 0 ? "behind" : place);
+        if (!Json.Str(state, "summonOn").Equals("corner", StringComparison.OrdinalIgnoreCase) && Json.Bool(state, "summonKeepTimer"))
+            text += "   " + L.T("keeps its timer");
+        return text;
     }
 
     public static string SummaryOfLook(JsonObject state)

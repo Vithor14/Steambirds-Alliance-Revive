@@ -330,7 +330,8 @@ public sealed class AiLibrary
                 Angle = state.SummonAngle,
                 Facing = state.SummonFacing ?? "",
                 Turn = state.SummonTurn,
-                On = state.SummonOn ?? ""
+                On = state.SummonOn ?? "",
+                KeepTimer = state.SummonKeepTimer
             }, problems, where));
         }
         return lines.ToArray();
@@ -392,7 +393,8 @@ public sealed class AiLibrary
             Angle = line.Angle,
             Facing = CleanFacing(line.Facing, problems, where),
             Turn = line.Turn,
-            On = CleanSummonOn(line.On, problems, where)
+            On = CleanSummonOn(line.On, problems, where),
+            KeepTimer = line.KeepTimer
         };
     }
 

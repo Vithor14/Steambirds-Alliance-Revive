@@ -60,7 +60,7 @@ They are fields of a **state** (`Server\ai\README.md` has the table), done by `B
   (`distance` 0 stays on it; the points gather near the middle). `place` `random` (07/12/2026, `AiSummonEntry.Spread`) puts each
   one at a random point spread evenly over the whole circle of radius `distance` (0 means 5). The place list of the editor comes
   from `AiCatalog.SummonPlaces`, which also holds the short text shown next to each id. `place` `ring` (0.14.1; `around` is the old name) puts the unit on a fixed slot of the circle of radius `distance`: the circle is cut into `max` slots (`count` when `max` is 0), a new unit takes the first slot no live unit of the same summoner, unit and role holds (`RingSlot` on the unit), and `angle` is where slot 0 sits on the map. The first version of the ring put every one-unit summon on the same angle. `facing` (`same`, `away`, `toward`, `map`) and `turn` set the heading the units are born with (`AiSummonEntry.FacingRot`, shared by the server and the simulator; `AiCatalog.SummonFacings`). A summon of a free-roaming unit (the open world) stays free to roam, so it is not pulled into the arena
-  square around the origin. A count of 0, or an empty unit, summons nothing. `summonEvery` repeats it while the state lasts and `summonMax` limits how many
+  square around the origin. A count of 0, or an empty unit, summons nothing. `summonEvery` repeats it while the state lasts. `keepTimer` on the line (`summonKeepTimer` on a state's single line) remembers that clock when the state is left: coming back before it is up does not summon, time spent outside the state still counts, and the line summons once when the time runs out. The first time the state starts, the line still summons at once. With `every` at 0, it summons only that first time. Missing or false keeps the old behavior (every entry summons at once and the clock starts over). `summonMax` limits how many
   of its own are alive; the `summonsAtMost` condition counts them (`AiSense.SummonsAlive`, only computed when a state summons or
   a condition asks: `AiBrain.NeedsSummonCount`). In a dungeon map the type is looked up as `<map>/<name>` first, then as `<name>`.
 - **Summons die with the leader (07/12/2026):** the AI's top-level `killSummonsOnDeath` + `killSummonsAfter`. Every tick
@@ -154,7 +154,7 @@ the setting *Hide the fields a choice does not read* says (View menu, Settings >
 **Summon lines (08/12/2026).** A state may call several kinds of unit: the Summons section shows one line per kind. A state with
 one line keeps it in its own `summon...` fields, so the file does not change; *Add a line* moves that line into the state's
 `summons` list and adds a second one (`AiFields.EnsureSummonList`, `SummonLinesOf`). The format and the server already read the
-list. The Formation tab's *Phase summons* only lists these lines.
+list. *Keep the timer when the state is left* is `keepTimer` on a line and `summonKeepTimer` on the single line. The Formation tab's *Phase summons* only lists these lines.
 
 **Problems** are a clickable list (`UI\Controls\IssueList.cs`); `AiProblemLocator` reads `AiProblem.Where` / `Text` in the launcher,
 and a click, Enter or F8 selects the state and opens the section the problem is about (`Shared\EnemyAi` is unchanged).
