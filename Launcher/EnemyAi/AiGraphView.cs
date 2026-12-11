@@ -240,6 +240,7 @@ internal sealed class AiGraphView : Panel
         if (summon.Length > 0) parts.Add(L.T("summons") + " " + Math.Max(1, (int)Json.Num(state, "summonCount", 1)) + "x " + summon);
         if (Json.Bool(state, "shield")) parts.Add(L.T("shield") + (Json.Num(state, "shieldSeconds") > 0 ? " " + Json.Num(state, "shieldSeconds").ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "s" : ""));
         if (Json.Str(state, "effect").Length > 0) parts.Add(L.T("effect") + " " + Json.Str(state, "effect"));
+        if (Json.Str(state, "trail").Length > 0) parts.Add(L.F("engine trail {0}", Json.Str(state, "trail")));
         JsonObject? fire = Json.ObjOrNull(state, "fire");
         if (fire != null && !Json.Bool(fire, "enabled", true)) parts.Add(L.T("does not shoot"));
         return string.Join(", ", parts);

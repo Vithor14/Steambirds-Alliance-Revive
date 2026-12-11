@@ -38,6 +38,7 @@ internal static class AiHelp
             "The box above the tree hides every unit whose name, type, game unit or AI does not contain what you type.",
             "## Kind",
             "The Kind box keeps one kind of unit. Any armed unit hides the units that have no guns (walls, scenery, units that only fly). Any kind, the default, lists every unit of the game, like the other unit lists. + and - (or Ctrl and the wheel) change the size of the pictures, down to a list.",
+            "A unit the game gives engine smoke (darkSmoke or darkSmokeSlow, the plume behind a dash) shows it under its name. The bar at the top says the same for the unit that is open, or that it has none.",
             "## Green",
             "A unit written in green already has its own AI: a file made for it, not one of the generic AIs.",
             "## Units in another color",
@@ -122,6 +123,7 @@ internal static class AiHelp
             "- Shield look: a client effect while the shield is up. Empty means no bubble; the unit still takes no damage. tankShield is the player tank. Click the field to see a picture of each effect.",
             "## Look and weapons",
             "- Visual effect from here on: a client effect (statefulEffects, for example detectionZone_1) the unit shows from this state on. It stays until another state changes it. Click the field to see a picture of each effect.",
+            "- Engine trail: the purple plume behind a dash, while this state lasts. Engine smoke is the Rhino's. Slow engine smoke is the softer one. Empty plays nothing. Any unit can use either. The line under the field says whether the open unit already has that smoke in the game. It needs Steambirds Quieter 1.35.0.",
             "- Homing bullets: on or off from this state on. Empty keeps what the unit has.",
             "The simulator flies the summons as real units (they run their own AI, shoot, and a right click hits them; the Summons button of its toolbar removes them), draws the shield as a ring and shows the effect in its HUD."),
 

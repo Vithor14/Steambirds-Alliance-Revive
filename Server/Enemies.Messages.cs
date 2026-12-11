@@ -163,6 +163,9 @@ public static partial class Enemies
         {
             uint flags = StatusFlagsOf(enemy.Type.StatusEffect);
             if (enemy.ShieldUntil > now) flags |= FlagShielded;
+            // Engine plume of the state that is running (darkSmoke / darkSmokeSlow). A bit the client does not paint;
+            // the plugin plays the particles while it is set (QuieterPlugin\DashTrail.cs).
+            if (enemy.Ai != null) flags |= SteambirdsShared.EngineTrails.FlagOf(enemy.Ai.Out.Trail);
             if (flags == enemy.StatusFlags) continue;
             enemy.StatusFlags = flags;
             enemy.FlagsChanged = true;

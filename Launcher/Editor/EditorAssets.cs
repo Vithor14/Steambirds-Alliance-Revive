@@ -197,10 +197,29 @@ internal sealed class EditorAssets
     // How often the game picks this ground piece: its own weight, 1 when the game does not say.
     public static float GameWeightOf(string pieceName) => GroundWeights.TryGetValue(pieceName, out float weight) ? weight : 1f;
 
+    // True once the game's config was read, so "no engine smoke" is a real answer and not a missing file.
+    public static bool EngineParticlesKnown { get; private set; }
+
+    // Engine plumes of a unit (darkSmoke, darkSmokeSlow), from particlePositions. Empty when the unit has none.
+    public static IReadOnlyDictionary<string, IReadOnlyList<string>> EngineParticles { get; private set; } =
+        new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
+
+    private static readonly IReadOnlyList<string> NoEngineParticles = Array.Empty<string>();
+
+    public static IReadOnlyList<string> EngineParticlesOf(string unit)
+    {
+        if (string.IsNullOrEmpty(unit)) return NoEngineParticles;
+        return EngineParticles.TryGetValue(unit, out IReadOnlyList<string>? list) ? list : NoEngineParticles;
+    }
+
     public static void UseGameData(GameConfig config)
     {
         UnitNames = config.UnitNames;
         EffectNames = config.EffectNames;
+        EngineParticlesKnown = config.Loaded;
+        var smoke = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (KeyValuePair<string, List<string>> pair in config.EngineParticles) smoke[pair.Key] = pair.Value;
+        EngineParticles = smoke;
         WorldTiles = config.WorldTiles;
         TerritoryTiles = config.TerritoryTiles;
         Terrains = config.Terrains;

@@ -136,6 +136,8 @@ internal sealed class UnitCatalog
         string second = unit.IsType
             ? unit.OwnAi.Length > 0 ? L.F("AI {0}", unit.OwnAi) : unit.BuiltInBehavior.Length > 0 ? L.T("built-in") + " " + unit.BuiltInBehavior : L.T("no AI")
             : "";
+        string smoke = SmokeOf(unit);
+        if (smoke.Length > 0) second = second.Length > 0 ? second + "\n" + smoke : smoke;
         return first + "\n" + second;
     }
 
@@ -143,7 +145,17 @@ internal sealed class UnitCatalog
     {
         AiUnitChoice? unit = ChoiceOf(id);
         if (unit == null) return id;
-        return string.Join(" ", LabelOf(unit), unit.Label, unit.UnitName, unit.TypeName, GameName(unit), unit.OwnAi, string.Join(" ", PathOf(id)));
+        return string.Join(" ", LabelOf(unit), unit.Label, unit.UnitName, unit.TypeName, GameName(unit), unit.OwnAi,
+            string.Join(" ", EditorAssets.EngineParticlesOf(unit.UnitName)), string.Join(" ", PathOf(id)));
+    }
+
+    // Under the name, only when the unit has one: the list stays quiet for the units that have none.
+    private static string SmokeOf(AiUnitChoice unit)
+    {
+        if (!EditorAssets.EngineParticlesKnown || unit.UnitName.Length == 0) return "";
+        IReadOnlyList<string> particles = EditorAssets.EngineParticlesOf(unit.UnitName);
+        if (particles.Count == 0) return "";
+        return L.F("Engine smoke: {0}", string.Join(", ", particles));
     }
 
     private static bool IsArmed(AiUnitChoice? unit)

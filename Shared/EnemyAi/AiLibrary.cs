@@ -45,6 +45,8 @@ public sealed class AiCompiledState
     public string BecomesAi = "";
     public string BecomesState = "";
     public string Effect = "";
+    // Engine plume while the state lasts (EngineTrails). Empty = none.
+    public string Trail = "";
     public bool? Homing;
     public AiCompiledTransition[] Transitions = Array.Empty<AiCompiledTransition>();
 }
@@ -527,9 +529,12 @@ public sealed class AiLibrary
                 BecomesAi = (s.BecomesAi ?? "").Trim(),
                 BecomesState = (s.BecomesState ?? "").Trim(),
                 Effect = (s.Effect ?? "").Trim(),
+                Trail = SteambirdsShared.EngineTrails.Canonical(s.Trail ?? ""),
                 Homing = string.Equals(s.Homing?.Trim(), "on", StringComparison.OrdinalIgnoreCase) ? true
                     : string.Equals(s.Homing?.Trim(), "off", StringComparison.OrdinalIgnoreCase) ? false : null
             };
+            if ((s.Trail ?? "").Trim().Length > 0 && run.Trail.Length == 0)
+                problems.Add(new AiProblem(false, stateWhere, "trail \"" + (s.Trail ?? "").Trim() + "\" is not an engine plume (darkSmoke or darkSmokeSlow): nothing is played"));
             if (run.Emote.Length > 0 && AiCatalog.Emote(run.Emote) == null)
                 problems.Add(new AiProblem(false, stateWhere, "emote \"" + run.Emote + "\" is not an icon of the list: the game shows nothing unless it has a quick chat with that id"));
             if (run.Summons.Length > 0)

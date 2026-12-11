@@ -328,6 +328,15 @@ internal static class AiFields
             AllowEmpty = true,
             Help = "on / off: turns the homing bullets on or off from this state on. Empty = keeps what the unit has."
         };
+        yield return new FieldSpec("trail", "Engine trail", FieldKind.Choice)
+        {
+            Choices = () => new[] { SteambirdsShared.EngineTrails.DarkSmoke, SteambirdsShared.EngineTrails.DarkSmokeSlow },
+            ChoiceLabel = id => id == SteambirdsShared.EngineTrails.DarkSmokeSlow ? L.T("Slow engine smoke") : L.T("Engine smoke"),
+            AllowEmpty = true,
+            EmptyText = "(none)",
+            Help = "The engine plume the unit leaves while this state lasts (the purple trail of a dash). Engine smoke is the one on the Rhino. Slow engine smoke is the softer one. Empty plays nothing. Any unit can use either, including one the game does not give smoke of its own. The line under this field says what smoke the open unit already has. It needs Steambirds Quieter 1.35.0 in the game.",
+            Note = _ => AiUnitBase.EngineSmokeText()
+        };
     }
 
     // What happens to the summons when the unit dies. It belongs to the whole AI (the file's top level), not to one state, so the
@@ -891,6 +900,7 @@ internal static class AiFields
         var parts = new List<string>();
         if (Json.Str(state, "effect").Length > 0) parts.Add(L.F("effect {0}", Json.Str(state, "effect")));
         if (Json.Str(state, "homing").Length > 0) parts.Add(L.F("homing {0}", Json.Str(state, "homing")));
+        if (Json.Str(state, "trail").Length > 0) parts.Add(L.F("engine trail {0}", Json.Str(state, "trail")));
         return parts.Count == 0 ? L.T("keeps its look") : string.Join(" · ", parts);
     }
 

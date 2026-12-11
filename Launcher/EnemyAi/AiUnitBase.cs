@@ -88,6 +88,16 @@ internal static class AiUnitBase
         return Known ? L.F("unit turns at {0}", TurnRateText()) : "";
     }
 
+    // Beside Engine trail: whether this unit already carries that plume in the game data.
+    public static string EngineSmokeText()
+    {
+        if (unit == null || unit.Name.Length == 0) return "";
+        if (!EditorAssets.EngineParticlesKnown) return L.T("Engine smoke is read from the game's config, which is not loaded.");
+        IReadOnlyList<string> particles = EditorAssets.EngineParticlesOf(unit.Name);
+        if (particles.Count == 0) return L.T("This unit has no engine smoke.");
+        return L.F("This unit's engine smoke: {0}.", string.Join(", ", particles));
+    }
+
     // Beside the Turn multiplier: the unit's turn rate and what the multiplier makes of it.
     public static string OfUnitTurn(double factor)
     {

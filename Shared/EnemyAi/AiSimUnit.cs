@@ -396,6 +396,7 @@ public sealed class AiSimUnit
                         EmoteUntil = world.Time + AiCatalog.EmoteSeconds(entered.Emote);
                     }
                     if (entered.Effect.Length > 0) VisualEffect = entered.Effect;
+                    if (entered.Trail.Length > 0) Log("engine trail: " + entered.Trail);
                     if (entered.Homing.HasValue) Homing = entered.Homing.Value;
                 }
             }

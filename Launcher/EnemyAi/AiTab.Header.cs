@@ -14,6 +14,7 @@ internal sealed partial class AiTab
     private Label unitName = null!;
     private Label gameName = null!;
     private Label originLabel = null!;
+    private Label smokeLabel = null!;
     private ThemedButton aiPicker = null!;
     private StatusPill statusPill = null!;
     private ThemedButton backLink = null!;
@@ -37,6 +38,9 @@ internal sealed partial class AiTab
         gameName.Margin = new Padding(0, gameName.Margin.Top, 6, 3);
         originLabel = ContextBar.Item("", false, true);
         tip.SetToolTip(originLabel, L.T("Where the unit is listed on the left (a unit can be in several places)."));
+        smokeLabel = ContextBar.Item("");
+        smokeLabel.Margin = new Padding(8, smokeLabel.Margin.Top, 0, 3);
+        tip.SetToolTip(smokeLabel, L.T("The engine plume the game hangs on this unit (darkSmoke or darkSmokeSlow). A state plays one of them with Engine trail, on this unit or on any other."));
 
         // The AI on it, and what that AI is to the unit.
         Label aiCaption = ContextBar.Item(L.T("AI"), true);
@@ -83,7 +87,7 @@ internal sealed partial class AiTab
         tip.SetToolTip(problemsPill, L.T("The problems of the open file. Click to see them; F8 goes to the next one."));
 
         fileGroup = Group(fileLabel, renameButton, unsavedLabel, problemsPill);
-        contextBar.Start.Controls.Add(Group(unitPicture, unitName, gameName, originLabel));
+        contextBar.Start.Controls.Add(Group(unitPicture, unitName, gameName, originLabel, smokeLabel));
         contextBar.Start.Controls.Add(Group(aiCaption, aiPicker, statusPill, backLink));
         contextBar.Start.Controls.Add(fileGroup);
 
@@ -124,6 +128,9 @@ internal sealed partial class AiTab
             : string.Join(" > ", unitList.PathOf(choice));
         SetText(originLabel, origin);
         originLabel.Visible = originLabel.Text.Length > 0;
+        string smoke = EngineSmokeOf(choice);
+        SetText(smokeLabel, smoke);
+        smokeLabel.Visible = smoke.Length > 0;
 
         aiPicker.Enabled = choice != null;
         SetText(aiPicker, (current != null ? current.Id : L.T("(none)")) + "  ▾");
@@ -146,6 +153,15 @@ internal sealed partial class AiTab
         else notice.Clear();
 
         UpdateEmpty(own, sentence);
+    }
+
+    // What the bar says about this unit's engine plume. Empty until the game's config has been read.
+    private static string EngineSmokeOf(AiUnitChoice? unit)
+    {
+        if (unit == null || unit.UnitName.Length == 0 || !EditorAssets.EngineParticlesKnown) return "";
+        IReadOnlyList<string> particles = EditorAssets.EngineParticlesOf(unit.UnitName);
+        if (particles.Count == 0) return L.T("No engine smoke");
+        return L.F("Engine smoke: {0}", string.Join(", ", particles));
     }
 
     private static void SetText(Control control, string text)

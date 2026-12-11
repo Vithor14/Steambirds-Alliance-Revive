@@ -316,6 +316,8 @@ public static partial class Enemies
             if (!(validTarget && enemy.WakeRadius > 0f && dist <= enemy.WakeRadius))
             {
                 enemy.Vel = 0f;
+                // Not stepping the AI: drop a plume the state it fell asleep in had asked for.
+                if (enemy.Ai != null) enemy.Ai.Out.Trail = "";
                 return;
             }
             WakeGroupInternal(inst, enemy, now);

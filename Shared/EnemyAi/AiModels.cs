@@ -389,6 +389,10 @@ public sealed class AiStateFile
 
     // Visual effect (a statefulEffects name) the unit shows from this state on. Empty = keeps the one it has.
     public string? Effect { get; set; }
+    // Engine plume while this state lasts: "darkSmoke" or "darkSmokeSlow" (EngineTrails). Empty = none.
+    // The game hangs these on some units for their whole life (particlePositions). A state plays one on any unit,
+    // and only while the state lasts (the Rhino's dash).
+    public string? Trail { get; set; }
     // Turns the homing bullets "on" or "off" from this state on (empty = keeps what the unit has).
     public string? Homing { get; set; }
 

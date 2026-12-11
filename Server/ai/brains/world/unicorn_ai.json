@@ -3,7 +3,7 @@
   "id": "unicorn_ai",
   "name": "unicorn_ai",
   "author": "Steambirds Revive",
-  "description": "The Rhino (unicorn). It roams near where it was born. A player within 40 units: it turns to point at them and closes in (aim). Pointing at the player from 9 units or less, it dashes straight ahead for half a second reaching about 25 units a second, leaving little balls and its fire trail behind (guns 0, 2 and 3), then stops and fires a fan of 5 shots forward (gun 1) and starts again. The unit's speed is 0 in the game data, so every speed here is a topSpeed. Reconstruction from a description of the fight: the original AI lived only on the server and is lost.",
+  "description": "The Rhino (unicorn). It roams near where it was born. A player within 40 units: it turns to point at them and closes in (aim). Pointing at the player from 9 units or less, it dashes straight ahead for half a second reaching about 25 units a second, leaving little balls, its fire trail (guns 0, 2 and 3) and the purple engine plume (darkSmoke) behind, then stops and fires a fan of 5 shots forward (gun 1) and starts again. The unit's speed is 0 in the game data, so every speed here is a topSpeed. Reconstruction from a description of the fight: the original AI lived only on the server and is lost.",
   "units": ["unicorn"],
   "initial": "roam",
   "states": [
@@ -32,7 +32,10 @@
     {
       // Straight ahead, on the heading it had (no turning). The body speeds up for half a second (about 9 units, braking at once afterwards).
       // Gun 0: little balls (slower than the Rhino, so they stay where they were fired). Guns 2 and 3: the fire trail.
+      // trail: the purple engine plume (darkSmoke). The unit's own particlePositions sit under the ground (z -1.2); the
+      // plugin plays the same plume on the flight plane while this state lasts.
       "id": "dash",
+      "trail": "darkSmoke",
       "graphX": 480,
       "graphY": 40,
       "move": { "mode": "straight", "speed": 1, "topSpeed": 16, "turnMult": 0.05 },

@@ -112,6 +112,8 @@ public sealed partial class GameConfig
     // Names of the units the game shows ("Texts/en-US/units": unit id -> name), for the map editor.
     // Names of the visual effects of the client ("statefulEffects", e.g. tankShield), sorted.
     public List<string> EffectNames { get; } = new List<string>();
+    // Engine plumes hung on a unit (particlePositions: darkSmoke, darkSmokeSlow), by the unit's template name.
+    public Dictionary<string, List<string>> EngineParticles { get; } = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, string> UnitNames { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     // How the gun mounts of every unit behave (bullet spread, sprinklers, mount synchronization), from the units' own config.
     public SteambirdsAi.GunConfigCatalog Guns { get; private set; } = new SteambirdsAi.GunConfigCatalog();
@@ -295,6 +297,31 @@ public sealed partial class GameConfig
         PilotScore.Sort((a, b) => a.PilotLevel.CompareTo(b.PilotLevel));
 
         ReadStore(files);
+        ReadEngineParticles(files);
+    }
+
+    // particlePositions on each unit file: the engine plume the client hangs on that unit (darkSmoke, darkSmokeSlow).
+    private void ReadEngineParticles(Dictionary<string, ConfigNode> files)
+    {
+        foreach (KeyValuePair<string, ConfigNode> file in files)
+        {
+            if (!file.Key.StartsWith("Units/", StringComparison.Ordinal)) continue;
+            string name = file.Value["templateName"].AsString("");
+            if (name.Length == 0) continue;
+            ConfigNode positions = file.Value["particlePositions"];
+            if (!positions.IsList || positions.Count == 0) continue;
+            if (!EngineParticles.TryGetValue(name, out List<string>? names))
+            {
+                names = new List<string>();
+                EngineParticles[name] = names;
+            }
+            foreach (ConfigNode position in positions.Items)
+            {
+                string particle = position["name"].AsString("");
+                if (particle.Length == 0 || names.Exists(have => string.Equals(have, particle, StringComparison.OrdinalIgnoreCase))) continue;
+                names.Add(particle);
+            }
+        }
     }
 
     private static XpTable? ReadTable(ConfigNode node)

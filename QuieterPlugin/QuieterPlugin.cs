@@ -9,7 +9,7 @@ using UnityEngine;
 [BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", QuieterPlugin.Version)]
 public class QuieterPlugin : BaseUnityPlugin
 {
-    internal const string Version = "1.34.0";
+    internal const string Version = "1.35.0";
 
     private ConfigEntry<bool> hideDebug;
     private ConfigEntry<bool> playLocationMusic;
@@ -126,6 +126,8 @@ public class QuieterPlugin : BaseUnityPlugin
         StallHotkey.Apply(harmony, Logger, saleStallKey.Value);
         // No switch of its own: the host decides (GET /revive/info "nexusCombat"), and off it changes nothing.
         NexusCombat.Apply(harmony, Logger);
+        // An AI state's engine plume (darkSmoke). Off, the server's flag bit does nothing and the dash has no trail.
+        DashTrail.Apply(harmony, Logger);
 
         // Without the music fix the game's own mixer throws every frame while the config or the terrain is missing.
         bool musicOn = playLocationMusic.Value && MusicFix.Apply(harmony, Logger);

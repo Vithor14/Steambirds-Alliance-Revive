@@ -110,6 +110,8 @@ public sealed class AiOutput
     // The shield of the state is up now (ShieldEffect = the look while it lasts, "" = the default one).
     public bool ShieldOn;
     public string ShieldEffect = "";
+    // Engine plume of the state that is running now ("" = none). Stays for the whole state.
+    public string Trail = "";
 
     // Units to summon this tick (empty most of the time).
     public readonly List<AiSummonOrder> Summons = new List<AiSummonOrder>();
@@ -240,6 +242,7 @@ public sealed class AiRuntime
             o.Slide = false;
             o.TopSpeed = 0f;
             o.ShieldOn = false;
+            o.Trail = "";
             return o;
         }
 
@@ -745,6 +748,7 @@ public sealed class AiRuntime
         }
         o.ShieldOn = s.Now < shieldUntil;
         o.ShieldEffect = state.ShieldEffect;
+        o.Trail = state.Trail;
 
         o.TopSpeed = Math.Max(0f, m.TopSpeed);
         float top = o.TopSpeed > 0f ? o.TopSpeed : Math.Max(0f, s.VelMax);
