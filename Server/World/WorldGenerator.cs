@@ -29,8 +29,10 @@ public static class WorldGenerator
 
     private static readonly (int Di, int Dj)[] Neighbor4 = { (0, 1), (1, 0), (0, -1), (-1, 0) };
 
+    // floors: the pieces of every cell. The launcher's preview (WorldPreview) draws only the regions, so it skips them.
+    // Walls stay: spawn sites refuse a cell that has one (WorldMap.IsOpenLand).
     public static WorldMap Build(int seed, float sizeScale, float biomeScale, string layout, float landFraction, float spawnX, float spawnY, float spawnRotation, float safeRadius,
-        IReadOnlyList<WorldArenas.Request> arenas, float arenaMinDistance, Action<string, string> log, IReadOnlyDictionary<string, float>? biomeSizes = null)
+        IReadOnlyList<WorldArenas.Request> arenas, float arenaMinDistance, Action<string, string> log, IReadOnlyDictionary<string, float>? biomeSizes = null, bool floors = true)
     {
         var watch = System.Diagnostics.Stopwatch.StartNew();
         float worldRadius = WorldMap.RadiusFor(sizeScale);
@@ -227,18 +229,21 @@ public static class WorldGenerator
             PlaceStrips(map, region, region.Strip!, rng, spawnX, spawnY, clearRadius);
         WorldArenas.PlaceLayouts(map);
 
-        // ---- 5: the floor pieces of every cell
+        // ---- 5: the floor pieces of every cell (the preview of the map does not draw them)
         int missing = 0;
         var missingTags = new HashSet<string>();
-        for (int i = 0; i < map.Cells; i++)
+        if (floors)
         {
-            for (int j = 0; j < map.Cells; j++)
+            for (int i = 0; i < map.Cells; i++)
             {
-                if (!map.InWorld[i, j]) continue;
-                map.Tiles.Add(MakeTile(map, i - map.Half, j - map.Half, seed, spawnX, spawnY, ref missing, missingTags));
+                for (int j = 0; j < map.Cells; j++)
+                {
+                    if (!map.InWorld[i, j]) continue;
+                    map.Tiles.Add(MakeTile(map, i - map.Half, j - map.Half, seed, spawnX, spawnY, ref missing, missingTags));
+                }
             }
+            map.Tiles.Sort((p, q) => p.Distance.CompareTo(q.Distance));
         }
-        map.Tiles.Sort((p, q) => p.Distance.CompareTo(q.Distance));
 
         int landCells = map.LandCells();
         var byRegion = new Dictionary<string, int>();

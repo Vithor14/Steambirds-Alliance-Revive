@@ -95,6 +95,9 @@ public static partial class Program
         // One-shot run for the launcher's "Test loadout" window: writes the short item lists it offers and exits (no server).
         if (MapTestLoadout.HandleExportCommand(args, Log)) return;
 
+        // One-shot run for Server > Open world: draws the world from world.json and exits. Does not write world-map.json.
+        if (WorldPreview.Handle(args, Log)) return;
+
         // Map test mode (--test-map, started by the launcher's map editor): one map, this PC only, ports and accounts of its own.
         if (!MapTest.Start(args, Log))
         {

@@ -38,6 +38,19 @@ internal sealed class WorldMapView : Control
     public string? SelectedPlayer { get; set; }
     public event Action<string?>? PlayerClicked;
 
+    // The corner key draws these numbers in the accent color while the matching field is not saved yet.
+    public bool SafeUnsaved { get; set; }
+    public bool ReachUnsaved { get; set; }
+    public bool EdgeUnsaved { get; set; }
+    public bool CarriersUnsaved { get; set; }
+
+    // A preview built with the server closed: the picture is not world-map.json.
+    public bool ShowPreview { get; set; }
+
+    // Where the reach circles sit. Null until the pointer has been inside the world: the spawn, until then.
+    private PointF? heldReach;
+    private bool reachFollows;
+
     public WorldMapView()
     {
         DoubleBuffered = true;
@@ -300,7 +313,99 @@ internal sealed class WorldMapView : Control
             }
         }
 
+        if (!reachFollows) DrawHeldMark(g, rect);
         if (mouse.X >= 0) DrawHover(g, rect, palette);
+        DrawKey(g, palette);
+        DrawPreviewBadge(g, palette);
+    }
+
+    // The reach circles stay on the last point inside the world once the pointer leaves, so a number changed in the
+    // form beside the map is still on the picture. Before the pointer has entered, that point is the spawn.
+    private PointF ReachAnchor(RectangleF rect)
+    {
+        if (mouse.X >= 0 && MouseInWorld(rect, out PointF where))
+        {
+            heldReach = where;
+            reachFollows = true;
+            return where;
+        }
+        reachFollows = false;
+        return heldReach ?? new PointF(Settings.SpawnX, Settings.SpawnY);
+    }
+
+    private void DrawHeldMark(Graphics g, RectangleF rect)
+    {
+        PointF at = ToScreen((heldReach ?? new PointF(Settings.SpawnX, Settings.SpawnY)).X,
+            (heldReach ?? new PointF(Settings.SpawnX, Settings.SpawnY)).Y, rect);
+        using var pen = new Pen(SpawnReachLine, 1.5f);
+        g.DrawLine(pen, at.X - 5, at.Y, at.X + 5, at.Y);
+        g.DrawLine(pen, at.X, at.Y - 5, at.X, at.Y + 5);
+    }
+
+    // The four circles, in a corner of the square (outside the world as far as the corner allows), with the number
+    // that is on the form. An unsaved number is the accent color.
+    private void DrawKey(Graphics g, Theme.Palette palette)
+    {
+        WorldOverlaySettings settings = Settings;
+        string edge = settings.EdgeMode switch
+        {
+            "none" => L.T("Edge off"),
+            "nexus" => L.F("Edge nexus, {0}", settings.EdgeNexusDistance.ToString("0")),
+            _ => L.F("Edge {0}, {1}", settings.EdgeMode, settings.EdgeMargin.ToString("0"))
+        };
+        string carriers = settings.CarriersEnabled
+            ? L.F("Carriers {0}–{1}", settings.CarrierMinDistance.ToString("0"), settings.CarrierMaxDistance.ToString("0"))
+            : L.T("Carriers off");
+        (string Text, Color? Swatch, bool Unsaved)[] rows =
+        {
+            (L.F("Safe zone {0}", settings.SafeZoneRadius.ToString("0")), Color.FromArgb(255, 90, 90), SafeUnsaved),
+            (L.F("Reach {0}", settings.SpawnRadius.ToString("0")), SpawnReachLine, ReachUnsaved),
+            (reachFollows ? L.T("At the pointer") : L.T("At the last point"), null, false),
+            (edge, Color.FromArgb(255, 120, 40), EdgeUnsaved),
+            (carriers, Color.FromArgb(255, 170, 30), CarriersUnsaved)
+        };
+
+        float width = 0f;
+        float line = 0f;
+        using var font = new Font(Font.FontFamily, Math.Max(7.5f, Font.Size - 1f));
+        foreach ((string text, _, _) in rows)
+        {
+            SizeF size = g.MeasureString(text, font);
+            width = Math.Max(width, size.Width);
+            line = Math.Max(line, size.Height);
+        }
+        float rowH = line + 1f;
+        float boxW = width + 28f;
+        float boxH = rows.Length * rowH + 8f;
+        float left = 8f;
+        float top = Math.Max(8f, Height - boxH - 8f);
+        var box = new RectangleF(left, top, boxW, boxH);
+        using (var back = new SolidBrush(Color.FromArgb(210, palette.Back))) g.FillRectangle(back, box);
+        using (var border = new Pen(palette.Border)) g.DrawRectangle(border, box.X, box.Y, box.Width, box.Height);
+        float y = top + 4f;
+        foreach ((string text, Color? swatch, bool unsaved) in rows)
+        {
+            if (swatch.HasValue)
+            {
+                using var chip = new SolidBrush(swatch.Value);
+                g.FillRectangle(chip, left + 6f, y + (rowH - 8f) / 2f, 8f, 8f);
+            }
+            using var ink = new SolidBrush(unsaved ? palette.AccentText : (swatch.HasValue ? palette.Text : palette.Muted));
+            g.DrawString(text, font, ink, left + 20f, y);
+            y += rowH;
+        }
+    }
+
+    private void DrawPreviewBadge(Graphics g, Theme.Palette palette)
+    {
+        if (!ShowPreview) return;
+        string text = L.T("Preview");
+        SizeF size = g.MeasureString(text, Font);
+        var box = new RectangleF(Width - size.Width - 22f, 8f, size.Width + 12f, size.Height + 4f);
+        using var back = new SolidBrush(palette.Accent);
+        using var ink = new SolidBrush(palette.AccentInk);
+        g.FillRectangle(back, box);
+        g.DrawString(text, Font, ink, box.X + 6f, box.Y + 2f);
     }
 
     // ------------------------------------------------------------------ the settings drawn on the map
@@ -386,10 +491,11 @@ internal sealed class WorldMapView : Control
                 Circle(g, rect, settings.SpawnX, settings.SpawnY, settings.SafeZoneRadius, fill, pen);
             }
 
+            PointF reachAt = ReachAnchor(rect);
             if (Overlays.HasFlag(WorldMapOverlays.Sites) && map.Sites != null)
             {
-                bool reach = Overlays.HasFlag(WorldMapOverlays.Reach) && MouseInWorld(rect, out _);
-                PointF hover = reach ? ToWorld(mouse, rect) : PointF.Empty;
+                bool reach = Overlays.HasFlag(WorldMapOverlays.Reach);
+                PointF hover = reach ? reachAt : PointF.Empty;
                 float reachSquared = settings.SpawnRadius * settings.SpawnRadius;
                 using var normal = new SolidBrush(Color.FromArgb(235, 255, 255, 255));
                 using var near = new SolidBrush(SiteInReach);
@@ -406,8 +512,9 @@ internal sealed class WorldMapView : Control
                 }
             }
 
-            if (Overlays.HasFlag(WorldMapOverlays.Reach) && MouseInWorld(rect, out PointF where))
+            if (Overlays.HasFlag(WorldMapOverlays.Reach))
             {
+                PointF where = reachAt;
                 using var spawnFill = new SolidBrush(SpawnReachFill);
                 using var spawnPen = ReachPen(SpawnReachLine, 2f, DashStyle.Solid);
                 using var wakePen = ReachPen(WakeReachLine, 2f, DashStyle.Dash);

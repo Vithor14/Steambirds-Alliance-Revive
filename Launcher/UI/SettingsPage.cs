@@ -155,6 +155,22 @@ internal sealed class SettingsPage : UserControl
 
     public bool HasUnsavedChanges => editors.Any(e => e.IsChanged);
 
+    // A field on this page changed and has not been saved. The world map draws the edge from these values.
+    public event Action? Edited;
+
+    public bool IsKeyChanged(string key) =>
+        editors.FirstOrDefault(e => e.Key.Equals(key, StringComparison.OrdinalIgnoreCase))?.IsChanged == true;
+
+    // The text in the field now (a number, or a JSON string). False when this page does not show the key.
+    public bool TryRaw(string key, out string raw)
+    {
+        raw = "";
+        SettingEditor? editor = editors.FirstOrDefault(e => e.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+        if (editor == null) return false;
+        raw = editor.CurrentRaw("\n").Trim();
+        return true;
+    }
+
     // Extra button in the toolbar, before the status text (for example a shortcut to a folder the settings point to).
     public void AddToolbarButton(string text, EventHandler onClick)
     {
@@ -248,7 +264,9 @@ internal sealed class SettingsPage : UserControl
             SettingEditor editor = SettingEditor.Create(section, property);
             editor.Changed += () =>
             {
-                if (!loading) UpdateButtons();
+                if (loading) return;
+                UpdateButtons();
+                Edited?.Invoke();
             };
             editors.Add(editor);
             AddTile(editor);

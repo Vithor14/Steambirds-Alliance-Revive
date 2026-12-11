@@ -66,8 +66,8 @@ internal sealed class BiomeSizeSliders : UserControl
             Dock = DockStyle.Top,
             Margin = Padding.Empty
         };
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 180f));
-        table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 360f));
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 160f));
+        table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         sliders = new ValueSlider[Bands.Length];
         for (int i = 0; i < Bands.Length; i++)
         {
@@ -98,10 +98,12 @@ internal sealed class BiomeSizeSliders : UserControl
             table.Controls.Add(label, 0, i);
             table.Controls.Add(slider, 1, i);
         }
+        table.Dock = DockStyle.Top;
         Controls.Add(table);
+        Dock = DockStyle.Top;
         AutoSize = true;
         AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        MinimumSize = new Size(540, Bands.Length * 30);
+        MinimumSize = new Size(220, Bands.Length * 30);
         loading = false;
     }
 

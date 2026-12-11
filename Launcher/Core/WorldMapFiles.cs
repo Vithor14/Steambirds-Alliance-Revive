@@ -77,17 +77,20 @@ public sealed class WorldMapData
     public static DateTime Stamp() => File.Exists(FilePath) ? File.GetLastWriteTimeUtc(FilePath) : DateTime.MinValue;
 
     // Null (and the reason) when the file is missing or unreadable.
-    public static WorldMapData? Load(out string? error)
+    public static WorldMapData? Load(out string? error) => LoadFile(FilePath, out error);
+
+    // The same picture, from a preview file the launcher asked the server to write (it is deleted after this).
+    public static WorldMapData? LoadFile(string path, out string? error)
     {
         error = null;
         try
         {
-            if (!File.Exists(FilePath))
+            if (!File.Exists(path))
             {
                 error = L.T("The server has not built the open world yet.");
                 return null;
             }
-            WorldMapData? data = JsonSerializer.Deserialize<WorldMapData>(TextFiles.ReadShared(FilePath), Options);
+            WorldMapData? data = JsonSerializer.Deserialize<WorldMapData>(TextFiles.ReadShared(path), Options);
             if (data == null || data.Rows.Length == 0 || data.Cells <= 0)
             {
                 error = L.T("world-map.json is empty.");

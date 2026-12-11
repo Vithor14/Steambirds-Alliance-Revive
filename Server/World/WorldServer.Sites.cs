@@ -31,8 +31,18 @@ public static partial class WorldServer
     private static void BuildSites(Session s, WorldSettings settings)
     {
         s.Sites.Clear();
-        WorldMap map = s.Map!;
-        var rng = new Random(s.Seed ^ 0x5174);
+        foreach (PictureSite site in PictureSites(s.Map!, s.Seed, settings))
+            s.Sites.Add(new Site { Index = s.Sites.Count, X = site.X, Y = site.Y, Region = site.Region, Arena = site.Arena });
+    }
+
+    // One spawn site of the picture: an ordinary site, or the center of a boss arena (Arena is the boss unit).
+    internal readonly record struct PictureSite(float X, float Y, WorldData.Region Region, string Arena);
+
+    // The same sites BuildSites keeps, so a preview (WorldPreview) draws what the server will build from this seed.
+    internal static List<PictureSite> PictureSites(WorldMap map, int seed, WorldSettings settings)
+    {
+        var list = new List<PictureSite>();
+        var rng = new Random(seed ^ 0x5174);
         float spacing = SteambirdsShared.WorldEnemyDensity.SpacingTiles(settings.Enemies.SiteSpacingTiles, settings.Enemies.Density);
         float clearRadius = settings.Spawn.SafeZoneRadius;
         int steps = (int)(map.Half / spacing) + 1;
@@ -53,11 +63,12 @@ public static partial class WorldServer
                 // No ordinary enemies inside a boss arena or just around it (the game's boss regions spawn none).
                 if (WorldArenas.At(map, x, y, Ground.CellSize) != null) continue;
                 // A region with no enemies still gets its sites: the host may add enemies to its list (world-enemies.json) later.
-                s.Sites.Add(new Site { Index = s.Sites.Count, X = x, Y = y, Region = region });
+                list.Add(new PictureSite(x, y, region, ""));
             }
         }
         foreach (WorldArenas.Arena arena in map.Arenas)
-            s.Sites.Add(new Site { Index = s.Sites.Count, X = arena.X, Y = arena.Y, Region = arena.Region, Arena = arena.Unit });
+            list.Add(new PictureSite(arena.X, arena.Y, arena.Region, arena.Unit));
+        return list;
     }
 
     // ================================================================== tick

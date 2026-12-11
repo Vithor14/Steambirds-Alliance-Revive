@@ -22,6 +22,27 @@ public sealed class WorldOverlaySettings
 
     // The spacing the server actually places sites at (density 2 packs them twice as tight in area).
     public float EffectiveSiteSpacing => WorldEnemyDensity.SpacingTiles(SiteSpacingTiles, Density);
+
+    // The circles follow the numbers on the Enemies tab before they are saved.
+    public void ApplyEnemies(bool enabled, float safeZone, float spawnRadius, float despawnRadius, float wakeRadius, float viewRadius, float siteSpacing, float density)
+    {
+        EnemiesEnabled = enabled;
+        SafeZoneRadius = Math.Max(0f, safeZone);
+        SpawnRadius = Math.Max(0f, spawnRadius);
+        DespawnRadius = Math.Max(0f, despawnRadius);
+        WakeRadius = Math.Max(0f, wakeRadius);
+        ViewRadius = Math.Max(0f, viewRadius);
+        SiteSpacingTiles = Math.Max(1f, siteSpacing);
+        Density = WorldEnemyDensity.Clamp(density);
+    }
+
+    // The edge circle follows the World settings tab before it is saved.
+    public void ApplyEdge(string mode, float margin, float nexusDistance)
+    {
+        if (!string.IsNullOrWhiteSpace(mode)) EdgeMode = mode.Trim().ToLowerInvariant();
+        EdgeMargin = Math.Max(0f, margin);
+        EdgeNexusDistance = Math.Max(0f, nexusDistance);
+    }
     public string EdgeMode { get; private set; } = "wall";
     public float EdgeMargin { get; private set; } = 24f;
     public float EdgeNexusDistance { get; private set; } = 20f;

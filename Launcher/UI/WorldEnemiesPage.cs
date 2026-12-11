@@ -124,7 +124,7 @@ internal sealed class WorldEnemiesPage : UserControl
             new Field("siteSpacingTiles", L.T("Distance between spawn sites (tiles)"),
                 L.T("A tile is 12 units, before Enemy density. Smaller = more spawn sites. Density 2 places twice as many (the distance is divided by the square root of the density). Applies the next time the world is built."), 1.5m, 30, 1, 0.5m, 4),
             new Field("safeZoneRadius", L.T("No spawn site closer to the spawn point than (units)"),
-                L.T("The safe zone around where players are born: no enemy spawn site is placed inside it. Keep it smaller than the starting beach (about 68 units at the default size): a zone that covers the whole beach leaves City Ruins without enemies. The Map tab draws it. Applies the next time the world is built."), 0, 300, 0, 5, 30, "spawn"),
+                L.T("The safe zone around where players are born: no enemy spawn site is placed inside it. Keep it smaller than the starting beach (about 68 units at the default size): a zone that covers the whole beach leaves City Ruins without enemies. The map beside this form draws it, and it follows this number before you save."), 0, 300, 0, 5, 30, "spawn"),
             new Field("groupSizeMax", L.T("Most enemies in a group"),
                 L.T("A group is a leader and its followers; a spawn site creates between 2 and this many."), 1, 8, 0, 1, 4),
             new Field("respawnScale", L.T("Respawn time multiplier"),
@@ -137,20 +137,24 @@ internal sealed class WorldEnemiesPage : UserControl
         enabledBox.CheckedChanged += (_, _) => UpdateSettingsButtons();
         tip.SetToolTip(enabledBox, L.T("Off: the open world is just the map, with no enemies."));
 
-        var numbers = Ui.Table(2);
-        // A fixed label column: in a wide window the boxes stay next to their labels instead of at the far right edge.
-        numbers.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 460f));
-        numbers.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        numbers.Padding = new Padding(0, 0, 8, 0);
-        Ui.AddRow(numbers, enabledBox, null);
+        // One column: the label, then the box. The form sits in the side panel of the map, not across the window.
+        var numbers = new TableLayoutPanel
+        {
+            ColumnCount = 1,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Dock = DockStyle.Top,
+            Padding = new Padding(0, 0, 8, 0),
+            Margin = Padding.Empty
+        };
+        numbers.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        AddNumberRow(numbers, enabledBox);
         foreach (Field field in fields)
         {
             Field captured = field;
             Label label = Ui.Text(field.Label);
-            label.Dock = DockStyle.Fill;
-            label.AutoSize = false;
-            label.Height = 30;
-            label.TextAlign = ContentAlignment.MiddleLeft;
+            label.AutoSize = true;
+            label.Margin = new Padding(0, 8, 0, 2);
             captured.Box = new NumberBox
             {
                 Minimum = field.Min,
@@ -158,9 +162,9 @@ internal sealed class WorldEnemiesPage : UserControl
                 DecimalPlaces = field.Decimals,
                 Increment = field.Increment,
                 Value = field.Fallback,
-                Width = 90,
+                Width = 110,
                 TextAlign = HorizontalAlignment.Right,
-                Margin = new Padding(3, 3, 3, 3)
+                Margin = new Padding(0, 0, 0, 2)
             };
             captured.Box.ValueChanged += (_, _) =>
             {
@@ -168,7 +172,18 @@ internal sealed class WorldEnemiesPage : UserControl
             };
             tip.SetToolTip(label, field.Tip);
             tip.SetToolTip(captured.Box, field.Tip);
-            Ui.AddRow(numbers, label, captured.Box);
+            label.Dock = DockStyle.None;
+            var stack = new FlowLayoutPanel
+            {
+                FlowDirection = FlowDirection.TopDown,
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                WrapContents = false,
+                Margin = new Padding(0, 0, 0, 4)
+            };
+            stack.Controls.Add(label);
+            stack.Controls.Add(captured.Box);
+            AddNumberRow(numbers, stack);
         }
 
         saveSettings = Ui.Primary(L.T("Save"), (_, _) => SaveSettings());
@@ -374,7 +389,7 @@ internal sealed class WorldEnemiesPage : UserControl
             enabledLoaded = !values.TryGetValue("enabled", out JsoncProperty? enabled) || enabled.RawValue != "false";
             enabledBox.Checked = enabledLoaded;
             if (problem != null) Ui.SetStatus(settingsStatus, problem, TextRole.Warn);
-            else Ui.SetStatus(settingsStatus, L.T("The server reads world.json by itself. How many enemies each player keeps applies at once. Spawn sites (their distance and the density) apply the next time the world is built."), TextRole.Muted);
+            else Ui.SetStatus(settingsStatus, L.T("The server reads world.json by itself. How many enemies each player keeps applies at once. The circles on the map follow these numbers before you save. Spawn sites change on the map when you save."), TextRole.Muted);
         }
         finally
         {
@@ -431,11 +446,38 @@ internal sealed class WorldEnemiesPage : UserControl
 
     private bool SettingsChanged => enabledBox.Checked != enabledLoaded || fields.Any(f => f.Box.Value != f.Loaded);
 
+    // The map draws these numbers as they are typed, before Save.
+    public event Action? DrawnChanged;
+
+    public bool EnemiesOn => enabledBox.Checked;
+
+    public bool FieldDirty(string key)
+    {
+        if (key.Equals("enabled", StringComparison.OrdinalIgnoreCase)) return enabledBox.Checked != enabledLoaded;
+        Field? field = fields.FirstOrDefault(f => f.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+        return field != null && field.Box.Value != field.Loaded;
+    }
+
+    public float FieldValue(string key)
+    {
+        Field? field = fields.FirstOrDefault(f => f.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+        return field == null ? 0f : (float)field.Box.Value;
+    }
+
+    private static void AddNumberRow(TableLayoutPanel table, Control control)
+    {
+        int row = table.RowCount;
+        table.RowCount = row + 1;
+        table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        table.Controls.Add(control, 0, row);
+    }
+
     private void UpdateSettingsButtons()
     {
         if (loadingSettings) return;
         saveSettings.Enabled = SettingsChanged;
         undoSettings.Enabled = SettingsChanged;
+        DrawnChanged?.Invoke();
     }
 
     private void SaveSettings()

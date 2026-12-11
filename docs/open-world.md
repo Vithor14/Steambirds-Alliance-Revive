@@ -317,7 +317,7 @@ now 1.3333 (radius about 867).
 
 ## Open world page of the launcher (22/11; tabs since 0.7.1)
 
-Server tab > Open world (`Launcher\UI\WorldPage.cs`, `Launcher\UI\WorldMapPage.cs`, `WorldMapView.cs`). Since 0.7.1 this screen has four tabs: Map (this section), Enemies, Enemies of each biome, and World settings (the last three are in *Lists, bosses and requests* below; the Enemies tab fills the window). The server writes two files in its folder
+Server tab > Open world (`Launcher\UI\WorldPage.cs`, `Launcher\UI\WorldMapPage.cs`, `WorldMapView.cs`). Since 0.15.0 the Map tab is the screen: the picture is a square and the width that is left has three tabs, Legend (regions, players, carriers), Enemies (how enemies spawn) and World settings. Enemies of each biome stays its own tab across the window (the list is wide and does not change the picture). The server writes two files in its folder
 (`Server\World\WorldLive.cs`): `world-map.json` when the world is built (the zone of every cell) and `world-live.json` every second
 while somebody is in it (players, carriers, counts; `"active": false` when empty, also at server start). The page draws the world with
 one color per zone, the spawn point, the carriers and the players (a dot with its heading and name). Hovering a player shows plane,
@@ -326,12 +326,13 @@ countdown; hovering the map shows the coordinates and the zone. Clicking a playe
 at the right show the players and the carriers. It reads the server folder of the launcher (`server\`), so it follows the server the
 launcher starts.
 
-**What the settings do, on the map (0.14.1).** The row *Show on the map* draws the safe zone, the spawn sites, the reach of an enemy group
-around the mouse (`spawnRadius`, `wakeRadius`, `viewRadius`, `despawnRadius`; the tooltip under the pointer lists each circle with its radius and what it does), the world edge (`edgeMode`) and the carrier distance ring
-(`carriers.minDistance` to `maxDistance`). The circles are read from `world.json` (`Launcher\Core\WorldOverlaySettings.cs`) and move when it is
-saved. The sites are the server's own list (`WorldServer.BuildSites`), saved in `world-map.json` as `sites` (`[x, y, legend index, arena]`) with
+**What the settings do, on the map (0.14.1; always on since 0.15.0).** The safe zone, the reach of an enemy group
+(`spawnRadius`, `wakeRadius`, `viewRadius`, `despawnRadius`), the world edge (`edgeMode`) and the carrier distance ring
+(`carriers.minDistance` to `maxDistance`) stay drawn. Reach follows the pointer and, when the pointer leaves the map, stays on the last point inside the world (the spawn, until the pointer has entered), marked with a cross. A key in the corner names each circle and its number; a number that is not saved yet is drawn in the accent color, and the circle follows the field before Save. Spawn sites are the one layer that can be turned off. The tooltip under the pointer still lists each reach circle. The circles are read from `world.json` (`Launcher\Core\WorldOverlaySettings.cs`) and from the fields beside the map. The sites are the server's own list (`WorldServer.BuildSites`), saved in `world-map.json` as `sites` (`[x, y, legend index, arena]`) with
 `siteSettings` (`safeZoneRadius`, `siteSpacingTiles`): when `world.json` no longer matches those, the tab says the sites are from before the
 change. The legend counts the sites per biome.
+
+**Preview with the server closed (0.15.0).** Reroll world writes only a new seed in `world.json`. If the server is not running, the launcher runs `SteambirdsServer.exe --preview-world <temp file>` (`Server\World\WorldPreview.cs`): the same generator, without the floor pieces, and the same spawn sites, written to that temp file and then deleted. `world-map.json` and `world-live.json` are not touched. The map shows a Preview mark. Showing the Map tab builds that picture from the saved `world.json` when it is not already on screen. Nothing of the picture is kept on disk. If the preview cannot be built, the last `world-map.json` stays, with the reason. With the server running and the world empty, the server builds the real world as before. With players inside, the picture does not change until the world is empty.
 
 ## Built in advance, settings and reroll (22/11)
 
@@ -341,10 +342,10 @@ change. The legend counts the sites per biome.
   standby is built at once (a new random seed when `seed` is 0). If the map settings of `world.json` change (seed, size, layout,
   biome scale, land fraction, spawn point, site spacing, skipped units) while nobody is in the world, the standby is built again.
   With players inside nothing changes until the world is empty.
-- **Launcher, Server > Open world** (0.7.1; the page was called World map until 0.13.0): four tabs, Map, Enemies (spawn numbers; this tab fills the window), Enemies of each biome, and World settings. The settings tab edits the scalar keys of `world.json` (on/off, name,
+- **Launcher, Server > Open world** (0.7.1; the page was called World map until 0.13.0; the map and its settings share one screen since 0.15.0): the Map tab holds the square picture and, beside it, Legend, Enemies (spawn numbers) and World settings. Enemies of each biome is the other tab. World settings edits the scalar keys of `world.json` (on/off, name,
   maximum players, how it is generated, size, seed, build in advance, island size and land fraction for the random layout, what happens at the edge of the world).
-  The nested keys (enemies, carriers, spawn point, Nexus portal) stay in the file (Settings tab, Files). **Reroll world** writes a new random
-  seed in `world.json`; the server rebuilds the standby world within a second and the Map tab shows it. With players inside it asks first.
+  The nested keys (enemies, carriers, spawn point, Nexus portal) stay in the file (Settings tab, Files), except the enemy numbers, which are the Enemies tab. **Reroll world** writes a new random
+  seed in `world.json`. With the server running and the world empty, the server rebuilds the standby world within a second and the map shows it. With the server closed, the map shows a preview and does not write `world-map.json`. With players inside it asks first and the picture stays until the world is empty.
 
 ## Lists, bosses and requests (24/11)
 

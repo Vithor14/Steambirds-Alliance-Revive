@@ -73,7 +73,7 @@ public static class WorldLive
     // sites: the places enemy groups spawn (WorldServer.BuildSites) with the settings that decided them, so the launcher can draw them and
     // say which biome has none (the starting beach has none when the safe zone around the spawn covers it).
     public static void WriteMap(WorldMap map, float spawnX, float spawnY, IReadOnlyList<(float X, float Y, string Region, bool Arena)> sites,
-        float safeZoneRadius, float siteSpacingTiles, Action<string, string> log)
+        float safeZoneRadius, float siteSpacingTiles, Action<string, string> log, string? path = null)
     {
         try
         {
@@ -129,11 +129,12 @@ public static class WorldLive
                 siteSettings = new { safeZoneRadius, siteSpacingTiles },
                 sites = siteList
             };
-            Write(MapPath, JsonSerializer.Serialize(file, Options));
+            string target = string.IsNullOrEmpty(path) ? MapPath : path;
+            Write(target, JsonSerializer.Serialize(file, Options));
         }
         catch (Exception e)
         {
-            log("WORLD", "could not write " + MapFileName + ": " + e.Message);
+            log("WORLD", "could not write " + (string.IsNullOrEmpty(path) ? MapFileName : path) + ": " + e.Message);
         }
     }
 

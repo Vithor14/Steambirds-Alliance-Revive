@@ -1,17 +1,26 @@
+using System.Globalization;
+using System.Text.Json;
 using SteambirdsLauncher.Core;
 using SteambirdsLauncher.Editor;
 
 namespace SteambirdsLauncher.UI;
 
 // "World map" page of the Server tab: the open world (terrain Basic) as the server built it, with every player and dungeon carrier
-// on it. Hovering a player shows its plane, rank, region, position and health. The data comes from the files the server writes while
-// somebody is in the world (world-map.json and world-live.json, see Core\WorldMapFiles.cs), so it works with the server started
-// by the launcher (or by a server started outside it) as long as it is the one of the launcher's server folder.
+// on it. The map is a square; the width that is left is three tabs (legend, how enemies spawn, world settings). Hovering a player
+// shows its plane, rank, region, position and health. With the server running, the picture is world-map.json. With it closed, a
+// preview is built from world.json and kept only on screen: the file that is saved is the seed (and the other settings), and the
+// server builds the world again when it starts.
 internal sealed class WorldMapPage : UserControl
 {
+    private const int MinSide = 360;
+
     private readonly LauncherContext context;
-    private readonly WorldMapView view = new WorldMapView { Dock = DockStyle.Fill };
+    private readonly WorldMapView view = new WorldMapView();
+    private readonly WorldEnemiesPage enemiesPage;
+    private readonly SettingsPage settingsPage;
+    private readonly ThemedCheckBox sitesBox;
     private readonly Label status;
+    private readonly Label rerollStatus;
     private readonly Label summary;
     private readonly FlowLayoutPanel legend;
     private readonly ListView players;
@@ -22,11 +31,17 @@ internal sealed class WorldMapPage : UserControl
     private DateTime mapStamp = DateTime.MinValue;
     private string playersSignature = "";
     private WorldOverlaySettings overlaySettings = new WorldOverlaySettings();
-    private DateTime overlayStamp = DateTime.MinValue;
     private readonly Label siteNote;
-    private readonly List<(ThemedCheckBox Box, WorldMapOverlays Flag)> overlayBoxes = new List<(ThemedCheckBox, WorldMapOverlays)>();
-    private bool settingBoxes;
+    private bool settingSites;
     private string carriersSignature = "";
+
+    // A picture built with the server closed. It is not written to world-map.json.
+    private WorldMapData? previewMap;
+    private string builtSignature = "";
+    private string? previewError;
+    private bool previewBusy;
+    private int previewRun;
+    private CancellationTokenSource? previewCancel;
 
     // The live data while somebody is in the world and the server keeps it fresh (null otherwise): a boss or a carrier can only be
     // asked for then, because the server creates them for the players who are in the world.
@@ -41,32 +56,40 @@ internal sealed class WorldMapPage : UserControl
     {
         this.context = context;
 
+        var rerollButton = Ui.Button(L.T("Reroll world"), (_, _) => Reroll());
+        context.ToolTip.SetToolTip(rerollButton, L.T("Writes a new random seed in world.json. With the server closed the map shows a preview of it. The server builds that world when it starts, or at once when the world is empty."));
+        rerollStatus = Ui.Note("");
         var spawnDungeon = Ui.Button(L.T("Spawn dungeon") + " ▾", null);
         spawnDungeon.Click += (_, _) => ShowDungeonMenu(spawnDungeon, null);
         context.ToolTip.SetToolTip(spawnDungeon, L.T("Opens a dungeon carrier at a random place of the open world. To choose the place, right click the map."));
         actionStatus = Ui.Note(L.T("Right click the map to spawn the boss of that biome or a dungeon carrier there."));
-        FlowLayoutPanel actions = Ui.WrapFlow(spawnDungeon, actionStatus);
+        FlowLayoutPanel actions = Ui.WrapFlow(rerollButton, rerollStatus, spawnDungeon, actionStatus);
         actions.Dock = DockStyle.Top;
         actionStatus.Margin = new Padding(8, 7, 3, 3);
         view.MapRightClicked += OnMapRightClicked;
 
-        // What the settings of world.json do, drawn on the picture: the checkboxes pick the drawings (kept in launcher.json).
-        FlowLayoutPanel overlayRow = Ui.WrapFlow(Ui.Note(L.T("Show on the map:")));
-        overlayRow.Dock = DockStyle.Top;
-        AddOverlay(overlayRow, L.T("Safe zone"), WorldMapOverlays.SafeZone,
-            L.T("The red circle around the spawn (world.json, spawn > safeZoneRadius): no enemy spawn site is placed inside it, so a biome that fits entirely in it (the starting beach) has no enemies."));
-        AddOverlay(overlayRow, L.T("Spawn sites"), WorldMapOverlays.Sites,
-            L.T("The places where enemy groups spawn. The server saves them with the map when it builds the world; the legend counts them per biome. Needs a world built by this version of the server."));
-        AddOverlay(overlayRow, L.T("Reach at the mouse"), WorldMapOverlays.Reach,
-            L.T("Move the mouse over the map: blue = enemy groups spawn at the sites within this distance of a plane (spawnRadius), orange = they wake up (wakeRadius), green = the client is told about them (viewRadius), gray = they are removed beyond it (despawnRadius). Sites in reach turn yellow."));
-        AddOverlay(overlayRow, L.T("World edge"), WorldMapOverlays.Edge,
-            L.T("The edge of the world (edgeMode): \"wall\" holds the plane edgeMargin units inside the border (dashed ring), \"nexus\" sends it back to Rebel City past the border (red ring), \"none\" has no limit."));
-        AddOverlay(overlayRow, L.T("Carrier distance"), WorldMapOverlays.Carriers,
-            L.T("Where a dungeon carrier can appear: the ring between carriers > minDistance and maxDistance, measured from the spawn point."));
+        // Safe zone, reach, the edge and the carrier ring stay on. Only the spawn sites can be hidden: the dots cover the biomes.
+        sitesBox = new ThemedCheckBox { Text = L.T("Spawn sites"), Margin = new Padding(3, 4, 3, 3) };
+        context.ToolTip.SetToolTip(sitesBox, L.T("The places where enemy groups spawn. The legend counts them per biome. Needs a world built by this version of the server."));
+        sitesBox.CheckedChanged += (_, _) =>
+        {
+            if (settingSites) return;
+            context.Settings.WorldMapOverlays = (int)ChosenOverlays();
+            context.SaveSettings();
+            view.Overlays = ChosenOverlays();
+            view.Invalidate();
+            UpdateSiteNote();
+        };
+        settingSites = true;
+        sitesBox.Checked = (context.Settings.WorldMapOverlays & (int)WorldMapOverlays.Sites) != 0;
+        settingSites = false;
+        view.Overlays = ChosenOverlays();
+        FlowLayoutPanel sitesRow = Ui.WrapFlow(sitesBox);
+        sitesRow.Dock = DockStyle.Top;
+
         siteNote = Ui.Wrapping("", 600, gray: false);
         siteNote.Dock = DockStyle.Top;
         siteNote.Visible = false;
-        ApplyOverlayChoice(context.Settings.WorldMapOverlays);
 
         answerClock = new System.Windows.Forms.Timer { Interval = 300 };
         answerClock.Tick += (_, _) => CheckAnswer();
@@ -104,58 +127,123 @@ internal sealed class WorldMapPage : UserControl
         Label carriersTitle = Ui.Bold(L.T("Dungeon carriers"));
         carriersTitle.Dock = DockStyle.Bottom;
 
-        // Fill first; the Top and Bottom controls added later sit around it.
-        var side = new Panel { Dock = DockStyle.Right, Width = 380, Padding = new Padding(8, 0, 0, 0) };
-        side.Controls.Add(players);
-        side.Controls.Add(playersTitle);
-        side.Controls.Add(legend);
-        side.Controls.Add(legendTitle);
-        side.Controls.Add(summary);
-        side.Controls.Add(carriersTitle);
-        side.Controls.Add(carriers);
+        var legendBody = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8, 4, 0, 0) };
+        legendBody.Controls.Add(players);
+        legendBody.Controls.Add(playersTitle);
+        legendBody.Controls.Add(legend);
+        legendBody.Controls.Add(legendTitle);
+        legendBody.Controls.Add(summary);
+        legendBody.Controls.Add(carriersTitle);
+        legendBody.Controls.Add(carriers);
 
-        Controls.Add(view);
-        Controls.Add(side);
+        enemiesPage = new WorldEnemiesPage(context, WorldEnemiesPart.Spawning);
+        enemiesPage.DrawnChanged += ApplyLiveSettings;
+        settingsPage = BuildSettings(context);
+        settingsPage.Edited += ApplyLiveSettings;
+
+        var tabs = new ThemedTabControl();
+        tabs.TabPages.Add(TabOf(L.T("Legend"), legendBody));
+        tabs.TabPages.Add(TabOf(L.T("Enemies"), enemiesPage));
+        tabs.TabPages.Add(TabOf(L.T("World settings"), settingsPage));
+
+        var body = new Panel { Dock = DockStyle.Fill };
+        body.Controls.Add(view);
+        body.Controls.Add(tabs);
+        body.Resize += (_, _) => LayoutMap(body, tabs);
+
+        // Fill first; the Top controls added later sit above it. Last added is the top of the page.
+        Controls.Add(body);
         Controls.Add(siteNote);
-        Controls.Add(overlayRow);
-        Controls.Add(actions);
+        Controls.Add(sitesRow);
         Controls.Add(status);
+        Controls.Add(actions);
 
         clock = new System.Windows.Forms.Timer { Interval = 1000 };
         clock.Tick += (_, _) => RefreshData();
         clock.Start();
+        VisibleChanged += (_, _) =>
+        {
+            if (Visible) RefreshData();
+        };
+        ApplyLiveSettings();
         RefreshData();
     }
 
+    private static TabPage TabOf(string title, Control content)
+    {
+        var page = new TabPage(title) { Padding = new Padding(4) };
+        content.Dock = DockStyle.Fill;
+        page.Controls.Add(content);
+        return page;
+    }
+
+    // The map's side is the height of the row, so the picture is a square. The tabs take the width that is left.
+    // A narrow window keeps the tabs wide enough for the forms and shrinks the square.
+    private void LayoutMap(Panel body, Control tabs)
+    {
+        int w = body.ClientSize.Width;
+        int h = body.ClientSize.Height;
+        if (w < 40 || h < 40) return;
+        int mapSide = h;
+        if (w - mapSide < MinSide) mapSide = Math.Max(view.MinimumSize.Width, w - MinSide);
+        mapSide = Math.Min(mapSide, h);
+        int y = Math.Max(0, (h - mapSide) / 2);
+        view.SetBounds(0, y, mapSide, mapSide);
+        int side = mapSide + 8;
+        tabs.SetBounds(side, 0, Math.Max(0, w - side), h);
+    }
+
+    private static SettingsPage BuildSettings(LauncherContext context)
+    {
+        string savedNote = L.T("The server builds the new world right away if nobody is in the open world. With the server closed, the map shows a preview.");
+        SettingsSection generation = SettingsSection.Part(L.T("Map generation"), "world.json",
+            new[] { "layout", "sizeScale", "biomeSizes", "seed", "pregenerate", "biomeScale", "landFraction", "edgeMode", "edgeMargin", "edgeNexusDistance" }, savedNote);
+        generation.CustomEditors["sizeScale"] = WorldScaleSlider.Editor;
+        generation.CustomEditors["biomeSizes"] = BiomeSizeSliders.Editor;
+        return new SettingsPage(context.ToolTip,
+            L.T("Settings of the open world (world.json). Saving updates the map beside this form. If nobody is in the world, the server builds it at once; with players inside it starts when the world is empty. With the server closed the picture is a preview and only these settings are saved. How enemies spawn is in the Enemies tab and which enemies live in each biome in the Enemies of each biome tab; carriers and the spawn point are in the file itself (Settings tab, Files)."),
+            SettingsSection.Part(L.T("The world"), "world.json", new[] { "enabled", "name", "maxPlayers" }, savedNote),
+            generation,
+            SettingsSection.Part(L.T("Boss arenas and guidance"), "world.json",
+                new[] { "bossArenas", "bossArenaSize", "bossArenaMinDistance", "meowzaGuardMinTier", "meowzaTransport", "meowzaGuidance", "questGuidance" }, savedNote),
+            SettingsSection.Part(L.T("Event bosses"), "world.json",
+                new[] { "eventBosses", "eventBossChance", "eventBossCheckSeconds", "eventBossMaxAlive", "eventBossLifetimeSeconds", "eventBossAlwaysVisible", "eventBossGuidance" }));
+    }
+
+    private WorldMapOverlays ChosenOverlays() =>
+        WorldMapOverlays.SafeZone | WorldMapOverlays.Reach | WorldMapOverlays.Edge | WorldMapOverlays.Carriers |
+        (sitesBox.Checked ? WorldMapOverlays.Sites : WorldMapOverlays.None);
+
     private void RefreshData()
     {
-        // The circles follow world.json as soon as it is saved (the server needs not run).
-        DateTime settingsStamp = WorldOverlaySettings.Stamp();
-        bool settingsChanged = settingsStamp != overlayStamp;
-        if (settingsChanged)
+        ApplyLiveSettings();
+        bool serverUp = ServerUp();
+        if (serverUp)
         {
-            overlayStamp = settingsStamp;
-            overlaySettings = WorldOverlaySettings.Load();
-            view.Settings = overlaySettings;
-            view.Invalidate();
+            previewCancel?.Cancel();
+            view.ShowPreview = false;
+            DateTime stamp = WorldMapData.Stamp();
+            if (stamp != mapStamp || previewMap != null && ReferenceEquals(map, previewMap))
+            {
+                mapStamp = stamp;
+                map = WorldMapData.Load(out mapError);
+                view.SetMap(map);
+                BuildLegend();
+            }
         }
-        // The picture changes only when the server builds a new world.
-        DateTime stamp = WorldMapData.Stamp();
-        if (stamp != mapStamp)
+        else
         {
-            mapStamp = stamp;
-            map = WorldMapData.Load(out mapError);
-            view.SetMap(map);
-            BuildLegend();
-            settingsChanged = true;
+            ConsiderPreview();
         }
-        if (settingsChanged) UpdateSiteNote();
+
         if (map == null)
         {
-            view.Message = (mapError ?? L.T("The server has not built the open world yet.")) + "\n\n" +
-                           L.T("The server builds the open world when it starts (or when the first player enters it, if \"Build the world before players come in\" is off).");
+            view.Message = previewBusy
+                ? L.T("Building a preview…")
+                : (previewError ?? mapError ?? L.T("The server has not built the open world yet.")) + "\n\n" +
+                  L.T("The server builds the open world when it starts (or when the first player enters it, if \"Build the world before players come in\" is off).");
             view.SetLive(null);
-            status.Text = L.T("No open world yet.");
+            if (!previewBusy) status.Text = previewError ?? L.T("No open world yet.");
             SetSummary(null);
             ShowPlayers(null);
             ShowCarriers(null);
@@ -163,15 +251,23 @@ internal sealed class WorldMapPage : UserControl
             return;
         }
 
-        WorldLiveData? live = WorldLiveData.Load();
+        WorldLiveData? live = serverUp ? WorldLiveData.Load() : null;
         TimeSpan? age = live?.Age;
-        bool serverUp = context.Server.State == ServerState.Running || NetworkCheck.AnyServerListening();
         bool fresh = serverUp && live != null && live.Active && age.HasValue && age.Value.TotalSeconds < 8;
         freshLive = fresh ? live : null;
         if (!fresh)
         {
             if (!serverUp)
-                status.Text = L.F("The server is not running. The map is the last world it built (seed {0}).", map.Seed);
+            {
+                if (previewBusy)
+                    status.Text = L.T("Building a preview…");
+                else if (view.ShowPreview)
+                    status.Text = L.F("Preview of seed {0}. The picture is not saved. The server builds this world when it starts.", map.Seed);
+                else if (previewError != null)
+                    status.Text = previewError;
+                else
+                    status.Text = L.F("The server is not running. The map is the last world it built (seed {0}).", map.Seed);
+            }
             else if (live != null && live.Active)
                 status.Text = L.T("The server stopped updating the open world (is it still running?). The map is the last one built.");
             else if (live != null && live.Standby)
@@ -188,6 +284,197 @@ internal sealed class WorldMapPage : UserControl
         SetSummary(live);
         ShowPlayers(live);
         ShowCarriers(live);
+        UpdateSiteNote();
+    }
+
+    private bool ServerUp() => context.Server.State == ServerState.Running || NetworkCheck.AnyServerListening();
+
+    // The circles follow the numbers on the form, saved or not. The picture of the regions waits for Save or Reroll.
+    private void ApplyLiveSettings()
+    {
+        overlaySettings = WorldOverlaySettings.Load();
+        overlaySettings.ApplyEnemies(
+            enemiesPage.EnemiesOn,
+            enemiesPage.FieldValue("safeZoneRadius"),
+            enemiesPage.FieldValue("spawnRadius"),
+            enemiesPage.FieldValue("despawnRadius"),
+            enemiesPage.FieldValue("wakeRadius"),
+            enemiesPage.FieldValue("viewRadius"),
+            enemiesPage.FieldValue("siteSpacingTiles"),
+            enemiesPage.FieldValue("density"));
+        if (settingsPage.TryRaw("edgeMode", out string mode))
+        {
+            float margin = overlaySettings.EdgeMargin;
+            float nexus = overlaySettings.EdgeNexusDistance;
+            if (settingsPage.TryRaw("edgeMargin", out string marginRaw) && JsonFloat(marginRaw, out float parsedMargin)) margin = parsedMargin;
+            if (settingsPage.TryRaw("edgeNexusDistance", out string nexusRaw) && JsonFloat(nexusRaw, out float parsedNexus)) nexus = parsedNexus;
+            overlaySettings.ApplyEdge(JsonText(mode), margin, nexus);
+        }
+        view.Settings = overlaySettings;
+        view.SafeUnsaved = enemiesPage.FieldDirty("safeZoneRadius");
+        view.ReachUnsaved = enemiesPage.FieldDirty("spawnRadius") || enemiesPage.FieldDirty("despawnRadius")
+            || enemiesPage.FieldDirty("wakeRadius") || enemiesPage.FieldDirty("viewRadius");
+        view.EdgeUnsaved = settingsPage.IsKeyChanged("edgeMode") || settingsPage.IsKeyChanged("edgeMargin") || settingsPage.IsKeyChanged("edgeNexusDistance");
+        view.Invalidate();
+    }
+
+    private static string JsonText(string raw)
+    {
+        raw = raw.Trim();
+        if (raw.Length >= 2 && raw[0] == '"')
+        {
+            try { return JsonSerializer.Deserialize<string>(raw) ?? ""; }
+            catch (JsonException) { return raw.Trim('"'); }
+        }
+        return raw;
+    }
+
+    private static bool JsonFloat(string raw, out float value) =>
+        float.TryParse(raw.Trim().Trim('"'), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+
+    // With the server closed, draw the world the saved settings ask for. The picture stays in memory.
+    private void ConsiderPreview()
+    {
+        if (!Visible) return;
+        string signature = WorldMapPreview.PictureSignature();
+        if (previewMap != null && signature == builtSignature && previewError == null)
+        {
+            if (!ReferenceEquals(map, previewMap))
+            {
+                map = previewMap;
+                mapError = null;
+                view.SetMap(map);
+                BuildLegend();
+            }
+            view.ShowPreview = true;
+            return;
+        }
+        if (previewBusy || signature == builtSignature) return;
+        StartPreview(signature);
+    }
+
+    private void StartPreview(string signature)
+    {
+        previewCancel?.Cancel();
+        previewCancel = new CancellationTokenSource();
+        CancellationToken token = previewCancel.Token;
+        int run = ++previewRun;
+        previewBusy = true;
+        previewError = null;
+        if (map == null)
+        {
+            // The last world the server built stays on screen until the preview arrives. With no file, the square says so.
+            map = WorldMapData.Load(out mapError);
+            if (map != null)
+            {
+                view.ShowPreview = false;
+                view.SetMap(map);
+                BuildLegend();
+            }
+            else view.Message = L.T("Building a preview…");
+        }
+        status.Text = L.T("Building a preview…");
+        string game = context.GameFolder;
+        Task.Run(() => WorldMapPreview.Run(game, token), token).ContinueWith(task =>
+        {
+            if (IsDisposed)
+            {
+                previewBusy = false;
+                return;
+            }
+            try
+            {
+                BeginInvoke(new Action(() =>
+                {
+                    if (IsDisposed || run != previewRun) return;
+                    previewBusy = false;
+                    if (task.IsCanceled || task.IsFaulted)
+                    {
+                        RefreshData();
+                        return;
+                    }
+                    (WorldMapData? built, string? error) = task.Result;
+                    if (built == null && error == null) return;
+                    if (ServerUp())
+                    {
+                        view.ShowPreview = false;
+                        RefreshData();
+                        return;
+                    }
+                    builtSignature = signature;
+                    if (built != null)
+                    {
+                        previewMap = built;
+                        previewError = null;
+                        map = built;
+                        mapError = null;
+                        view.SetMap(map);
+                        view.ShowPreview = true;
+                        BuildLegend();
+                    }
+                    else
+                    {
+                        previewError = error;
+                        view.ShowPreview = false;
+                        if (map == null || ReferenceEquals(map, previewMap))
+                        {
+                            map = WorldMapData.Load(out mapError);
+                            view.SetMap(map);
+                            if (map != null) BuildLegend();
+                        }
+                    }
+                    RefreshData();
+                }));
+            }
+            catch (InvalidOperationException)
+            {
+                // The page was disposed while the preview was on its way.
+                previewBusy = false;
+            }
+        });
+    }
+
+    private void Reroll()
+    {
+        string path = LauncherPaths.ServerFile("world.json");
+        if (!File.Exists(path))
+        {
+            Ui.ShowInfo(FindForm(), L.T("world.json does not exist yet. Start the server once: it creates the file."));
+            return;
+        }
+
+        WorldLiveData? live = WorldLiveData.Load();
+        bool playing = ServerUp() && live != null && live.Active && live.Players.Count > 0 && (live.Age?.TotalSeconds ?? 999) < 8;
+        if (playing && !Ui.Confirm(FindForm(),
+                L.F("{0} player(s) are in the open world now. The new world starts when it is empty. Roll a new seed anyway?", live!.Players.Count)))
+            return;
+
+        try
+        {
+            int seed = Random.Shared.Next(1, int.MaxValue);
+            string text = TextFiles.ReadKeepingBom(path, out bool hasBom);
+            string result = JsoncFile.ApplyChanges(text,
+                new Dictionary<string, string> { ["seed"] = seed.ToString(CultureInfo.InvariantCulture) }, out List<string> missing);
+            if (missing.Count > 0)
+            {
+                Ui.ShowError(FindForm(), L.T("world.json has no \"seed\" key."));
+                return;
+            }
+            TextFiles.WriteAtomic(path, result, hasBom);
+            bool serverUp = ServerUp();
+            Ui.SetStatus(rerollStatus,
+                L.F("New seed {0} saved at {1}.", seed, DateTime.Now.ToString("HH:mm:ss")) + " " +
+                (!serverUp ? L.T("The server is not running. This map shows a preview of the new seed; the server builds the world when it starts.")
+                    : playing ? L.T("It starts when the world is empty.")
+                    : L.T("The server is building it now.")),
+                TextRole.Good);
+            if (!serverUp) builtSignature = "";
+            RefreshData();
+        }
+        catch (Exception e)
+        {
+            Ui.ShowError(FindForm(), L.F("Could not change {0}:\n{1}", path, e.Message));
+        }
     }
 
     private void SetSummary(WorldLiveData? live)
@@ -251,14 +538,14 @@ internal sealed class WorldMapPage : UserControl
                 }
                 if (empty.Count > 0)
                 {
-                    text = L.F("No spawn site in: {0}. Enemies never spawn there. Lower the safe zone or make the world bigger (World settings tab).", string.Join(", ", empty));
+                    text = L.F("No spawn site in: {0}. Enemies never spawn there. Lower the safe zone or make the world bigger (World settings).", string.Join(", ", empty));
                     role = TextRole.Warn;
                 }
                 bool stale = map.SiteSettings != null && (Math.Abs(map.SiteSettings.SafeZoneRadius - overlaySettings.SafeZoneRadius) > 0.01f ||
                                                           Math.Abs(map.SiteSettings.SiteSpacingTiles - overlaySettings.EffectiveSiteSpacing) > 0.05f);
                 if (stale)
                 {
-                    text = (text.Length > 0 ? text + "\n" : "") + L.F("The sites shown were built with safe zone {0} and spacing {1}; the settings now use safe zone {2} and spacing {3} (enemy density is included in the spacing). The server builds the world again with the new values when it runs.",
+                    text = (text.Length > 0 ? text + "\n" : "") + L.F("The sites shown were built with safe zone {0} and spacing {1}; the settings now use safe zone {2} and spacing {3} (enemy density is included in the spacing). Save, and the map builds them again (at once when the world is empty, or as a preview when the server is closed).",
                         map.SiteSettings!.SafeZoneRadius.ToString("0.#"), map.SiteSettings.SiteSpacingTiles.ToString("0.#"),
                         overlaySettings.SafeZoneRadius.ToString("0.#"), overlaySettings.EffectiveSiteSpacing.ToString("0.#"));
                     role = TextRole.Warn;
@@ -268,34 +555,6 @@ internal sealed class WorldMapPage : UserControl
         siteNote.Visible = text.Length > 0;
         if (siteNote.Text != text) siteNote.Text = text;
         Ui.SetRole(siteNote, role);
-    }
-
-    private void AddOverlay(FlowLayoutPanel row, string text, WorldMapOverlays flag, string tip)
-    {
-        var box = new ThemedCheckBox { Text = text };
-        context.ToolTip.SetToolTip(box, tip);
-        box.CheckedChanged += (_, _) =>
-        {
-            if (settingBoxes) return;
-            WorldMapOverlays chosen = WorldMapOverlays.None;
-            foreach ((ThemedCheckBox b, WorldMapOverlays f) in overlayBoxes)
-                if (b.Checked) chosen |= f;
-            context.Settings.WorldMapOverlays = (int)chosen;
-            context.SaveSettings();
-            view.Overlays = chosen;
-            view.Invalidate();
-            UpdateSiteNote();
-        };
-        overlayBoxes.Add((box, flag));
-        row.Controls.Add(box);
-    }
-
-    private void ApplyOverlayChoice(int flags)
-    {
-        settingBoxes = true;
-        foreach ((ThemedCheckBox box, WorldMapOverlays flag) in overlayBoxes) box.Checked = (flags & (int)flag) != 0;
-        settingBoxes = false;
-        view.Overlays = (WorldMapOverlays)flags;
     }
 
     // One entry of the legend: a square in the color of the zone on the map, then its name, drawn as one piece so the pair never
@@ -529,6 +788,8 @@ internal sealed class WorldMapPage : UserControl
     {
         if (disposing)
         {
+            previewCancel?.Cancel();
+            previewCancel?.Dispose();
             clock.Stop();
             clock.Dispose();
             answerClock.Stop();
