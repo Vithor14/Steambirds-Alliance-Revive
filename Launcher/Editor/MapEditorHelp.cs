@@ -219,6 +219,7 @@ internal static class MapEditorHelp
             "- Unit type of the boxes: one box of this type is placed in each free cell.",
             "- Destructible barricade: on, the boxes take damage and when one breaks the whole gate falls. Off, the boxes are invulnerable and the gate opens when Opens when is true.",
             "- Opens when: conditions from drop-downs (a room is cleared, a unit type dies, a quest is done); add as many as you need, all of them must be true.",
+            "- Piece rotation: degrees of each box, clockwise from +y. The row does not turn. Empty is 315, the same spin as the cave tiles. 0 turns the pieces 45 degrees from that.",
             "- Leads to room: the room behind the gate. A room that closes when entered closes this gate again behind the player.",
             "A gate is a row (it runs along u) or a column (it runs along v), made of cells of 3 units: 4 cells make a tile. The Gate tool fills the numbers of the form for you; the form shows them so you can fine tune."),
 

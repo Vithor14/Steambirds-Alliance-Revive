@@ -562,11 +562,11 @@ internal sealed partial class MapCanvas
             {
                 double cu = item.Vertical ? (Json.Int(item.Data, "si") + 0.5) * MapCoords.Sub : (n + 0.5) * MapCoords.Sub;
                 double cv = item.Vertical ? (n + 0.5) * MapCoords.Sub : (Json.Int(item.Data, "sj") + 0.5) * MapCoords.Sub;
-                // The same spin the server gives the piece (315, along +v). CanvasAngle of that is 0, so the
-                // picture's up is +v, matching the cave tiles. A different GateFacing.Degrees turns it here too.
+                // Each box turns on its own (the gate's "rot"). Empty = 315, the cave-tile spin. The row does not turn.
                 float gx = ScreenX(cu);
                 float gy = ScreenY(cv);
-                double angle = MapCoords.CanvasAngle(GateFacing.Degrees);
+                double pieceRot = Json.Has(item.Data, "rot") ? Json.Num(item.Data, "rot") : GateFacing.Degrees;
+                double angle = MapCoords.CanvasAngle(pieceRot);
                 if (Math.Abs(angle) < 0.5)
                 {
                     g.DrawImage(picture.Image, gx - half, gy - half, half * 2, half * 2);

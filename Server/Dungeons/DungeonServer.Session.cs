@@ -290,10 +290,10 @@ public static partial class DungeonServer
         for (int i = 0; i < gate.Pieces.Count; i++)
         {
             (float x, float y, _) = gate.Pieces[i];
-            // 315, the same way the floor tile is turned, so the rock lines up with the cave instead of sitting
-            // diamond-wise across the tunnel (Shared\Maps\GateFacing.cs).
+            // Each box turns on its own. The row stays where it is. Empty = the cave-tile spin (315).
+            float rot = gate.Def.Rot ?? SteambirdsShared.GateFacing.Degrees;
             int id = Enemies.CreateFromScript(s.Server, s.Connection, Role, s.Data.Key(gate.Def.Type), x, y,
-                SteambirdsShared.GateFacing.Degrees, gate.Group, null, invulnerable, now, log);
+                rot, gate.Group, null, invulnerable, now, log);
             gate.Pieces[i] = (x, y, id);
             if (id != 0) created++;
         }

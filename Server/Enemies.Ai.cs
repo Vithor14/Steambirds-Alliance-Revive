@@ -798,7 +798,7 @@ public static partial class Enemies
         int id = CreateFromScript(inst.Server, inst.Connection, inst.Role, key, turret.X, turret.Y, rot, "drill-shot", null,
             null, now, log);
         if (id == 0) return;
-        float speed = GetEnemyType(key) is EnemyType launched && launched.CruiseSpeed > 0f ? launched.CruiseSpeed : 16f;
+        float speed = GetEnemyType(key) is EnemyType launched && launched.CruiseSpeed > 0f ? launched.CruiseSpeed : 4f;
         SetCruise(inst.Connection, id, speed);
     }
 

@@ -435,7 +435,7 @@
     "drillHealRadius": 4,
     "drillHealCallRadius": 4,
     "drillHealCost": 1,
-    "drillMissileSpeed": 16,
+    "drillMissileSpeed": 4,
     "drillMissileGap": 1.6,
     "drillFlySpeed": 10,
     "drillPopSpeed": 14,

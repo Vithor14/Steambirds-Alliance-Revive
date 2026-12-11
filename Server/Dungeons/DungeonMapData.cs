@@ -62,6 +62,8 @@ public static class DungeonMapData
         public int SjTo { get; set; }
         public bool Damageable { get; set; }
         public string OpensWhen { get; set; } = "";
+        // Degrees of each box, clockwise from +y. Null = 315, the same spin as the cave tiles. The row itself does not turn.
+        public float? Rot { get; set; }
         // Room the gate leads into (used by "closesOnEnter").
         public string Room { get; set; } = "";
     }
@@ -457,7 +459,7 @@ public static class DungeonMapData
 
         if (data.Types.TryGetValue("escortturretmissile", out Enemies.EnemyType? speedBall))
         {
-            float missileSpeed = DigNumber(data, "drillMissileSpeed", 16f);
+            float missileSpeed = DigNumber(data, "drillMissileSpeed", 4f);
             if (missileSpeed > 0f) speedBall.CruiseSpeed = missileSpeed;
         }
         float gap = DigNumber(data, "drillMissileGap", 1.6f);
@@ -478,13 +480,14 @@ public static class DungeonMapData
         }
         if (data.Types.TryGetValue("escortturretmissile", out Enemies.EnemyType? ball))
         {
-            if (ball.VisualEffect.Length == 0) ball.VisualEffect = "fireball";
+            // The missile's own art is the small star. The fireball effect is about four times wider, so it is not used.
+            if (ball.VisualEffect == "fireball") ball.VisualEffect = "";
             if (ball.DrillThreat.Length == 0) ball.DrillThreat = "blast";
             if (ball.DrillDamage <= 0f) ball.DrillDamage = 40f;
             ball.FirstShotDelay = 0f;
             ball.PassesWalls = true;
             ball.FreeRoam = true;
-            if (ball.CruiseSpeed <= 0f) ball.CruiseSpeed = DigNumber(data, "drillMissileSpeed", 16f);
+            if (ball.CruiseSpeed <= 0f) ball.CruiseSpeed = DigNumber(data, "drillMissileSpeed", 4f);
             if (data.Extras.TryGetValue("escortturretmissile", out UnitExtras? ballExtras))
                 ballExtras.ExcludeFromRoomClear = true;
         }

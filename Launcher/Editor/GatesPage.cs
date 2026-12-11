@@ -28,7 +28,7 @@ internal sealed class GatesPage : EditorPage
         addColumnButton = Ui.Button(L.T("Add side-corridor gate"), (_, _) => AddColumn());
         Context.Tip.SetToolTip(addColumnButton, L.T("A gate that runs along v, for the corridors at the side of the map (portoesLaterais)."));
 
-        gates = new CollectionPanel(Session, source, CommonFields(), "gate", listHeight: 120, extra: geometry, formHeight: 230);
+        gates = new CollectionPanel(Session, source, CommonFields(), "gate", listHeight: 120, extra: geometry, formHeight: 260);
         gates.ItemSelected += item =>
         {
             bool column = item?.Column ?? false;
@@ -93,6 +93,10 @@ internal sealed class GatesPage : EditorPage
         {
             Condition = Context.EndConditions,
             Help = "What makes the gate open: a room is cleared, a unit type dies or a quest is done. With several conditions all of them must be true. Empty = it never opens by itself."
+        };
+        yield return new FieldSpec("rot", "Piece rotation", FieldKind.OptionalNumber)
+        {
+            Help = "Degrees of each box, clockwise from +y. The row stays put; only the pieces turn. Empty = 315, lined up with the cave tiles. 0 turns them 45 degrees from that."
         };
         yield return new FieldSpec("room", "Leads to room", FieldKind.EditableChoice)
         {
