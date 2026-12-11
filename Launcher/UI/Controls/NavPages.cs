@@ -93,6 +93,9 @@ internal sealed class NavPages : Control, IPageSwitcher, SteambirdsLauncher.Cont
         if (selected >= 0) entries[selected].Page!.Visible = false;
         selected = index;
         entries[index].Page!.Visible = true;
+        // Before the first layout the list has no height yet: the page is brought into view when it gets one (OnResize).
+        if (IsHandleCreated && Height > 0) ScrollIntoView(index);
+        else revealSelected = true;
         Invalidate();
         SelectedPageChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -103,8 +106,11 @@ internal sealed class NavPages : Control, IPageSwitcher, SteambirdsLauncher.Cont
     private int GroupHeight => Dpi.Px(this, 26);
     private int ItemHeight => Dpi.Px(this, 34);
 
-    // Rectangle of every entry, from the top of the list.
-    private List<Rectangle> Rows()
+    // Rectangle of every entry, from the top of the list, moved up by how far the list is scrolled.
+    private List<Rectangle> Rows() => Rows(out _, scrollY);
+
+    // contentHeight is the height of the whole list (what the scroll bar scrolls over), whatever the window shows.
+    private List<Rectangle> Rows(out int contentHeight, int offset)
     {
         var rows = new List<Rectangle>(entries.Count);
         int y = Dpi.Px(this, 10);
@@ -115,16 +121,17 @@ internal sealed class NavPages : Control, IPageSwitcher, SteambirdsLauncher.Cont
             if (entry.IsGroup)
             {
                 if (!first) y += GroupGap;
-                rows.Add(new Rectangle(Dpi.Px(this, 10), y, width, GroupHeight));
+                rows.Add(new Rectangle(Dpi.Px(this, 10), y - offset, width, GroupHeight));
                 y += GroupHeight;
             }
             else
             {
-                rows.Add(new Rectangle(Dpi.Px(this, 10), y, width, ItemHeight));
+                rows.Add(new Rectangle(Dpi.Px(this, 10), y - offset, width, ItemHeight));
                 y += ItemHeight + Dpi.Px(this, 2);
             }
             first = false;
         }
+        contentHeight = y + Dpi.Px(this, 10);
         return rows;
     }
 
@@ -138,10 +145,160 @@ internal sealed class NavPages : Control, IPageSwitcher, SteambirdsLauncher.Cont
         return -1;
     }
 
+    // ------------------------------------------------------------------ scrolling
+    // When the window is too short for the whole list (a window that is not maximized), the list scrolls: the mouse wheel over it,
+    // the thin bar at its right edge (drag it, or click the track), and the arrow keys, which keep the selected page in view.
+
+    private int scrollY;
+    private bool draggingBar;
+    private int dragGrabY;
+
+    private int ContentHeight
+    {
+        get
+        {
+            Rows(out int height, 0);
+            return height;
+        }
+    }
+
+    private int MaxScroll => Math.Max(0, ContentHeight - Height);
+
+    private void SetScroll(int value)
+    {
+        value = Math.Max(0, Math.Min(MaxScroll, value));
+        if (value == scrollY) return;
+        scrollY = value;
+        hot = -1;
+        Invalidate();
+    }
+
+    // Keeps the scroll inside its range after the window or the DPI changes, so a taller window never leaves a gap above the list.
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+        SetScroll(scrollY);
+        if (Height > 0 && revealSelected)
+        {
+            revealSelected = false;
+            ScrollIntoView(selected);
+        }
+        Invalidate();
+    }
+
+    private bool revealSelected;
+    private bool barHot;
+
+    private void ScrollIntoView(int index)
+    {
+        if (index < 0 || index >= entries.Count) return;
+        Rectangle row = Rows()[index];
+        // A page that opens a group scrolls its heading into view too, so the group is named.
+        int top = row.Top;
+        if (!entries[index].IsGroup && index > 0 && entries[index - 1].IsGroup)
+        {
+            top = Rows()[index - 1].Top;
+            // The first heading is brought up to the very top of the list (its own padding included), not only into view.
+            if (index == 1) top -= Dpi.Px(this, 10);
+        }
+        int margin = Dpi.Px(this, 6);
+        if (top < margin) SetScroll(scrollY + top - margin);
+        else if (row.Bottom > Height - margin) SetScroll(scrollY + row.Bottom - Height + margin);
+    }
+
+    private Rectangle BarTrack => new Rectangle(NavWidth - Dpi.Px(this, 9), Dpi.Px(this, 4), Dpi.Px(this, 8), Math.Max(0, Height - Dpi.Px(this, 8)));
+
+    // The thumb of the bar: as tall as the part of the list that is visible, at the place the scroll is.
+    private Rectangle BarThumb
+    {
+        get
+        {
+            Rectangle track = BarTrack;
+            int max = MaxScroll;
+            if (max <= 0 || track.Height <= 0) return Rectangle.Empty;
+            int content = ContentHeight;
+            int height = Math.Max(Dpi.Px(this, 28), (int)((long)track.Height * Height / content));
+            height = Math.Min(height, track.Height);
+            int top = track.Top + (int)((long)(track.Height - height) * scrollY / max);
+            return new Rectangle(track.Left, top, track.Width, height);
+        }
+    }
+
+    protected override void OnMouseWheel(MouseEventArgs e)
+    {
+        if (e.X < NavWidth && MaxScroll > 0)
+        {
+            SetScroll(scrollY - e.Delta * Dpi.Px(this, 56) / 120);
+            if (e is HandledMouseEventArgs handled) handled.Handled = true;
+            return;
+        }
+        base.OnMouseWheel(e);
+    }
+
+    // The wheel goes to the control that has the focus, and the list is rarely it: a filter sends the wheel to the list while the
+    // pointer is over it, in the window that owns it.
+    private sealed class WheelFilter : IMessageFilter
+    {
+        private const int WmMouseWheel = 0x020A;
+        private readonly NavPages owner;
+
+        public WheelFilter(NavPages owner) => this.owner = owner;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern IntPtr WindowFromPoint(Point point);
+
+        public bool PreFilterMessage(ref Message m)
+        {
+            if (m.Msg != WmMouseWheel || !owner.IsHandleCreated || !owner.Visible || owner.MaxScroll <= 0) return false;
+            int lParam = unchecked((int)(long)m.LParam);
+            var screen = new Point((short)(lParam & 0xFFFF), (short)((lParam >> 16) & 0xFFFF));
+            Point local = owner.PointToClient(screen);
+            if (local.X < 0 || local.Y < 0 || local.X >= owner.NavWidth || local.Y >= owner.Height) return false;
+            if (WindowFromPoint(screen) != owner.Handle) return false;
+            int delta = (short)(((long)m.WParam >> 16) & 0xFFFF);
+            owner.SetScroll(owner.scrollY - delta * Dpi.Px(owner, 56) / 120);
+            return true;
+        }
+    }
+
+    private WheelFilter? wheelFilter;
+
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        wheelFilter = new WheelFilter(this);
+        Application.AddMessageFilter(wheelFilter);
+    }
+
+    protected override void OnHandleDestroyed(EventArgs e)
+    {
+        if (wheelFilter != null)
+        {
+            Application.RemoveMessageFilter(wheelFilter);
+            wheelFilter = null;
+        }
+        base.OnHandleDestroyed(e);
+    }
+
     // ------------------------------------------------------------------ input
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
+        if (draggingBar)
+        {
+            Rectangle track = BarTrack;
+            Rectangle thumb = BarThumb;
+            int travel = track.Height - thumb.Height;
+            if (travel > 0) SetScroll((int)((long)(e.Y - dragGrabY - track.Top) * MaxScroll / travel));
+            base.OnMouseMove(e);
+            return;
+        }
+        bool overBar = MaxScroll > 0 && BarThumb.Contains(e.Location);
+        if (overBar != barHot)
+        {
+            barHot = overBar;
+            Invalidate();
+        }
         int index = EntryAt(e.Location);
         if (index != hot)
         {
@@ -154,9 +311,10 @@ internal sealed class NavPages : Control, IPageSwitcher, SteambirdsLauncher.Cont
 
     protected override void OnMouseLeave(EventArgs e)
     {
-        if (hot != -1)
+        if (hot != -1 || barHot)
         {
             hot = -1;
+            barHot = false;
             Invalidate();
         }
         base.OnMouseLeave(e);
@@ -164,6 +322,23 @@ internal sealed class NavPages : Control, IPageSwitcher, SteambirdsLauncher.Cont
 
     protected override void OnMouseDown(MouseEventArgs e)
     {
+        if (e.Button == MouseButtons.Left && MaxScroll > 0 && e.X >= BarTrack.Left - Dpi.Px(this, 2) && e.X < NavWidth)
+        {
+            Rectangle thumb = BarThumb;
+            if (thumb.Contains(e.Location))
+            {
+                draggingBar = true;
+                dragGrabY = e.Y - thumb.Top;
+                Capture = true;
+            }
+            else
+            {
+                // A click on the track moves one window up or down, like the scroll bars of Windows.
+                SetScroll(scrollY + (e.Y < thumb.Top ? -1 : 1) * (Height - Dpi.Px(this, 40)));
+            }
+            base.OnMouseDown(e);
+            return;
+        }
         int index = EntryAt(e.Location);
         if (e.Button == MouseButtons.Left && index >= 0)
         {
@@ -171,6 +346,17 @@ internal sealed class NavPages : Control, IPageSwitcher, SteambirdsLauncher.Cont
             SelectEntry(index);
         }
         base.OnMouseDown(e);
+    }
+
+    protected override void OnMouseUp(MouseEventArgs e)
+    {
+        if (draggingBar)
+        {
+            draggingBar = false;
+            Capture = false;
+            Invalidate();
+        }
+        base.OnMouseUp(e);
     }
 
     protected override bool IsInputKey(Keys keyData) => keyData is Keys.Up or Keys.Down or Keys.Home or Keys.End || base.IsInputKey(keyData);
@@ -267,6 +453,18 @@ internal sealed class NavPages : Control, IPageSwitcher, SteambirdsLauncher.Cont
                 using var ring = new Pen(p.AccentText) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dot };
                 g.DrawRectangle(ring, row.X + 1, row.Y + 1, row.Width - 3, row.Height - 3);
             }
+        }
+
+        // The scroll bar, only when the window is too short for the whole list.
+        Rectangle thumb = BarThumb;
+        if (!thumb.IsEmpty)
+        {
+            Dpi.Smooth(g);
+            Rectangle shown = Rectangle.Inflate(thumb, -Dpi.Px(this, 2), 0);
+            Color color = draggingBar ? p.Accent : Theme.Blend(p.Back, p.Muted, barHot ? 0.7f : 0.4f);
+            using var path = Dpi.Rounded(shown, shown.Width / 2);
+            using var brush = new SolidBrush(color);
+            g.FillPath(brush, path);
         }
     }
 }
