@@ -18,7 +18,7 @@ internal sealed class WorldMapPage : UserControl
     private readonly WorldMapView view = new WorldMapView();
     private readonly WorldEnemiesPage enemiesPage;
     private readonly SettingsPage settingsPage;
-    private readonly ThemedCheckBox sitesBox;
+    private readonly List<(ThemedCheckBox Box, WorldMapOverlays Flag)> overlayBoxes = new List<(ThemedCheckBox, WorldMapOverlays)>();
     private readonly Label status;
     private readonly Label rerollStatus;
     private readonly Label summary;
@@ -31,8 +31,7 @@ internal sealed class WorldMapPage : UserControl
     private DateTime mapStamp = DateTime.MinValue;
     private string playersSignature = "";
     private WorldOverlaySettings overlaySettings = new WorldOverlaySettings();
-    private readonly Label siteNote;
-    private bool settingSites;
+    private bool settingOverlays;
     private string carriersSignature = "";
 
     // A picture built with the server closed. It is not written to world-map.json.
@@ -68,28 +67,28 @@ internal sealed class WorldMapPage : UserControl
         actionStatus.Margin = new Padding(8, 7, 3, 3);
         view.MapRightClicked += OnMapRightClicked;
 
-        // Safe zone, reach, the edge and the carrier ring stay on. Only the spawn sites can be hidden: the dots cover the biomes.
-        sitesBox = new ThemedCheckBox { Text = L.T("Spawn sites"), Margin = new Padding(3, 4, 3, 3) };
-        context.ToolTip.SetToolTip(sitesBox, L.T("The places where enemy groups spawn. The legend counts them per biome. Needs a world built by this version of the server."));
-        sitesBox.CheckedChanged += (_, _) =>
+        // One fixed row. It does not wrap and it does not grow, so turning a layer on never pushes the map down.
+        var layers = new FlowLayoutPanel
         {
-            if (settingSites) return;
-            context.Settings.WorldMapOverlays = (int)ChosenOverlays();
-            context.SaveSettings();
-            view.Overlays = ChosenOverlays();
-            view.Invalidate();
-            UpdateSiteNote();
+            Dock = DockStyle.Top,
+            Height = 32,
+            WrapContents = false,
+            AutoSize = false,
+            FlowDirection = FlowDirection.LeftToRight,
+            Padding = new Padding(0, 4, 0, 0),
+            Margin = Padding.Empty
         };
-        settingSites = true;
-        sitesBox.Checked = (context.Settings.WorldMapOverlays & (int)WorldMapOverlays.Sites) != 0;
-        settingSites = false;
-        view.Overlays = ChosenOverlays();
-        FlowLayoutPanel sitesRow = Ui.WrapFlow(sitesBox);
-        sitesRow.Dock = DockStyle.Top;
-
-        siteNote = Ui.Wrapping("", 600, gray: false);
-        siteNote.Dock = DockStyle.Top;
-        siteNote.Visible = false;
+        AddLayer(layers, L.T("Safe zone"), WorldMapOverlays.SafeZone, MapStroke.SafeZone(),
+            L.T("The red dashed circle around the spawn. No spawn site is placed inside it."));
+        AddLayer(layers, L.T("Spawn sites"), WorldMapOverlays.Sites, MapStroke.Sites(),
+            L.T("The white dots where enemy groups spawn. The legend counts them per biome."));
+        AddLayer(layers, L.T("Reach"), WorldMapOverlays.Reach, MapStroke.Spawn(),
+            L.T("How far a plane reaches enemies: spawn (blue), wake (orange), view (green) and despawn (gray). The circles stay where the pointer last was."));
+        AddLayer(layers, L.T("World edge"), WorldMapOverlays.Edge, MapStroke.Edge(),
+            L.T("The edge of the world. Wall is the orange dashed ring. Nexus is the red ring."));
+        AddLayer(layers, L.T("Carrier distance"), WorldMapOverlays.Carriers, MapStroke.Carriers(),
+            L.T("The amber dashed ring where a dungeon carrier can appear, measured from the spawn."));
+        ApplyOverlayChoice(context.Settings.WorldMapOverlays);
 
         answerClock = new System.Windows.Forms.Timer { Interval = 300 };
         answerClock.Tick += (_, _) => CheckAnswer();
@@ -153,8 +152,7 @@ internal sealed class WorldMapPage : UserControl
 
         // Fill first; the Top controls added later sit above it. Last added is the top of the page.
         Controls.Add(body);
-        Controls.Add(siteNote);
-        Controls.Add(sitesRow);
+        Controls.Add(layers);
         Controls.Add(status);
         Controls.Add(actions);
 
@@ -197,22 +195,56 @@ internal sealed class WorldMapPage : UserControl
     {
         string savedNote = L.T("The server builds the new world right away if nobody is in the open world. With the server closed, the map shows a preview.");
         SettingsSection generation = SettingsSection.Part(L.T("Map generation"), "world.json",
-            new[] { "layout", "sizeScale", "biomeSizes", "seed", "pregenerate", "biomeScale", "landFraction", "edgeMode", "edgeMargin", "edgeNexusDistance" }, savedNote);
+            new[] { "layout", "sizeScale", "biomeSizes", "seed", "pregenerate", "biomeScale", "landFraction" }, savedNote);
         generation.CustomEditors["sizeScale"] = WorldScaleSlider.Editor;
         generation.CustomEditors["biomeSizes"] = BiomeSizeSliders.Editor;
         return new SettingsPage(context.ToolTip,
             L.T("Settings of the open world (world.json). Saving updates the map beside this form. If nobody is in the world, the server builds it at once; with players inside it starts when the world is empty. With the server closed the picture is a preview and only these settings are saved. How enemies spawn is in the Enemies tab and which enemies live in each biome in the Enemies of each biome tab; carriers and the spawn point are in the file itself (Settings tab, Files)."),
             SettingsSection.Part(L.T("The world"), "world.json", new[] { "enabled", "name", "maxPlayers" }, savedNote),
             generation,
+            SettingsSection.Part(L.T("World edge"), "world.json", new[] { "edgeMode", "edgeMargin", "edgeNexusDistance" }, savedNote),
             SettingsSection.Part(L.T("Boss arenas and guidance"), "world.json",
                 new[] { "bossArenas", "bossArenaSize", "bossArenaMinDistance", "meowzaGuardMinTier", "meowzaTransport", "meowzaGuidance", "questGuidance" }, savedNote),
             SettingsSection.Part(L.T("Event bosses"), "world.json",
                 new[] { "eventBosses", "eventBossChance", "eventBossCheckSeconds", "eventBossMaxAlive", "eventBossLifetimeSeconds", "eventBossAlwaysVisible", "eventBossGuidance" }));
     }
 
-    private WorldMapOverlays ChosenOverlays() =>
-        WorldMapOverlays.SafeZone | WorldMapOverlays.Reach | WorldMapOverlays.Edge | WorldMapOverlays.Carriers |
-        (sitesBox.Checked ? WorldMapOverlays.Sites : WorldMapOverlays.None);
+    private WorldMapOverlays ChosenOverlays()
+    {
+        WorldMapOverlays chosen = WorldMapOverlays.None;
+        foreach ((ThemedCheckBox box, WorldMapOverlays flag) in overlayBoxes)
+            if (box.Checked) chosen |= flag;
+        return chosen;
+    }
+
+    // A checkbox and the stroke of the circle it turns on. The row stays one line tall.
+    private void AddLayer(FlowLayoutPanel bar, string text, WorldMapOverlays flag, MapStroke sample, string tip)
+    {
+        var box = new ThemedCheckBox { Text = text, AutoSize = true, Margin = new Padding(4, 2, 10, 0) };
+        context.ToolTip.SetToolTip(box, tip);
+        context.ToolTip.SetToolTip(sample, tip);
+        box.CheckedChanged += (_, _) =>
+        {
+            if (settingOverlays) return;
+            WorldMapOverlays chosen = ChosenOverlays();
+            context.Settings.WorldMapOverlays = (int)chosen;
+            context.SaveSettings();
+            view.Overlays = chosen;
+            view.Invalidate();
+        };
+        overlayBoxes.Add((box, flag));
+        bar.Controls.Add(sample);
+        bar.Controls.Add(box);
+    }
+
+    private void ApplyOverlayChoice(int flags)
+    {
+        settingOverlays = true;
+        foreach ((ThemedCheckBox box, WorldMapOverlays flag) in overlayBoxes)
+            box.Checked = (flags & (int)flag) != 0;
+        settingOverlays = false;
+        view.Overlays = ChosenOverlays();
+    }
 
     private void RefreshData()
     {
@@ -284,7 +316,6 @@ internal sealed class WorldMapPage : UserControl
         SetSummary(live);
         ShowPlayers(live);
         ShowCarriers(live);
-        UpdateSiteNote();
     }
 
     private bool ServerUp() => context.Server.State == ServerState.Running || NetworkCheck.AnyServerListening();
@@ -512,49 +543,6 @@ internal sealed class WorldMapPage : UserControl
             }
         }
         legend.ResumeLayout();
-    }
-
-    // One line under the checkboxes about the spawn sites: which biome has none, or that the sites are older than world.json.
-    private void UpdateSiteNote()
-    {
-        string text = "";
-        TextRole role = TextRole.Muted;
-        if (map != null && view.Overlays.HasFlag(WorldMapOverlays.Sites) || map != null && view.Overlays.HasFlag(WorldMapOverlays.SafeZone))
-        {
-            if (map!.Sites == null)
-            {
-                text = L.T("This world was built by an older server and has no spawn sites saved: update the server (Build launcher) and start it to see them.");
-                role = TextRole.Warn;
-            }
-            else
-            {
-                int[] counts = map.SiteCounts();
-                List<string> empty = new List<string>();
-                for (int i = 0; i < map.Legend.Count; i++)
-                {
-                    WorldMapData.LegendEntry entry = map.Legend[i];
-                    if (entry.Base != "water" && entry.Base != "canyon" && counts[i] == 0)
-                        empty.Add(entry.Zone.Length > 0 ? entry.Zone : entry.Name);
-                }
-                if (empty.Count > 0)
-                {
-                    text = L.F("No spawn site in: {0}. Enemies never spawn there. Lower the safe zone or make the world bigger (World settings).", string.Join(", ", empty));
-                    role = TextRole.Warn;
-                }
-                bool stale = map.SiteSettings != null && (Math.Abs(map.SiteSettings.SafeZoneRadius - overlaySettings.SafeZoneRadius) > 0.01f ||
-                                                          Math.Abs(map.SiteSettings.SiteSpacingTiles - overlaySettings.EffectiveSiteSpacing) > 0.05f);
-                if (stale)
-                {
-                    text = (text.Length > 0 ? text + "\n" : "") + L.F("The sites shown were built with safe zone {0} and spacing {1}; the settings now use safe zone {2} and spacing {3} (enemy density is included in the spacing). Save, and the map builds them again (at once when the world is empty, or as a preview when the server is closed).",
-                        map.SiteSettings!.SafeZoneRadius.ToString("0.#"), map.SiteSettings.SiteSpacingTiles.ToString("0.#"),
-                        overlaySettings.SafeZoneRadius.ToString("0.#"), overlaySettings.EffectiveSiteSpacing.ToString("0.#"));
-                    role = TextRole.Warn;
-                }
-            }
-        }
-        siteNote.Visible = text.Length > 0;
-        if (siteNote.Text != text) siteNote.Text = text;
-        Ui.SetRole(siteNote, role);
     }
 
     // One entry of the legend: a square in the color of the zone on the map, then its name, drawn as one piece so the pair never

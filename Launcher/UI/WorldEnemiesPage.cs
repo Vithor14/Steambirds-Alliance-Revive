@@ -137,24 +137,9 @@ internal sealed class WorldEnemiesPage : UserControl
         enabledBox.CheckedChanged += (_, _) => UpdateSettingsButtons();
         tip.SetToolTip(enabledBox, L.T("Off: the open world is just the map, with no enemies."));
 
-        // One column: the label, then the box. The form sits in the side panel of the map, not across the window.
-        var numbers = new TableLayoutPanel
-        {
-            ColumnCount = 1,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Dock = DockStyle.Top,
-            Padding = new Padding(0, 0, 8, 0),
-            Margin = Padding.Empty
-        };
-        numbers.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        AddNumberRow(numbers, enabledBox);
         foreach (Field field in fields)
         {
             Field captured = field;
-            Label label = Ui.Text(field.Label);
-            label.AutoSize = true;
-            label.Margin = new Padding(0, 8, 0, 2);
             captured.Box = new NumberBox
             {
                 Minimum = field.Min,
@@ -162,50 +147,74 @@ internal sealed class WorldEnemiesPage : UserControl
                 DecimalPlaces = field.Decimals,
                 Increment = field.Increment,
                 Value = field.Fallback,
-                Width = 110,
+                Width = 88,
                 TextAlign = HorizontalAlignment.Right,
-                Margin = new Padding(0, 0, 0, 2)
+                Anchor = AnchorStyles.Right,
+                Margin = new Padding(0, 4, 0, 0)
             };
             captured.Box.ValueChanged += (_, _) =>
             {
                 if (!loadingSettings) UpdateSettingsButtons();
             };
-            tip.SetToolTip(label, field.Tip);
             tip.SetToolTip(captured.Box, field.Tip);
-            label.Dock = DockStyle.None;
-            var stack = new FlowLayoutPanel
-            {
-                FlowDirection = FlowDirection.TopDown,
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                WrapContents = false,
-                Margin = new Padding(0, 0, 0, 4)
-            };
-            stack.Controls.Add(label);
-            stack.Controls.Add(captured.Box);
-            AddNumberRow(numbers, stack);
         }
+
+        // The switch sits above the groups: it turns every enemy in the open world off.
+        enabledBox.Margin = new Padding(4, 4, 4, 8);
+        enabledBox.Dock = DockStyle.Top;
+
+        // Distances that draw a circle, then the dots, then the counts that do not draw.
+        Card distances = FieldGroup(L.T("On the map"),
+            FieldRow(Of("safeZoneRadius"), MapStroke.SafeZone(), L.T("Safe zone")),
+            FieldRow(Of("spawnRadius"), MapStroke.Spawn(), L.T("Spawn")),
+            FieldRow(Of("wakeRadius"), MapStroke.Wake(), L.T("Wake")),
+            FieldRow(Of("viewRadius"), MapStroke.View(), L.T("View")),
+            FieldRow(Of("despawnRadius"), MapStroke.Despawn(), L.T("Despawn")));
+        Card sites = FieldGroup(L.T("Spawn sites"),
+            FieldRow(Of("density"), MapStroke.Sites(), L.T("Density")),
+            FieldRow(Of("siteSpacingTiles"), MapStroke.Sites(), L.T("Spacing")));
+        Card counts = FieldGroup(L.T("Counts"),
+            FieldRow(Of("maxAlive"), null, L.T("Per player")),
+            FieldRow(Of("groupSizeMax"), null, L.T("Group size")),
+            FieldRow(Of("respawnScale"), null, L.T("Respawn")),
+            FieldRow(Of("healthMultiplier"), null, L.T("Health")));
+
+        var groups = new Panel
+        {
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Dock = DockStyle.Top,
+            Padding = new Padding(0, 0, 8, 8)
+        };
+        // Last added is docked first, so Distances stays on top.
+        groups.Controls.Add(counts);
+        groups.Controls.Add(sites);
+        groups.Controls.Add(distances);
+
+        var settingsBody = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+        settingsBody.Controls.Add(groups);
+        settingsBody.Controls.Add(enabledBox);
+        settingsBody.Resize += (_, _) =>
+        {
+            int width = Math.Max(180, settingsBody.ClientSize.Width - (settingsBody.VerticalScroll.Visible ? SystemInformation.VerticalScrollBarWidth : 0) - 8);
+            foreach (Control card in groups.Controls) card.Width = width;
+        };
 
         saveSettings = Ui.Primary(L.T("Save"), (_, _) => SaveSettings());
         undoSettings = Ui.Button(L.T("Undo changes"), (_, _) => LoadSettings());
         resetSettings = Ui.Button(ServerDefaultsPrompt.ButtonText, (_, _) => ResetSettingsToDefaults());
         tip.SetToolTip(resetSettings, ServerDefaultsPrompt.ButtonTip(L.T("every number and the switch of this tab")));
         settingsStatus = Ui.Wrapping("", 420, gray: true);
+        settingsStatus.Dock = DockStyle.Top;
         FlowLayoutPanel settingsButtons = Ui.WrapFlow(saveSettings, undoSettings, resetSettings);
         settingsButtons.Dock = DockStyle.Top;
-        settingsStatus.Dock = DockStyle.Top;
+        var settingsBar = new Panel { Dock = DockStyle.Bottom, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
+        settingsBar.Controls.Add(settingsStatus);
+        settingsBar.Controls.Add(settingsButtons);
 
-        var settingsBody = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
-        numbers.Dock = DockStyle.Top;
-        // Docked controls: the last one added is laid out first.
-        settingsBody.Controls.Add(settingsStatus);
-        settingsBody.Controls.Add(settingsButtons);
-        settingsBody.Controls.Add(numbers);
-        Card settingsCard = Ui.Group(L.T("How enemies spawn"), settingsBody);
-        settingsCard.AutoSize = false;
-        // The "Enemies" tab fills the whole window.
-        settingsCard.Dock = DockStyle.Fill;
-        settingsBody.Dock = DockStyle.Fill;
+        var settingsCard = new Panel { Dock = DockStyle.Fill };
+        settingsCard.Controls.Add(settingsBody);
+        settingsCard.Controls.Add(settingsBar);
 
         // ---------------------------------------------------------------- lists
         regionBox = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 270 };
@@ -464,12 +473,65 @@ internal sealed class WorldEnemiesPage : UserControl
         return field == null ? 0f : (float)field.Box.Value;
     }
 
-    private static void AddNumberRow(TableLayoutPanel table, Control control)
+    private Field Of(string key) => fields.First(f => f.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+
+    // One number, with the stroke of the circle it moves. The tip on the label is the long explanation.
+    private Control FieldRow(Field field, MapStroke? stroke, string labelText)
     {
-        int row = table.RowCount;
-        table.RowCount = row + 1;
-        table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        table.Controls.Add(control, 0, row);
+        var row = new TableLayoutPanel
+        {
+            ColumnCount = 3,
+            Height = 32,
+            Dock = DockStyle.Top,
+            Margin = new Padding(0, 0, 0, 2)
+        };
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, stroke == null ? 0f : 40f));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 96f));
+        if (stroke != null)
+        {
+            stroke.Anchor = AnchorStyles.Left;
+            stroke.Margin = new Padding(0, 8, 0, 0);
+            row.Controls.Add(stroke, 0, 0);
+            context.ToolTip.SetToolTip(stroke, field.Tip);
+        }
+        var label = new Label
+        {
+            Text = labelText,
+            AutoEllipsis = true,
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Margin = new Padding(stroke == null ? 0 : 4, 0, 6, 0)
+        };
+        context.ToolTip.SetToolTip(label, field.Tip);
+        row.Controls.Add(label, 1, 0);
+        row.Controls.Add(field.Box, 2, 0);
+        return row;
+    }
+
+    private static Card FieldGroup(string title, params Control[] rows)
+    {
+        var body = new TableLayoutPanel
+        {
+            ColumnCount = 1,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            Dock = DockStyle.Top,
+            Margin = Padding.Empty
+        };
+        body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        for (int i = 0; i < rows.Length; i++)
+        {
+            body.RowStyles.Add(new RowStyle(SizeType.Absolute, 32f));
+            body.Controls.Add(rows[i], 0, i);
+        }
+        body.RowCount = rows.Length;
+        Card card = Ui.Group(title, body);
+        card.Dock = DockStyle.Top;
+        card.AutoSize = true;
+        card.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        card.Margin = new Padding(0, 0, 0, 8);
+        return card;
     }
 
     private void UpdateSettingsButtons()

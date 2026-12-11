@@ -324,7 +324,22 @@ internal sealed class SettingsPage : UserControl
             TextAlign = ContentAlignment.MiddleLeft
         };
         toolTip.SetToolTip(title, L.F("Key \"{0}\" in {1}", editor.Key, editor.Section.FileName));
-        layout.Controls.Add(title, 0, 0);
+        MapStroke? stroke = MapStroke.ForSetting(editor.Key);
+        if (stroke == null)
+        {
+            layout.Controls.Add(title, 0, 0);
+        }
+        else
+        {
+            // The sample sits on the title, in the same color and dash as the circle this key draws.
+            var titleRow = new Panel { Dock = DockStyle.Fill, Height = title.Height, Margin = new Padding(0, 0, 0, 4) };
+            title.Margin = new Padding(6, 0, 0, 0);
+            stroke.Dock = DockStyle.Left;
+            title.Dock = DockStyle.Fill;
+            titleRow.Controls.Add(title);
+            titleRow.Controls.Add(stroke);
+            layout.Controls.Add(titleRow, 0, 0);
+        }
         if (description.Length > 0)
         {
             HelpButton help = Ui.Help(description, titleText);
