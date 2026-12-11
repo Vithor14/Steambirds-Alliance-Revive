@@ -381,7 +381,9 @@ public static partial class DungeonServer
         foreach (GateState gate in s.Gates)
         {
             if (gate.Open) continue;
+            bool spawned = gate.Pieces.Any(p => p.Id != 0);
             bool pieceBroken = gate.Pieces.Any(p => p.Id != 0 && !Enemies.IsAlive(s.Connection, p.Id));
+            bool allBroken = spawned && gate.Pieces.Where(p => p.Id != 0).All(p => !Enemies.IsAlive(s.Connection, p.Id));
             bool noPieces = gate.Pieces.All(p => p.Id == 0);
             string reason = "";
 
@@ -389,7 +391,11 @@ public static partial class DungeonServer
             {
                 if (s.RoomsByName.TryGetValue(gate.ReopenRoom, out RoomState? room) && room.Cleared) reason = "room cleared";
             }
-            else if (pieceBroken)
+            else if (gate.Def.BreakApart && allBroken)
+            {
+                reason = "destroyed";
+            }
+            else if (!gate.Def.BreakApart && pieceBroken)
             {
                 reason = "destroyed";
             }

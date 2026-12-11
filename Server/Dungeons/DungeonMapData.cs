@@ -61,6 +61,8 @@ public static class DungeonMapData
         public int SjFrom { get; set; }
         public int SjTo { get; set; }
         public bool Damageable { get; set; }
+        // False: one broken box drops the gate. True: each box dies on its own, and the gate opens when the last one does.
+        public bool BreakApart { get; set; }
         public string OpensWhen { get; set; } = "";
         // Degrees of each box, clockwise from +y. Null = 315, the same spin as the cave tiles. The row itself does not turn.
         public float? Rot { get; set; }
