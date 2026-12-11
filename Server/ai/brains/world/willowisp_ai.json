@@ -4,7 +4,25 @@
   "name": "willowisp_ai",
   "author": "",
   "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
-  "initial": "main",
-  "states": [{"id": "main", "move": {"mode": "hold", "builtin": "idle", "turnMult": 0.9, "spinRate": 15}, "fire": {"enabled": true, "always": true}}],
+  "initial": "Wait for player",
+  "states": [
+    {
+      "id": "Wait for player",
+      "move": {"mode": "hold", "builtin": "idle", "turnMult": 0.9, "spinRate": 15, "face": false},
+      "fire": {"enabled": false, "always": true},
+      "transitions": [
+        {"to": "Attack", "when": [{"type": "playerWithin", "value": 8}]}
+      ]
+    },
+    {
+      "id": "Attack",
+      "move": {"mode": "hold", "builtin": "idle", "turnMult": 0.9, "spinRate": 15, "face": false},
+      "fire": {"enabled": true, "always": true},
+      "emote": "Enemy_Exclamation",
+      "transitions": [
+        {"to": "Wait for player", "when": [{"type": "playerBeyond", "value": 20}]}
+      ]
+    }
+  ],
   "units": ["willowisp"]
 }

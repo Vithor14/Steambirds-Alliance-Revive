@@ -31,7 +31,15 @@
         {"to": "dive", "when": [{"type": "timeInState", "value": 0.4, "max": 1.2}]}
       ],
       "graphX": 310,
-      "graphY": 135
+      "graphY": 135,
+      "summon": "remora",
+      "summonAi": "remora_ai",
+      "summonPlace": "front",
+      "summonFacing": "away",
+      "summonDistance": 2,
+      "summonMax": 0,
+      "summonOn": "timer",
+      "summonEvery": 9
     }
   ],
   "units": ["stingray"]

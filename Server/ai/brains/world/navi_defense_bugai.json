@@ -8,7 +8,7 @@
   "states": [
     {
       "id": "Shielded",
-      "move": {"mode": "approach", "builtin": "chase", "deviation": 55, "speed": 1, "lead": 0.2},
+      "move": {"mode": "approach", "builtin": "chase", "deviation": 55, "speed": 1, "lead": 0.2, "waveAngle": 25, "wavePeriod": 1.5},
       "fire": {"enabled": true, "range": 8},
       "transitions": [
         {"to": "Unshielded", "when": [{"type": "timeInState", "value": 0.5}]}
@@ -16,8 +16,8 @@
     },
     {
       "id": "Unshielded",
-      "move": {"mode": "approach", "builtin": "chase", "deviation": 55, "speed": 1, "lead": 0.2},
-      "fire": {"enabled": true, "range": 8},
+      "move": {"mode": "orbit", "builtin": "chase", "deviation": 55, "speed": 1, "lead": 0.2, "waveAngle": 25, "wavePeriod": 1, "distance": 5},
+      "fire": {"enabled": true, "range": 8, "always": true},
       "transitions": []
     }
   ],

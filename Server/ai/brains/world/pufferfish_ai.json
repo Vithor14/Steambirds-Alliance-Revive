@@ -8,47 +8,46 @@
   "initial": "born",
   "states": [
     {
-      // Never seen: the unit is made as pufferfishpre. If that unit does not exist the unit goes on as the swollen one.
       "id": "born",
       "graphX": 40,
       "graphY": 40,
-      "move": { "mode": "hold", "face": false },
-      "fire": { "enabled": false },
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": false},
       "becomes": "pufferfishpre",
       "becomesAi": "puffer_small",
       "transitions": [
-        { "to": "blast", "when": [ { "type": "always" } ] }
+        {"to": "blast", "when": [{"type": "always"}]}
       ]
     },
     {
       "id": "blast",
-      "graphX": 260,
-      "graphY": 40,
-      "move": { "mode": "hold", "face": false, "spinRate": 60 },
-      "fire": { "enabled": true, "always": true, "guns": [0] },
+      "graphX": 284,
+      "graphY": -57,
+      "move": {"mode": "hold", "face": false, "spinRate": 60},
+      "fire": {"enabled": true, "always": true, "guns": [0]},
       "shield": true,
       "transitions": [
-        { "to": "walk", "when": [ { "type": "timeInState", "value": 6 } ] }
+        {"to": "walk", "when": [{"type": "timeInState", "value": 6}]}
       ]
     },
     {
       "id": "walk",
-      "graphX": 480,
-      "graphY": 40,
-      "move": { "mode": "approach", "speed": 0.55 },
-      "fire": { "enabled": false },
+      "graphX": 496,
+      "graphY": 27,
+      "move": {"mode": "approach", "speed": 0.55},
+      "fire": {"enabled": false},
       "transitions": [
-        { "to": "open", "when": [ { "type": "playerWithin", "value": 3 } ] }
+        {"to": "open", "when": [{"type": "playerWithin", "value": 3}]}
       ]
     },
     {
       "id": "open",
-      "graphX": 700,
-      "graphY": 40,
-      "move": { "mode": "hold", "face": false, "spinRate": 60 },
-      "fire": { "enabled": true, "always": true, "guns": [0] },
+      "graphX": 298,
+      "graphY": 137,
+      "move": {"mode": "hold", "face": false, "spinRate": 60},
+      "fire": {"enabled": true, "always": true, "guns": [0]},
       "transitions": [
-        { "to": "walk", "when": [ { "type": "timeInState", "value": 6 } ] }
+        {"to": "walk", "when": [{"type": "timeInState", "value": 6}]}
       ]
     }
   ]

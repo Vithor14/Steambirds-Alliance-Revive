@@ -18,7 +18,8 @@
       "summonRole": "helper",
       "summonEvery": 2,
       "summonAngle": 63,
-      "summonDistance": 3.5
+      "summonDistance": 3.5,
+      "summonFacing": "same"
     }
   ],
   "units": ["gridboss"],

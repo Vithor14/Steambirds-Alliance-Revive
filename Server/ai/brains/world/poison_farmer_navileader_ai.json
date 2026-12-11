@@ -11,7 +11,7 @@
       "move": {"mode": "approach", "builtin": "chase", "speed": 1},
       "fire": {"enabled": true, "range": 15, "rateMult": 0.9, "always": true},
       "transitions": [
-        {"to": "Spawn Flys", "when": [{"type": "summonsAtMost", "value": -0}, {"type": "playerWithin", "value": 4}, {"type": "timeInState", "value": 0.5}]}
+        {"to": "Spawn Flys", "when": [{"type": "summonsAtMost", "value": -0}, {"type": "playerWithin", "value": 6}, {"type": "timeInState", "value": 0.5}]}
       ],
       "graphX": -23,
       "graphY": 8
@@ -21,7 +21,7 @@
       "move": {"mode": "orbit", "distance": 14, "speed": 0.7},
       "fire": {"enabled": false, "range": 10},
       "summon": "navi",
-      "summonAi": "new_navi_ai",
+      "summonAi": "navi_defense_bugai",
       "summonRole": "Navi",
       "summonPlace": "front",
       "summonCount": 1,
@@ -41,7 +41,7 @@
       "move": {"mode": "orbit", "distance": 14, "speed": 0.7},
       "fire": {"enabled": false, "range": 10},
       "summon": "navi",
-      "summonAi": "new_navi_ai",
+      "summonAi": "navi_defense_bugai",
       "summonRole": "Navi",
       "summonPlace": "front",
       "summonCount": 1,

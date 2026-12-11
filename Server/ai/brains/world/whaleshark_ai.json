@@ -5,6 +5,22 @@
   "author": "",
   "description": "Dives at the player; when it gets close it keeps going straight for a moment (a pass), then turns around and dives again (the built-in \"charge\").",
   "initial": "dive",
-  "states": [{"id": "dive", "transitions": [], "move": {"mode": "approach", "lead": 0.15}, "behavior": "dive"}],
+  "states": [
+    {
+      "id": "dive",
+      "transitions": [],
+      "move": {"mode": "approach", "lead": 0.15},
+      "behavior": "dive",
+      "summon": "remora",
+      "summonAi": "remora_ai",
+      "summonPlace": "ring",
+      "summonDistance": 1,
+      "summonFacing": "away",
+      "summonCount": 2,
+      "summonMax": 4,
+      "summonOn": "timer",
+      "summonEvery": 15
+    }
+  ],
   "units": ["whaleshark"]
 }

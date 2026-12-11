@@ -12,32 +12,24 @@
       "id": "drift",
       "graphX": 40,
       "graphY": 40,
-      "move": { "mode": "straight", "speed": 1 },
-      "fire": { "enabled": false },
-      "contact": { "explodeRadius": 1.2 },
+      "move": {"mode": "straight", "speed": 1},
+      "fire": {"enabled": false},
+      "contact": {"explodeRadius": 1.2},
       "transitions": [
-        { "to": "blast", "when": [ { "type": "summonerInState", "state": "aim" } ] },
-        { "to": "blast", "when": [ { "type": "timeInState", "value": 14 } ] }
+        {"to": "blast", "when": [{"type": "summonerInState", "state": "aim"}]},
+        {"to": "blast", "when": [{"type": "timeInState", "value": 4}]}
       ]
     },
     {
-      // The gun (JustShootDammit, mount angle 0) fires along the body, which keeps the heading it drifted on.
       "id": "blast",
       "graphX": 260,
       "graphY": 40,
-      "move": { "mode": "hold", "face": false },
-      "fire": { "enabled": true, "always": true, "guns": [0] },
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": true, "always": true, "guns": [0]},
       "transitions": [
-        { "to": "pop", "when": [ { "type": "timeInState", "value": 0.12 } ] }
+        {"to": "pop", "when": [{"type": "timeInState", "value": 0.12}]}
       ]
     },
-    {
-      "id": "pop",
-      "graphX": 480,
-      "graphY": 40,
-      "move": { "mode": "hold", "face": false },
-      "fire": { "enabled": false },
-      "selfDestruct": true
-    }
+    {"id": "pop", "graphX": 480, "graphY": 40, "move": {"mode": "hold", "face": false}, "fire": {"enabled": false}, "selfDestruct": true}
   ]
 }
