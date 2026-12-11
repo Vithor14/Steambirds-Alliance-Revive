@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
@@ -66,7 +67,13 @@ internal static class SelfUpdate
 
     // A single-file publish has an empty assembly location. A build from dotnet run does not, and copying that exe
     // out of its folder would not bring the dlls it needs.
-    public static bool IsSingleFile => string.IsNullOrEmpty(typeof(SelfUpdate).Assembly.Location);
+    public static bool IsSingleFile => string.IsNullOrEmpty(AssemblyLocation());
+
+    // Location is empty when this assembly is inside the single-file exe, and a real path otherwise. The publish
+    // warns about reading it (IL3000) because a single-file build always gets the empty string; that is the signal.
+    [UnconditionalSuppressMessage("SingleFile", "IL3000:Avoid accessing Assembly file path when publishing as a single file",
+        Justification = "An empty location is how a single-file publish is told apart from a build that still needs its dll.")]
+    private static string AssemblyLocation() => typeof(SelfUpdate).Assembly.Location;
 
     public static BlockReason WhyBlocked()
     {
@@ -421,7 +428,7 @@ internal static class SelfUpdate
         Expect(!IsNewer("0.11.0", "0.11.0"), "the same version is not an update");
         Expect(!IsNewer("0.10.0", "0.11.0"), "an older release is not an update");
         Expect(!IsInsideProject(Path.Combine(Path.GetTempPath(), "steambirds-update-selftest-" + Guid.NewGuid().ToString("N"))), "a temp folder is not the project");
-        string? builtAt = Path.GetDirectoryName(typeof(SelfUpdate).Assembly.Location);
+        string? builtAt = Path.GetDirectoryName(AssemblyLocation());
         if (!string.IsNullOrEmpty(builtAt)) Expect(IsInsideProject(builtAt), "the project build should be inside the checkout");
 
         Expect(ShouldSkip("launcher.json"), "launcher.json");

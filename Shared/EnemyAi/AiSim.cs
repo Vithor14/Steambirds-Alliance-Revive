@@ -474,7 +474,7 @@ public sealed class AiSim
                 Summoner = fromDeath ? null : by,
                 Leader = fromDeath ? null : by.Leader ?? by,
                 SummonUnit = order.Type,
-                SummonRole = order.Role,
+                SummonRole = order.Role ?? "",
                 RingSlot = slot
             };
             if (setup == null && i == 0) Log("the summoned type '" + order.Type + "' is not known here: a dummy that stands still takes its place");
