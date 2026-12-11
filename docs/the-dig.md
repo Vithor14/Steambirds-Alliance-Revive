@@ -60,8 +60,8 @@ From the review (the same points the frames agree with):
 2. **Threat to the drill (04/12, the balls and the towers 11/12).** Ancient turrets (`drillThreat: "shot"`) and magnet bombs (`"blast"`) take health from the drill.
    The client's AI bullets are not authoritative against a green-team unit, so the server applies the damage. A turret stands on a stone tower
    (`escortturretpillar`, art `EnemyAncientTurretPillarPrefab`): the tower is in the world from the start, and the turret appears on it when the drill
-   enters that room. It does not use its gun (a muzzle marker that deals 0). Every 1.6 seconds or more it launches `escortturretmissile`, the missile's
-   own small star (`EnemyAncientTurretMissile`, no extra `fireball`), flying at 4 units a second (`drillMissileSpeed`) and blowing up on the drill for 40. A pilot can shoot the ball down on the way; it then
+   enters that room. It does not use its gun (a muzzle marker that deals 0). Every 3.2 seconds or more it launches `escortturretmissile`, a small ball
+   with the `fireball` effect that flies at 1 unit a second (`drillMissileSpeed`) and blows up on the drill for 20. A pilot can shoot the ball down on the way; it then
    explodes and the drill takes nothing. Magnet bombs fly at the drill and blow up on contact for 160. Grunts and spotters still hunt the pilots.
 3. **Defeat and victory (done in code, 04/12).** The drill dies: the death unit appears, the chat says the mission is lost, and after 8 seconds everyone
    goes back to the Nexus. The run is not marked complete, so the Legendary Supplies do not finish it once the drill is dead. While the drill lives,

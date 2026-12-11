@@ -459,10 +459,10 @@ public static class DungeonMapData
 
         if (data.Types.TryGetValue("escortturretmissile", out Enemies.EnemyType? speedBall))
         {
-            float missileSpeed = DigNumber(data, "drillMissileSpeed", 4f);
+            float missileSpeed = DigNumber(data, "drillMissileSpeed", 1f);
             if (missileSpeed > 0f) speedBall.CruiseSpeed = missileSpeed;
         }
-        float gap = DigNumber(data, "drillMissileGap", 1.6f);
+        float gap = DigNumber(data, "drillMissileGap", 3.2f);
         float fly = DigNumber(data, "drillFlySpeed", 10f);
         foreach (Enemies.EnemyType type in data.Types.Values)
         {
@@ -480,14 +480,13 @@ public static class DungeonMapData
         }
         if (data.Types.TryGetValue("escortturretmissile", out Enemies.EnemyType? ball))
         {
-            // The missile's own art is the small star. The fireball effect is about four times wider, so it is not used.
-            if (ball.VisualEffect == "fireball") ball.VisualEffect = "";
+            if (ball.VisualEffect.Length == 0) ball.VisualEffect = "fireball";
             if (ball.DrillThreat.Length == 0) ball.DrillThreat = "blast";
-            if (ball.DrillDamage <= 0f) ball.DrillDamage = 40f;
+            if (ball.DrillDamage <= 0f) ball.DrillDamage = 20f;
             ball.FirstShotDelay = 0f;
             ball.PassesWalls = true;
             ball.FreeRoam = true;
-            if (ball.CruiseSpeed <= 0f) ball.CruiseSpeed = DigNumber(data, "drillMissileSpeed", 4f);
+            if (ball.CruiseSpeed <= 0f) ball.CruiseSpeed = DigNumber(data, "drillMissileSpeed", 1f);
             if (data.Extras.TryGetValue("escortturretmissile", out UnitExtras? ballExtras))
                 ballExtras.ExcludeFromRoomClear = true;
         }

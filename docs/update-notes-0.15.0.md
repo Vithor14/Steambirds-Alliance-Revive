@@ -35,7 +35,8 @@ Base: 0.14.1 (10/12/2026). Client **201219.1413**. Steambirds Quieter **1.34.0**
 - **The Dig, the drill only breaks the rocks it is touching.** The head used to damage every barricade piece within 18 units, so one stop ate the next walls along the tunnel as well. It now damages only the pieces of the barricade it has stopped at whose body the head overlaps. The rate is unchanged (a piece still lasts `drillDigSeconds` divided by 8).
 - **Gate pieces face along the corridor.** A stone wall or a box wall was spawned at rotation 0, which points at world +y, 45 degrees off the cave rocks (the floor tile is turned the other way). With no rotation of its own, a gate piece faces 315, the same spin as the tile. The map editor draws it the same way.
 - **A gate can turn its pieces without turning the row.** Gates tab, Piece rotation (`rot` on a gate). Empty stays 315. The row of cells does not move. The Dig's stone walls set 0: at 315 the rock sat diamond-wise in the row, 45 degrees off the cells beside it.
-- **The Dig's missiles.** The ball flew at 16, about four times the speed of the missile, and wore the `fireball` effect, about four times wider than the missile's own art (`EnemyAncientTurretMissile`). It now flies at 4 (`drillMissileSpeed`) and shows that art, with no extra fireball. The two turrets of `dungeon_rescue_fix_fs` sit on the corridor face of the wall (u −2.5 and 5.5) instead of the middle of the wall cell.
+- **The Dig's missiles.** A turret ball flies at 1 (`drillMissileSpeed`), wears `fireball`, launches every 3.2 seconds (`drillMissileGap`) and hits the drill for 20.
+- **The Dig's turrets stay on the wall.** They appeared on the wall and then jumped to the middle of the tunnel. The room margin (4 units) is wider than half of that corridor, so the clamp pulled both of them into the center. A turret stands where it was placed and is not pulled in.
 
 ## Maps
 

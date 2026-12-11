@@ -537,13 +537,17 @@ public static partial class Enemies
             }
         }
 
+        // A turret stands where it was placed. The room margin below is for units that fly: on a corridor only a few
+        // units wide (The Dig's tunnel is 9) it clamps a turret on the wall into the middle of the room.
+        bool standing = mode == "turret";
+
         // Area: outside it, goes back to the center; the destination is never outside.
         // With an area (script room) the room's rotated rectangle applies; without one, the arena square.
         ArenaConfig arena = config.Arena;
         float limit = Math.Max(5f, arena.Limit);
-        if (enemy.FreeRoam)
+        if (standing || enemy.FreeRoam)
         {
-            // No limit (an ally that passes through the rooms).
+            // No limit: an ally that passes through the rooms, or a turret on its point.
         }
         else if (enemy.Area.HasValue)
         {
@@ -575,16 +579,19 @@ public static partial class Enemies
                 velMin, velMax, turnRate, mode == "turret" || brainHold, dt);
 
         if (enemy.FreeRoam) return;
-        if (enemy.Area.HasValue)
+        if (!standing)
         {
-            // Never crosses the room's wall.
-            ConfineTo(enemy.Area, false, ref enemy.X, ref enemy.Y, HardMargin);
-        }
-        else
-        {
-            float hard = limit + 4f;
-            enemy.X = Math.Clamp(enemy.X, arena.CenterX - hard, arena.CenterX + hard);
-            enemy.Y = Math.Clamp(enemy.Y, arena.CenterY - hard, arena.CenterY + hard);
+            if (enemy.Area.HasValue)
+            {
+                // Never crosses the room's wall.
+                ConfineTo(enemy.Area, false, ref enemy.X, ref enemy.Y, HardMargin);
+            }
+            else
+            {
+                float hard = limit + 4f;
+                enemy.X = Math.Clamp(enemy.X, arena.CenterX - hard, arena.CenterX + hard);
+                enemy.Y = Math.Clamp(enemy.Y, arena.CenterY - hard, arena.CenterY + hard);
+            }
         }
 
         // The walls inside the room (pillars, narrowings, the sides of a corridor): the unit stops at them and slides along.
@@ -776,8 +783,8 @@ public static partial class Enemies
     private static void SpendMissile(Enemy enemy, GunState? gun, double now)
     {
         float rate = gun != null && gun.Model.FireRate > 0.05f ? gun.Model.FireRate : 0.45f;
-        // The mount's own rate is a muzzle marker (2 a second). The gap is the map's drillMissileGap (1.6 s).
-        double between = enemy.Type.MissileGap > 0f ? enemy.Type.MissileGap : Math.Max(1.6, 1.0 / rate);
+        // The mount's own rate is a muzzle marker (2 a second). The gap is the map's drillMissileGap (3.2 s).
+        double between = enemy.Type.MissileGap > 0f ? enemy.Type.MissileGap : Math.Max(3.2, 1.0 / rate);
         if (gun == null)
         {
             enemy.NextMissile = now + between;
@@ -798,7 +805,7 @@ public static partial class Enemies
         int id = CreateFromScript(inst.Server, inst.Connection, inst.Role, key, turret.X, turret.Y, rot, "drill-shot", null,
             null, now, log);
         if (id == 0) return;
-        float speed = GetEnemyType(key) is EnemyType launched && launched.CruiseSpeed > 0f ? launched.CruiseSpeed : 4f;
+        float speed = GetEnemyType(key) is EnemyType launched && launched.CruiseSpeed > 0f ? launched.CruiseSpeed : 1f;
         SetCruise(inst.Connection, id, speed);
     }
 

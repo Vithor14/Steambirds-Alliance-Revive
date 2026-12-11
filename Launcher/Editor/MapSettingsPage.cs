@@ -115,8 +115,8 @@ internal sealed class MapSettingsPage : EditorPage
             yield return DigValue("values.drillHealRadius", "Heal radius", "The drill's green circle. The drone heals only while it stays inside this. detectionZoneFriendly_1 is about 4, _2 about 7, _3 about 11. Set the drill's Visual effect to the same ring.");
             yield return DigValue("values.drillHealCallRadius", "Call radius", "A repair drone's green circle. A pilot entering it sends the drone to the drill. Use the same size as the drone's Visual effect.");
             yield return DigValue("values.drillHealCost", "Heal cost", "Health the drone spends for each point it restores. 1 = it can heal only as much as it has.");
-            yield return DigValue("values.drillMissileSpeed", "Missile speed", "How fast a turret ball flies at the drill, in world units a second. Empty on the server means 16.");
-            yield return DigValue("values.drillMissileGap", "Missile gap (s)", "Seconds between balls from one turret. Empty on the server means 1.6.");
+            yield return DigValue("values.drillMissileSpeed", "Missile speed", "How fast a turret ball flies at the drill, in world units a second. Empty on the server means 1.");
+            yield return DigValue("values.drillMissileGap", "Missile gap (s)", "Seconds between balls from one turret. Empty on the server means 3.2.");
             yield return DigValue("values.drillFlySpeed", "Fly-in speed", "How fast grunts and spotters fly from an end of the route to their point. Empty on the server means 10.");
             yield return DigValue("values.drillPopSpeed", "Mine pop speed", "How fast a mine rises out of the floor to its point. Empty on the server means 14.");
             yield return DigValue("values.drillMineRadius", "Mine radius", "How close the drill has to be before a planted mine blows up.");
