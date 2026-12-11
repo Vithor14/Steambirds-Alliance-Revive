@@ -57,20 +57,26 @@ From the review (the same points the frames agree with):
    - at the end of the route.
    Rooms with `"wakes": "drill"` come up when the drill is inside their area (the map with no drill wakes them when the player comes in, as before).
    The numbers are in the map's `values` (`drillDigSeconds` 30, `drillStartRadius` 24, `drillStartDelay` 5); the speed is the unit's.
-2. **Threat to the drill (done in code, 04/12).** Ancient turrets (`drillThreat: "shot"`) and magnet bombs (`"blast"`) take health from the drill.
-   The client's AI bullets are not authoritative against a green-team unit, so the server applies the damage. Turrets stand and shoot the drill while
-   it is inside `shotRange` (16 and 18); each shot is `drillDamage` points (5 and 8) at the gun's own rate. Magnet bombs fly at the drill and blow up
-   on contact for 160. Those numbers are a reconstruction: the turret guns deal 0 in the game data (they are muzzle markers) and the bomb has no gun.
-   Grunts and spotters still hunt the pilots.
+2. **Threat to the drill (04/12, the balls and the towers 11/12).** Ancient turrets (`drillThreat: "shot"`) and magnet bombs (`"blast"`) take health from the drill.
+   The client's AI bullets are not authoritative against a green-team unit, so the server applies the damage. A turret stands on a stone tower
+   (`escortturretpillar`, art `EnemyAncientTurretPillarPrefab`): the tower is in the world from the start, and the turret appears on it when the drill
+   enters that room. It does not use its gun (a muzzle marker that deals 0). Every 1.6 seconds or more it launches `escortturretmissile`, a small ball
+   with the `fireball` effect that flies at 16 units a second and blows up on the drill for 40. A pilot can shoot the ball down on the way; it then
+   explodes and the drill takes nothing. Magnet bombs fly at the drill and blow up on contact for 160. Grunts and spotters still hunt the pilots.
 3. **Defeat and victory (done in code, 04/12).** The drill dies: the death unit appears, the chat says the mission is lost, and after 8 seconds everyone
    goes back to the Nexus. The run is not marked complete, so the Legendary Supplies do not finish it once the drill is dead. While the drill lives,
    the end is still the Legendary Supplies and the exit carrier.
-4. **Repair (done in code, 04/12).** A Repair Drone stays where it was placed until a pilot comes within `drillHealCallRadius` (8). Then it
-   flies to the drill and heals it while it stays inside `drillHealRadius` (8), at `drillHealPerSecond` (25). Each point restored costs the drone
-   `drillHealCost` of its own health (1), so a drone only heals as much as it has (100 in the game data) and then it is destroyed. The pilot has to
-   fly up to the drone; it does not come on its own.
-5. **Waves by progress.** Instead of enemies waiting in each tunnel, mines, turrets and grunts appear ahead of the drill as it advances, more of them with
-   more players (the original had dynamic difficulty). Rooms of enemies are replaced by map script rules on the drill's position.
+4. **Repair (done in code, 04/12; the circle 11/12).** The drill and each Repair Drone wear `detectionZoneFriendly_1`, the smaller green circle (about 4
+   world units; `_2` is about 7 and `_3` about 11). A drone stays where it was placed until a pilot enters that circle (`drillHealCallRadius`, 4). Then it
+   flies to the drill and heals it while it stays inside the drill's circle (`drillHealRadius`, 4), at `drillHealPerSecond` (25). Each point restored costs
+   the drone `drillHealCost` of its own health (1), so a drone only heals as much as it has (100 in the game data) and then it is destroyed. The pilot has to
+   fly up to the drone; it does not come on its own. The numbers are map `values`, edited on the map editor's Map page.
+5. **Who appears when the drill arrives (11/12).** A room with `"wakes": "drill"` stays empty until the drill is inside it. Turrets then appear on the
+   towers that were already there. Grunts fly in as a pack from past the far end of the route (`arrive`: `end`) and stop at their points. Spotters fly in
+   from before the entrance (`arrive`: `start`). Bosses appear where they were placed. Mines pop up a short way out of the floor (`arrive`: `pop`), then
+   wait with `enemyEffect_DamageZone_small`. They do not chase the drill. When it comes within `drillMineRadius` (2.5) they blow up for `drillMineFraction`
+   of its health (0.05, five percent: the game data has no damage for this bomb). A map that has a drill and does not set those fields gets them from the
+   unit template (`DungeonMapData.ApplyDigDefaults`). The Map page and the unit type page edit every one of these.
 6. **Bosses, boxes and loot.** The Abandoned Supplies before the walls, the loot tables, the Drill Operator barks, the quest `dungeon_rescue_01` and the mission text.
 7. **Launcher and docs.** Host settings in `dungeons.json` (speed, health, dig time, repair), the map editor check, the checklist.
 

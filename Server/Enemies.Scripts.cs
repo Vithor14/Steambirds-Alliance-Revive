@@ -447,6 +447,43 @@ public static partial class Enemies
         }
     }
 
+    // The Dig: the unit was created at the far point and flies to (destX, destY), its placed point, at "speed".
+    // It does not shoot until it gets there. speed 0 uses its own top speed, or 8 when that is 0.
+    public static void BeginArrival(NetConnection connection, int shortId, float destX, float destY, float speed)
+    {
+        lock (Game.Lock)
+        {
+            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return;
+            if (!inst.Enemies.TryGetValue(shortId, out Enemy? enemy)) return;
+            enemy.HomeX = destX;
+            enemy.HomeY = destY;
+            enemy.DestX = destX;
+            enemy.DestY = destY;
+            enemy.HasDest = true;
+            enemy.Arriving = true;
+            enemy.ArriveSpeed = speed;
+            enemy.Asleep = false;
+            enemy.Aggro = false;
+            enemy.ActiveAt = 0;
+            enemy.Vel = speed > 0f ? speed : Math.Max(enemy.VelMax, 8f);
+        }
+    }
+
+    // Top and cruise speed of one unit (a missile whose config speed is 0).
+    public static void SetCruise(NetConnection connection, int shortId, float speed)
+    {
+        if (speed <= 0f) return;
+        lock (Game.Lock)
+        {
+            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return;
+            if (!inst.Enemies.TryGetValue(shortId, out Enemy? enemy)) return;
+            enemy.VelMax = speed;
+            enemy.VelMin = speed;
+            enemy.Vel = speed;
+            enemy.ActiveAt = 0;
+        }
+    }
+
     // The destination of a "drill" unit and whether it stands still now (DungeonServer.Drill.cs sets both every tick).
     public static void SetDrillTarget(NetConnection connection, int shortId, float x, float y, bool hold)
     {

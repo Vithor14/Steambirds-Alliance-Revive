@@ -425,6 +425,37 @@ internal sealed class UnitTypesPage : EditorPage
         yield return new FieldSpec("freeAim", "Free aim", FieldKind.Bool) { Help = "The guns aim at the player on their own instead of pointing where the unit faces." };
         yield return new FieldSpec("homingBullets", "Homing bullets", FieldKind.Bool) { Help = "The bullets steer toward the player after they are fired." };
 
+        yield return FieldSpec.Header("The Dig");
+        yield return new FieldSpec("drillThreat", "Threat to the drill", FieldKind.Choice)
+        {
+            Choices = () => new[] { "shot", "blast", "planted" },
+            AllowEmpty = true,
+            PlainIds = true,
+            ChoiceLabel = DigThreatLabel,
+            Help = "Empty = this unit only hunts players. Shot = while the drill is in range it launches Launches (or the guns hurt the drill, when that is empty). Blast = it flies at the drill and blows up on contact. Planted = it stays still with its visual effect and blows up when the drill comes within the contact radius, for Drill fraction of the drill's health (a mine)."
+        };
+        yield return Number("drillDamage", "Drill damage", "Points one shot or one blast takes off the drill. A planted mine uses Drill fraction of the map instead, when that value is set.");
+        yield return Number("shotRange", "Shot range", "How close the drill has to be before a Shot unit launches balls. Empty = 16.");
+        yield return Number("contactRadius", "Contact radius", "How close a planted mine or a blast has to be to go off. Empty = the type's own radius.");
+        yield return new FieldSpec("stand", "Stands on", FieldKind.Asset)
+        {
+            Catalog = Context.TypeCatalog,
+            Help = "Unit type of the stone tower placed at this unit's point when the dungeon starts. The unit itself appears on it when the room wakes. Empty = no tower."
+        };
+        yield return new FieldSpec("arrive", "Flies in from", FieldKind.Choice)
+        {
+            Choices = () => new[] { "end", "start", "ends", "rocket", "pop" },
+            AllowEmpty = true,
+            PlainIds = true,
+            ChoiceLabel = DigArriveLabel,
+            Help = "Empty = appears at its point (a turret, a boss). End = the pack flies in from past the far end of the drill route (grunts). Start = from before the entrance (spotters). Ends = alternates those two. Rocket = from past the far end, fast. Pop = a short rise just before the point (a mine coming up out of the floor)."
+        };
+        yield return new FieldSpec("missile", "Launches", FieldKind.Asset)
+        {
+            Catalog = Context.TypeCatalog,
+            Help = "Unit a Shot threat launches at the drill. The pilots can shoot it down on the way. Empty = the guns hurt the drill directly."
+        };
+
         yield return FieldSpec.Header("Escort and patrol (built-in behaviors)");
         yield return new FieldSpec("route", "Route", FieldKind.EditableChoice) { Choices = Context.RouteNames, Help = "The route is not used by the server yet." };
         yield return new FieldSpec("target", "Target", FieldKind.Text) { Help = "Name of a point, group or unit type the unit goes for (the built-in escort and patrol behaviors of the map; an AI has no escort or patrol mode)." };
@@ -438,6 +469,24 @@ internal sealed class UnitTypesPage : EditorPage
         yield return Number("fireRateMultiplier", "Fire rate multiplier", "Multiplies how often the unit shoots (2 = twice as often).");
         yield return Number("damageMultiple", "Damage multiplier", "Multiplies the damage of its bullets.");
     }
+
+    private static string DigThreatLabel(string id) => id switch
+    {
+        "shot" => L.T("Shot (launches a ball)"),
+        "blast" => L.T("Blast (flies at the drill)"),
+        "planted" => L.T("Planted (waits, then blows up)"),
+        _ => id
+    };
+
+    private static string DigArriveLabel(string id) => id switch
+    {
+        "end" => L.T("From the far end (a pack)"),
+        "start" => L.T("From the entrance"),
+        "ends" => L.T("Alternating ends"),
+        "rocket" => L.T("Rocket from the far end"),
+        "pop" => L.T("Pops up out of the floor"),
+        _ => id
+    };
 
     private static FieldSpec Number(string key, string label, string help = "")
     {

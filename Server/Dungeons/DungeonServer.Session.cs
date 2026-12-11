@@ -275,6 +275,7 @@ public static partial class DungeonServer
             Enemies.SetMaxEnemies(s.Server, s.Connection, Role, (int)maxEnemies, now);
         SpawnBuildings(s, now, log);
         SpawnDrill(s, now, log);
+        SpawnStands(s, now, log);
         s.Script?.Start(now);
         Chat(s, s.Entry.Label + (tier > 0f ? " (tier " + tier.ToString("0", Inv) + ")" : "") + (s.Procedural != null ? ", layout " + s.Procedural.Info.Seed : "") + ". Commands: /dungeonhelp");
         if (s.Notice.Length > 0) Chat(s, s.Notice);

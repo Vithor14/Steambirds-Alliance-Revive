@@ -94,11 +94,26 @@ public static partial class Enemies
         // (a short ring of bullets), so it can hurt. For a mine, pick a "visualEffect" ring (detectionZone_1..3) that matches.
         public float ContactRadius { get; set; } = 1.4f;
         public float ShotRange { get; set; }
-        // The Dig. "shot": the guns hurt the drill when it is in range (the ancient turrets; their guns deal 0 in the
-        // game data, so "drillDamage" is the points per shot). "blast": the unit flies at the drill and, on contact,
-        // blows up and takes "drillDamage" off it (the magnet bombs). Empty = it only hunts players.
+        // The Dig. "shot": while the drill is inside shotRange the unit launches "missile" (a ball the pilots can
+        // shoot down; the guns deal 0 in the game data). "blast": the unit flies at the drill and, on contact, blows
+        // up and takes "drillDamage" off it (the magnet bombs and those balls). Empty = it only hunts players.
         public string DrillThreat { get; set; } = "";
         public float DrillDamage { get; set; }
+        // The Dig. Stone tower this unit stands on (escortturretpillar). It is placed when the dungeon starts; this
+        // unit appears on it when the drill reaches the room.
+        public string Stand { get; set; } = "";
+        // The Dig. "ends": flies in from the start or the far end of the route and stops at its point. "rocket": the
+        // same, always from the far end and fast (the mines). Empty = it appears where it was placed.
+        public string Arrive { get; set; } = "";
+        // The Dig. Unit a "shot" threat launches at the drill (escortturretmissile). Empty = the old instant damage.
+        public string Missile { get; set; } = "";
+        // The Dig, from the map's values when the type does not set them. CruiseSpeed: a missile whose config speed is 0.
+        // MissileGap: seconds between balls. ArriveSpeed: how fast a unit flies in. DrillFraction: share of the drill's
+        // health a planted mine takes (0.05 = 5 percent).
+        public float CruiseSpeed { get; set; }
+        public float MissileGap { get; set; }
+        public float ArriveSpeed { get; set; }
+        public float DrillFraction { get; set; }
         public float AimLead { get; set; }
         public float FirstShotDelay { get; set; } = 1.5f;
         public bool FreeAim { get; set; }
@@ -338,6 +353,11 @@ public static partial class Enemies
         public bool DrillHold;
         public float DestX;
         public float DestY;
+        // Flying in to Home (The Dig): from the start or the far end of the route, then it fights from there.
+        public bool Arriving;
+        public float ArriveSpeed;
+        // Next time a turret with no gun mount may launch another ball (The Dig).
+        public double NextMissile;
 
         public int BulletCounter = 1;
         public int Shots;

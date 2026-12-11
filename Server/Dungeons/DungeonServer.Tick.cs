@@ -91,7 +91,11 @@ public static partial class DungeonServer
     {
         foreach (RoomState room in s.Rooms)
         {
-            if (!room.Spawned && DistanceToArea(room.Area, pa, pb) <= SpawnAheadTiles) SpawnRoom(s, room, now, log);
+            // A room the drill wakes stays empty until the drill is inside it. The stone towers of its turrets are
+            // already in the world (SpawnStands); the units themselves fly in, or appear, only then.
+            bool waitsForDrill = s.Drill != null &&
+                string.Equals((room.Encounter.Wakes ?? "").Trim(), "drill", StringComparison.OrdinalIgnoreCase);
+            if (!room.Spawned && !waitsForDrill && DistanceToArea(room.Area, pa, pb) <= SpawnAheadTiles) SpawnRoom(s, room, now, log);
 
             if (!room.Awake && WakesOnEntry(s, room) && room.Area.Contains(pa, pb, WakeMargin))
             {
@@ -236,6 +240,8 @@ public static partial class DungeonServer
     {
         room.Spawned = true;
         int created = 0;
+        var fromEnd = new List<(string Type, float U, float V, float Rot)>();
+        var fromStart = new List<(string Type, float U, float V, float Rot)>();
         foreach (DungeonMapData.PlacedUnits p in room.Encounter.Enemies ?? new List<DungeonMapData.PlacedUnits>())
         {
             if (!string.IsNullOrWhiteSpace(p.Wakes))
@@ -243,11 +249,18 @@ public static partial class DungeonServer
                 s.Deferred.Add((room, p));
                 continue;
             }
+            string arrive = "";
+            if (s.Data != null && s.Data.Types.TryGetValue(p.Type, out Enemies.EnemyType? type))
+                arrive = (type.Arrive ?? "").Trim();
             foreach (DungeonMapData.PosDef pos in p.Pos ?? new List<DungeonMapData.PosDef>())
             {
-                if (SpawnAtGrid(s, p.Type, pos.U, pos.V, pos.Rot, room, true, false, 0, now, log) != 0) created++;
+                if (arrive == "end") fromEnd.Add((p.Type, pos.U, pos.V, pos.Rot));
+                else if (arrive == "start") fromStart.Add((p.Type, pos.U, pos.V, pos.Rot));
+                else if (SpawnAtGrid(s, p.Type, pos.U, pos.V, pos.Rot, room, true, false, 0, now, log) != 0) created++;
             }
         }
+        created += SpawnPack(s, room, fromEnd, true, now, log);
+        created += SpawnPack(s, room, fromStart, false, now, log);
         if (created > 0 || room.HasWaves)
             log("DUNGEON", "[dungeon] room '" + room.Name + "' set up: " + created + " unit(s) waiting" +
                 (room.HasWaves ? ", " + room.Encounter.Waves!.Count + " wave(s) when the player enters" : ""));

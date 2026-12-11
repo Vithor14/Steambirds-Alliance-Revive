@@ -69,7 +69,7 @@ public static partial class Enemies
     private static void KeepOutOfWalls(Instance inst, Enemy enemy, float prevX, float prevY)
     {
         Func<float, float, bool>? solid = inst.SolidAt;
-        if (solid == null || !config.WallCollision || enemy.Type.PassesWalls) return;
+        if (solid == null || !config.WallCollision || enemy.Type.PassesWalls || enemy.Arriving) return;
         // No area is not "no walls" for an enemy (the open world gives its units no area); an ally that passes through the rooms
         // of a dungeon (a rescue escort) is not stopped at the corners of a door.
         if (enemy.FreeRoam && enemy.Team != EnemyTeam) return;

@@ -177,6 +177,8 @@ public static partial class DungeonServer
         public MapScriptRunner? Script;
         // The tunneling drill of The Dig, if the map has one (DungeonServer.Drill.cs).
         public DrillState? Drill;
+        // The next unit that flies in from an end of the route comes from the far end; the one after, from the start.
+        public bool ArriveFromEnd;
 
         public readonly List<RoomState> Rooms = new List<RoomState>();
         public readonly Dictionary<string, RoomState> RoomsByName = new Dictionary<string, RoomState>(StringComparer.OrdinalIgnoreCase);

@@ -91,7 +91,7 @@ public static partial class Enemies
 
             FocusNearest(inst, enemy);
             Think(inst, enemy, dt, now, log);
-            Fire(inst, enemy, now);
+            if (!enemy.Arriving) Fire(inst, enemy, now);
             if (ThreatenDrill(inst, enemy, now, log)) (exploded ??= new List<Enemy>()).Add(enemy);
 
             // Bombs ("kamikaze") and mines ("mine"): a player inside the contact radius blows them up (no XP, no loot: the
@@ -287,6 +287,28 @@ public static partial class Enemies
         float dx = inst.PlayerX - enemy.X;
         float dy = inst.PlayerY - enemy.Y;
         float dist = MathF.Sqrt(dx * dx + dy * dy);
+
+        // The Dig: still flying in from an end of the route. No shooting until it reaches the placed point.
+        if (enemy.Arriving)
+        {
+            float adx = enemy.DestX - enemy.X;
+            float ady = enemy.DestY - enemy.Y;
+            float ad = MathF.Sqrt(adx * adx + ady * ady);
+            float speed = enemy.ArriveSpeed > 0f ? enemy.ArriveSpeed : Math.Max(enemy.VelMax, 8f);
+            if (ad <= 2.2f)
+            {
+                enemy.X = enemy.DestX;
+                enemy.Y = enemy.DestY;
+                enemy.Vel = 0f;
+                enemy.Arriving = false;
+                enemy.HasDest = false;
+                enemy.Aggro = true;
+                return;
+            }
+            AiMotion.Steer(ref enemy.X, ref enemy.Y, ref enemy.Rot, ref enemy.Vel, enemy.DestX, enemy.DestY, speed,
+                speed, speed, Math.Max(enemy.MaxTurn, 270f), false, dt);
+            return;
+        }
 
         // Waiting in place (pre-placed by the script): does not move, turn or aim.
         if (enemy.Asleep)
@@ -651,6 +673,22 @@ public static partial class Enemies
         Enemy? drill = DrillOf(inst);
         if (drill == null) return false;
 
+        if (string.Equals(threat, "planted", StringComparison.OrdinalIgnoreCase))
+        {
+            if (enemy.Arriving) return false;
+            float radius = enemy.Type.ContactRadius > 0f ? enemy.Type.ContactRadius : 2.5f;
+            if (Distance(enemy.X, enemy.Y, drill.X, drill.Y) > radius) return false;
+            float fraction = enemy.Type.DrillFraction > 0f ? enemy.Type.DrillFraction : 0.05f;
+            if (GetHealthPoints(inst.Connection, drill.ShortId, out _, out float max) && max > 0f)
+            {
+                TakeDamage(inst.Connection, drill.ShortId, max * fraction, now, log);
+                foreach (NetConnection member in inst.Members.ToList())
+                    ScreenEffects.ShowDamage(inst.Server, member, drill.X, drill.Y, enemy.Rot + 180f);
+                log("ENEMY", inst.Role + " " + Describe(enemy) + " blew up on the drill for " + Num(max * fraction));
+            }
+            return true;
+        }
+
         if (string.Equals(threat, "blast", StringComparison.OrdinalIgnoreCase))
         {
             // The drill's own radius is 0 in the game data; the extra is the body of the machine.
@@ -671,10 +709,21 @@ public static partial class Enemies
         }
 
         if (!string.Equals(threat, "shot", StringComparison.OrdinalIgnoreCase)) return false;
-        if (enemy.Guns.Count == 0) return false;
         if (now < enemy.ActiveAt + FirstShotDelay(enemy)) return false;
         if (Distance(enemy.X, enemy.Y, drill.X, drill.Y) > DrillShotRange(enemy)) return false;
 
+        // A ball (escortturretmissile): it flies at the drill and the pilots can shoot it down. The turret's own gun
+        // deals 0 (a muzzle marker), so the ball is the shot. Without "missile", the old instant damage still applies.
+        if (enemy.Type.Missile.Length > 0)
+        {
+            if (!MissileReady(enemy, now, out GunState? gun)) return false;
+            float rot = Heading(enemy.X, enemy.Y, drill.X, drill.Y);
+            LaunchDrillMissile(inst, enemy, drill, rot, now, log);
+            SpendMissile(enemy, gun, now);
+            return false;
+        }
+
+        if (enemy.Guns.Count == 0) return false;
         // The ancient turrets' guns deal 0 in the game data (a muzzle marker). drillDamage is the points of one shot.
         float perShot = enemy.Type.DrillDamage > 0f ? enemy.Type.DrillDamage : 5f;
         float fireRateMult = Positive(enemy.Type.FireRateMultiplier) * DungeonFireScale(inst, enemy, 1f);
@@ -708,12 +757,60 @@ public static partial class Enemies
         return false;
     }
 
+    // True when the turret's gun (or a plain timer, when it has none) is ready to launch another ball.
+    private static bool MissileReady(Enemy enemy, double now, out GunState? gun)
+    {
+        gun = null;
+        if (enemy.Guns.Count == 0) return now >= enemy.NextMissile;
+        foreach (GunState candidate in enemy.Guns)
+        {
+            if (!GunAllowed(enemy, candidate.Model.Index)) continue;
+            if (candidate.Ammo <= 0 && now < candidate.ReloadUntil) continue;
+            if (now < candidate.NextShot) continue;
+            gun = candidate;
+            return true;
+        }
+        return false;
+    }
+
+    private static void SpendMissile(Enemy enemy, GunState? gun, double now)
+    {
+        float rate = gun != null && gun.Model.FireRate > 0.05f ? gun.Model.FireRate : 0.45f;
+        // The mount's own rate is a muzzle marker (2 a second). The gap is the map's drillMissileGap (1.6 s).
+        double between = enemy.Type.MissileGap > 0f ? enemy.Type.MissileGap : Math.Max(1.6, 1.0 / rate);
+        if (gun == null)
+        {
+            enemy.NextMissile = now + between;
+            return;
+        }
+        if (gun.Ammo <= 0) gun.Ammo = Math.Max(1, gun.Model.Burst);
+        gun.Ammo--;
+        gun.NextShot = now + between;
+        double reload = Math.Max(0f, gun.Model.Reload);
+        gun.ReloadUntil = now + Math.Max(reload, between);
+    }
+
+    // One ball, at the turret, already flying. The pilots can shoot it; reaching the drill is the blast.
+    private static void LaunchDrillMissile(Instance inst, Enemy turret, Enemy drill, float rot, double now, Action<string, string> log)
+    {
+        int slash = turret.TypeKey.LastIndexOf('/');
+        string key = (slash >= 0 ? turret.TypeKey.Substring(0, slash + 1) : "") + turret.Type.Missile;
+        int id = CreateFromScript(inst.Server, inst.Connection, inst.Role, key, turret.X, turret.Y, rot, "drill-shot", null,
+            null, now, log);
+        if (id == 0) return;
+        float speed = GetEnemyType(key) is EnemyType launched && launched.CruiseSpeed > 0f ? launched.CruiseSpeed : 16f;
+        SetCruise(inst.Connection, id, speed);
+    }
+
     // Guns: a charge (burst) fired at the fire rate (rof); after the charge, it waits for the reload (cooldown).
     // Same logic as the client's GunMountInfo.FireBullet/MaybeReload.
     private static void Fire(Instance inst, Enemy enemy, double now)
     {
-        // Allies and idle objects do not shoot the player.
+        // Allies and idle objects do not shoot the player. A blast (a mine, a turret ball) explodes on contact instead,
+        // and a turret that launches a ball does not also fire its muzzle marker at the pilot.
         if (enemy.Team != EnemyTeam || enemy.Behavior == "idle") return;
+        if (string.Equals(enemy.Type.DrillThreat, "blast", StringComparison.OrdinalIgnoreCase)) return;
+        if (enemy.Type.Missile.Length > 0) return;
         if (now < enemy.ActiveAt + FirstShotDelay(enemy)) return;
         // The mounts' own clocks run whether or not the unit shoots now (the client ticks every mount every frame).
         TickMounts(enemy, now);

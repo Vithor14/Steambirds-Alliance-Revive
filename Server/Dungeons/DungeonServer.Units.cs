@@ -17,7 +17,8 @@ public static partial class DungeonServer
     // Creates one unit of a map type. Enemies that must die to clear the room go to the room group; chests, walls,
     // invulnerable and still things go to the extra group. Returns the shortId (0 = not created).
     private static int Spawn(Session s, string type, float x, float y, float rotation, RoomState room, bool waiting,
-        bool forceRoomGroup, int summonedBy, double now, Action<string, string> log, bool neverCounts = false)
+        bool forceRoomGroup, int summonedBy, double now, Action<string, string> log, bool neverCounts = false,
+        (float X, float Y, float Speed)? flyFrom = null)
     {
         if (s.Data == null || !s.Data.HasType(type)) return 0;
         Enemies.EnemyType? t = Enemies.GetEnemyType(s.Data.Key(type));
@@ -38,11 +39,22 @@ public static partial class DungeonServer
             !string.Equals(Enemies.TypeFlight(t), "idle", StringComparison.OrdinalIgnoreCase)));
         string group = counts ? room.Group : room.Extra;
 
-        int id = Enemies.CreateFromScript(s.Server, s.Connection, Role, s.Data.Key(type), x, y, rotation, group, room.Area,
-            null, now, log);
+        float fromX = x;
+        float fromY = y;
+        float arriveSpeed = 0f;
+        bool arriving = flyFrom != null || TryDigApproach(s, t, x, y, out fromX, out fromY, out arriveSpeed);
+        if (flyFrom != null)
+        {
+            fromX = flyFrom.Value.X;
+            fromY = flyFrom.Value.Y;
+            arriveSpeed = flyFrom.Value.Speed;
+        }
+        int id = Enemies.CreateFromScript(s.Server, s.Connection, Role, s.Data.Key(type), arriving ? fromX : x, arriving ? fromY : y,
+            rotation, group, room.Area, null, now, log);
         if (id == 0) return 0;
         Enemies.SpawnFormationMembers(s.Connection, id, now, log);
-        if (waiting) Enemies.SetAsleep(s.Connection, id, true, 0f);
+        if (arriving) Enemies.BeginArrival(s.Connection, id, x, y, arriveSpeed);
+        else if (waiting) Enemies.SetAsleep(s.Connection, id, true, 0f);
         else if (counts) Enemies.ForceAggro(s.Connection, id);   // waves and summons hunt the player at once
 
         s.Units[id] = new Tracked

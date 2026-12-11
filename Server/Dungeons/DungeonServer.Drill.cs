@@ -17,7 +17,8 @@ using Lidgren.Network;
 // Turrets ("drillThreat": "shot") and magnet bombs ("blast") take its health in Enemies.Ai.cs. The client's
 // AI bullets are not authoritative against a green-team unit, so that damage is applied on the server.
 // Settings are numbers in the map's "values": drillDigSeconds (30), drillStartRadius (24, world units), drillStartDelay (5, seconds),
-// drillHealPerSecond (25), drillHealRadius (8), drillHealCallRadius (8), drillHealCost (1 drone health per point restored).
+// drillHealPerSecond (25), drillHealRadius and drillHealCallRadius (4, the green circle detectionZoneFriendly_1),
+// drillHealCost (1 drone health per point restored).
 // Reconstruction: the original drill speed, dig time and stops are not in the game data; the speed is the unit's speed in the
 // game's config (1 unit per second), the rest are the numbers above.
 public static partial class DungeonServer
@@ -32,8 +33,10 @@ public static partial class DungeonServer
     private const float DrillDefaultStartRadius = 24f;
     private const float DrillDefaultStartDelay = 5f;
     private const float DrillDefaultHealPerSecond = 25f;
-    private const float DrillDefaultHealRadius = 8f;
-    private const float DrillDefaultHealCallRadius = 8f;
+    // detectionZoneFriendly_1, the smaller green circle (the effect picture reaches about 4 world units).
+    private const float DrillAuraRadius = 4f;
+    private const float DrillDefaultHealRadius = DrillAuraRadius;
+    private const float DrillDefaultHealCallRadius = DrillAuraRadius;
     private const double DrillFailDelay = 8.0;
 
     private sealed class DrillState
@@ -265,9 +268,9 @@ public static partial class DungeonServer
         SetDrillState(s, d, hold.Length > 0 ? hold : "moving", message, log);
     }
 
-    // A type whose "target" is the drill stays where it was placed until a pilot comes within drillHealCallRadius.
-    // Then it flies to the drill and heals it inside drillHealRadius. Each point restored costs the drone the same
-    // health, so a drone can only give what it has and then it is gone.
+    // A type whose "target" is the drill stays where it was placed until a pilot enters its green circle
+    // (drillHealCallRadius, the same size as detectionZoneFriendly_3). Then it flies to the drill and heals it while
+    // it stays inside the drill's circle. Each point restored costs the drone the same health, so it dies when spent.
     private static void RepairDrill(Session s, DrillState d, float x, float y, float dt, double now, Action<string, string> log)
     {
         if (s.Data == null || dt <= 0f || d.Dead) return;
@@ -428,6 +431,124 @@ public static partial class DungeonServer
             if (!room.Spawned) SpawnRoom(s, room, now, log);
             WakeRoom(s, room, now, log);
         }
+    }
+
+    // Stone towers under every turret. They are in the world from the start; the turret appears on one when the drill
+    // reaches that room. A unit with "stand" names the tower type.
+    private static void SpawnStands(Session s, double now, Action<string, string> log)
+    {
+        if (s.Data == null || s.Drill == null) return;
+        int made = 0;
+        foreach (DungeonMapData.EncounterDef enc in s.Data.Encounters)
+        {
+            if (!s.RoomsByName.TryGetValue(enc.Room, out RoomState? room)) continue;
+            foreach (DungeonMapData.PlacedUnits placed in enc.Enemies ?? new List<DungeonMapData.PlacedUnits>())
+            {
+                if (!s.Data.Types.TryGetValue(placed.Type, out Enemies.EnemyType? type) || type.Stand.Length == 0) continue;
+                foreach (DungeonMapData.PosDef pos in placed.Pos ?? new List<DungeonMapData.PosDef>())
+                {
+                    if (SpawnAtGrid(s, type.Stand, pos.U, pos.V, pos.Rot, room, false, false, 0, now, log) != 0) made++;
+                }
+            }
+        }
+        if (made > 0) log("DUNGEON", "[dungeon] drill: " + made + " stone tower(s) in place");
+    }
+
+    // Grunts ("end") or spotters ("start") of one room, keeping the gaps between them, so a pack flies as a pack.
+    private static int SpawnPack(Session s, RoomState room, List<(string Type, float U, float V, float Rot)> members, bool fromEnd,
+        double now, Action<string, string> log)
+    {
+        if (members.Count == 0 || s.Drill == null || s.Drill.Route.Count < 2) return 0;
+        var world = new List<(string Type, float X, float Y, float Rot)>();
+        float cx = 0f;
+        float cy = 0f;
+        foreach ((string type, float u, float v, float rot) in members)
+        {
+            Ground.ToWorld(u / Ground.CellSize, v / Ground.CellSize, out float x, out float y);
+            world.Add((type, x, y, rot));
+            cx += x;
+            cy += y;
+        }
+        cx /= world.Count;
+        cy /= world.Count;
+        if (!PackBase(s, fromEnd, cx, cy, out float bx, out float by, out float speed)) return 0;
+        int made = 0;
+        foreach ((string type, float x, float y, float rot) in world)
+        {
+            float fromX = bx + (x - cx);
+            float fromY = by + (y - cy);
+            if (Spawn(s, type, x, y, rot, room, true, false, 0, now, log, false, (fromX, fromY, speed)) != 0) made++;
+        }
+        return made;
+    }
+
+    // The point the middle of a pack flies from: past the far end, or before the start.
+    private static bool PackBase(Session s, bool fromEnd, float homeX, float homeY, out float fromX, out float fromY, out float speed)
+    {
+        fromX = homeX;
+        fromY = homeY;
+        speed = DrillValue(s, "drillFlySpeed", 10f);
+        (float sx, float sy) = s.Drill!.Route[0];
+        (float ex, float ey) = s.Drill.Route[^1];
+        float dx = ex - sx;
+        float dy = ey - sy;
+        float len = MathF.Sqrt(dx * dx + dy * dy);
+        if (len < 1f) return false;
+        float ux = dx / len;
+        float uy = dy / len;
+        float alongHome = (homeX - sx) * ux + (homeY - sy) * uy;
+        float along = fromEnd ? len + 36f : -36f;
+        if (MathF.Abs(along - alongHome) < 28f) along = alongHome + (fromEnd ? 48f : -48f);
+        fromX = sx + ux * along;
+        fromY = sy + uy * along;
+        return true;
+    }
+
+    // Where a unit of The Dig flies in from. "end" and "rocket" come from past the far end. "start" comes from
+    // before the entrance. "ends" alternates those two. "pop" is a short rise just before the point (a mine
+    // coming up out of the floor). False = it appears where it was placed (a turret, a boss).
+    private static bool TryDigApproach(Session s, Enemies.EnemyType type, float homeX, float homeY, out float fromX, out float fromY, out float speed)
+    {
+        fromX = homeX;
+        fromY = homeY;
+        speed = 0f;
+        string arrive = (type.Arrive ?? "").Trim();
+        if (arrive.Length == 0 || s.Drill == null || s.Drill.Route.Count < 2) return false;
+        bool rocket = string.Equals(arrive, "rocket", StringComparison.OrdinalIgnoreCase);
+        bool fromEnd = rocket || string.Equals(arrive, "end", StringComparison.OrdinalIgnoreCase);
+        bool fromStart = string.Equals(arrive, "start", StringComparison.OrdinalIgnoreCase);
+        bool pop = string.Equals(arrive, "pop", StringComparison.OrdinalIgnoreCase);
+        bool ends = string.Equals(arrive, "ends", StringComparison.OrdinalIgnoreCase);
+        if (!fromEnd && !fromStart && !pop && !ends) return false;
+
+        (float sx, float sy) = s.Drill.Route[0];
+        (float ex, float ey) = s.Drill.Route[^1];
+        float dx = ex - sx;
+        float dy = ey - sy;
+        float len = MathF.Sqrt(dx * dx + dy * dy);
+        if (len < 1f) return false;
+        float ux = dx / len;
+        float uy = dy / len;
+        if (pop)
+        {
+            // A short rise along the route, from just before the point, like coming up out of the floor.
+            fromX = homeX - ux * 10f;
+            fromY = homeY - uy * 10f;
+            speed = type.ArriveSpeed > 0f ? type.ArriveSpeed : 14f;
+            return true;
+        }
+        if (ends)
+        {
+            fromEnd = s.ArriveFromEnd;
+            s.ArriveFromEnd = !s.ArriveFromEnd;
+        }
+        float alongHome = (homeX - sx) * ux + (homeY - sy) * uy;
+        float along = fromEnd ? len + 36f : -36f;
+        if (MathF.Abs(along - alongHome) < 28f) along = alongHome + (fromEnd ? 48f : -48f);
+        fromX = sx + ux * along;
+        fromY = sy + uy * along;
+        speed = type.ArriveSpeed > 0f ? type.ArriveSpeed : (rocket ? 18f : 10f);
+        return true;
     }
 
     private static void SetDrillState(Session s, DrillState d, string state, string message, Action<string, string> log)

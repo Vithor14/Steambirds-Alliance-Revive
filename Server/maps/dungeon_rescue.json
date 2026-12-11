@@ -432,9 +432,15 @@
     "drillStartRadius": 24,
     "drillStartDelay": 5,
     "drillHealPerSecond": 25,
-    "drillHealRadius": 8,
-    "drillHealCallRadius": 8,
-    "drillHealCost": 1
+    "drillHealRadius": 4,
+    "drillHealCallRadius": 4,
+    "drillHealCost": 1,
+    "drillMissileSpeed": 16,
+    "drillMissileGap": 1.6,
+    "drillFlySpeed": 10,
+    "drillPopSpeed": 14,
+    "drillMineRadius": 2.5,
+    "drillMineFraction": 0.05
   },
   "checkpoints": [
     {

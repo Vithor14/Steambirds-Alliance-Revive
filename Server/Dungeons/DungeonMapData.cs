@@ -373,8 +373,127 @@ public static class DungeonMapData
                 " does not work in a dungeon, only " + SteambirdsShared.DungeonBuildings.StorageCarrier + " (the storage carrier); it is ignored");
         }
 
+        ApplyDigDefaults(data);
         Register(data);
         return data;
+    }
+
+    // The Dig is whatever map has a drill. The game data names the units; what they did lived on the original server,
+    // so a map that does not say otherwise gets that behavior here (towers, fly-ins, balls, the green circle).
+    private static readonly HashSet<string> DigFromEnd = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "escortgrunt1", "escortgrunt1fat", "escortgrunt2", "escortgrunt2fat", "escortgrunt3", "escortgrunt3_noxp"
+    };
+
+    private static readonly HashSet<string> DigFromStart = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "escortspotter1", "escortspotter2"
+    };
+
+    private static void ApplyDigDefaults(Loaded data)
+    {
+        bool dig = false;
+        foreach (Enemies.EnemyType type in data.Types.Values)
+        {
+            if (string.Equals(Enemies.TypeFlight(type), "drill", StringComparison.OrdinalIgnoreCase)) dig = true;
+        }
+        if (!dig) return;
+
+        bool turrets = false;
+        foreach (Enemies.EnemyType type in data.Types.Values)
+        {
+            string template = (type.Template ?? "").Trim();
+            if (template == "escortturret" || template == "escortturretstrong") turrets = true;
+        }
+        if (turrets && !data.HasType("escortturretpillar"))
+        {
+            data.Types["escortturretpillar"] = new Enemies.EnemyType
+            {
+                Name = "Stone Tower",
+                Template = "escortturretpillar",
+                Behavior = "idle",
+                Ai = "generic_idle",
+                Invulnerable = true,
+                Team = 2
+            };
+            data.Extras["escortturretpillar"] = new UnitExtras { ExcludeFromRoomClear = true };
+        }
+
+        foreach (KeyValuePair<string, Enemies.EnemyType> pair in data.Types)
+        {
+            Enemies.EnemyType type = pair.Value;
+            string template = (type.Template ?? "").Trim();
+            if ((template == "escortturret" || template == "escortturretstrong") && data.HasType("escortturretpillar"))
+            {
+                if (type.Stand.Length == 0) type.Stand = "escortturretpillar";
+                if (type.Missile.Length == 0 && data.HasType("escortturretmissile")) type.Missile = "escortturretmissile";
+            }
+            else if (template == "escortbomb")
+            {
+                // A mine stays where it was placed. "blast" was the old reconstruction (it chased the drill).
+                if (type.DrillThreat.Length == 0 || type.DrillThreat == "blast") type.DrillThreat = "planted";
+                if (type.VisualEffect.Length == 0) type.VisualEffect = "enemyEffect_DamageZone_small";
+                if (type.Arrive.Length == 0) type.Arrive = "pop";
+                type.ArriveSpeed = DigNumber(data, "drillPopSpeed", 14f);
+                type.Behavior = "idle";
+                if (type.Ai.Length == 0 || type.Ai == "generic_charge") type.Ai = "generic_idle";
+                float mineRadius = DigNumber(data, "drillMineRadius", 2.5f);
+                if (mineRadius > 0f) type.ContactRadius = mineRadius;
+                type.DrillFraction = DigNumber(data, "drillMineFraction", 0.05f);
+            }
+            else if (template == "escorthealdrone" || template == "escortmission")
+            {
+                if (type.VisualEffect.Length == 0) type.VisualEffect = "detectionZoneFriendly_1";
+            }
+            else if (DigFromEnd.Contains(template) && type.Arrive.Length == 0)
+            {
+                type.Arrive = "end";
+            }
+            else if (DigFromStart.Contains(template) && type.Arrive.Length == 0)
+            {
+                type.Arrive = "start";
+            }
+        }
+
+        if (data.Types.TryGetValue("escortturretmissile", out Enemies.EnemyType? speedBall))
+        {
+            float missileSpeed = DigNumber(data, "drillMissileSpeed", 16f);
+            if (missileSpeed > 0f) speedBall.CruiseSpeed = missileSpeed;
+        }
+        float gap = DigNumber(data, "drillMissileGap", 1.6f);
+        float fly = DigNumber(data, "drillFlySpeed", 10f);
+        foreach (Enemies.EnemyType type in data.Types.Values)
+        {
+            if (type.Missile.Length > 0 && gap > 0f) type.MissileGap = gap;
+            if (type.Arrive.Length > 0 && fly > 0f && type.ArriveSpeed <= 0f) type.ArriveSpeed = fly;
+        }
+
+        if (data.Types.TryGetValue("escortturretpillar", out Enemies.EnemyType? pillar))
+        {
+            pillar.Invulnerable = true;
+            pillar.Behavior = "idle";
+            if (pillar.Ai.Length == 0) pillar.Ai = "generic_idle";
+            if (data.Extras.TryGetValue("escortturretpillar", out UnitExtras? pillarExtras))
+                pillarExtras.ExcludeFromRoomClear = true;
+        }
+        if (data.Types.TryGetValue("escortturretmissile", out Enemies.EnemyType? ball))
+        {
+            if (ball.VisualEffect.Length == 0) ball.VisualEffect = "fireball";
+            if (ball.DrillThreat.Length == 0) ball.DrillThreat = "blast";
+            if (ball.DrillDamage <= 0f) ball.DrillDamage = 40f;
+            ball.FirstShotDelay = 0f;
+            ball.PassesWalls = true;
+            ball.FreeRoam = true;
+            if (ball.CruiseSpeed <= 0f) ball.CruiseSpeed = DigNumber(data, "drillMissileSpeed", 16f);
+            if (data.Extras.TryGetValue("escortturretmissile", out UnitExtras? ballExtras))
+                ballExtras.ExcludeFromRoomClear = true;
+        }
+    }
+
+    private static float DigNumber(Loaded data, string name, float fallback)
+    {
+        if (data.File.Values != null && data.File.Values.TryGetValue(name, out float value) && value > 0f) return value;
+        return fallback;
     }
 
     // Every unit entry of an encounter (fixed units and waves).
