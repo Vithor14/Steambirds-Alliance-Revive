@@ -2,13 +2,16 @@
 """Generates the catalog maps for people who make maps (Server/maps):
 
   map_maker_floors.json   every floor piece of the game (center, cliff_*, runway), grouped by the map editor's area, ground tag and kind.
+                          One tile for the piece, the tile in front of it for the name, one blank tile between groups.
   map_maker_decor.json    every other ground asset (props, walls, statues, forests...), with the same editor groups.
+                          Each one stands at the center of a tile; the next one is the next tile.
   map_maker_enemies.json  every enemy unit of units_config.txt, grouped by the dungeons and biomes in unit-origins.json. A unit
                           assigned to several places appears in each group; units without an origin appear under Unassigned.
                           Each one waits asleep and only wakes up when it takes damage (script spawn, "asleep": true,
                           "wakeRadius": 0, no group, so only the one that was hit wakes up).
-  map_maker_effects.json  every looping visual effect of the client (configBinary "statefulEffects") on a still drone, so the
-                          shield bubbles, damage zones, detection rings and the other looks can be compared side by side.
+  map_maker_effects.json  every looping visual effect of the client (configBinary "statefulEffects") on a still drone, one
+                          drone at the center of a tile and the next drone on the next tile, so the shield bubbles, damage
+                          zones, detection rings and the other looks can be compared by moving one tile.
                           The name written on the floor is the exact effect name (Shield look / visualEffect).
   map_maker_terrain.json  every territory of the game (configBinary "territoryTiles": what the map editor calls a terrain): one room
                           of 2 x 2 tiles (4 tiles) each, sharing an edge with the next. Its tiles have that territory
@@ -16,10 +19,12 @@
                           in its own wall art, with a door on each side. The text in the middle is the terrain card of the map editor:
                           number and name, the zone, where the game uses it, floor and walls.
 
-Every item has a floor text in front of it (signs: the client shows the key itself when the lore table has no such key) with
-the name of the floor piece / decoration / unit / effect. Each map is on a floor of its own with walls all around it. The ground
-catalogs use four lanes, one group after another in each lane, and the plane starts between the lanes; the enemies map has a clear
-starting gap between its origin groups; the effects map starts under the shield row. /room N jumps to a group or row.
+Every item has a floor text (signs: the client shows the key itself when the lore table has no such key) with the name of the
+floor piece / decoration / unit / effect. Floors, decorations and effects stand on whole tiles. A decoration or an effect is the
+center of its tile and the next one is the next tile; a floor piece keeps the tile in front of it for its name. One blank tile
+between groups carries the group name. The floor is only those tiles, so the wall is their outer edge. A catalog that does not
+fit in one strip is split into lanes with one tile of abyss between them. The enemies map has a clear starting gap between its
+origin groups. /room N jumps to a group or row.
 
 Reads the game's own data from Server/data (ground_assets.txt, units_config.txt) and the configBinary (Server/data, or the
 installed game): those files are gitignored, so the maps are made on the PC that has them.
@@ -50,10 +55,16 @@ OPEN_WORLD_TAGS = {
     "highlands", "highlands2", "highlands3", "highmountains", "mountains", "beach", "beachy", "ruins", "water",
     "canyonfloor", "overworld"
 }
-GROUND_COLUMNS = 8
-GROUND_LANES = 4
-GROUND_LANE_GAP = 60.0
-GROUND_SECTION_GAP = 18.0
+# Floors, decorations and effects: whole tiles (12 u). One blank tile between groups, and the wall is the
+# outer edge of those tiles. A strip taller than CATALOG_MAX_LANE_TILES starts another lane, with one tile of abyss between.
+CATALOG_TILE = 12
+CATALOG_COLUMNS = 8
+CATALOG_GAP_TILES = 1
+CATALOG_LANE_GAP_TILES = 1
+CATALOG_MAX_LANE_TILES = 96   # centered, the strip stays inside the client's grid (half of 96 tiles is 576 u)
+CATALOG_HEADING_RADIUS = 8
+CATALOG_NAME_RADIUS = 5      # under half a tile, so the next item's name stays hidden
+FLOOR_NAME_RADIUS = 7        # the name sits on the tile in front of the piece
 TERRITORY = 67           # territory of the maps (as Iron Lair)
 TERRAIN = "DungeonSneezy"
 DRAWING_PIECES = [58814, 28963, 64648]   # the floor of Iron Lair (territory 67): the plain floor under the catalog items
@@ -324,10 +335,10 @@ def drawing(shape, walls=None):
 
 
 def write_map(file_id, name, note, shape, pieces, decor, signs, points, spawn, spawns, types, checkpoints, max_enemies, script_note=None,
-              walls=None, territory_areas=None):
+              walls=None, territory_areas=None, spawn_u=0.0):
     note = {
-        "map_maker_floors": "Catalog of every floor tile of the game. Assets are grouped like the map editor: area, ground tag and asset kind. Each group has a heading; the tile name is written on the floor in front of it. /room N jumps to groups and rows. Nothing ends the map: leave with /leave.",
-        "map_maker_decor": "Catalog of every decoration in the game. Assets are grouped like the map editor: area, ground tag and asset kind. Each group has a heading and /room N checkpoints. Nothing ends the map: leave with /leave.",
+        "map_maker_floors": "Catalog of every floor tile of the game. Assets are grouped like the map editor: area, ground tag and asset kind. Each piece is one tile and its name is on the tile in front of it. One blank tile between groups carries the group name. The floor is only those tiles, so the wall is their outer edge. A list that does not fit in one strip is split into lanes with one tile of abyss between them. /room N jumps to a group. Nothing ends the map: leave with /leave.",
+        "map_maker_decor": "Catalog of every decoration in the game. Assets are grouped like the map editor: area, ground tag and asset kind. Each decoration stands at the center of a tile and the next one is on the next tile. One blank tile between groups carries the group name. The floor is only those tiles, so the wall is their outer edge. /room N jumps to a group. Nothing ends the map: leave with /leave.",
     }.get(file_id, note)
     draw, (umin, umax, vmin, vmax) = drawing(shape, walls)
     L = []
@@ -354,7 +365,7 @@ def write_map(file_id, name, note, shape, pieces, decor, signs, points, spawn, s
     L.append(",\n".join("    " + jd(d) for d in decor))
     L.append("  ],")
     L.append('  "buildings": [],')
-    L.append('  "spawn": ' + jd({"u": 0.0, "v": round(spawn, 1), "rot": 315}) + ",")
+    L.append('  "spawn": ' + jd({"u": round(spawn_u, 1), "v": round(spawn, 1), "rot": 315}) + ",")
     L.append('  "points": {')
     L.append(",\n".join("    " + json.dumps(k) + ": " + jd(p) for k, p in points.items()))
     L.append("  },")
@@ -407,100 +418,122 @@ def bounding_box(*groups):
     return min(us), max(us), min(vs), max(vs)
 
 
-def ground_layout(groups, pitch, row_pitch):
-    layouts = []
-    for key, members in groups:
-        grid = Grid(len(members), pitch, row_pitch)
-        grid.cols = min(GROUND_COLUMNS, len(members))
-        grid.rows = math.ceil(len(members) / grid.cols)
-        grid.height = grid.rows * row_pitch
-        layouts.append({"key": key, "members": members, "grid": grid,
-                        "height": GROUND_SECTION_GAP + grid.height})
+def pack_catalog(groups, row_tiles):
+    """Place groups on whole tiles. groups is a list of (title, members).
 
-    lanes = [[] for _ in range(min(GROUND_LANES, len(layouts)))]
-    target_height = sum(layout["height"] for layout in layouts) / len(lanes)
-    lane_index = 0
-    lane_height = 0.0
-    for index, layout in enumerate(layouts):
-        lanes_left = len(lanes) - lane_index
-        groups_left = len(layouts) - index
-        if lane_index < len(lanes) - 1 and lane_height > 0 and lane_height + layout["height"] > target_height and groups_left >= lanes_left:
-            lane_index += 1
-            lane_height = 0.0
-        lanes[lane_index].append(layout)
-        lane_height += layout["height"]
+    A group is one blank tile (the heading) and then its rows. row_tiles is 2 for a floor
+    piece (the name tile, then the piece) and 1 for a decoration or an effect (the item is
+    the center of its tile and the next item is the next tile). The floor rects are exactly
+    those tiles, so the edge wall sits on them. A strip taller than CATALOG_MAX_LANE_TILES
+    starts another lane; one tile of abyss between lanes cannot be flown across.
+    Returns placements, headings, rects, checkpoints, spawn_u, spawn_v.
+    A placement is {item, a, name_b, item_b}: item_b is the tile the object stands on,
+    name_b is the tile in front of it (the same tile when row_tiles is 1)."""
+    blocks = []
+    for title, members in groups:
+        if not members:
+            continue
+        cols = max(1, min(CATALOG_COLUMNS, len(members)))
+        n_rows = math.ceil(len(members) / cols)
+        blocks.append({"title": title, "members": members, "cols": cols, "n_rows": n_rows,
+                       "height": CATALOG_GAP_TILES + n_rows * row_tiles})
 
-    lane_width = GROUND_COLUMNS * pitch
-    lane_step = lane_width + GROUND_LANE_GAP
-    centers = [(index - (len(lanes) - 1) / 2) * lane_step for index in range(len(lanes))]
-    checkpoints = [("start", -NEVER, 0.0, 0.0)]
-    placements = []
-    max_height = max(sum(layout["height"] for layout in lane) for lane in lanes)
-    group_number = 0
-    for lane_index, lane in enumerate(lanes):
-        lane_height = sum(layout["height"] for layout in lane)
-        cursor = -lane_height / 2
-        center = centers[lane_index]
-        for layout in lane:
-            group_number += 1
-            area, tag, kind = layout["key"]
-            grid = layout["grid"]
-            title = "%s > %s > %s (%d)" % (area.upper(), tag, kind, len(layout["members"]))
-            grid.v_start = cursor + GROUND_SECTION_GAP + row_pitch / 2
-            placements.append((center, title, layout["members"], grid))
-            for row in range(0, grid.rows, 5):
-                checkpoints.append(("ground_%02d_row_%d" % (group_number, row + 1), NEVER, center,
-                                    grid.row_v(row) - row_pitch * 0.9))
-            cursor += layout["height"]
+    lanes = []
+    lane, used = [], 0
+    for block in blocks:
+        if lane and used + block["height"] > CATALOG_MAX_LANE_TILES:
+            lanes.append(lane)
+            lane, used = [], 0
+        lane.append(block)
+        used += block["height"]
+    if lane:
+        lanes.append(lane)
 
-    left = centers[0] - lane_width / 2 - MARGIN
-    right = centers[-1] + lane_width / 2 + MARGIN
-    shape = [(left, right, -max_height / 2 - MARGIN, max_height / 2 + MARGIN)]
-    return placements, checkpoints, shape
+    def extents(blocks_in_lane):
+        left = max(block["cols"] // 2 for block in blocks_in_lane)
+        right = max(block["cols"] - 1 - block["cols"] // 2 for block in blocks_in_lane)
+        return left, right
+
+    spines = []
+    for index, blocks_in_lane in enumerate(lanes):
+        left, _right = extents(blocks_in_lane)
+        if not spines:
+            spines.append(0)
+        else:
+            _prev_left, prev_right = extents(lanes[index - 1])
+            spines.append(spines[-1] + prev_right + left + 1 + CATALOG_LANE_GAP_TILES)
+    min_a = min(spines[i] - extents(lanes[i])[0] for i in range(len(lanes)))
+    max_a = max(spines[i] + extents(lanes[i])[1] for i in range(len(lanes)))
+    shift = -((min_a + max_a + 1) // 2)
+    spines = [spine + shift for spine in spines]
+
+    placements, headings, rects, checkpoints = [], [], [], []
+    spawn_u = spawn_v = 0.0
+    tile = CATALOG_TILE
+    for spine, blocks_in_lane in zip(spines, lanes):
+        height = sum(block["height"] for block in blocks_in_lane)
+        b_cursor = -(height // 2)
+        for block in blocks_in_lane:
+            b_head = b_cursor
+            a0 = spine - block["cols"] // 2
+            rects.append((a0 * tile, (a0 + block["cols"]) * tile, b_head * tile, (b_head + CATALOG_GAP_TILES) * tile))
+            head_u, head_v = spine * tile + tile / 2.0, b_head * tile + tile / 2.0
+            headings.append({"key": block["title"], "u": head_u, "v": head_v, "radius": CATALOG_HEADING_RADIUS, "rot": 0})
+            if not checkpoints:
+                spawn_u, spawn_v = head_u, head_v
+                checkpoints.append((block["title"], -NEVER, head_u, head_v))
+            else:
+                checkpoints.append((block["title"], NEVER, head_u, head_v))
+            members = block["members"]
+            cols = block["cols"]
+            for row in range(block["n_rows"]):
+                row_members = members[row * cols:(row + 1) * cols]
+                n = len(row_members)
+                row_a0 = spine - n // 2
+                b_row = b_head + CATALOG_GAP_TILES + row * row_tiles
+                rects.append((row_a0 * tile, (row_a0 + n) * tile, b_row * tile, (b_row + row_tiles) * tile))
+                for col, item in enumerate(row_members):
+                    placements.append({"item": item, "a": row_a0 + col, "name_b": b_row,
+                                       "item_b": b_row + row_tiles - 1})
+            b_cursor += block["height"]
+    return placements, headings, rects, checkpoints, spawn_u, spawn_v
+
+
+def _ground_titles(groups):
+    return [("%s > %s > %s (%d)" % (area.upper(), tag, kind, len(members)), members)
+            for (area, tag, kind), members in groups]
 
 
 def make_floors(floors):
-    pitch, row_pitch = 12.0, 24.0
     groups = ground_asset_groups(floors)
-    placements, checkpoints, shape = ground_layout(groups, pitch, row_pitch)
-    pieces = []
-    signs = [{"key": "FLOORS: %d floor tiles in editor groups" % len(floors), "u": 0.0,
-              "v": 14.0, "radius": 40, "rot": 0}]
-    for center, title, members, grid in placements:
-        signs.append({"key": title, "u": round(center, 1),
-                      "v": round(grid.v_start - row_pitch, 1), "radius": 45, "rot": 0})
-        for i, (name, asset_id) in enumerate(members):
-            local_u, v, _ = grid.place(i)
-            a = int(math.floor((center + local_u) / 12.0))
-            b = int(round(v / 12.0))
-            for k in (0, 1):
-                for l in (0, 1):
-                    pieces.append({"p": 2 * a + k, "q": 2 * b + l, "id": asset_id, "name": name, "rot": 0})
-            signs.append({"key": name, "u": 12 * a + 6, "v": 12 * b - 6, "radius": 7, "rot": 0})
-    path = write_map("map_maker_floors", "Map Maker: Floors",
-                     "Catalog of every floor piece of the game (generated by tools/make_map_maker_helper.py from the game data). The plane starts in the middle; the pieces are in rows, one tile each, with the name written on the floor in front of it, on a plain floor with walls all around. /room N jumps to a group of rows. Nothing ends this map: leave with /leave.",
-                     shape, pieces, [], signs, {}, 0.0, [], {}, checkpoints, 0)
+    placements, headings, rects, checkpoints, spawn_u, spawn_v = pack_catalog(_ground_titles(groups), 2)
+    pieces, signs = [], list(headings)
+    for place in placements:
+        name, asset_id = place["item"]
+        a, b = place["a"], place["item_b"]
+        for k in (0, 1):
+            for l in (0, 1):
+                pieces.append({"p": 2 * a + k, "q": 2 * b + l, "id": asset_id, "name": name, "rot": 0})
+        signs.append({"key": name, "u": a * CATALOG_TILE + CATALOG_TILE / 2.0,
+                      "v": place["name_b"] * CATALOG_TILE + CATALOG_TILE / 2.0,
+                      "radius": FLOOR_NAME_RADIUS, "rot": 0})
+    path = write_map("map_maker_floors", "Map Maker: Floors", "",
+                     rects, pieces, [], signs, {}, spawn_v, [], {}, checkpoints, 0, spawn_u=spawn_u)
     return path, len(floors), len(groups)
 
 
 def make_decor(decor):
-    pitch, row_pitch = 17.0, 18.0
     groups = ground_asset_groups(decor)
-    placements, checkpoints, shape = ground_layout(groups, pitch, row_pitch)
-    out = []
-    signs = [{"key": "DECORATION: %d assets in editor groups" % len(decor), "u": 0.0,
-              "v": 14.0, "radius": 40, "rot": 0}]
-    for center, title, members, grid in placements:
-        signs.append({"key": title, "u": round(center, 1),
-                      "v": round(grid.v_start - row_pitch, 1), "radius": 45, "rot": 0})
-        for i, (name, asset_id) in enumerate(members):
-            local_u, v, _ = grid.place(i)
-            u = center + local_u
-            out.append({"id": asset_id, "name": name, "u": round(u, 1), "v": v, "z": 0.5, "rot": 0})
-            signs.append({"key": name, "u": round(u, 1), "v": round(v - 5, 1), "radius": 9, "rot": 0})
-    path = write_map("map_maker_decor", "Map Maker: Decoration",
-                     "Catalog of every decoration of the game (generated by tools/make_map_maker_helper.py from the game data). The plane starts in the middle; the decorations are in rows, with the name written on the floor in front of each, on a plain floor with walls all around. /room N jumps to a group of rows. Nothing ends this map: leave with /leave.",
-                     shape, [], out, signs, {}, 0.0, [], {}, checkpoints, 0)
+    placements, headings, rects, checkpoints, spawn_u, spawn_v = pack_catalog(_ground_titles(groups), 1)
+    out, signs = [], list(headings)
+    for place in placements:
+        name, asset_id = place["item"]
+        u = place["a"] * CATALOG_TILE + CATALOG_TILE / 2.0
+        v = place["item_b"] * CATALOG_TILE + CATALOG_TILE / 2.0
+        out.append({"id": asset_id, "name": name, "u": u, "v": v, "z": 0.5, "rot": 0})
+        signs.append({"key": name, "u": u, "v": v - 3, "radius": CATALOG_NAME_RADIUS, "rot": 0})
+    path = write_map("map_maker_decor", "Map Maker: Decoration", "",
+                     rects, [], out, signs, {}, spawn_v, [], {}, checkpoints, 0, spawn_u=spawn_u)
     return path, len(decor), len(groups)
 
 
@@ -596,15 +629,6 @@ def make_enemies(normal, bosses, origins, dungeons, biomes):
 
 # ---------------------------------------------------------------- effects catalog (configBinary statefulEffects)
 
-EFFECT_COLS = 8
-EFFECT_PITCH = 23.0          # half of the first layout (46)
-EFFECT_ROW = 20.0            # half of the first layout (40)
-EFFECT_NAME_DV = 7.0         # floor name in front of the drone, half of the first 14
-# Gap from the outermost drone to the wall, half of the first layout (left 79, right 67, bottom 76, top 52).
-EFFECT_WALL_LEFT = 39.5
-EFFECT_WALL_RIGHT = 33.5
-EFFECT_WALL_BOTTOM = 38.0
-EFFECT_WALL_TOP = 26.0
 EFFECT_UNIT = "drone"          # small body, so the picture around it is the effect and not the mesh
 # Order on the map: shield looks first (what Shield look is chosen from), then the other enemy looks,
 # then detection rings, then everything else the client can show on a unit.
@@ -799,103 +823,46 @@ def read_stateful_effects(path):
     return names
 
 
-def _effect_rows(names):
-    """Each group starts on its own row, 8 across, so the shields are the whole first row."""
-    rows = []
-    current_group = None
-    current = []
-    for name in names:
-        group = _effect_group(name)
-        if current and (group != current_group or len(current) == EFFECT_COLS):
-            rows.append((current_group, current))
-            current = []
-        current_group = group
-        current.append(name)
-    if current:
-        rows.append((current_group, current))
-    return rows
-
-
-def _status_rows():
-    rows = []
-    for start in range(0, len(STATUS_EFFECTS), EFFECT_COLS):
-        rows.append(("status", list(STATUS_EFFECTS[start:start + EFFECT_COLS])))
-    return rows
-
-
-def _group_label(group):
-    return "STATUS FLAGS" if group == "status" else EFFECT_GROUPS[group]
-
-
-def _wall_line(target, inward):
-    """Floor edge on the 12-unit grid nearest to target. A tie stays toward the drones (inward is -1 or +1)."""
-    low = math.floor(target / 12.0) * 12
-    high = low + 12
-    if abs(target - low) < abs(high - target):
-        return low
-    if abs(high - target) < abs(target - low):
-        return high
-    return high if inward > 0 else low
-
-
 def make_effects(names):
-    rows = _status_rows() + _effect_rows(names)
-    height = len(rows) * EFFECT_ROW
-    v_start = -height / 2 + EFFECT_ROW / 2
-    spawn_v = v_start - EFFECT_ROW
-    points, spawns, types, signs = {}, [], {}, []
+    grouped = [("STATUS FLAGS", [("status", name) for name in STATUS_EFFECTS])]
+    buckets = [[] for _ in EFFECT_GROUPS]
+    for name in names:
+        buckets[_effect_group(name)].append(("effect", name))
+    for index, label in enumerate(EFFECT_GROUPS):
+        if buckets[index]:
+            grouped.append((label, buckets[index]))
+    titled = [("%s (%d)" % (title, len(members)), members) for title, members in grouped]
+    placements, headings, rects, checkpoints, spawn_u, spawn_v = pack_catalog(titled, 1)
+    points, spawns, types = {}, [], {}
+    signs = list(headings)
     used_keys = {}
-    banners = set()
-    signs.append({"key": "EFFECTS: %d looping looks, plus the status flags in front (shielded paints the unit: that is the enemy shield)." % len(names),
-                  "u": 0.0, "v": round(spawn_v + EFFECT_NAME_DV, 1), "radius": 25, "rot": 0})
-    index = 0
-    for r, (group, items) in enumerate(rows):
-        v = round(v_start + r * EFFECT_ROW, 1)
-        if group not in banners:
-            banners.add(group)
-            signs.append({"key": _group_label(group), "u": round(-(EFFECT_COLS - 1) / 2 * EFFECT_PITCH - 14, 1),
-                          "v": v, "radius": 11, "rot": 0})
-        for c, name in enumerate(items):
-            u = round((c - (len(items) - 1) / 2.0) * EFFECT_PITCH, 1)
-            key = name
-            if key.lower() in used_keys:
-                key = name + " 2"
-            used_keys[key.lower()] = name
-            pid = "e%04d" % index
-            index += 1
-            points[pid] = {"u": u, "v": v, "rot": 135}
-            kind = {"name": name, "template": EFFECT_UNIT, "ai": "generic_idle", "invulnerable": True}
-            if group == "status":
-                kind["statusEffect"] = name
-            else:
-                kind["visualEffect"] = name
-            types[key] = kind
-            spawns.append({"name": pid, "type": key, "point": pid, "area": "all",
-                           "asleep": True, "wakeRadius": 0, "invulnerable": True})
-            signs.append({"key": name, "u": u, "v": round(v - EFFECT_NAME_DV, 1), "radius": 10, "rot": 0})
-    cps = [("start", -NEVER, spawn_v)]
-    announced = set()
-    for r, (group, _items) in enumerate(rows):
-        if group in announced:
-            continue
-        announced.add(group)
-        cps.append((_group_label(group), NEVER, v_start + r * EFFECT_ROW - EFFECT_ROW * 0.9))
-    us = [p["u"] for p in points.values()]
-    vs = [p["v"] for p in points.values()]
-    # The wall sits at half the old gap from the outermost drone. The floor edge is a whole tile, so it lands on the
-    # 12-unit line nearest to that (a tie stays closer to the drones).
-    left = _wall_line(min(us) - EFFECT_WALL_LEFT, 1)
-    right = _wall_line(max(us) + EFFECT_WALL_RIGHT, -1)
-    bottom = _wall_line(min(vs) - EFFECT_WALL_BOTTOM, 1)
-    top = _wall_line(max(vs) + EFFECT_WALL_TOP, -1)
+    for index, place in enumerate(placements):
+        group, name = place["item"]
+        u = place["a"] * CATALOG_TILE + CATALOG_TILE / 2.0
+        v = place["item_b"] * CATALOG_TILE + CATALOG_TILE / 2.0
+        key = name
+        if key.lower() in used_keys:
+            key = name + " 2"
+        used_keys[key.lower()] = name
+        pid = "e%04d" % index
+        points[pid] = {"u": u, "v": v, "rot": 135}
+        kind = {"name": name, "template": EFFECT_UNIT, "ai": "generic_idle", "invulnerable": True}
+        if group == "status":
+            kind["statusEffect"] = name
+        else:
+            kind["visualEffect"] = name
+        types[key] = kind
+        spawns.append({"name": pid, "type": key, "point": pid, "area": "all",
+                       "asleep": True, "wakeRadius": 0, "invulnerable": True})
+        signs.append({"key": name, "u": u, "v": v - 3, "radius": CATALOG_NAME_RADIUS, "rot": 0})
     note = ("Catalog of every looping visual effect of the client (generated by tools/make_map_maker_helper.py from configBinary statefulEffects). "
-            "Each one is a still drone; the name on the floor in front of it is the exact effect name used by Shield look and by a unit's visual effect. "
-            "The first rows are the client status flags (shielded paints the unit's own art: that is the enemy shield, and it is not a statefulEffects name), then the shield looks, the other enemy looks, the detection rings and the rest. "
-            "They wait asleep and do not shoot. /room N jumps to a group. Nothing ends this map: leave with /leave.")
+            "Each one is a still drone at the center of a tile, and the next drone is on the next tile. The name on that tile is the exact effect name used by Shield look and by a unit's visual effect. "
+            "One blank tile between groups carries the group name: the client status flags first (shielded paints the unit's own art: that is the enemy shield, and it is not a statefulEffects name), then the shield looks, the other enemy looks, the detection rings and the rest. "
+            "The floor is only those tiles, so the wall is their outer edge. They wait asleep and do not shoot. /room N jumps to a group. Nothing ends this map: leave with /leave.")
     script_note = "Every effect is one still drone (generic_idle, asleep, invulnerable, no wake radius). visualEffect is the statefulEffects name."
-    path = write_map("map_maker_effects", "Map Maker: Effects", note, [(left, right, bottom, top)], [], [], signs, points,
-                     spawn_v, spawns, types, cps, len(names) + 20, script_note)
-    return path, len(spawns), len(rows)
+    path = write_map("map_maker_effects", "Map Maker: Effects", note, rects, [], [], signs, points,
+                     spawn_v, spawns, types, checkpoints, len(spawns) + 20, script_note, spawn_u=spawn_u)
+    return path, len(spawns), len(grouped)
 
 
 # ---------------------------------------------------------------------------------------------------- terrains (territories)
@@ -1198,8 +1165,8 @@ def main():
         return
     if "effects" in wanted:
         effects = read_stateful_effects(config_file)
-        path, count, rows = make_effects(effects)
-        print("effects %d looks, %d rows, from %s -> %s" % (count, rows, config_file, path))
+        path, count, groups = make_effects(effects)
+        print("effects %d looks, %d groups, from %s -> %s" % (count, groups, config_file, path))
     if "terrain" in wanted:
         territories = read_territories(_config_files(config_file), ground_names())
         path, count, rows = make_terrain(territories)
