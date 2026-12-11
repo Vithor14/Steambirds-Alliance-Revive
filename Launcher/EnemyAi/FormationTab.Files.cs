@@ -1,3 +1,4 @@
+using System.Text.Json;
 using SteambirdsAi;
 using SteambirdsLauncher.Core;
 using SteambirdsLauncher.Editor;
@@ -89,6 +90,80 @@ internal sealed partial class FormationTab
         rail.Visible = !show;
         ResumeLayout(true);
     }
+
+    // A formation dropped on the launcher. A file already in the formations folder just opens. One from anywhere else is
+    // added unsaved: Save writes it into the folder of its leader (generic, world or dungeons\<name>) and does not
+    // delete the file that was dropped. The note is set when that id already existed and another name was used.
+    public string? OpenDropped(string path, string text)
+    {
+        string full = Path.GetFullPath(path);
+        FormationFile? known = store.Files.FirstOrDefault(f => f.SourcePath.Length > 0 && SamePath(f.SourcePath, full));
+        if (known != null)
+        {
+            Pull();
+            SelectKnown(known);
+            return null;
+        }
+        if (JsonFileDrop.IsInside(store.Folder, full))
+        {
+            string id = AiCatalog.CleanId(Path.GetFileNameWithoutExtension(full));
+            if (id.Length == 0) throw new FormatException(L.T("The file name is not a valid id (lowercase letters, digits and _)."));
+            if (store.Files.Any(f => f.Id.Equals(id, StringComparison.OrdinalIgnoreCase)))
+                throw new IOException(L.F("There is already a formation called \"{0}\".", id));
+            FormationFile onDisk = ReadFormation(text);
+            onDisk.Id = id;
+            onDisk.Name = id;
+            onDisk.SourcePath = full;
+            onDisk.Origin = AiLibrary.OriginOf(store.Folder, full);
+            Pull();
+            store.Files.Add(onDisk);
+            RefreshList(onDisk.Id);
+            return null;
+        }
+
+        FormationFile dropped = ReadFormation(text);
+        string wanted = AiCatalog.CleanId(dropped.Id.Length > 0 ? dropped.Id : Path.GetFileNameWithoutExtension(full));
+        if (wanted.Length == 0) wanted = "formation";
+        string next = store.Unique(wanted);
+        dropped.Id = next;
+        dropped.Name = next;
+        dropped.SourcePath = "";
+        dropped.Origin = FormationOrigins.ForUnit(dropped.Leader?.Unit ?? "");
+        Pull();
+        store.Files.Add(dropped);
+        dirtyIds.Add(next);
+        RefreshList(next);
+        return next.Equals(wanted, StringComparison.OrdinalIgnoreCase)
+            ? null
+            : L.F("\"{0}\" is already a formation, so this file was opened as \"{1}\". Save writes it to the formations folder.", wanted, next);
+    }
+
+    private static FormationFile ReadFormation(string text)
+    {
+        FormationFile file;
+        try
+        {
+            file = JsonSerializer.Deserialize<FormationFile>(text, AiJson.Options) ?? throw new FormatException(L.T("The file is not a JSON object."));
+        }
+        catch (JsonException e)
+        {
+            throw new FormatException(e.Message);
+        }
+        file.Leader ??= new FormationWho();
+        file.Members ??= new List<FormationMember>();
+        file.Links ??= new List<FormationLink>();
+        file.Points ??= new List<FormationPoint>();
+        return file;
+    }
+
+    private void SelectKnown(FormationFile file)
+    {
+        SelectFile(file);
+        if (!ReferenceEquals(current, file)) Show(file);
+    }
+
+    private static bool SamePath(string a, string b) =>
+        string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
 
     private void LoadFiles(string? selectId)
     {

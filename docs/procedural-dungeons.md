@@ -129,7 +129,7 @@ A drop-down at the top picks the dungeon (a folder of `server\procedural_dungeon
 
 *Edit...*, a double-click, *New room* and *Copy from a map* of the Rooms page open the room in the **Map editor** tab, in *room mode*: the editor that makes
 maps edits the room, so it has everything the Map editor has (floor and wall painting, decoration, buildings, enemies and their groups, areas, points, routes,
-gates, the script as text, undo and redo, the pictures of the game). `File > Back to the Room editor` goes back to the Rooms page, which reads the files again.
+gates, the script as text, undo and redo, the pictures of the game). Dragging a room `.json` onto the launcher opens it here when the path is `procedural_dungeons/<dungeon>/<type>/<id>.json`; Save writes it into this server's folder and does not delete the file that was dropped. `File > Back to the Room editor` goes back to the Rooms page, which reads the files again.
 
 How a room becomes a document (`Editor\RoomDocument.cs`): the room is opened as a map-format tree. Its own content is the same sections a map has, and what the
 dungeon decides is put in to be drawn: the terrain and the territory (the textures of the floor and the walls), the floor art (`drawingPieces` and its frequencies, `pieceWeights`) and the unit

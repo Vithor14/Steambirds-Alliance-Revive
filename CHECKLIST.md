@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
 | 16 | Launcher — Server tab | 15 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 9 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 26 | 0 | 0 |
-| | **Total** | **223** | **9** | **7** |
+| 18 | Editors: maps, AI and formations | 27 | 0 | 0 |
+| | **Total** | **224** | **9** | **7** |
 
 Notes and appendices are outside the count.
 
@@ -353,6 +353,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Map, world and AI editor talk to each other: changing the AI or the formation in one changes it in the other; the unit list is the same in the three
 - [x] Settings > Units (`server\unit-origins.json`): where each unit comes from; every unit picker lists what is assigned (Enemy AI, Formation, map editor, biome enemies, units of a procedural dungeon); *Fill from maps and world lists*; checked in the real window
 - [x] Room editor of procedural dungeons (the Room editor tab: sheet of rooms, New room, Copy from a map, Dungeon settings of the creator, Check, Preview, New dungeon; a room is edited in the Map editor tab, in room mode: floor, walls, doors, enemies, decoration, unit overrides, neighbors of a door, Play test of one room). The script of a room is edited in the Script tab (room mode), same as the map's
+- [x] Drop a `.json` on the launcher window (0.15.0): a map or a room opens in the Map editor, a formation in Formation, an AI, behavior or package in Enemy AI; Save writes it into the server folder; broken JSON or any other JSON shows an error
 
 The global open-world map in the editor was **dropped on 24/11**; the open world is edited in the launcher's Open world page.
 

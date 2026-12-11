@@ -240,6 +240,8 @@ In *Movement* (`AiFields.Behavior`) a movement field is hidden or greyed out (th
 
 Unsaved files are kept when the language changes (the tab is rebuilt) and the launcher asks to save before closing.
 
+**Drop a file on the launcher (10/12/2026).** Dragging a brain, a behavior or a package `.json` onto the window opens this tab with that file (`JsonFileDrop`, `AiTab.OpenDropped`). A file already in `server\ai` just opens. One from somewhere else is added unsaved: Save writes a brain into the folder the path names (`brains\world`, `brains\dungeons/<name>`) or into `brains\world` when the path names none or names `generic` (a new generic file would be protected as soon as it was saved), and a behavior into `behaviors\`. The file that was dropped is not deleted or overwritten. When the id already exists, the new file gets another id and the launcher says so. A formation `.json` opens in the Formation tab the same way (`FormationTab.OpenDropped`); Save writes it into the folder of its leader.
+
 ## Limits
 
 - Units in the original have gun patterns chosen by a state machine we do not have; the AI can pick `guns` per state, which

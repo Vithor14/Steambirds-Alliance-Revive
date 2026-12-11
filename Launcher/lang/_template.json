@@ -4620,5 +4620,19 @@
   "Midlands": "",
   "Highlands": "",
   "Noble Estates": "",
-  "Imperial Palace": ""
+  "Imperial Palace": "",
+  "Drop a .json file of a map, a room, a formation or an AI.": "",
+  "Could not open {0}:\n{1}": "",
+  "This is not a map, a room, a formation or an AI file.": "",
+  "This is a room file. It has to sit in procedural_dungeons\\<dungeon>\\<room type>\\ (start, common, loot, miniboss, boss or trophy) so Save can put it in the right folder.": "",
+  "The map editor is not available.": "",
+  "The Enemy AI tab is not available.": "",
+  "The Formation tab is not available.": "",
+  "The file name is not a valid id (lowercase letters, digits and _).": "",
+  "Opened {0}. Save writes it to the maps folder.": "",
+  "Opened {0}. A map called \"{1}\" is already in the maps folder, so Save asks for a file name there.": "",
+  "Opened {0}. Save writes it to {1}\\{2}.": "",
+  "Opened {0}. A room called \"{1}\" is already in {2}\\{3}. Save will not replace it until the room has another name or another type.": "",
+  "\"{0}\" is already a formation, so this file was opened as \"{1}\". Save writes it to the formations folder.": "",
+  "\"{0}\" is already an AI file, so this file was opened as \"{1}\". Save writes it to the AI folder.": ""
 }

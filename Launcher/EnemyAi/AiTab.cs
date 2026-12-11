@@ -141,6 +141,64 @@ internal sealed partial class AiTab : Panel
         return true;
     }
 
+    // A brain, a behavior or a package dropped on the launcher. A file already in the ai folder just opens.
+    // One from anywhere else is added unsaved: Save writes it into brains\ or behaviors\ (the folder the path names,
+    // or brains\world when it names none or names generic, which would be locked as soon as it was saved).
+    // The note is set when an id that already existed was given another name, so nothing already here is overwritten.
+    public string? OpenDropped(string path, string text)
+    {
+        string full = Path.GetFullPath(path);
+        AiDoc? known = store.FindByPath(full);
+        if (known != null)
+        {
+            ShowDoc(known);
+            return null;
+        }
+        if (JsonFileDrop.IsInside(store.BrainsFolder, full) || JsonFileDrop.IsInside(store.BehaviorsFolder, full))
+        {
+            AiKind kind = JsonFileDrop.IsInside(store.BrainsFolder, full) ? AiKind.Brain : AiKind.Behavior;
+            string id = AiCatalog.CleanId(Path.GetFileNameWithoutExtension(full));
+            if (id.Length == 0) throw new FormatException(L.T("The file name is not a valid id (lowercase letters, digits and _)."));
+            if (store.Find(kind, id) != null) throw new IOException(L.F("There is already a file called \"{0}\".", id));
+            ShowDoc(store.AdoptOnDisk(kind, full, text));
+            return null;
+        }
+
+        AiPackage.Contents contents = AiPackage.Read(text, Path.GetFileNameWithoutExtension(full));
+        string? fromPath = JsonFileDrop.BrainOrigin(full);
+        // A copy of a generic AI is not saved into generic: that folder is protected the moment the file is on the disk.
+        string origin = fromPath == null || fromPath.Length == 0 || AiLibrary.IsGenericOrigin(fromPath) ? AiCatalog.WorldFolder : fromPath;
+        List<AiDoc> added = store.Import(contents, false, contents.Brains.Count > 0 ? (origin, "") : null);
+        AiDoc? open = added.FirstOrDefault(d => d.Kind == AiKind.Brain) ?? added.FirstOrDefault();
+        if (open == null) throw new FormatException(L.T("This is not a map, a room, a formation or an AI file."));
+        ShowDoc(open);
+
+        var renamed = new List<string>();
+        int n = 0;
+        foreach ((string id, _) in contents.Behaviors.Concat(contents.Brains))
+        {
+            if (n >= added.Count) break;
+            AiDoc doc = added[n++];
+            string clean = AiCatalog.CleanId(id);
+            if (clean.Length == 0 || doc.Id.Equals(clean, StringComparison.OrdinalIgnoreCase)) continue;
+            renamed.Add(L.F("\"{0}\" is already an AI file, so this file was opened as \"{1}\". Save writes it to the AI folder.", clean, doc.Id));
+        }
+        return renamed.Count == 0 ? null : string.Join("\n", renamed);
+    }
+
+    // Shows this document: a brain on the unit that uses it, when one does, and a behavior on its own.
+    private void ShowDoc(AiDoc doc)
+    {
+        if (doc.Kind == AiKind.Brain)
+        {
+            AiUnitChoice? owner = byLabel.Values.FirstOrDefault(c => string.Equals(c.OwnAi, doc.Id, StringComparison.OrdinalIgnoreCase));
+            if (owner != null && !ReferenceEquals(owner, choice) && owner.Label != choice?.Label) ApplyChoice(owner, false);
+        }
+        SelectNode(doc);
+        picked = doc;
+        LoadPicked();
+    }
+
     // The Formation tab's Phase summons: the AI opens on that state, with one of its sections open.
     public void OpenState(string id, string state, string section)
     {

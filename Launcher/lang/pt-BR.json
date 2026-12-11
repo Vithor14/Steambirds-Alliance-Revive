@@ -4782,5 +4782,19 @@
   "Midlands": "Terras médias",
   "Highlands": "Terras altas",
   "Noble Estates": "Propriedades Nobres",
-  "Imperial Palace": "Palácio Imperial"
+  "Imperial Palace": "Palácio Imperial",
+  "Drop a .json file of a map, a room, a formation or an AI.": "Solte um arquivo .json de um mapa, uma sala, uma formação ou uma IA.",
+  "Could not open {0}:\n{1}": "Não foi possível abrir {0}:\n{1}",
+  "This is not a map, a room, a formation or an AI file.": "Isto não é um arquivo de mapa, de sala, de formação nem de IA.",
+  "This is a room file. It has to sit in procedural_dungeons\\<dungeon>\\<room type>\\ (start, common, loot, miniboss, boss or trophy) so Save can put it in the right folder.": "Isto é um arquivo de sala. Ele precisa estar em procedural_dungeons\\<dungeon>\\<tipo da sala>\\ (start, common, loot, miniboss, boss ou trophy) para o Salvar colocar no lugar certo.",
+  "The map editor is not available.": "O editor de mapas não está disponível.",
+  "The Enemy AI tab is not available.": "A aba Enemy AI não está disponível.",
+  "The Formation tab is not available.": "A aba Formation não está disponível.",
+  "The file name is not a valid id (lowercase letters, digits and _).": "O nome do arquivo não é um id válido (letras minúsculas, dígitos e _).",
+  "Opened {0}. Save writes it to the maps folder.": "Abri {0}. Salvar grava na pasta de mapas.",
+  "Opened {0}. A map called \"{1}\" is already in the maps folder, so Save asks for a file name there.": "Abri {0}. Já existe um mapa chamado \"{1}\" na pasta de mapas, então Salvar pede um nome de arquivo lá.",
+  "Opened {0}. Save writes it to {1}\\{2}.": "Abri {0}. Salvar grava em {1}\\{2}.",
+  "Opened {0}. A room called \"{1}\" is already in {2}\\{3}. Save will not replace it until the room has another name or another type.": "Abri {0}. Já existe uma sala chamada \"{1}\" em {2}\\{3}. Salvar não substitui até a sala ter outro nome ou outro tipo.",
+  "\"{0}\" is already a formation, so this file was opened as \"{1}\". Save writes it to the formations folder.": "Já existe uma formação \"{0}\", então este arquivo foi aberto como \"{1}\". Salvar grava na pasta de formações.",
+  "\"{0}\" is already an AI file, so this file was opened as \"{1}\". Save writes it to the AI folder.": "Já existe um arquivo de IA \"{0}\", então este arquivo foi aberto como \"{1}\". Salvar grava na pasta de IA."
 }

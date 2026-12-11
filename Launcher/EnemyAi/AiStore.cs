@@ -87,6 +87,27 @@ internal sealed class AiStore
         return docs.FirstOrDefault(d => d.Kind == kind && string.Equals(d.Id, wanted, StringComparison.OrdinalIgnoreCase));
     }
 
+    // The document that was read from this exact file (a drop of a file the list already has).
+    public AiDoc? FindByPath(string path)
+    {
+        return docs.FirstOrDefault(d => d.SourcePath.Length > 0 && SamePath(d.SourcePath, path));
+    }
+
+    // A file that is already inside brains\ or behaviors\ but was not in the list yet (written after the tab was opened).
+    public AiDoc AdoptOnDisk(AiKind kind, string path, string text)
+    {
+        string id = AiCatalog.CleanId(Path.GetFileNameWithoutExtension(path));
+        if (id.Length == 0) throw new FormatException(L.T("The file name is not a valid id (lowercase letters, digits and _)."));
+        JsonNode? node = JsonNode.Parse(text, null, new System.Text.Json.JsonDocumentOptions { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        if (node is not JsonObject root) throw new FormatException(L.T("The file is not a JSON object."));
+        string rootFolder = kind == AiKind.Brain ? BrainsFolder : BehaviorsFolder;
+        string origin = AiLibrary.OriginOf(rootFolder, path);
+        var doc = new AiDoc(kind, id, root) { Origin = origin, SourcePath = path };
+        docs.Add(doc);
+        Changed?.Invoke();
+        return doc;
+    }
+
     public void RaiseChanged() => Changed?.Invoke();
 
     // ------------------------------------------------------------------ load and save

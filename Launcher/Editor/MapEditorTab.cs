@@ -787,6 +787,68 @@ internal sealed class MapEditorTab : UserControl
         }
     }
 
+    // A map dropped on the launcher. A file already in the maps folder opens in place. One from anywhere else stays unsaved
+    // until Save, which writes it into the maps folder (and asks for a name when that id is already there).
+    // False = the user kept the map that was open. Throws when the file is not a map this editor can open.
+    public bool OpenDroppedMap(string path, string text)
+    {
+        MapDocument document = MapDocument.Parse(text);
+        string full = Path.GetFullPath(path);
+        bool inFolder = JsonFileDrop.IsInside(LauncherPaths.MapsFolder, full);
+        if (!inFolder)
+        {
+            document.Id = MapIdOf(document, path);
+            string dest = Path.Combine(LauncherPaths.MapsFolder, document.Id + ".json");
+            document.FilePath = File.Exists(dest) ? null : dest;
+        }
+        else document.FilePath = full;
+        if (!ConfirmDiscard()) return false;
+        session.SetDocument(document, dirty: !inFolder);
+        canvas.FitToMap();
+        issuesLabel.Text = "";
+        statusLabel.Text = inFolder
+            ? L.F("Opened {0}.", Path.GetFileName(path))
+            : document.FilePath == null
+                ? L.F("Opened {0}. A map called \"{1}\" is already in the maps folder, so Save asks for a file name there.", Path.GetFileName(path), document.Id)
+                : L.F("Opened {0}. Save writes it to the maps folder.", Path.GetFileName(path));
+        return true;
+    }
+
+    // A room dropped on the launcher. The path has to be procedural_dungeons\<dungeon>\<type>\<id>.json (anywhere).
+    // A file already in this server's folder opens in place. Any other copy stays unsaved until Save, which writes it
+    // into procedural_dungeons and does not delete the file that was dropped. False = the user kept the document that was open.
+    public bool OpenDroppedRoom(string path, string text)
+    {
+        if (!JsonFileDrop.TryRoomPlace(path, out string dungeon, out RoomType type, out string id))
+            throw new FormatException(L.T("This is a room file. It has to sit in procedural_dungeons\\<dungeon>\\<room type>\\ (start, common, loot, miniboss, boss or trophy) so Save can put it in the right folder."));
+        string canonical = Path.GetFullPath(Path.Combine(LauncherPaths.ProceduralFolder, dungeon, ProceduralRules.FolderName(type), id + ".json"));
+        bool inPlace = string.Equals(canonical, Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase);
+        MapDocument document = RoomDocument.Open(dungeon, type, id, text, inPlace ? path : null);
+        if (!ConfirmDiscard()) return false;
+        session.SetDocument(document, dirty: !inPlace);
+        canvas.FitToMap();
+        issuesLabel.Text = "";
+        if (inPlace) statusLabel.Text = L.F("Opened the room {0}.", id);
+        else if (File.Exists(canonical))
+            statusLabel.Text = L.F("Opened {0}. A room called \"{1}\" is already in {2}\\{3}. Save will not replace it until the room has another name or another type.", Path.GetFileName(path), id, dungeon, ProceduralRules.FolderName(type));
+        else statusLabel.Text = L.F("Opened {0}. Save writes it to {1}\\{2}.", Path.GetFileName(path), dungeon, ProceduralRules.FolderName(type));
+        return true;
+    }
+
+    // The id written in the file, or one made from the file name when that id is not a map id.
+    private static string MapIdOf(MapDocument document, string path)
+    {
+        if (MapFactory.IsValidId(document.Id)) return document.Id;
+        string stem = Path.GetFileNameWithoutExtension(path);
+        if (!stem.Any(char.IsLetterOrDigit))
+            throw new FormatException(L.T("The file name is the id of the map: use only lowercase letters, digits and _ (up to 60 characters)."));
+        string id = MapFactory.SuggestId(stem);
+        if (id.Length > 60) id = id.Substring(0, 60).TrimEnd('_');
+        if (!MapFactory.IsValidId(id))
+            throw new FormatException(L.T("The file name is the id of the map: use only lowercase letters, digits and _ (up to 60 characters)."));
+        return id;
+    }
+
     private string? AskSavePath(MapDocument document)
     {
         string folder = document.FilePath != null ? Path.GetDirectoryName(document.FilePath) ?? LauncherPaths.MapsFolder : LauncherPaths.MapsFolder;

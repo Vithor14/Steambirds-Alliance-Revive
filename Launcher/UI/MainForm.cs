@@ -1,3 +1,4 @@
+using System.Text.Json;
 using SteambirdsLauncher.Controller;
 using SteambirdsLauncher.Core;
 using SteambirdsLauncher.Editor;
@@ -11,6 +12,7 @@ namespace SteambirdsLauncher.UI;
 //   CREATE builds the editors (Map editor, Room editor, Enemy AI, Formation) and the Units page of Settings, in the same way.
 // A group that was built never goes back to a button until the launcher is opened again. Tabs are found by key ("client", "server", "map", "room", "ai",
 // "formation", "settings"), never by position, because which of them exist depends on what was clicked.
+// Dropping a .json anywhere on the window opens the editor that file belongs to (map, room, formation or AI).
 // Changing the launcher language builds the loaded tabs again; the server, the game and the consoles keep running
 // (they live in LauncherContext).
 internal sealed class MainForm : Form
@@ -38,6 +40,9 @@ internal sealed class MainForm : Form
     private AiTab? aiTab;
     private FormationTab? formationTab;
     private bool aiStoreLoaded;
+
+    // Every control accepts a file drop. A drop only reaches the control under the cursor, so each new control is added here.
+    private readonly HashSet<Control> dropWatched = new HashSet<Control>();
 
     public MainForm()
     {
@@ -115,6 +120,7 @@ internal sealed class MainForm : Form
             }
         };
         FormClosing += HandleClosing;
+        WatchFileDrops(this);
     }
 
     // ------------------------------------------------------------------ game controller
@@ -539,6 +545,145 @@ internal sealed class MainForm : Form
         }
         // RecompLauncher's Big Picture mode is a full-screen view for a controller: the launcher fills the screen too.
         if (s.WindowMaximized || ControllerHost.BigPicture) WindowState = FormWindowState.Maximized;
+    }
+
+    // ------------------------------------------------------------------ dropped json
+
+    // Copy, never Move: Move would make Explorer delete the file that was dropped.
+    private void WatchFileDrops(Control control)
+    {
+        if (!dropWatched.Add(control)) return;
+        control.AllowDrop = true;
+        control.DragEnter += OnFileDragEnter;
+        control.DragOver += OnFileDragOver;
+        control.DragDrop += OnFileDragDrop;
+        control.ControlAdded += OnDropControlAdded;
+        control.Disposed += OnDropControlDisposed;
+        var children = new Control[control.Controls.Count];
+        control.Controls.CopyTo(children, 0);
+        foreach (Control child in children) WatchFileDrops(child);
+    }
+
+    private void OnDropControlAdded(object? sender, ControlEventArgs e)
+    {
+        if (e.Control != null) WatchFileDrops(e.Control);
+    }
+
+    private void OnDropControlDisposed(object? sender, EventArgs e)
+    {
+        if (sender is not Control control) return;
+        dropWatched.Remove(control);
+        control.DragEnter -= OnFileDragEnter;
+        control.DragOver -= OnFileDragOver;
+        control.DragDrop -= OnFileDragDrop;
+        control.ControlAdded -= OnDropControlAdded;
+        control.Disposed -= OnDropControlDisposed;
+    }
+
+    private static void AcceptFileDrop(DragEventArgs e)
+    {
+        bool files = e.Data?.GetDataPresent(DataFormats.FileDrop) == true;
+        e.Effect = files && (e.AllowedEffect & DragDropEffects.Copy) != 0 ? DragDropEffects.Copy : DragDropEffects.None;
+    }
+
+    private void OnFileDragEnter(object? sender, DragEventArgs e) => AcceptFileDrop(e);
+
+    private void OnFileDragOver(object? sender, DragEventArgs e) => AcceptFileDrop(e);
+
+    private void OnFileDragDrop(object? sender, DragEventArgs e)
+    {
+        AcceptFileDrop(e);
+        if (e.Effect != DragDropEffects.Copy) return;
+        if (e.Data?.GetData(DataFormats.FileDrop) is not string[] paths || paths.Length == 0) return;
+        string[] copy = paths.ToArray();
+        // After the drop has finished: a question about unsaved work, or an error, must not run inside the drag.
+        BeginInvoke(new Action(() => OpenDroppedFiles(copy)));
+    }
+
+    // Opens each file in the editor it belongs to. One bad file does not stop the others. CREATE is built the first time
+    // a file is one of ours.
+    private void OpenDroppedFiles(string[] paths)
+    {
+        if (IsDisposed) return;
+        var errors = new List<string>();
+        var notes = new List<string>();
+        var files = new List<DroppedJson>();
+        foreach (string path in paths)
+        {
+            if (string.IsNullOrWhiteSpace(path)) continue;
+            string name = Path.GetFileName(path.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            if (name.Length == 0) name = path;
+            if (!File.Exists(path) || !path.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+            {
+                errors.Add(L.F("Could not open {0}:\n{1}", name, L.T("Drop a .json file of a map, a room, a formation or an AI.")));
+                continue;
+            }
+            try
+            {
+                files.Add(JsonFileDrop.Read(path));
+            }
+            catch (Exception e) when (e is FormatException || e is JsonException || e is IOException || e is UnauthorizedAccessException)
+            {
+                errors.Add(L.F("Could not open {0}:\n{1}", name, e.Message));
+            }
+        }
+
+        if (files.Count > 0)
+        {
+            LoadCreate();
+            foreach (DroppedJson file in files)
+            {
+                try
+                {
+                    string? note = OpenDropped(file);
+                    if (note != null) notes.Add(note);
+                }
+                catch (Exception e) when (e is FormatException || e is JsonException || e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException)
+                {
+                    errors.Add(L.F("Could not open {0}:\n{1}", Path.GetFileName(file.Path), e.Message));
+                }
+            }
+        }
+
+        if (errors.Count > 0)
+        {
+            if (notes.Count > 0) errors.AddRange(notes);
+            Ui.ShowError(this, string.Join("\n\n", errors));
+        }
+        else if (notes.Count > 0)
+        {
+            Ui.ShowInfo(this, string.Join("\n\n", notes));
+        }
+    }
+
+    // Null = opened, or the user kept what the editor already had. A string is a note (an id that had to change).
+    private string? OpenDropped(DroppedJson file)
+    {
+        switch (file.Kind)
+        {
+            case DroppedJsonKind.Map:
+                if (editorTab == null) throw new InvalidOperationException(L.T("The map editor is not available."));
+                if (!editorTab.OpenDroppedMap(file.Path, file.Text)) return null;
+                nav?.Select("map");
+                return null;
+            case DroppedJsonKind.Room:
+                if (editorTab == null) throw new InvalidOperationException(L.T("The map editor is not available."));
+                if (!editorTab.OpenDroppedRoom(file.Path, file.Text)) return null;
+                nav?.Select("map");
+                return null;
+            case DroppedJsonKind.Ai:
+                if (aiTab == null) throw new InvalidOperationException(L.T("The Enemy AI tab is not available."));
+                string? aiNote = aiTab.OpenDropped(file.Path, file.Text);
+                nav?.Select("ai");
+                return aiNote;
+            case DroppedJsonKind.Formation:
+                if (formationTab == null) throw new InvalidOperationException(L.T("The Formation tab is not available."));
+                string? formationNote = formationTab.OpenDropped(file.Path, file.Text);
+                nav?.Select("formation");
+                return formationNote;
+            default:
+                throw new FormatException(L.T("This is not a map, a room, a formation or an AI file."));
+        }
     }
 
     private bool closingForUpdate;
