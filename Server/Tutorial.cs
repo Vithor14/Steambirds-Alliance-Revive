@@ -130,7 +130,7 @@ public static partial class Tutorial
     private static readonly Dictionary<long, Session> sessions = new Dictionary<long, Session>();
     private static int tickErrors;
 
-    // Wired by Program.cs: marks the tutorial as finished and sends the player to the Nexus with the plane.
+    // Wired by Program.cs: marks the tutorial as finished. The first mission then goes to the open world; otherwise the Nexus.
     // Used when the player does not enter the carrier (automatic exit) and by the /leave command.
     public static Action<NetServer, NetConnection, string>? ExitToNexus;
 
@@ -284,8 +284,8 @@ public static partial class Tutorial
             {
                 case "/tutorialhelp":
                     WorldObjects.SendChat(server, connection, "/step N: 1 drones, 2 drone ring, 3 crate, 4 boss gate, 5 portal");
-                    WorldObjects.SendChat(server, connection, "/portal: creates the portal to the Nexus near you. /restart: tutorial from scratch");
-                    WorldObjects.SendChat(server, connection, "/leave: after the boss, goes to the Nexus without entering the carrier");
+                    WorldObjects.SendChat(server, connection, "/portal: creates the exit portal near you. /restart: tutorial from scratch");
+                    WorldObjects.SendChat(server, connection, "/leave: after the boss, leaves without entering the carrier (the open world, for the first mission)");
                     WorldObjects.SendChat(server, connection, "Now: step " + sess.Script.Stage + " (" + sess.Script.StageName() + ")");
                     break;
 
@@ -304,7 +304,7 @@ public static partial class Tutorial
                 case "/portal":
                     if (sess.Portal != 0)
                     {
-                        WorldObjects.SendChat(server, connection, "The portal to the Nexus already exists: flying to it.");
+                        WorldObjects.SendChat(server, connection, "The exit portal already exists: flying to it.");
                         WorldObjects.SendTeleport(server, connection, sess.PortalX, sess.PortalY - 4f, 0f, 0.2f);
                         break;
                     }
@@ -315,7 +315,7 @@ public static partial class Tutorial
                     }
                     Ground.ToGrid(px, py, out float pa, out float pb);
                     CreatePortal(sess, pa, pb + 0.6f, now, log, AutoExitAt);
-                    WorldObjects.SendChat(server, connection, "Portal to the Nexus created in front of you.");
+                    WorldObjects.SendChat(server, connection, "Exit portal created in front of you.");
                     break;
 
                 case "/restart":

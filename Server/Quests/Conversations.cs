@@ -96,6 +96,8 @@ public static class Conversations
         log("CONVERSATION", "[" + role + "] " + who + (msgId == MsgServerReportConversationStart ? " opened '" : " closed '") + id + "' (client time " +
             fixedTime.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + ", server time " +
             serverTime.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + ")");
+        if (msgId == MsgServerReportConversationEnd)
+            FirstMission.ConversationClosed(server, msg.SenderConnection, id);
         return true;
     }
 }

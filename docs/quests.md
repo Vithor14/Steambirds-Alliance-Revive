@@ -55,8 +55,24 @@ instance id with the kills per goal, `done` instance ids kept 30 days, `complete
   (`QuestManager.INSTANCE_PREFIX` "Q-"), the offer's window is that day.
 - **Time limit and how many**: a player has at most `maxActive` (6) quests taken, whatever the day. A quest taken ends when its offer ends (the next day change at `dayStartsAtUtcHour`, or the bounty's event end) plus `extraHoursToFinish` (0): the client gets that end as `PlayerQuestData.endTime` and hides the quest after it; the server drops it (`QuestSave.DropExpired`, on the next quest message, accept or hand-in), refuses its hand-in and stops counting kills for it, and tells the client once with `completedOutcomes` false (shown as failed). Quests taken before this rule get one day from when they were taken. The original time limits (`QuestConfig.timeLimit`, `QuestTableConfig.maxDuration`) are empty in the client: same day is a reconstruction.
 - **History** (`PlayerQuests.Send`, the only sender of `ClientReceivePlayerQuests`, which the client replaces whole): the
-  tutorial quests (`tut_01` ... `tut_complete`) count as done once the account finished a tutorial; a quest handed in is kept
-  under its instance id, so the same quest can come back on another day.
+  tutorial quests (`tut_01` ... `tut_complete`) count as done once the account finished a tutorial, except while the first
+  mission is still open (below). A quest handed in is kept under its instance id, so the same quest can come back on another day.
+
+## First mission (0.15.0)
+
+The game's `quests_tutorial` quest `tut_01` ("First Mission") is a permanent mission: kill 3 of `trainA01` (texts: Scavenger
+Convoy), requirement `finishedTutorial`, played on the open world (`missions` entry `tut_01`, `serverRole: World`, scenario
+`Basic`). The sergeant's lines are the conversations `tut_01_start` and `tut_01_complete`. The last line of the completion
+talk tells the pilot to teleport to Rebel City.
+
+`Server\Quests\FirstMission.cs` assigns that quest when the walker tutorial is left and the mission is not done yet, sends
+the pilot to the open world, tracks the kills (the same path as a Pub kill goal; the pointer uses it too) and, at 3, plays
+`tut_01_complete` and then switches to the Nexus. Until then a Nexus login is sent back to the world. City Ruins already
+keeps two trains and replaces one immediately (`WorldBiomeMinimum`), so the third kill is a convoy that came back; if the
+host set that minimum to 0, the pointer still brings one in on the beach. The later tutorial quests (`tut_02` through
+`tut_complete`) are not rebuilt: finishing `tut_01` still counts that chain as done, which is what opens the Pub and the
+island mission. An account that finished the walker before this mission existed keeps the old history and is not sent back.
+`/reset_tutorial`, or leaving the tutorial again, starts the mission over.
 - **Kills** (`QuestHandler.EnemyKilled`, from `Enemies` for each player that gets the loot): a kill goal counts when the dead
   unit's templateName is one of the goal's units. A collect goal drops its quest item (`quest_ambergris`...) from its units
   with the game's `unitDropChance` (1 = always; `collectDropChanceMultiplier`) until the player owns enough.

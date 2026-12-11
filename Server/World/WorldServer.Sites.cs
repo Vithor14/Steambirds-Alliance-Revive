@@ -22,6 +22,8 @@ public static partial class WorldServer
         // A unit this site was created to keep in the biome (WorldBiomeMinimum). Empty = an ordinary group.
         // When that leader dies, the pieces that came with it are removed and the site rests.
         public string Kept = "";
+        // The formation id that kept leader was born with (empty = the AI or the unit binding decided).
+        public string KeptFormation = "";
         public int LeaderId;
         // The boss unit whose arena this site is (the center of a WorldArenas arena). Empty = an ordinary site. An arena site is
         // only used by that boss, and the boss of an arena only spawns there.
@@ -141,6 +143,7 @@ public static partial class WorldServer
                 // Everybody of the group died: the site rests before it spawns again.
                 site.Active = false;
                 site.Kept = "";
+                site.KeptFormation = "";
                 site.LeaderId = 0;
                 s.Kills++;
                 site.ReadyAt = now + Math.Max(5.0, site.Region.SecondsPerStandardEnemyIn10x10 * Math.Max(1, site.LastCount) * settings.RespawnScale);
@@ -155,6 +158,7 @@ public static partial class WorldServer
                 if (site.Kept.Length > 0)
                     s.KeepLastHave[KeepKey(site.Region.Name, site.Kept)] = 0;
                 site.Kept = "";
+                site.KeptFormation = "";
                 site.LeaderId = 0;
                 site.ReadyAt = now + 3.0;
             }
@@ -272,6 +276,7 @@ public static partial class WorldServer
                 {
                     Site? free = NearestReadySite(s, regionName, unit, players, spawn2, now);
                     if (free == null) break;
+                    // Each call looks at what is already alive, so a minimum that covers every form spawns the missing one.
                     int created = SpawnKept(s, handle, free, unit, settings, now, log);
                     if (created == 0)
                     {
@@ -335,26 +340,66 @@ public static partial class WorldServer
         return best;
     }
 
-    // One unit the biome keeps. The Five Star and the train use their formation. Any other boss comes with its parts.
-    // Returns how many units were created.
+    // One unit the biome keeps. The Five Star and the train use their formation. A unit with several forms keeps one of
+    // each when the minimum covers them. Any other boss comes with its parts. Returns how many units were created.
     private static int SpawnKept(Session s, NetConnection handle, Site site, string unit, WorldSettings.EnemySettings settings, double now,
         Action<string, string> log)
     {
+        string leadFormation = ChooseKeptFormation(s, handle, site.Region.Name, unit);
         if (SteambirdsShared.WorldBiomeMinimum.BuiltInCount(site.Region.Name, unit) == 0 &&
             WorldEnemyPools.BossChoicesFor(site.Region).Any(b => b.Name.Equals(unit, StringComparison.OrdinalIgnoreCase)))
-            return PlaceKeptBoss(s, handle, site, unit, settings, now, log);
+            return PlaceKeptBoss(s, handle, site, unit, settings, now, log, leadFormation);
         var templates = new List<(string Template, bool Leader)> { (unit, true) };
-        return PlaceSiteUnits(s, handle, site, templates, true, settings, now, log, unit);
+        return PlaceSiteUnits(s, handle, site, templates, true, settings, now, log, unit, leadFormation);
+    }
+
+    // The form this kept spawn uses. One form is that form. Several, when the minimum covers them, is the one not alive yet.
+    private static string ChooseKeptFormation(Session s, NetConnection handle, string regionName, string unit)
+    {
+        IReadOnlyList<string> forms = WorldEnemyLists.FormsOf(regionName, unit);
+        int minimum = WorldEnemyLists.MinimumCount(regionName, unit);
+        Dictionary<string, int>? alive = SteambirdsShared.WorldFormationVariants.KeepsOneOfEach(minimum, forms.Count)
+            ? AliveByForm(s, handle, regionName, unit, forms)
+            : null;
+        return SteambirdsShared.WorldFormationVariants.Choose(forms, minimum, true, alive, random.Next()) ?? "";
+    }
+
+    // How many leaders of each form are already alive in the biome. A leader with no form id counts as the first form.
+    private static Dictionary<string, int> AliveByForm(Session s, NetConnection handle, string regionName, string unit, IReadOnlyList<string> forms)
+    {
+        var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var tracked = new HashSet<int>();
+        string fallback = forms.Count > 0 ? forms[0] : "";
+        foreach (Site site in s.Sites)
+        {
+            if (!site.Active || !site.Region.Name.Equals(regionName, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!site.Kept.Equals(unit, StringComparison.OrdinalIgnoreCase)) continue;
+            if (site.LeaderId == 0 || !Enemies.IsAlive(handle, site.LeaderId)) continue;
+            string form = site.KeptFormation.Length > 0 ? site.KeptFormation : fallback;
+            map.TryGetValue(form, out int count);
+            map[form] = count + 1;
+            tracked.Add(site.LeaderId);
+        }
+        Enemies.VisitSoloTemplate(handle, unit, (id, x, y, formation) =>
+        {
+            if (tracked.Contains(id)) return;
+            WorldData.Region? at = s.Map!.RegionOfPoint(x, y);
+            if (at == null || !at.Name.Equals(regionName, StringComparison.OrdinalIgnoreCase)) return;
+            string form = formation.Length > 0 ? formation : fallback;
+            map.TryGetValue(form, out int count);
+            map[form] = count + 1;
+        });
+        return map;
     }
 
     // A boss the biome keeps at 1: the unit, its formation or its parts, asleep until a player is close.
     private static int PlaceKeptBoss(Session s, NetConnection handle, Site site, string unit, WorldSettings.EnemySettings settings, double now,
-        Action<string, string> log)
+        Action<string, string> log, string leadFormation)
     {
         WorldEnemyPools.BossGroup bossGroup = WorldEnemyPools.BossGroupOf(site.Region, unit);
         string group = "site:" + site.Index;
         float rotation = (float)(random.NextDouble() * 360.0 - 180.0);
-        int id = Enemies.CreateFromScript(s.Server, handle, Role, EnsureBossType(bossGroup.Name, settings, true, site.Region.Name),
+        int id = Enemies.CreateFromScript(s.Server, handle, Role, EnsureBossType(bossGroup.Name, settings, true, site.Region.Name, leadFormation),
             site.X, site.Y, rotation, group, null, null, now, log);
         if (id == 0)
         {
@@ -400,12 +445,14 @@ public static partial class WorldServer
         site.LastCount = created;
         site.Active = true;
         site.Kept = unit;
+        site.KeptFormation = leadFormation;
         site.LeaderId = id;
         s.Spawned++;
         if (s.Spawned <= 24)
         {
             log("WORLD", "[world] site " + site.Index + " (" + site.Region.Name + ", tier " + site.Region.Tier + ", at " + site.X.ToString("0") + ", " +
-                site.Y.ToString("0") + ") spawned kept boss " + unit + " (asleep until a player is within " + settings.WakeRadius.ToString("0") + " units)");
+                site.Y.ToString("0") + ") spawned kept boss " + unit + (leadFormation.Length > 0 ? " as " + leadFormation : "") +
+                " (asleep until a player is within " + settings.WakeRadius.ToString("0") + " units)");
         }
         return created;
     }
@@ -464,29 +511,35 @@ public static partial class WorldServer
         // A solo enemy is the only unit of the site, so it can carry a formation the same way a leader does.
         if (lead == null && family.Solo && templates.Count > 0) lead = templates[0].Template;
         bool formationOwns = false;
+        string leadFormation = "";
         if (lead != null)
         {
-            string? hostFormation = WorldEnemyLists.HostFormation(site.Region.Name, lead);
+            // A group picks one form at random. The minimum path (SpawnKept) is what keeps one of each.
+            IReadOnlyList<string> forms = WorldEnemyLists.FormsOf(site.Region.Name, lead);
+            string? picked = SteambirdsShared.WorldFormationVariants.Choose(forms, 0, false, null, random.Next());
+            if (!string.IsNullOrWhiteSpace(picked)) leadFormation = picked;
             string? host = WorldEnemyLists.HostAi(site.Region.Name, lead);
-            formationOwns = !string.IsNullOrWhiteSpace(hostFormation)
+            formationOwns = leadFormation.Length > 0
                 || (host != null ? Formations.ForAi(host) != null : Formations.For(lead) != null);
             if (formationOwns) templates = new List<(string Template, bool Leader)> { (lead, true) };
         }
 
-        return PlaceSiteUnits(s, handle, site, templates, formationOwns, settings, now, log, "");
+        return PlaceSiteUnits(s, handle, site, templates, formationOwns, settings, now, log, "", leadFormation);
     }
 
     // Puts the units on the site, asleep. "kept" is the unit the biome is keeping (empty = an ordinary group): its formation
-    // is tracked with the site, and the group is removed when that leader dies.
+    // is tracked with the site, and the group is removed when that leader dies. "leadFormation" is forced on the leader
+    // (empty = the AI or the unit binding decides).
     private static int PlaceSiteUnits(Session s, NetConnection handle, Site site, List<(string Template, bool Leader)> templates,
-        bool formationOwns, WorldSettings.EnemySettings settings, double now, Action<string, string> log, string kept)
+        bool formationOwns, WorldSettings.EnemySettings settings, double now, Action<string, string> log, string kept, string leadFormation)
     {
         string group = "site:" + site.Index;
         int created = 0;
         int leaderId = 0;
         foreach ((string template, bool isLeader) in templates)
         {
-            string key = EnsureType(template, settings, site.Region.Name);
+            bool carry = leadFormation.Length > 0 && isLeader && leaderId == 0;
+            string key = EnsureType(template, settings, site.Region.Name, carry ? leadFormation : "");
             float x = site.X, y = site.Y;
             if (created > 0)
             {
@@ -531,27 +584,29 @@ public static partial class WorldServer
         }
         site.Active = true;
         site.Kept = kept;
+        site.KeptFormation = kept.Length > 0 ? leadFormation : "";
         site.LeaderId = kept.Length > 0 ? leaderId : 0;
         s.Spawned++;
         if (s.Spawned <= 6 || kept.Length > 0 && s.Spawned <= 12)
         {
             log("WORLD", "[world] site " + site.Index + " (" + site.Region.Name + ", tier " + site.Region.Tier + ", at " + site.X.ToString("0") + ", " +
                 site.Y.ToString("0") + ") spawned " + (kept.Length > 0 ? "kept " : "") +
-                string.Join(", ", templates.Select(u => u.Template).Take(created)) + " (asleep until a player is within " +
-                settings.WakeRadius.ToString("0") + " units)");
+                string.Join(", ", templates.Select(u => u.Template).Take(created)) +
+                (leadFormation.Length > 0 ? " as " + leadFormation : "") +
+                " (asleep until a player is within " + settings.WakeRadius.ToString("0") + " units)");
         }
         return created;
     }
 
     // The enemy type of a template in the world: the game's unit with the default AI (generic_chase), free to roam. A type with the same
     // key in enemies.json ("world/<template>") replaces it, so the host or the Enemy AI tab can give it its own AI.
-    private static string EnsureType(string template, WorldSettings.EnemySettings settings, string regionName)
+    private static string EnsureType(string template, WorldSettings.EnemySettings settings, string regionName, string formation)
     {
         // The AI the host picked for this unit in this biome (world-enemies.json). A unit with its own AI is a type of its own.
         string ai = WorldEnemyLists.AiFor(regionName, template);
         if (ai.Equals(WorldEnemyLists.DefaultAi, StringComparison.OrdinalIgnoreCase))
             ai = Formations.DefaultAi(template) ?? Enemies.WorldAiMadeFor(template) ?? ai;
-        string formation = WorldEnemyLists.HostFormation(regionName, template) ?? "";
+        formation = (formation ?? "").Trim();
         string key = "world/" + template
             + (ai.Equals(WorldEnemyLists.DefaultAi, StringComparison.OrdinalIgnoreCase) ? "" : "~" + ai)
             + (formation.Length == 0 ? "" : "~f-" + formation);

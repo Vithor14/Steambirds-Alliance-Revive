@@ -136,6 +136,9 @@ internal sealed class ThemedListView : ListView
     public int PictureColumn { get; set; } = -1;
     public Func<ListViewItem, int, Image?>? PictureOf { get; set; }
 
+    // A section or group header: a header color instead of the stripe, so the rows under it read as one group.
+    public Func<ListViewItem, bool>? IsHeader { get; set; }
+
     // The whole row is drawn here. Windows asks for a redraw of the item alone when the mouse goes over it (without the
     // sub-items), so painting only the background here, and the texts in OnDrawSubItem, made the texts vanish on hover.
     protected override void OnDrawItem(DrawListViewItemEventArgs e)
@@ -172,9 +175,16 @@ internal sealed class ThemedListView : ListView
         using (var brush = new SolidBrush(RowBack(item, item.Index, p))) g.FillRectangle(brush, bounds);
 
         ListViewItem.ListViewSubItem sub = item.SubItems[column];
-        Color fore = item.Selected ? p.SelectionText : sub.ForeColor;
+        bool header = IsHeader != null && IsHeader(item);
+        Color fore = item.Selected ? p.SelectionText : header ? p.Text : sub.ForeColor;
         Rectangle text = bounds;
         text.Inflate(-Dpi.Px(this, 8), 0);
+        if (column == 0 && item.IndentCount > 0)
+        {
+            int indent = Dpi.Px(this, 14) * item.IndentCount;
+            text.X += indent;
+            text.Width = Math.Max(0, text.Width - indent);
+        }
         if (column == PictureColumn && PictureOf != null)
         {
             int size = Math.Max(8, Math.Min(bounds.Height - Dpi.Px(this, 4), Dpi.Px(this, PictureSize)));
@@ -188,13 +198,14 @@ internal sealed class ThemedListView : ListView
             text.X += indent;
             text.Width = Math.Max(0, text.Width - indent);
         }
-        TextRenderer.DrawText(g, sub.Text ?? "", sub.Font ?? Font, text, fore,
+        TextRenderer.DrawText(g, sub.Text ?? "", item.Font ?? Font, text, fore,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
     }
 
     private Color RowBack(ListViewItem item, int index, Theme.Palette p)
     {
         if (item.Selected) return Focused ? p.Selection : Theme.Blend(p.Input, p.Selection, 0.65f);
+        if (IsHeader != null && IsHeader(item)) return Theme.Blend(p.Header, p.Input, 0.45f);
         return index % 2 == 1 ? Theme.Blend(p.Input, p.Surface, 0.55f) : p.Input;
     }
 }

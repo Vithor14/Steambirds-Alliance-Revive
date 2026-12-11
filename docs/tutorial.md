@@ -83,12 +83,13 @@ Technical reference of the rebuilt tutorial (client 201219.1413). Written on 14/
 
 ## Exit
 - Exit portal (flags 2|4) → `SendMarkDungeonFinished` + `ServerSendMeThroughPortal` → `ClientPortalResult` + `ClientSwitchToServerWithPlane`.
+- **First mission (0.15.0).** The game's quest `tut_01` ("First Mission", `Quests/quests_tutorial`) is kill 3 of `trainA01` (the texts call it Scavenger Convoy) in the open world, and the talk `tut_01_complete` then sends the pilot to Rebel City. Leaving the tutorial with that mission still open goes to the open world (`LeaveTutorial` in `Program.Transfers.cs`), not the Nexus. The carrier is aimed at the world. An account that already finished the mission, or a world that cannot be built, still goes to the Nexus. Accounts that finished the walker before this mission existed are not pulled back; `/reset_tutorial` or playing the tutorial again starts it. See `docs/quests.md`.
 - **Cause of the "vanished" carrier (found in the 4th version):**
   - The spawn went with only position and rotation.
   - The client extrapolates server entities with `position + velocity × time` (UnitUpdateCollection.Extrapolate). Without the velocity field, it uses the FieldUpdate "unset" value (1234567.9; −1234567.9).
   - Since the Portal has `minUpdateInterval` 1000, the extrapolation is not limited: the carrier walked off diagonally (+x, −y), down the corridor. The player saw it "down there", near the ring.
   - Now the spawn (`WorldObjects.cs`) always sends the velocity (0, 0) (mask 1|2|4).
-- Safety exit kept: 90 s after the portal, or `/leave` after the boss, the server marks the tutorial and sends the player to the Nexus (wired in `Program.Transfers.cs`).
+- Safety exit kept: 90 s after the portal, or `/leave` after the boss, the server marks the tutorial and leaves by the same path as the carrier (the open world while the first mission is open, otherwise the Nexus; wired in `Program.Transfers.cs`).
 
 ## Chat commands (tutorial)
 `/step N` (1 drones, 2 ring, 3 crate, 4 boss gate, 5 portal), `/portal`, `/leave`, `/restart`, `/tutorialhelp`. `/restart` also picks up the new map if the file changed.

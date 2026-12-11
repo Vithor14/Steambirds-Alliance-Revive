@@ -65,13 +65,13 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [x] `tieleader2` - Dread Rachel - AI `tieleader2_ai` - **leads formation** `tie_leader_dread_rachel`
 - [x] `tiewingman` - Peg Boy - AI `tiewingman_ai` - **part of formation** `tie_leader_dread_rachel`
 - [x] `tiewingman_big` - Big Boy - AI `tiewingman_big_ai` - **part of formation** `tie_leader_dread_rachel`
-- [x] `trainA01` - Scavenger Convoy - AI `world_train_head` - **leads formation** `shield_convoy`
+- [x] `trainA01` - Scavenger Convoy - AI `world_train_head` - **leads formation** `shield_convoy`, `shield_convoy_2`
 
 **Unarmed units** (3)
 
 - [x] `grunt` - Rubble Rat - AI `grunt_ai`, `world_formation_turret` - **part of formation** `grunt_leader`
 - [x] `gruntleader` - Rubble Rat - AI `gruntleader_ai` - **leads formation** `grunt_leader`
-- [x] `trainA02` - Scavenger - AI `world_formation_turret`, `world_train_head` - **leads formation** `shield_convoy_2`
+- [x] `trainA02` - Scavenger - AI `world_formation_turret`
 
 ## Open world: Mecha Hunting Grounds
 

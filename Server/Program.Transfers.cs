@@ -95,6 +95,27 @@ public static partial class Program
             $"({type}, {PlayerSessions.NameOf(connection)}, {bytes} bytes{(plane != null ? $", plane {plane.Class}/{plane.Variant}" : ", no plane")})");
     }
 
+    // The walker tutorial is over. The game's first mission (kill 3 Scavenger Convoys, Quests\FirstMission.cs) is played
+    // in the open world; Rebel City comes after it. An account that already finished that mission goes to the Nexus,
+    // which is also the fallback when the world cannot be built.
+    static void LeaveTutorial(NetServer server, NetConnection connection, string reason)
+    {
+        using Accounts.Scope accountScope = Accounts.UseFor(connection);
+        Accounts.MarkDungeonFinished(Tutorial.DungeonName);
+        if (RequestedTutorial != Tutorial.DungeonName) Accounts.MarkDungeonFinished(RequestedTutorial);
+        if (FirstMission.ShouldEnterWorld())
+        {
+            FirstMission.Begin();
+            if (WorldServer.Available(out string why))
+            {
+                SendToWorld(server, connection, reason);
+                return;
+            }
+            Log("TUTORIAL", reason + ": the open world is unavailable (" + why + "), so the first mission waits and this pilot goes to the Nexus");
+        }
+        SendToNexus(server, connection, reason);
+    }
+
     // Switches the client to the open world server (terrain "Basic"), with the plane.
     static void SendToWorld(NetServer server, NetConnection connection, string reason)
     {

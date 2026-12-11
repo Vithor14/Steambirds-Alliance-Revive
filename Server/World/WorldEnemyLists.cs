@@ -10,8 +10,10 @@ using System.Text.Json.Serialization;
 //             "counts" ({unit: how many}) makes the group exact: how many of each unit it creates each time.
 //   "ai":     {unit: AI id}: the AI file (Server\ai\brains) each unit of the region runs; a unit that is not in it runs generic_chase.
 //             Not kept for a unit that also has "formations": the formation overrides it.
-//   "formations": {unit: formation id}: the formation born with that unit when it leads a group or spawns alone.
-//             When set, the leader runs that formation's leader AI, ahead of "ai".
+//   "formations": {unit: formation id} or {unit: [id, id]}: the formation born with that unit when it leads a group
+//             or spawns alone. One id is a string. Several are the forms a spawn picks from (Shared\Maps\WorldFormationVariants.cs:
+//             random, or one of each when the biome's minimum covers every form). When set, the leader runs that
+//             formation's leader AI, ahead of "ai". No entry uses the built-in list (City Ruins: both train forms).
 //   "boss":   the unit that "spawn boss here" (the launcher's map menu) creates in the region. Empty = the default boss of the region.
 //   "minimum": {unit: count}: how many of that unit the biome keeps alive while a player is nearby. A unit that is not in it uses
 //             the built-in count (Shared\Maps\WorldBiomeMinimum.cs: City Ruins keeps 2 Five Star leaders and 2 trains; every
@@ -45,10 +47,11 @@ public static class WorldEnemyLists
         public List<GroupEntry>? Groups { get; set; }
         // The AI of each unit of the region (by the game's unit name). Missing = the default AI of the open world.
         public Dictionary<string, string>? Ai { get; set; }
-        // The formation born with each unit when that unit leads a group or spawns alone. When set, it overrides Ai
-        // for that unit: the leader runs the formation's leader AI. Missing = the AI's formation, or the one bound
-        // to the unit when the AI is generic.
-        public Dictionary<string, string>? Formations { get; set; }
+        // The formation, or the forms, born with each unit when that unit leads a group or spawns alone. When set,
+        // it overrides Ai for that unit: the leader runs the formation's leader AI. Missing = the built-in forms
+        // (WorldFormationVariants), or the AI's formation, or the one bound to the unit when the AI is generic.
+        [JsonConverter(typeof(SteambirdsShared.FormationMapConverter))]
+        public Dictionary<string, List<string>>? Formations { get; set; }
         // How many of each unit the biome keeps alive while a player is nearby. A unit that is not in it uses the built-in
         // count (WorldBiomeMinimum). 0 = the host turned that built-in off.
         public Dictionary<string, int>? Minimum { get; set; }
@@ -168,11 +171,21 @@ public static class WorldEnemyLists
         return DefaultAi;
     }
 
-    // The formation the host picked for a unit in a region (null = none picked; the AI or the unit binding decides).
-    public static string? HostFormation(string regionName, string unit)
+    // The forms a unit of a region is born as when it leads or spawns alone (host list, or the built-in ones).
+    // Empty = the AI or the unit binding decides. An AI the host picked for the unit turns the built-in list off.
+    public static IReadOnlyList<string> FormsOf(string regionName, string unit)
     {
-        Dictionary<string, string>? choices = Of(regionName)?.Formations;
-        return choices != null && choices.TryGetValue(unit, out string? id) && !string.IsNullOrWhiteSpace(id) ? id.Trim() : null;
+        return SteambirdsShared.WorldFormationVariants.Effective(regionName, unit, Of(regionName)?.Formations, HostAi(regionName, unit) != null);
+    }
+
+    // How many of this unit the biome keeps (0 when it is not in the minimum list).
+    public static int MinimumCount(string regionName, string unit)
+    {
+        foreach ((string name, int count) in Minimums(regionName))
+        {
+            if (name.Equals(unit, StringComparison.OrdinalIgnoreCase)) return count;
+        }
+        return 0;
     }
 
     private static void ReloadIfChanged()
@@ -200,8 +213,15 @@ public static class WorldEnemyLists
                     entry.Ai = new Dictionary<string, string>(entry.Ai.Where(p => !string.IsNullOrWhiteSpace(p.Key) && !string.IsNullOrWhiteSpace(p.Value))
                         .ToDictionary(p => p.Key.Trim(), p => p.Value.Trim(), StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase);
                 if (entry.Formations != null)
-                    entry.Formations = new Dictionary<string, string>(entry.Formations.Where(p => !string.IsNullOrWhiteSpace(p.Key) && !string.IsNullOrWhiteSpace(p.Value))
-                        .ToDictionary(p => p.Key.Trim(), p => p.Value.Trim(), StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase);
+                {
+                    var forms = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+                    foreach (KeyValuePair<string, List<string>> pair in entry.Formations)
+                    {
+                        List<string> ids = SteambirdsShared.WorldFormationVariants.Clean(pair.Value);
+                        if (!string.IsNullOrWhiteSpace(pair.Key) && ids.Count > 0) forms[pair.Key.Trim()] = ids;
+                    }
+                    entry.Formations = forms.Count > 0 ? forms : null;
+                }
                 if (entry.Minimum != null)
                     entry.Minimum = entry.Minimum.Where(p => !string.IsNullOrWhiteSpace(p.Key))
                         .ToDictionary(p => p.Key.Trim(), p => Math.Clamp(p.Value, 0, SteambirdsShared.WorldBiomeMinimum.Max), StringComparer.OrdinalIgnoreCase);

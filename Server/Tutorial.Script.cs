@@ -52,20 +52,35 @@ public static partial class Tutorial
 
     // ================================================================== exit
 
-    // Exit portal (prefab 11, default art: the carrier) to the Nexus, at (a, b).
+    // Exit portal (prefab 11, default art: the carrier). The first mission leaves for the open world; a pilot who already
+    // finished it leaves for the Nexus. The switch itself is LeaveTutorial: this address is what the carrier shows.
     private static void CreatePortal(Session sess, float a, float b, double now, Action<string, string> log, double autoExitSeconds)
     {
         if (sess.Portal != 0) return;
         Ground.ToWorld(a, b, out float x, out float y);
         int id = WorldObjects.NewShortId();
-        WorldObjects.SendExitPortal(sess.Server, sess.Connection, id, x, y, portalDestination, nexusId, "Nexus",
-            gameVersion, nexusTags, now);
+        IPEndPoint destination = portalDestination;
+        long hostId = nexusId;
+        string hostName = "Nexus";
+        string[] tags = nexusTags;
+        using (Accounts.Scope scope = Accounts.UseFor(sess.Connection))
+        {
+            if (FirstMission.ShouldEnterWorld() && WorldServer.Available(out _))
+            {
+                destination = WorldServer.Address;
+                hostId = WorldServer.HostId;
+                hostName = WorldSettingsFile.Current.Name;
+                tags = Array.Empty<string>();
+            }
+        }
+        WorldObjects.SendExitPortal(sess.Server, sess.Connection, id, x, y, destination, hostId, hostName,
+            gameVersion, tags, now);
         sess.Portal = id;
         sess.PortalX = x;
         sess.PortalY = y;
         sess.Objects.Add((id, x, y));
         log("TUTORIAL", "[tutorial] exit portal " + id + " (carrier) created at (" + Num(x) + ", " + Num(y) + "), tile (" +
-            Num(a) + ", " + Num(b) + ") -> Nexus " + portalDestination + "; automatic exit in " + Num((float)autoExitSeconds) + " s");
+            Num(a) + ", " + Num(b) + ") -> " + hostName + " " + destination + "; automatic exit in " + Num((float)autoExitSeconds) + " s");
         Schedule(sess, now + autoExitSeconds, "automatic exit", _ => LeaveAlone(sess, "automatic exit (the player did not enter the carrier)", log));
     }
 
@@ -80,7 +95,7 @@ public static partial class Tutorial
             return;
         }
         sess.Left = true;
-        log("TUTORIAL", "[tutorial] " + reason + ": going to the Nexus");
+        log("TUTORIAL", "[tutorial] " + reason + ": leaving the tutorial");
         ExitToNexus(sess.Server, sess.Connection, "[tutorial] " + reason);
     }
 

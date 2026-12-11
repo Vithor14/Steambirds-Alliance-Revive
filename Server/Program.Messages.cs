@@ -208,6 +208,14 @@ public static partial class Program
             // the quest requirements read (tutorial done, quests finished).
             PlayerQuests.Send(server, connection, null);
 
+            // The first mission is played in the open world. A pilot who reaches the Nexus with it still open (a death,
+            // the menu, a new login) is sent on; the client is waiting to be switched and would sit on a black screen.
+            if (role == RoleNexus && !MapTest.Active && FirstMission.IsActive() && WorldServer.HasRoom() && WorldServer.Available(out _))
+            {
+                SendToWorld(server, connection, "[nexus] the first mission is still open");
+                return;
+            }
+
             // Floor: in the tutorial, the script's plan (rooms, corridors and gates); in the Nexus, the Rebel City.
             // Goes after the welcome, on the same reliable channel (guaranteed order).
             if (role == RoleTutorial)
@@ -301,6 +309,7 @@ public static partial class Program
         if (msgId == MsgSendResetDungeonFinished)
         {
             int removedCount = Accounts.ClearFinishedDungeons();
+            FirstMission.Reset();
             Log("TUTORIAL", $"[{RoleName(role)}] SendResetDungeonFinished from {PlayerSessions.NameOf(msg.SenderConnection)}: {removedCount} dungeon(s) taken off the finished list");
             return;
         }
@@ -410,7 +419,7 @@ public static partial class Program
             // Makes sure the mark is there even if SendMarkDungeonFinished did not arrive before.
             Accounts.MarkDungeonFinished(Tutorial.DungeonName);
             Log("PORTAL", $"[tutorial] ServerSendMeThroughPortal({portal}): exit portal -> ClientPortalResult true");
-            SendToNexus(server, msg.SenderConnection, "[tutorial] tutorial exit through the portal");
+            LeaveTutorial(server, msg.SenderConnection, "[tutorial] tutorial exit through the portal");
             return;
         }
 

@@ -25,6 +25,7 @@ public static class QuestHandler
         QuestHandler.log = log;
         QuestSettingsFile.Start(log);
         QuestCatalog.Start(log);
+        FirstMission.Start(log);
     }
 
     public static bool Handle(NetServer server, NetIncomingMessage msg, ushort msgId, string role)
@@ -128,7 +129,8 @@ public static class QuestHandler
         foreach (string required in def.RequiredQuests)
         {
             bool tutorial = QuestCatalog.TutorialQuests.Contains(required);
-            if (tutorial && d.FinishedDungeons.Count > 0) continue;
+            // While the first mission is open, tut_complete is not done yet: the Pub stays closed until the convoys are gone.
+            if (tutorial && d.FinishedDungeons.Count > 0 && d.Quests.FirstMission != "active") continue;
             if (d.Quests.Done.Keys.Any(k => QuestCatalog.Parse(k).ConfigId == required)) continue;
             return false;
         }
@@ -509,7 +511,9 @@ public static class QuestHandler
             LootDrops.SpawnBag(server, connection, InventoryStore.NewItem(drops[i]), bx, by, now, "quest " + templateName);
         }
         if (drops.Count > 0) log("QUEST", templateName + " dropped quest item(s) " + string.Join(", ", drops));
-        if (changed) PlayerQuests.Send(server, connection, null);
+        // The first mission completes itself at 3 (it has no giver). TryComplete sends the quest list when it finishes.
+        bool finishedMission = FirstMission.TryComplete(server, connection);
+        if (changed && !finishedMission) PlayerQuests.Send(server, connection, null);
     }
 
     // A dungeon of this player was finished (DungeonServer.MarkFinished): encounter and questComplete goals of that dungeon are done.

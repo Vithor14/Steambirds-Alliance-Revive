@@ -181,7 +181,9 @@ public static partial class WorldServer
         bossName = bossGroup.Name;
         created = 0;
         float rotation = (float)(random.NextDouble() * 360.0 - 180.0);
-        int id = Enemies.CreateFromScript(s.Server, handle, Role, EnsureBossType(bossGroup.Name, settings, true, region.Name), x, y, rotation, group, null, null, now, log);
+        IReadOnlyList<string> forms = WorldEnemyLists.FormsOf(region.Name, bossGroup.Name);
+        string leadFormation = SteambirdsShared.WorldFormationVariants.Choose(forms, 0, false, null, random.Next()) ?? "";
+        int id = Enemies.CreateFromScript(s.Server, handle, Role, EnsureBossType(bossGroup.Name, settings, true, region.Name, leadFormation), x, y, rotation, group, null, null, now, log);
         if (id == 0) return 0;
         created = Enemies.SpawnFormationMembers(handle, id, now, log);
         if (created == 0 && !Enemies.HasFormation(handle, id))
@@ -214,10 +216,10 @@ public static partial class WorldServer
     // The game's unit as a boss ("world/boss/<unit>") or as a part or minion of one ("world/part/<unit>") of the open world: the default
     // AI (chase), free to roam. A type with the same key in enemies.json replaces it, so the host or the Enemy AI tab can give it its
     // own AI.
-    private static string EnsureBossType(string template, WorldSettings.EnemySettings settings, bool boss, string regionName)
+    private static string EnsureBossType(string template, WorldSettings.EnemySettings settings, bool boss, string regionName, string formation = "")
     {
         string ai = BossAi(regionName, template, boss);
-        string formation = boss ? WorldEnemyLists.HostFormation(regionName, template) ?? "" : "";
+        formation = boss ? (formation ?? "").Trim() : "";
         string key = (boss ? "world/boss/" : "world/part/") + template
             + (ai.Equals(WorldEnemyLists.DefaultAi, StringComparison.OrdinalIgnoreCase) ? "" : "~" + ai)
             + (formation.Length == 0 ? "" : "~f-" + formation);

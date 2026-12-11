@@ -35,6 +35,10 @@ public static partial class WorldServer
 
     private static IPEndPoint worldEndpoint = new IPEndPoint(IPAddress.Loopback, 1114);
     private static long worldHostId = 4;
+
+    // The address the tutorial's exit carrier shows when the first mission sends the pilot here.
+    public static IPEndPoint Address => worldEndpoint;
+    public static long HostId => worldHostId;
     private static string gameVersion = "201219.1413";
     private static Action<string, string> logger = (_, _) => { };
     private static readonly Random random = new Random();
@@ -187,7 +191,11 @@ public static partial class WorldServer
             if (s == null || !s.Members.Contains(connection)) return;
             s.Server = server;
             // The active quest the account saved (Quests\ActiveQuests.cs; the island mission until they pick another): the pointer follows it.
-            s.ActiveQuest[connection.RemoteUniqueIdentifier] = ActiveQuests.ForWelcome(IslandQuestId(ProcId));
+            // The first mission, when it is open, is the quest on screen instead of the island mission.
+            if (FirstMission.IsActive()) FirstMission.Begin();
+            s.ActiveQuest[connection.RemoteUniqueIdentifier] = FirstMission.IsActive()
+                ? FirstMission.QuestId
+                : ActiveQuests.ForWelcome(IslandQuestId(ProcId));
             if (s.Map == null)
             {
                 WorldObjects.SendChat(server, connection, "The open world did not load: " + s.LoadError + ". Going back to the Nexus.");
@@ -301,8 +309,10 @@ public static partial class WorldServer
                 Enemies.SendStateTo(connection, now);
                 foreach (Carrier carrier in s.Carriers.Values) SendCarrier(s, connection, carrier, now);
                 WorldSettings settings = WorldSettingsFile.Current;
-                WorldObjects.SendChat(server, connection, "Welcome to " + settings.Name + "! The farther from the center, the stronger the enemies. " +
-                    "The way back is the menu's Return to Rebel City.");
+                string? mission = FirstMission.ArrivalLine();
+                WorldObjects.SendChat(server, connection, mission ?? ("Welcome to " + settings.Name + "! The farther from the center, the stronger the enemies. " +
+                    "The way back is the menu's Return to Rebel City."));
+                if (mission != null) FirstMission.QueueBriefing(connection);
                 log("WORLD", "[world] " + PlayerSessions.NameOf(connection) + " received the state of the world (" +
                     s.Sites.Count(x => x.Active) + " active site(s), " + s.Carriers.Count + " carrier(s))");
             }
@@ -312,6 +322,9 @@ public static partial class WorldServer
     // Called by the UDP loop of the world server, many times per second.
     public static void Update(NetServer server, double now, Action<string, string> log)
     {
+        // Spoken lines and the trip to Rebel City run after the lock: they touch the account, and this lock is already held
+        // by paths that took the account first.
+        var due = new List<Action>();
         lock (Game.Lock)
         {
             Session? stale = session;
@@ -328,28 +341,46 @@ public static partial class WorldServer
             // What the host asks for from the launcher's map (a boss here, a dungeon carrier).
             ProcessRequests(server, now, log);
             Session? s = session;
-            if (s == null || s.Server != server || s.Pregenerated) return;
-            // The edge wall is checked ten times per second, faster than the rest of the world.
-            if (now >= s.NextEdgeCheck)
+            if (s != null && s.Server == server && !s.Pregenerated)
             {
-                s.NextEdgeCheck = now + EdgeCheckInterval;
-                EnforceEdge(s, now);
+                // The edge wall is checked ten times per second, faster than the rest of the world.
+                if (now >= s.NextEdgeCheck)
+                {
+                    s.NextEdgeCheck = now + EdgeCheckInterval;
+                    EnforceEdge(s, now);
+                }
+                if (now >= s.NextTick)
+                {
+                    s.NextTick = now + TickInterval;
+                    if (s.Members.Any(c => c.Status == NetConnectionStatus.Connected))
+                    {
+                        try
+                        {
+                            FirstMission.CollectDue(server, s.Members, due);
+                            Tick(s, now, log);
+                        }
+                        catch (Exception e)
+                        {
+                            tickErrors++;
+                            if (tickErrors <= 5 || tickErrors % 200 == 0)
+                            {
+                                string stack = (e.StackTrace ?? "").Split('\n').FirstOrDefault()?.Trim() ?? "";
+                                log("WORLD", "world error (" + tickErrors + "): " + e.GetType().Name + ": " + e.Message + " | " + stack);
+                            }
+                        }
+                    }
+                }
             }
-            if (now < s.NextTick) return;
-            s.NextTick = now + TickInterval;
-            if (!s.Members.Any(c => c.Status == NetConnectionStatus.Connected)) return;
+        }
+        foreach (Action action in due)
+        {
             try
             {
-                Tick(s, now, log);
+                action();
             }
             catch (Exception e)
             {
-                tickErrors++;
-                if (tickErrors <= 5 || tickErrors % 200 == 0)
-                {
-                    string stack = (e.StackTrace ?? "").Split('\n').FirstOrDefault()?.Trim() ?? "";
-                    log("WORLD", "world error (" + tickErrors + "): " + e.GetType().Name + ": " + e.Message + " | " + stack);
-                }
+                log("WORLD", "first mission: " + e.GetType().Name + ": " + e.Message);
             }
         }
     }
@@ -368,6 +399,7 @@ public static partial class WorldServer
             s.EdgePushed.Remove(peer);
             s.EdgeWarned.Remove(peer);
             s.JoinedAt.Remove(peer);
+            FirstMission.Forget(peer);
             if (s.Members.Count > 0)
             {
                 log("WORLD", "[world] a player left the open world (" + s.Members.Count + " left)");

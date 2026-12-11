@@ -65,8 +65,10 @@ public sealed class WorldEnemyRegion
     public List<WorldEnemyGroup>? Groups { get; set; }
     // The AI file each unit of the biome runs (unit name -> AI id). A unit that is not in it runs the default AI of the open world.
     public Dictionary<string, string>? Ai { get; set; }
-    // The formation born with each unit when it leads a group or spawns alone (unit name -> formation id).
-    public Dictionary<string, string>? Formations { get; set; }
+    // The formation, or the forms, born with each unit when it leads a group or spawns alone.
+    // One id is written as a string; several as a list (WorldFormationVariants).
+    [JsonConverter(typeof(SteambirdsShared.FormationMapConverter))]
+    public Dictionary<string, List<string>>? Formations { get; set; }
     // How many of each unit the biome keeps alive while a player is nearby. Missing unit = the built-in count
     // (WorldBiomeMinimum). 0 turns a built-in minimum off.
     public Dictionary<string, int>? Minimum { get; set; }
@@ -138,7 +140,8 @@ public sealed class WorldEnemyFiles
         public string Boss { get; set; } = "";
         public List<WorldEnemyGroup>? Groups { get; set; }
         public Dictionary<string, string>? Ai { get; set; }
-        public Dictionary<string, string>? Formations { get; set; }
+        [JsonConverter(typeof(SteambirdsShared.FormationMapConverter))]
+        public Dictionary<string, List<string>>? Formations { get; set; }
         public Dictionary<string, int>? Minimum { get; set; }
         public Dictionary<string, int>? Wait { get; set; }
     }
@@ -215,15 +218,17 @@ public sealed class WorldEnemyFiles
         foreach (KeyValuePair<string, EditRegion> pair in file.Regions)
         {
             if (pair.Value == null) continue;
-            Dictionary<string, string>? formations = null;
+            Dictionary<string, List<string>>? formations = null;
             if (pair.Value.Formations != null)
             {
-                formations = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                foreach (KeyValuePair<string, string> formation in pair.Value.Formations)
+                formations = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+                foreach (KeyValuePair<string, List<string>> formation in pair.Value.Formations)
                 {
-                    if (!string.IsNullOrWhiteSpace(formation.Key) && !string.IsNullOrWhiteSpace(formation.Value))
-                        formations[formation.Key.Trim()] = formation.Value.Trim();
+                    List<string> ids = SteambirdsShared.WorldFormationVariants.Clean(formation.Value);
+                    if (!string.IsNullOrWhiteSpace(formation.Key) && ids.Count > 0)
+                        formations[formation.Key.Trim()] = ids;
                 }
+                if (formations.Count == 0) formations = null;
             }
             Dictionary<string, int>? minimum = null;
             if (pair.Value.Minimum != null)
@@ -280,7 +285,7 @@ public sealed class WorldEnemyFiles
         }
         edit!.Ai ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         bool changed = isDefault ? Drop(edit.Ai, unit) : Put(edit.Ai, unit, ai);
-        if (!isDefault && Drop(edit.Formations, unit)) changed = true;
+        if (!isDefault && DropForms(edit.Formations, unit)) changed = true;
         if (edit.Ai.Count == 0) edit.Ai = null;
         if (edit.Formations != null && edit.Formations.Count == 0) edit.Formations = null;
         if (!HasContent(edit))
@@ -315,6 +320,19 @@ public sealed class WorldEnemyFiles
         if (found != null) map.Remove(found);
         map[key] = value;
         return true;
+    }
+
+    private static bool DropForms(Dictionary<string, List<string>>? map, string key)
+    {
+        if (map == null) return false;
+        string? found = null;
+        foreach (string existing in map.Keys)
+        {
+            if (!existing.Equals(key, StringComparison.OrdinalIgnoreCase)) continue;
+            found = existing;
+            break;
+        }
+        return found != null && map.Remove(found);
     }
 
     private static bool Drop(Dictionary<string, string>? map, string key)

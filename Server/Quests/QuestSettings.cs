@@ -282,6 +282,11 @@ public sealed class QuestSave
     // The quest the player tracks (the quest box's [-], PlayerData.activeQuestId): the instance id of a quest taken, an island quest
     // id ("Q-island-...") or "" for none. Null = the player never chose one (the open world then starts on its island mission).
     public string? ActiveQuestId { get; set; }
+    // The game's first mission (Quests\FirstMission.cs): "" never started (an account that finished the walker before it
+    // existed stays here), "active" in the open world, "done" after the three convoys.
+    public string FirstMission { get; set; } = "";
+    // tut_01_start has already been played for this attempt.
+    public bool FirstMissionBriefed { get; set; }
 
     // Drops the quests whose time is over (they go to Expired). Returns how many.
     public int DropExpired(long nowTicks)

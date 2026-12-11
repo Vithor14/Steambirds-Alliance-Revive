@@ -62,7 +62,7 @@ They only exist when the Steam build turns the debug commands on; in the current
 
 | Command | What it does |
 | --- | --- |
-| `/reset_tutorial` | Marks the tutorial as not played: the next login at the Nexus sends the player to the tutorial again |
+| `/reset_tutorial` | Marks the tutorial as not played: the next login at the Nexus sends the player to the tutorial again. The first mission (3 Scavenger Convoys) starts over too |
 | `/reset_client_event_once_keys` | Clears the client's "hint already shown" marks |
 
 ## Our server's commands
@@ -172,9 +172,9 @@ Only valid inside the tutorial.
 | --- | --- |
 | `/tutorialhelp` | Help and the current step |
 | `/step N` | Jumps to a step: 1 drones, 2 drone ring, 3 crate, 4 boss gate, 5 portal |
-| `/portal` | Creates the portal to the Nexus in front of you (or takes you to it, if it already exists) |
+| `/portal` | Creates the exit portal in front of you (or takes you to it, if it already exists). The first mission leaves for the open world; after that mission, for the Nexus |
 | `/restart` | Restarts the tutorial |
-| `/leave` | After the boss, goes to the Nexus without entering the carrier |
+| `/leave` | After the boss, leaves without entering the carrier (the open world while the first mission is open, otherwise the Nexus) |
 
 ### Enemies, for tests
 

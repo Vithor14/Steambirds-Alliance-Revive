@@ -44,6 +44,7 @@ internal static class AiReferences
     private static bool IsFormationField(IReadOnlyList<string> path) =>
         JsonStringRefs.Is(path, "types", "*", "formation") ||
         JsonStringRefs.Is(path, "regions", "*", "formations", "*") ||
+        JsonStringRefs.Is(path, "regions", "*", "formations", "*", JsonStringRefs.Item) ||
         JsonStringRefs.Is(path, "formation");                                              // an AI names its formation
 
     // A summon place "point:<formation>/<point>" names a formation too.

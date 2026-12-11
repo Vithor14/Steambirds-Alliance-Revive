@@ -135,7 +135,7 @@ internal sealed class WorldMapPage : UserControl
         legendBody.Controls.Add(carriersTitle);
         legendBody.Controls.Add(carriers);
 
-        enemiesPage = new WorldEnemiesPage(context, WorldEnemiesPart.Spawning);
+        enemiesPage = new WorldEnemiesPage(context);
         enemiesPage.DrawnChanged += ApplyLiveSettings;
         settingsPage = BuildSettings(context);
         settingsPage.Edited += ApplyLiveSettings;

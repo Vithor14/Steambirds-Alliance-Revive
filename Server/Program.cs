@@ -155,14 +155,8 @@ public static partial class Program
         // Tutorial script (default types and the exit portal's destination), then the unit catalog
         // (BepInEx\units_config.txt) and enemies.json: both are reread by themselves when they change.
         Tutorial.Start(NexusAddress, HostIdNexus, BuildVersion, NexusTags, Log);
-        // Tutorial exit without the carrier (automatic exit and /leave): as the exit portal would do.
-        Tutorial.ExitToNexus = (server, connection, reason) =>
-        {
-            using Accounts.Scope accountScope = Accounts.UseFor(connection);
-            Accounts.MarkDungeonFinished(Tutorial.DungeonName);
-            if (RequestedTutorial != Tutorial.DungeonName) Accounts.MarkDungeonFinished(RequestedTutorial);
-            SendToNexus(server, connection, reason);
-        };
+        // Tutorial exit without the carrier (automatic exit and /leave): the first mission goes to the open world.
+        Tutorial.ExitToNexus = (server, connection, reason) => LeaveTutorial(server, connection, reason);
         Enemies.Start(Log);
 
         // Dungeon server: dungeons.json (which dungeons, which map file, carriers in the Nexus) and the links
@@ -177,6 +171,7 @@ public static partial class Program
         WorldServer.SwitchToWorld = (server, connection, reason) => SendToWorld(server, connection, reason);
         WorldServer.SwitchToDungeon = (server, connection, type, reason) => SendToDungeon(server, connection, type, reason);
         WorldServer.ReturnToNexus = (server, connection, reason) => SendToNexus(server, connection, reason);
+        FirstMission.GoToNexus = (server, connection, reason) => SendToNexus(server, connection, reason);
 
         // Social (Social folder): friends, flocks and the way to a friend (social.json, flocks.json, accounts\<key>\social.json).
         // "Join Server" switches between the Nexus and the open world with the same links.

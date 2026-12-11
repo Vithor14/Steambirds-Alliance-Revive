@@ -3,10 +3,10 @@
   "id": "shield_convoy_2",
   "name": "shield_convoy_2",
   "author": "Steambirds Revive",
-  "description": "Train: cars in a line behind the head. Everyone but the tip is shielded while the tip lives. No tankShield bubble. The tip\u0027s death destroys the convoy.",
-  "bindToUnit": true,
+  "description": "Train: a short line of cars behind the head. The cars are shielded while the head lives. No tankShield bubble. The head's death destroys the convoy.",
+  "bindToUnit": false,
   "leader": {
-    "unit": "trainA02",
+    "unit": "trainA01",
     "ai": "world_train_head"
   },
   "spacing": 1,

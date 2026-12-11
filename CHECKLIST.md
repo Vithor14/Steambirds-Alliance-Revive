@@ -21,7 +21,7 @@
 | 5 | Items, inventory and loot | 17 | 0 | 0 |
 | 6 | Rebel City (Nexus) and buildings | 10 | 0 | 2 |
 | 7 | Open world (islands) | 15 | 1 | 1 |
-| 8 | Dungeons and tutorials | 23 | 2 | 2 |
+| 8 | Dungeons and tutorials | 24 | 2 | 2 |
 | 9 | Quests, missions and conversations | 9 | 2 | 1 |
 | 10 | Social: chat, friends, flocks and trade | 9 | 0 | 0 |
 | 11 | Combat Sim | 5 | 0 | 0 |
@@ -32,7 +32,7 @@
 | 16 | Launcher — Server tab | 15 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 9 | 0 | 0 |
 | 18 | Editors: maps, AI and formations | 27 | 0 | 0 |
-| | **Total** | **224** | **9** | **7** |
+| | **Total** | **225** | **9** | **7** |
 
 Notes and appendices are outside the count.
 
@@ -183,6 +183,7 @@ Code in `Server\World`, doc in `docs/open-world.md`.
 Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.md`, `docs/tutorial.md`, `docs/map-script.md`.
 
 - [x] Walker tutorial rebuilt from the Open Beta video (`maps\tutorial_walker.json`); played from start to finish on 23/11
+- [x] After the walker, the open world and First Mission (kill 3 Scavenger Convoys, quest `tut_01`) before Rebel City (`docs/tutorial.md`, `docs/quests.md`)
 - [x] Tutorial script in the map file (`script` section, engine in `Server\Scripting\`)
 - [x] Completed dungeon marked on the account (`/reset_tutorial` undoes it)
 - [x] End of the dungeon: Big Treasure as a DPS chest (`dpsChest`) and the loot of the chests; checked on 23/11
@@ -221,7 +222,7 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [ ] 🟡 Quest dialogues and guide arrow (`7334`, `54088`, `12007`): the Sergeant's start and completion lines of a dungeon's mission (`Quests\QuestDialogues.cs`) and the pointer to the mission's boss in the dungeons the game turns it on for (`dungeons.json` `questPointer`). `12007` (where a goal can be done) still answers empty; the open-world hunt missions, which carry most of the other lines, are not in the mission list
 - [x] Carrier missions: the list and the entry (section 8), `ClientMissionsChanged` `12002` when the list changes, the schedule (dungeons with a future `opensAt`) and `ClientMissionsPickFollowUpMission` `12003` when a run is done (`Dungeons\MissionUpdates.cs`). Only dungeon missions are listed
 - [ ] 🟡 Mission squads (`13500`–`13504`): the open world and each dungeon instance are one squad, so the radar of a dungeon shows the teammates (the plugin already does it in the open world) (`Social\Squads.cs`). `ClientSquadSetPowerLevel` `13505` is not sent
-- [x] Conversations (`27100`–`27103`): a request is answered by starting the conversation, `/conversation ID` starts any of the 62, and the reports go to the log (`Quests\Conversations.cs`). No flow of ours starts one by itself: the ones only the server started (`skydungeonfail`, `mission_already_completed`) belong to content we do not have
+- [x] Conversations (`27100`–`27103`): a request is answered by starting the conversation, `/conversation ID` starts any of the 62, and the reports go to the log (`Quests\Conversations.cs`). The first mission starts `tut_01_start` and `tut_01_complete`. The ones only the server started (`skydungeonfail`, `mission_already_completed`) belong to content we do not have
 - [x] Batch barks (`ClientShowBatchSpeech` `7333`): a dungeon map bark written `"keyA|keyB"` is said as one batch (`Quests\BatchSpeech.cs`)
 - [ ] Missions on a repeating schedule (after March 2020 the Meowza fight came once an hour); `opensAt` is one date (`docs/quests.md`)
 
@@ -249,7 +250,7 @@ Code in `Server\Social`, doc in `docs/social.md`.
 
 ## 12. Server switching
 
-- [x] Nexus ↔ tutorial carrying the same plane, with XP and level
+- [x] Nexus ↔ tutorial carrying the same plane, with XP and level. Leaving the tutorial with the first mission open goes to the open world (`docs/tutorial.md`)
 - [x] Nexus → dungeon and back with the same plane, also from the open world; tested on 23/11 with 3 players
 - [x] Go to another player's server (`43983`/`46627`, Nexus ↔ open world)
 - [x] Several Nexus and switching between them (`28738`): `nexusCount`, one UDP server and relay room per Nexus, the list in the login `procs` (`docs/multiplayer-and-accounts.md`)

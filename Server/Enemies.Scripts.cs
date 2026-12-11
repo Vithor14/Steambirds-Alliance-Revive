@@ -137,6 +137,24 @@ public static partial class Enemies
 
     private static bool SkipsRoomClear(Enemy enemy) => enemy.Ai != null && enemy.Ai.Brain.ExcludeFromRoomClear;
 
+    // Living units of this template that lead themselves. "visit" receives the id, the position and the formation id
+    // forced on the type (empty when the AI or the unit binding decided).
+    public static void VisitSoloTemplate(NetConnection connection, string template, Action<int, float, float, string> visit)
+    {
+        lock (Game.Lock)
+        {
+            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return;
+            foreach (Enemy enemy in inst.Enemies.Values)
+            {
+                if (enemy.Wreck || enemy.AllyKind != 0 || enemy.FormationMemberId.Length > 0) continue;
+                string name = enemy.Type.Template ?? "";
+                if (name.Length == 0 || name.StartsWith("auto:", StringComparison.OrdinalIgnoreCase)) name = enemy.Type.Name ?? "";
+                if (!name.Equals(template, StringComparison.OrdinalIgnoreCase)) continue;
+                visit(enemy.ShortId, enemy.X, enemy.Y, enemy.Type.Formation ?? "");
+            }
+        }
+    }
+
     // Living units of this template that lead themselves (not a piece of someone else's formation). "where" can limit them
     // by id and position (a biome, or units that are not already counted on a spawn site).
     public static int CountSoloTemplate(NetConnection connection, string template, Func<int, float, float, bool> where)

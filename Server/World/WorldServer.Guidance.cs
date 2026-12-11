@@ -108,8 +108,10 @@ public static partial class WorldServer
             if (!lost && s.GuidanceNext.TryGetValue(peer, out double next) && now < next) continue;
             s.GuidanceNext[peer] = now + GuidanceInterval;
 
+            string quest = ActiveQuestOf(s, peer);
             // An event boss alive: the pointer shows the nearest one, whatever the active quest (eventBossGuidance).
-            if (settings.EventBossGuidance && s.EventBosses.Count > 0)
+            // The first mission keeps the pointer on its convoys.
+            if (!FirstMission.IsQuest(quest) && settings.EventBossGuidance && s.EventBosses.Count > 0)
             {
                 (int bossId, float bossDistance) = NearestEventBoss(s, handle, px, py);
                 if (bossId != 0)
@@ -126,7 +128,6 @@ public static partial class WorldServer
                 }
             }
 
-            string quest = ActiveQuestOf(s, peer);
             List<GuidanceSpot> live;
             IEnumerable<GuidanceSpot> missing;
             if (IsIslandQuest(quest))
@@ -148,7 +149,15 @@ public static partial class WorldServer
                     continue;
                 }
                 live = Enemies.FindUnits(handle, units).Select(u => new GuidanceSpot(u.Id, null, u.Unit, u.X, u.Y)).ToList();
-                missing = MissingKeptUnits(s, units, live, px, py, now);
+                var found = MissingKeptUnits(s, units, live, px, py, now).ToList();
+                // A host who set the train's minimum to 0 still gets one convoy to point at, or the mission cannot be finished.
+                if (FirstMission.IsQuest(quest) && live.Count == 0 && found.Count == 0)
+                {
+                    Site? beach = OpenBeachSite(s, px, py, now);
+                    if (beach != null)
+                        found.Add(new GuidanceSpot(0, beach, FirstMission.Unit(), beach.X, beach.Y));
+                }
+                missing = found;
             }
 
             GuidanceSpot? held = null;
@@ -190,6 +199,24 @@ public static partial class WorldServer
             s.Guidance[peer] = id;
             Enemies.SetGuidanceTarget(handle, connection, id, now);
         }
+    }
+
+    // A free ordinary site in City Ruins (the beach band), nearest to the pilot. The first mission points a convoy here
+    // when the biome is not keeping any.
+    private static Site? OpenBeachSite(Session s, float px, float py, double now)
+    {
+        Site? best = null;
+        float bestDistance = float.MaxValue;
+        foreach (Site site in s.Sites)
+        {
+            if (site.Active || now < site.ReadyAt || site.Arena.Length > 0) continue;
+            if (!site.Region.Name.Equals("beach", StringComparison.OrdinalIgnoreCase)) continue;
+            float d = Distance(site.X, site.Y, px, py);
+            if (d >= bestDistance) continue;
+            bestDistance = d;
+            best = site;
+        }
+        return best;
     }
 
     private static float Distance(float x, float y, float px, float py)
