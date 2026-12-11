@@ -92,7 +92,8 @@ internal sealed class PointsPage : EditorPage
                 () => Json.ArrOrNull(Root(), "checkpoints"),
                 () => Json.Arr(Root(), "checkpoints"),
                 "name",
-                name => new JsonObject { ["name"] = name, ["activeAtV"] = 0, ["u"] = 0, ["v"] = 0, ["rot"] = MapCoords.FacePlusV }),
+                name => new JsonObject { ["name"] = name, ["activeAtV"] = 0, ["u"] = 0, ["v"] = 0, ["rot"] = MapCoords.FacePlusV },
+                orderMatters: true),
             CheckpointFields(), "checkpoint", listHeight: 150);
 
         signsPanel = new CollectionPanel(Session,
@@ -165,6 +166,7 @@ internal sealed class PointsPage : EditorPage
     private void Add(string title, CollectionPanel panel)
     {
         sections.Add(new Section { Title = L.T(title), Panel = panel, About = L.T(Abouts.TryGetValue(title, out string? about) ? about : "") });
+        panel.SizeKey = "points " + title;
         panel.ListChanged += () => Canvas.Invalidate();
     }
 

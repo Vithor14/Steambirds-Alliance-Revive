@@ -183,6 +183,52 @@ internal static class Json
         }
     }
 
+    // Puts the listed properties in this order. The places they had in the object stay places of listed properties (a property that is
+    // not in the list, such as a value that is not a number, keeps its own place).
+    public static void ReorderProperties(JsonObject? obj, IEnumerable<string> order)
+    {
+        if (obj == null) return;
+        var pairs = new List<KeyValuePair<string, JsonNode?>>();
+        foreach (KeyValuePair<string, JsonNode?> pair in obj) pairs.Add(pair);
+        List<string> wanted = order.Where(obj.ContainsKey).Distinct().ToList();
+        var listed = new HashSet<string>(wanted);
+        var next = new Queue<string>(wanted);
+        var keys = new List<string>();
+        foreach (KeyValuePair<string, JsonNode?> pair in pairs) keys.Add(listed.Contains(pair.Key) ? next.Dequeue() : pair.Key);
+        if (keys.SequenceEqual(pairs.Select(p => p.Key))) return;
+
+        var byKey = pairs.ToDictionary(p => p.Key, p => p.Value);
+        foreach (KeyValuePair<string, JsonNode?> pair in pairs) obj.Remove(pair.Key);
+        foreach (string key in keys) obj[key] = byKey[key];
+    }
+
+    // Puts these objects of an array in this order. The places they had stay places of listed objects (anything else in the array
+    // keeps its own place).
+    public static void ReorderObjects(JsonArray array, IEnumerable<JsonObject> order)
+    {
+        var wanted = order.Where(o => ReferenceEquals(o.Parent, array)).ToList();
+        var listed = new HashSet<JsonObject>(wanted, ReferenceEqualityComparer.Instance);
+        var next = new Queue<JsonObject>(wanted);
+        var nodes = new List<JsonNode?>();
+        bool changed = false;
+        foreach (JsonNode? node in array)
+        {
+            if (node is JsonObject obj && listed.Contains(obj))
+            {
+                JsonObject placed = next.Dequeue();
+                changed |= !ReferenceEquals(placed, obj);
+                nodes.Add(placed);
+            }
+            else
+            {
+                nodes.Add(node);
+            }
+        }
+        if (!changed) return;
+        array.Clear();
+        foreach (JsonNode? node in nodes) array.Add(node);
+    }
+
     // Renames a property keeping its place in the object.
     public static void RenameProperty(JsonObject obj, string oldName, string newName)
     {

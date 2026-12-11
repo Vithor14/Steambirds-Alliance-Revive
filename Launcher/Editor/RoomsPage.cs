@@ -23,22 +23,23 @@ internal sealed class RoomsPage : EditorPage
                 () => Json.ArrOrNull(CurrentRoom, "enemies"),
                 () => CurrentRoom == null ? null : Json.Arr(CurrentRoom, "enemies"),
                 Context.DefaultUnitType),
-            GroupFields(), "", listHeight: 80, picture: GroupPicture);
+            GroupFields(), "", listHeight: 80, picture: GroupPicture) { SizeKey = "room enemies" };
 
         waveGroups = new CollectionPanel(Session,
             new UnitGroupSource(
                 () => Json.ArrOrNull(CurrentWave, "groups"),
                 () => CurrentWave == null ? null : Json.Arr(CurrentWave, "groups"),
                 Context.DefaultUnitType),
-            GroupFields(), "", listHeight: 70, picture: GroupPicture);
+            GroupFields(), "", listHeight: 70, picture: GroupPicture) { SizeKey = "wave enemies" };
 
         waves = new CollectionPanel(Session,
             new ObjectArraySource(
                 () => Json.ArrOrNull(CurrentRoom, "waves"),
                 () => CurrentRoom == null ? new JsonArray() : Json.Arr(CurrentRoom, "waves"),
                 "name",
-                name => new JsonObject { ["name"] = name, ["delayBeforeSeconds"] = 5, ["groups"] = new JsonArray() }),
-            WaveFields(), "wave", listHeight: 60, extra: waveGroups, formHeight: 90);
+                name => new JsonObject { ["name"] = name, ["delayBeforeSeconds"] = 5, ["groups"] = new JsonArray() },
+                orderMatters: true),
+            WaveFields(), "wave", listHeight: 60, extra: waveGroups, formHeight: 90) { SizeKey = "waves" };
 
         unitsPage = new TabPage(L.T("Enemies")) { Padding = new Padding(2) };
         unitsPage.Controls.Add(groups);
@@ -58,10 +59,11 @@ internal sealed class RoomsPage : EditorPage
                     ["area"] = Context.AreaNames().FirstOrDefault() ?? "",
                     ["wakes"] = "onEnter",
                     ["enemies"] = new JsonArray()
-                }),
+                },
+                orderMatters: true),
             RoomFields(), "room", listHeight: 84,
             fieldRenamed: (oldName, newName) => MapRefactor.Rename(Document, NameKind.Room, oldName, newName),
-            extra: inner, formHeight: 215);
+            extra: inner, formHeight: 215) { SizeKey = "rooms" };
 
         rooms.ItemSelected += _ =>
         {

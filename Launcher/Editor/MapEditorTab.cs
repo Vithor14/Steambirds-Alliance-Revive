@@ -44,6 +44,8 @@ internal sealed class MapEditorTab : UserControl
     private ToolStripMenuItem? centerItem;
     private ToolStripMenuItem? backToRoomsItem;
     private ToolStripMenuItem? checkItem;
+    private ToolStripMenuItem? exportFieldsItem;
+    private ToolStripMenuItem? importFieldsItem;
     private bool roomMode;
     private bool modeApplied;
     private readonly AssetPickerBox unitTypeBox;
@@ -266,6 +268,9 @@ internal sealed class MapEditorTab : UserControl
         if (centerItem != null) centerItem.Enabled = !room;
         if (backToRoomsItem != null) backToRoomsItem.Visible = room;
         if (checkItem != null) checkItem.Text = room ? L.T("Check room...") : L.T("Check map...");
+        // The fields of a room are the dungeon's (its unit types, its script): they are copied with the dungeon's map, not from a room.
+        if (exportFieldsItem != null) exportFieldsItem.Enabled = !room;
+        if (importFieldsItem != null) importFieldsItem.Enabled = !room;
 
         TabPage? select = keep != null && allTabs.Contains(keep) ? keep : allTabs[0];
         ShowTabs(allTabs, room ? roomTab : select);
@@ -653,6 +658,13 @@ internal sealed class MapEditorTab : UserControl
         centerItem = Item(L.T("Center the map on the grid"), CenterMap);
         tools.DropDownItems.Add(centerItem);
         tools.DropDownItems.Add(Item(L.T("Edit the file text..."), EditText));
+        tools.DropDownItems.Add(new ToolStripSeparator());
+        exportFieldsItem = Item(L.T("Export fields to the clipboard"), ExportFields);
+        exportFieldsItem.ToolTipText = L.T("Copies every list of the right side of the editor (unit types, rooms, gates, points, the script and the rest) to the clipboard, to paste into another map with Import fields.");
+        tools.DropDownItems.Add(exportFieldsItem);
+        importFieldsItem = Item(L.T("Import fields from the clipboard..."), ImportFields);
+        importFieldsItem.ToolTipText = L.T("Brings into this map the lists that Export fields copied from another map. You choose which lists, and whether they are added to what this map has or replace it.");
+        tools.DropDownItems.Add(importFieldsItem);
         tools.DropDownItems.Add(new ToolStripSeparator());
         tools.DropDownItems.Add(Item(L.T("Test loadout..."), EditTestLoadout));
         tools.DropDownItems.Add(Item(L.T("Play test"), PlayTest, "F5"));
@@ -1131,6 +1143,63 @@ internal sealed class MapEditorTab : UserControl
         session.Touch();
         ReloadVisiblePage();
         canvas.FitToMap();
+    }
+
+    // Tools > Export fields: every list of the right side of the editor, as text, on the clipboard.
+    private void ExportFields()
+    {
+        string text = MapFieldTransfer.Export(session.Document, out int sections, out int entries);
+        if (text.Length == 0)
+        {
+            Ui.ShowInfo(this, L.T("This map has no fields to copy yet."));
+            return;
+        }
+        try
+        {
+            Clipboard.SetText(text);
+        }
+        catch (Exception e)
+        {
+            Ui.ShowError(this, L.F("Could not use the clipboard: {0}", e.Message));
+            return;
+        }
+        statusLabel.Text = L.F("Copied {0} lists ({1} entries) to the clipboard. Open another map and use Tools > Import fields from the clipboard.", sections, entries);
+    }
+
+    // Tools > Import fields: reads the clipboard, asks what to bring in and how, and puts it into the map (one undo step).
+    private void ImportFields()
+    {
+        string text;
+        try
+        {
+            text = Clipboard.ContainsText() ? Clipboard.GetText() : "";
+        }
+        catch (Exception e)
+        {
+            Ui.ShowError(this, L.F("Could not use the clipboard: {0}", e.Message));
+            return;
+        }
+        CopiedFields? copied = MapFieldTransfer.Parse(text, out string error);
+        if (copied == null)
+        {
+            Ui.ShowError(this, error.Length > 0 ? error : L.T("The clipboard has no text."));
+            return;
+        }
+
+        using var dialog = new ImportFieldsDialog(copied, session.Document);
+        if (dialog.ShowDialog(this) != DialogResult.OK) return;
+        HashSet<string> chosen = dialog.Chosen;
+        if (chosen.Count == 0) return;
+
+        session.Checkpoint();
+        List<string> report = MapFieldTransfer.Apply(session.Document, copied, chosen, dialog.Replace);
+        session.Touch();
+        foreach (EditorPage page in pageList) stalePages.Add(page);
+        ReloadVisiblePage();
+        RefreshChoices();
+        canvas.Invalidate();
+        statusLabel.Text = L.T("Fields imported.");
+        Ui.ShowInfo(this, string.Join("\n", report));
     }
 
     private void EditText()

@@ -80,7 +80,7 @@ internal sealed class ScriptRulesPanel : Panel
     private readonly ScriptBinder binder;
     private readonly ScriptRuleBody body;
 
-    public ScriptRulesPanel(EditorContext context, ScriptBinder binder, Action<CollectionPanel, int> move, Action listChanged)
+    public ScriptRulesPanel(EditorContext context, ScriptBinder binder, Action listChanged)
     {
         this.context = context;
         this.binder = binder;
@@ -91,11 +91,10 @@ internal sealed class ScriptRulesPanel : Panel
             () => Json.ArrOrNull(Json.ObjOrNull(context.Root, "script"), "rules"),
             () => Json.Arr(Json.Obj(context.Root, "script"), "rules"),
             "id",
-            id => new JsonObject { ["id"] = id, ["do"] = new JsonArray() });
+            id => new JsonObject { ["id"] = id, ["do"] = new JsonArray() },
+            orderMatters: true);
 
-        List = new CollectionPanel(context.Session, source, Fields(), "rule", listHeight: 130, extra: body, formHeight: 74);
-        List.AddButton(Ui.Button(L.T("Move up"), (_, _) => move(List, -1)));
-        List.AddButton(Ui.Button(L.T("Move down"), (_, _) => move(List, 1)));
+        List = new CollectionPanel(context.Session, source, Fields(), "rule", listHeight: 130, extra: body, formHeight: 74) { SizeKey = "script rules" };
         List.ItemSelected += item => body.Bind(item?.Data);
         List.FieldChanged += (spec, item) =>
         {

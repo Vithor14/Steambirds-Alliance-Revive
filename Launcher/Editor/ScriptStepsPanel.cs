@@ -39,7 +39,7 @@ internal sealed class ScriptStepsPanel : Panel
         var source = new ScriptStepSource(
             () => Json.ObjOrNull(Json.ObjOrNull(context.Root, "script"), "steps"),
             () => Json.Obj(Json.Obj(context.Root, "script"), "steps"));
-        List = new CollectionPanel(context.Session, source, Fields(), "step", listHeight: 120);
+        List = new CollectionPanel(context.Session, source, Fields(), "step", listHeight: 120) { SizeKey = "script steps" };
         List.ListChanged += listChanged;
         Controls.Add(List);
     }

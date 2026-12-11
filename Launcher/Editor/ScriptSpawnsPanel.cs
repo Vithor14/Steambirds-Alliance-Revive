@@ -9,7 +9,7 @@ namespace SteambirdsLauncher.Editor;
 internal sealed class ScriptSpawnSource : ObjectArraySource
 {
     public ScriptSpawnSource(Func<JsonArray?> find, Func<JsonArray> findOrCreate, Func<string, JsonObject> create)
-        : base(find, findOrCreate, "name", create)
+        : base(find, findOrCreate, "name", create, orderMatters: true)
     {
     }
 
@@ -60,7 +60,7 @@ internal sealed class ScriptSpawnsPanel : Panel
     private readonly EditorContext context;
     private readonly ScriptNames names;
 
-    public ScriptSpawnsPanel(EditorContext context, ScriptBinder binder, Action<CollectionPanel, int> move, Action listChanged)
+    public ScriptSpawnsPanel(EditorContext context, ScriptBinder binder, Action listChanged)
     {
         this.context = context;
         names = binder.Names;
@@ -71,9 +71,7 @@ internal sealed class ScriptSpawnsPanel : Panel
             () => Json.Arr(Json.Obj(context.Root, "script"), "spawns"),
             name => NewSpawn(name));
 
-        List = new CollectionPanel(context.Session, source, Fields(), "spawn", listHeight: 130);
-        List.AddButton(Ui.Button(L.T("Move up"), (_, _) => move(List, -1)));
-        List.AddButton(Ui.Button(L.T("Move down"), (_, _) => move(List, 1)));
+        List = new CollectionPanel(context.Session, source, Fields(), "spawn", listHeight: 130) { SizeKey = "script spawns" };
         List.ListChanged += listChanged;
         Controls.Add(List);
     }

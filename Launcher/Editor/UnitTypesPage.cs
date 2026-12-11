@@ -50,7 +50,7 @@ internal sealed class UnitTypesPage : EditorPage
                 NewType,
                 (oldName, newName) => MapRefactor.Rename(Document, NameKind.UnitType, oldName, newName)),
             GeneralFields(), "unit", listHeight: 110, extra: inner, formHeight: 150,
-            picture: item => Context.PictureOfType(item.Key));
+            picture: item => Context.PictureOfType(item.Key)) { SizeKey = "units" };
 
         types.ItemSelected += item =>
         {

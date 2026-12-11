@@ -16,12 +16,24 @@ internal sealed class CollectionPanel : Panel
     private readonly Button addButton;
     private readonly Button duplicateButton;
     private readonly Button deleteButton;
+    private readonly Button upButton;
+    private readonly Button downButton;
+    private readonly Button sortButton;
     private readonly FlowLayoutPanel buttonRow;
+    private readonly TableLayoutPanel table;
     private readonly TextBox? nameBox;
     private readonly Button? renameButton;
     private readonly Func<ListItem, AssetPicture?>? picture;
     private bool loading;
     private bool programmatic;
+
+    // The height of the list: the one the page gave it, the one the user dragged it to (wantedHeight) and the room the rows under it
+    // need at least (belowMin).
+    private readonly float defaultHeight;
+    private readonly float belowMin;
+    private float wantedHeight;
+    private float dragStartHeight;
+    private string? sizeKey;
 
     public CollectionPanel(MapSession session, ItemSource source, IEnumerable<FieldSpec> fields, string newName,
         int listHeight = 100, Action<string, string>? fieldRenamed = null, Control? extra = null, int formHeight = 0,
@@ -32,10 +44,14 @@ internal sealed class CollectionPanel : Panel
         this.source = source;
         this.newName = newName;
         this.fieldRenamed = fieldRenamed;
+        defaultHeight = listHeight;
+        wantedHeight = listHeight;
+        belowMin = extra != null ? (formHeight > 0 ? formHeight + 110 : 220) : 150;
         Dock = DockStyle.Fill;
 
-        var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Margin = new Padding(0), Padding = new Padding(0) };
+        table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, Margin = new Padding(0), Padding = new Padding(0) };
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        table.SizeChanged += (_, _) => ApplyListHeight();
         Controls.Add(table);
 
         list = new ListBox
@@ -60,11 +76,36 @@ internal sealed class CollectionPanel : Panel
         };
         AddRow(table, list, SizeType.Absolute, listHeight);
 
+        // The bar under the list: drag it to show more rows (double click: the usual height).
+        var grip = new ListGrip();
+        grip.DragStarted += () => dragStartHeight = table.RowStyles[0].Height;
+        grip.Dragged += delta =>
+        {
+            wantedHeight = dragStartHeight + delta;
+            ApplyListHeight();
+        };
+        grip.Released += SaveListHeight;
+        grip.Reset += () =>
+        {
+            wantedHeight = defaultHeight;
+            ApplyListHeight();
+            SaveListHeight();
+        };
+        ThemedButton.SharedTip.SetToolTip(grip, L.T("Drag to show more or fewer rows of the list. Double click: the usual height."));
+        AddRow(table, grip, SizeType.Absolute, grip.Height);
+
         addButton = Ui.Button(L.T("Add"), (_, _) => AddItem());
         duplicateButton = Ui.Button(L.T("Duplicate"), (_, _) => DuplicateItem());
         deleteButton = Ui.Button(L.T("Delete"), (_, _) => DeleteItem());
         duplicateButton.Visible = source.CanDuplicate;
-        buttonRow = Ui.Flow(addButton, duplicateButton, deleteButton);
+        upButton = OrderButton("", "Up", L.T("Move up"), (_, _) => MoveSelected(-1));
+        downButton = OrderButton("", "Down", L.T("Move down"), (_, _) => MoveSelected(1));
+        sortButton = OrderButton("", "A-Z", L.T("Sort by name"), (_, _) => SortByName());
+        upButton.Margin = new Padding(12, 3, 3, 3);
+        buttonRow = Ui.Flow(addButton, duplicateButton, deleteButton, upButton, downButton, sortButton);
+        // A list whose order means something is moved one entry at a time and is never sorted.
+        upButton.Visible = downButton.Visible = source.CanReorder;
+        sortButton.Visible = source.CanReorder && !source.OrderMatters;
         AddRow(table, buttonRow, SizeType.AutoSize, 0);
 
         if (source.NamedByKey)
@@ -96,8 +137,19 @@ internal sealed class CollectionPanel : Panel
 
     public JsonForm PropertyForm { get; }
 
-    // A button of the page next to Add, Duplicate and Delete (the script lists put Move up and Move down there).
-    public void AddButton(Control button) => buttonRow.Controls.Add(button);
+    // The name the height of this list is remembered under (null: it is not remembered). Set it right after the panel is made.
+    public string? SizeKey
+    {
+        get => sizeKey;
+        set
+        {
+            sizeKey = value;
+            int? saved = value != null ? ListSizes.Get(value) : null;
+            if (saved == null) return;
+            wantedHeight = saved.Value;
+            ApplyListHeight();
+        }
+    }
 
     // The selected entry (null when nothing is selected).
     public ListItem? Current => list.SelectedItem as ListItem;
@@ -121,6 +173,23 @@ internal sealed class CollectionPanel : Panel
         table.RowStyles.Add(new RowStyle(type, size));
         control.Dock = control is FlowLayoutPanel ? DockStyle.None : DockStyle.Fill;
         table.Controls.Add(control, 0, row);
+    }
+
+    // Gives the list the height the user wants, as far as the panel leaves room for the rows under it.
+    private void ApplyListHeight()
+    {
+        float height = wantedHeight;
+        if (height != defaultHeight && table.ClientSize.Height > 0)
+            height = Math.Min(height, Math.Max(ListSizes.Min, table.ClientSize.Height - belowMin));
+        height = Math.Clamp(height, ListSizes.Min, ListSizes.Max);
+        if (table.RowStyles[0].Height == height) return;
+        table.RowStyles[0].Height = height;
+    }
+
+    private void SaveListHeight()
+    {
+        if (sizeKey == null) return;
+        ListSizes.Set(sizeKey, wantedHeight == defaultHeight ? null : (int)Math.Round(wantedHeight));
     }
 
     // ------------------------------------------------------------------ list
@@ -262,6 +331,10 @@ internal sealed class CollectionPanel : Panel
         deleteButton.Enabled = has && !listLocked;
         if (nameBox != null) nameBox.Enabled = has && !listLocked;
         if (renameButton != null) renameButton.Enabled = has && !listLocked;
+        int at = list.SelectedIndex;
+        upButton.Enabled = !listLocked && has && CanMove(at, -1);
+        downButton.Enabled = !listLocked && has && CanMove(at, 1);
+        sortButton.Enabled = !listLocked && list.Items.Count > 1;
     }
 
     // ------------------------------------------------------------------ buttons
@@ -294,6 +367,56 @@ internal sealed class CollectionPanel : Panel
         if (current == null) return;
         session.Checkpoint();
         source.Remove(current);
+        session.Touch();
+        Reload();
+        ListChanged?.Invoke();
+    }
+
+    // ------------------------------------------------------------------ order
+
+    private static ThemedButton OrderButton(string glyph, string fallbackText, string tip, EventHandler onClick)
+    {
+        ThemedButton button = Ui.Button(Icons.Available ? "" : fallbackText, onClick);
+        button.Glyph = glyph;
+        button.Tip = tip;
+        button.AccessibleName = tip;
+        return button;
+    }
+
+    // The entry at this place may trade places with the one next to it: both have to be entries of the same array (the two kinds of gates
+    // are two arrays in one list).
+    private bool CanMove(int at, int step)
+    {
+        int to = at + step;
+        if (!source.CanReorder || at < 0 || to < 0 || to >= list.Items.Count) return false;
+        return ReferenceEquals(((ListItem)list.Items[at]!).Container, ((ListItem)list.Items[to]!).Container);
+    }
+
+    private void MoveSelected(int step)
+    {
+        int at = list.SelectedIndex;
+        if (listLocked || !CanMove(at, step)) return;
+        List<ListItem> order = list.Items.Cast<ListItem>().ToList();
+        ListItem moved = order[at];
+        order.RemoveAt(at);
+        order.Insert(at + step, moved);
+        ApplyOrder(order);
+    }
+
+    private void SortByName()
+    {
+        if (listLocked || !source.CanReorder || source.OrderMatters) return;
+        List<ListItem> before = list.Items.Cast<ListItem>().ToList();
+        List<ListItem> order = before.OrderBy(i => i.Key.Length > 0 ? i.Key : i.Text, NameOrder.Instance).ToList();
+        if (order.SequenceEqual(before)) return;
+        ApplyOrder(order);
+    }
+
+    // The list in this order, in the map too (one undo step).
+    private void ApplyOrder(IReadOnlyList<ListItem> order)
+    {
+        session.Checkpoint();
+        source.Reorder(order);
         session.Touch();
         Reload();
         ListChanged?.Invoke();

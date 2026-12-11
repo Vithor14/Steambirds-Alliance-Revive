@@ -28,7 +28,7 @@ internal sealed class GatesPage : EditorPage
         addColumnButton = Ui.Button(L.T("Add side-corridor gate"), (_, _) => AddColumn());
         Context.Tip.SetToolTip(addColumnButton, L.T("A gate that runs along v, for the corridors at the side of the map (portoesLaterais)."));
 
-        gates = new CollectionPanel(Session, source, CommonFields(), "gate", listHeight: 120, extra: geometry, formHeight: 292);
+        gates = new CollectionPanel(Session, source, CommonFields(), "gate", listHeight: 120, extra: geometry, formHeight: 292) { SizeKey = "gates" };
         gates.ItemSelected += item =>
         {
             bool column = item?.Column ?? false;

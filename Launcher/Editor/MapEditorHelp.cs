@@ -70,7 +70,15 @@ internal static class MapEditorHelp
             "- Check map...: shows the errors and warnings of the map without saving (the same check Save does).",
             "- Center the map on the grid: moves the whole map so that it is in the middle of the area the game client keeps. A map that is too far from the middle may not show in the game, because the client only keeps 54 tiles to each side of the origin.",
             "- Edit the file text...: the map as it will be saved, as text. You can change it there; it is checked when you press Apply and nothing changes if it is not a valid map. Useful for fields that the forms do not have.",
+            "- Export fields to the clipboard: copies every list of the map (unit types, rooms, gates, points, areas, lines, values, routes, checkpoints, signs, decoration, buildings, floor pieces and the script) as text. The Map tab (name, terrain, floor, entrance, exit) is not copied. It is off in room mode.",
+            "- Import fields from the clipboard...: pastes what Export copied (from this map or another) into this map. The window lists what the clipboard holds and how many of each the map has. Tick the lists you want. Add keeps what this map has and leaves out the entries it already has (same name, or identical). Replace makes each ticked list the copied one. It is one Undo step. It is off in room mode.",
             "- Enemy AI editor...: goes to the Enemy AI tab of the launcher."),
+
+        new HelpTopic("Lists on the right",
+            "Every list of the tabs on the right (unit types, rooms, gates, points, script and the rest) has the same buttons under it: Add, Duplicate, Delete, then Move up, Move down and Sort by name.",
+            "- Move up and Move down: put the selected row one place higher or lower. The row stays selected. Ctrl+Z puts it back.",
+            "- Sort by name: puts the whole list in alphabetical order (numbers count by value, so unit2 comes before unit10). It is not there on a list where the order means something: the script rules and spawns, the rooms, the waves and the checkpoints. Those lists only have Move up and Move down. Rooms are numbered by their place, and a rule that comes first is checked first.",
+            "- Resize: drag the thin bar under a list to show more rows, for example the unit types. Double click the bar for the normal height. The height of each list is kept for the next time (map-editor-lists.json in the launcher's data folder)."),
 
         new HelpTopic("Play test",
             "The Play test button (top right of the editor, F5, or Tools, Play test) tries the map in the game with nothing to set up.",
@@ -225,7 +233,7 @@ internal static class MapEditorHelp
             "A gate is a row (it runs along u) or a column (it runs along v), made of cells of 3 units: 4 cells make a tile. The Gate tool fills the numbers of the form for you; the form shows them so you can fine tune."),
 
         new HelpTopic("Points tab",
-            "The picker at the top chooses the kind of data. Every list has Add, Duplicate and Delete. Selecting an entry selects that object on the map, and selecting an object on the map selects its entry.",
+            "The picker at the top chooses the kind of data. Every list has Add, Duplicate and Delete, and Move up, Move down and Sort by name (see Lists on the right). Selecting an entry selects that object on the map, and selecting an object on the map selects its entry.",
             "- Points: named places (u, v, rotation).",
             "- Groups of points: a name with several places.",
             "- Areas: a rectangle (min and max u, min and max v) used by the rooms.",

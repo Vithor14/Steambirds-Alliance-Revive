@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 11/12/2026** — launcher **0.15.0** (released 11/12/2026), **0.15.1 in progress** (`docs\update-notes-0.15.1.md`), Steambirds Quieter plugin **1.35.0** (released with 0.15.0; 1.34.0 released with 0.14.0), client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The 0.10.1 log shipped inside 0.11.0 and is not a separate release. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 11/12/2026** — launcher **0.15.1** (released 11/12/2026), **0.15.2 in progress** (`docs\update-notes-0.15.2.md`), Steambirds Quieter plugin **1.35.0** (released with 0.15.0 and unchanged in 0.15.1; 1.34.0 released with 0.14.0), client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The 0.10.1 log shipped inside 0.11.0 and is not a separate release. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done (built; a playtest nobody asked for does not keep it open) · `- [ ] 🟡` partial (it is in the code, but a named piece is still missing or the answer is empty) · `- [ ]` missing.
 
@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
 | 16 | Launcher — Server tab | 15 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 9 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 31 | 0 | 0 |
-| | **Total** | **229** | **9** | **7** |
+| 18 | Editors: maps, AI and formations | 32 | 0 | 0 |
+| | **Total** | **230** | **9** | **7** |
 
 Notes and appendices are outside the count.
 
@@ -359,6 +359,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Room editor of procedural dungeons (the Room editor tab: sheet of rooms, New room, Copy from a map, Dungeon settings of the creator, Check, Preview, New dungeon; a room is edited in the Map editor tab, in room mode: floor, walls, doors, enemies, decoration, unit overrides, neighbors of a door, Play test of one room). The script of a room is edited in the Script tab (room mode), same as the map's
 - [x] Drop a `.json` on the launcher window (0.15.0): a map or a room opens in the Map editor, a formation in Formation, an AI, behavior or package in Enemy AI; Save writes it into the server folder; broken JSON or any other JSON shows an error
 - [x] Help window with a search box in every editor (0.15.0): F1 in the Map editor, Room editor, Enemy AI, Formation and Settings > Units; every word must match, F3 moves through the matches
+- [x] Map editor lists (0.15.1): drag a list taller, Move up / Move down and Sort by name on every list (not where the order counts), Export fields to the clipboard and Import fields from another map (Add or Replace, one undo step); checked in the launcher window
 
 The global open-world map in the editor was **dropped on 24/11**; the open world is edited in the launcher's Open world page.
 

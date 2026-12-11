@@ -49,6 +49,25 @@ internal abstract class ItemSource
 
     // Text of the entry in the list (called again after the form changed it).
     public virtual string TextOf(ListItem item) => item.Text;
+
+    // The entries can be put in another order (Move up, Move down and Sort by name).
+    public virtual bool CanReorder => false;
+
+    // The order of the entries means something (the rules are checked in the order of the list, a checkpoint is a room number): the list is
+    // never sorted by name, only moved one entry at a time.
+    public virtual bool OrderMatters => false;
+
+    // Writes the entries into the map in this order (the order of the list on screen). An entry only trades places with entries of the
+    // same array: the two kinds of gates are two arrays shown as one list.
+    public virtual void Reorder(IReadOnlyList<ListItem> order)
+    {
+    }
+
+    protected static void ReorderArrays(IReadOnlyList<ListItem> order)
+    {
+        foreach (IGrouping<JsonArray, ListItem> group in order.Where(i => i.Container != null).GroupBy(i => i.Container!))
+            Json.ReorderObjects(group.Key, group.Select(i => i.Data));
+    }
 }
 
 // "name": { ... } entries: pontos, areas, tipos.
@@ -70,6 +89,9 @@ internal class ObjectDictionarySource : ItemSource
 
     public override bool NamedByKey => true;
     public override bool CanDuplicate => true;
+    public override bool CanReorder => true;
+
+    public override void Reorder(IReadOnlyList<ListItem> order) => Json.ReorderProperties(find(), order.Select(i => i.Key));
 
     public override List<ListItem> Load()
     {
@@ -114,18 +136,24 @@ internal class ObjectArraySource : ItemSource
     private readonly string nameKey;
     private readonly Func<string, JsonObject> create;
     private readonly bool uniqueNames;
+    private readonly bool orderMatters;
 
     public ObjectArraySource(Func<JsonArray?> find, Func<JsonArray> findOrCreate, string nameKey, Func<string, JsonObject> create,
-        bool uniqueNames = true)
+        bool uniqueNames = true, bool orderMatters = false)
     {
         this.find = find;
         this.findOrCreate = findOrCreate;
         this.nameKey = nameKey;
         this.create = create;
         this.uniqueNames = uniqueNames;
+        this.orderMatters = orderMatters;
     }
 
     public override bool CanDuplicate => true;
+    public override bool CanReorder => true;
+    public override bool OrderMatters => orderMatters;
+
+    public override void Reorder(IReadOnlyList<ListItem> order) => ReorderArrays(order);
 
     public override List<ListItem> Load()
     {
@@ -180,6 +208,9 @@ internal sealed class NumberDictionarySource : ItemSource
 
     public override bool NamedByKey => true;
     public override bool CanDuplicate => true;
+    public override bool CanReorder => true;
+
+    public override void Reorder(IReadOnlyList<ListItem> order) => Json.ReorderProperties(find(), order.Select(i => i.Key));
 
     public override List<ListItem> Load()
     {
@@ -241,6 +272,9 @@ internal sealed class PointListDictionarySource : ItemSource
     }
 
     public override bool NamedByKey => true;
+    public override bool CanReorder => true;
+
+    public override void Reorder(IReadOnlyList<ListItem> order) => Json.ReorderProperties(find(), order.Select(i => i.Key));
 
     public override List<ListItem> Load()
     {
@@ -296,6 +330,9 @@ internal sealed class GateSource : ItemSource
     private JsonObject Root => session.Document.Root;
 
     public override bool CanDuplicate => true;
+    public override bool CanReorder => true;
+
+    public override void Reorder(IReadOnlyList<ListItem> order) => ReorderArrays(order);
 
     // A gate of the side corridors: a column of sub-cells ("sideGates").
     public ListItem AddColumn(string suggestedName)
@@ -396,6 +433,9 @@ internal sealed class UnitGroupSource : ItemSource
     }
 
     public override bool CanDuplicate => true;
+    public override bool CanReorder => true;
+
+    public override void Reorder(IReadOnlyList<ListItem> order) => ReorderArrays(order);
 
     public override List<ListItem> Load()
     {

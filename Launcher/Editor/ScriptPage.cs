@@ -38,8 +38,8 @@ internal sealed class ScriptPage : EditorPage
     public ScriptPage(EditorContext context) : base(context)
     {
         binder = new ScriptBinder(context);
-        rulesPanel = new ScriptRulesPanel(context, binder, MoveItem, ListChanged);
-        spawnsPanel = new ScriptSpawnsPanel(context, binder, MoveItem, ListChanged);
+        rulesPanel = new ScriptRulesPanel(context, binder, ListChanged);
+        spawnsPanel = new ScriptSpawnsPanel(context, binder, ListChanged);
         stepsPanel = new ScriptStepsPanel(context, binder, ListChanged);
 
         generalForm = new JsonForm(GeneralFields(), BeforeGeneralChange, _ => Session.Touch()) { Dock = DockStyle.Fill };
@@ -189,21 +189,6 @@ internal sealed class ScriptPage : EditorPage
         generalForm.Bind(binder.Names.Script ?? loose);
         speakersEditor.Rebuild();
         RefreshSummary();
-    }
-
-    private void MoveItem(CollectionPanel panel, int step)
-    {
-        ListItem? item = panel.Current;
-        JsonArray? array = item?.Container;
-        if (item == null || array == null) return;
-        int at = array.IndexOf(item.Data);
-        int to = at + step;
-        if (at < 0 || to < 0 || to >= array.Count) return;
-        Session.Checkpoint();
-        array.RemoveAt(at);
-        array.Insert(to, item.Data);
-        Session.Touch();
-        panel.Reload(item.Data);
     }
 
     // ------------------------------------------------------------------ check
