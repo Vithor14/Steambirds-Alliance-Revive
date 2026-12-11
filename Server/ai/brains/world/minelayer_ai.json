@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "id": "minelayer_ai",
+  "name": "minelayer_ai",
+  "author": "Steambirds Revive",
+  "description": "Great Pooper (minelayer). Wanders slowly around where it was born and does not shoot (it has no guns). A hit points it away from the player, drops a Waste Bomb where it stands and bolts about 10 units in one second. When a full second passes with no new hit it drops one last bomb and wanders again. A hit during the bolt drops a bomb at once, points away from the player again and the one-second clock starts over, so each extra hit pushes the closing bomb back by one. Reconstruction from a description of the fight: the original AI lived only on the server.",
+  "units": ["minelayer"],
+  "initial": "wander",
+  "states": [
+    {
+      "id": "wander",
+      "graphX": 40,
+      "graphY": 80,
+      "move": { "mode": "wander", "distance": 18, "interval": 5, "speed": 0.55 },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "bolt", "when": [ { "type": "recentlyHit", "value": 0.3 } ] }
+      ]
+    },
+    {
+      // Drops a bomb on entry and locks the heading away from the player. topSpeed 12 with slide covers about 10 units in the
+      // second below: the unit's own top speed is 1.5. A new hit re-enters this state (another bomb, a new heading, the clock reset).
+      "id": "bolt",
+      "graphX": 280,
+      "graphY": 40,
+      "move": { "mode": "dash", "facing": "away", "speed": 1, "topSpeed": 12, "turnMult": 10 },
+      "fire": { "enabled": false },
+      "summon": "minelayergrenade",
+      "summonAi": "minelayergrenade_ai",
+      "summonCount": 1,
+      "summonPlace": "here",
+      "transitions": [
+        { "to": "bolt", "when": [ { "type": "hitInState" } ] },
+        { "to": "close", "when": [ { "type": "timeInState", "value": 1 } ] }
+      ]
+    },
+    {
+      // The bomb that ends the bolt. It is entered only after a full second with no new hit, then the pooper wanders at once.
+      "id": "close",
+      "graphX": 520,
+      "graphY": 80,
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "summon": "minelayergrenade",
+      "summonAi": "minelayergrenade_ai",
+      "summonCount": 1,
+      "summonPlace": "here",
+      "transitions": [
+        { "to": "wander", "when": [ { "type": "always" } ] }
+      ]
+    }
+  ]
+}

@@ -5,9 +5,9 @@ using Lidgren.Network;
 // The drill is a unit of the map with "behavior": "drill" (Enemies.Ai.cs flies it at its top speed to the point this file gives
 // it, or holds it still). The route it follows is the type's "route" (the path in the map's "routes"). Every tick this file:
 //   - waits until a pilot is close to it (and a few seconds have passed), then starts it;
-//   - stops it in front of a closed gate on the route: a damageable one (the stone walls) is dug by the drill. Every piece
-//     within drill reach loses health at 8 times the old one-piece rate (a piece that used to last drillDigSeconds now
-//     lasts that divided by 8), so the head breaks several blocks at once; a locked gate is waited for;
+//   - stops it in front of a closed gate on the route: a damageable one (the stone walls) is dug by the drill. Only the
+//     pieces of that barricade that the head is touching lose health, at 8 times the old one-piece rate (a piece that
+//     used to last drillDigSeconds now lasts that divided by 8); a locked gate is waited for;
 //   - stops it while the boss or miniboss of a room that wakes with "drill" is alive (the milestones);
 //   - wakes the rooms with "wakes": "drill" when the drill comes into their area;
 //   - stops it at the end of the route.
@@ -24,7 +24,9 @@ public static partial class DungeonServer
 {
     private const float DrillArrival = 2.5f;         // how close to a waypoint counts as being there (world units)
     private const float DrillGateGap = 4f;           // the drill stops this far before a closed gate
-    private const float DrillDigRadius = 18f;        // pieces of a barricade inside this (world units) are dug together
+    private const float DrillNose = 1.7f;            // how far the head reaches in front of the unit's center
+    private const float DrillBodyHalf = 1.2f;        // half the body, across the route
+    private const float DrillRockReach = 2.55f;      // how far a wall piece's body reaches from its own center
     private const float DrillDigDamageScale = 8f;    // times the old rate, which emptied one piece in drillDigSeconds
     private const float DrillDefaultDigSeconds = 30f;
     private const float DrillDefaultStartRadius = 24f;
@@ -253,7 +255,7 @@ public static partial class DungeonServer
                 bool dig = wall.Def.Damageable || wall.Unlocked;
                 hold = "gate:" + wall.Def.Name;
                 message = dig ? "The drill is digging through the " + wall.Def.Name + "." : "The drill waits at the " + wall.Def.Name + ".";
-                if (dig) DigNear(s, x, y, dt, now, log);
+                if (dig) DigTouched(s, d, wall, x, y, dt, now, log);
             }
         }
 
@@ -362,25 +364,57 @@ public static partial class DungeonServer
             LeaveToNexus(s, "the drill was destroyed", false));
     }
 
-    // Every barricade piece near the drill head. The old dig emptied one piece (the middle of the nearest gate) over
-    // drillDigSeconds. This hits every piece inside DrillDigRadius, at DrillDigDamageScale times that rate, so several
-    // blocks break together. A locked gate is left alone until something unlocks it.
-    private static void DigNear(Session s, float x, float y, float dt, double now, Action<string, string> log)
+    // The rocks of the barricade the drill has stopped at, and only the ones the head is touching. The old dig emptied
+    // one piece over drillDigSeconds; this keeps that rate times DrillDigDamageScale, but a radius of 18 used to break
+    // every barricade nearby at once. A locked gate is left alone until something unlocks it (the caller checks).
+    private static void DigTouched(Session s, DrillState d, GateState wall, float x, float y, float dt, double now, Action<string, string> log)
     {
-        if (dt <= 0f) return;
+        if (dt <= 0f || wall.Pieces.Count == 0) return;
+        if (!HeadForward(d, x, y, out float fx, out float fy)) return;
+        float rx = fy;
+        float ry = -fx;
         float seconds = DrillValue(s, "drillDigSeconds", DrillDefaultDigSeconds);
         float damagePerSecondOfMax = DrillDigDamageScale / Math.Max(0.05f, seconds);
-        foreach (GateState gate in s.Gates)
+        foreach ((float px, float py, int id) in wall.Pieces)
         {
-            if (gate.Open || (!gate.Def.Damageable && !gate.Unlocked)) continue;
-            foreach ((float px, float py, int id) in gate.Pieces)
-            {
-                if (id == 0 || !Enemies.IsAlive(s.Connection, id)) continue;
-                if (Distance(x, y, px, py) > DrillDigRadius) continue;
-                if (!Enemies.GetHealthPoints(s.Connection, id, out _, out float max) || max <= 0f) continue;
-                Enemies.TakeDamage(s.Connection, id, max * damagePerSecondOfMax * dt, now, log);
-            }
+            if (id == 0 || !Enemies.IsAlive(s.Connection, id)) continue;
+            float ox = px - x;
+            float oy = py - y;
+            float forward = ox * fx + oy * fy;
+            if (forward < 0f) continue;
+            float lateral = ox * rx + oy * ry;
+            // Closest point of the head (a box in front of the center) to this piece. The piece counts when that
+            // point is inside the rock, so a block beside the nose or on the next wall does not.
+            float clampForward = Math.Clamp(forward, 0f, DrillNose);
+            float clampSide = Math.Clamp(lateral, -DrillBodyHalf, DrillBodyHalf);
+            float gapForward = forward - clampForward;
+            float gapSide = lateral - clampSide;
+            if (gapForward * gapForward + gapSide * gapSide > DrillRockReach * DrillRockReach) continue;
+            if (!Enemies.GetHealthPoints(s.Connection, id, out _, out float max) || max <= 0f) continue;
+            Enemies.TakeDamage(s.Connection, id, max * damagePerSecondOfMax * dt, now, log);
         }
+    }
+
+    // Unit vector from the drill toward the waypoint it is flying to (the way the head points while it digs).
+    private static bool HeadForward(DrillState d, float x, float y, out float fx, out float fy)
+    {
+        fx = 0f;
+        fy = 1f;
+        if (d.Route.Count == 0) return false;
+        int index = Math.Clamp(d.Index, 0, d.Route.Count - 1);
+        float dx = d.Route[index].X - x;
+        float dy = d.Route[index].Y - y;
+        float len = MathF.Sqrt(dx * dx + dy * dy);
+        if (len < 0.05f && index > 0)
+        {
+            dx = x - d.Route[index - 1].X;
+            dy = y - d.Route[index - 1].Y;
+            len = MathF.Sqrt(dx * dx + dy * dy);
+        }
+        if (len < 0.001f) return false;
+        fx = dx / len;
+        fy = dy / len;
+        return true;
     }
 
     // Rooms with "wakes": "drill" come up when the drill is inside their area.

@@ -289,8 +289,10 @@ public static partial class DungeonServer
         for (int i = 0; i < gate.Pieces.Count; i++)
         {
             (float x, float y, _) = gate.Pieces[i];
-            int id = Enemies.CreateFromScript(s.Server, s.Connection, Role, s.Data.Key(gate.Def.Type), x, y, 0f, gate.Group, null,
-                invulnerable, now, log);
+            // 315, the same way the floor tile is turned, so the rock lines up with the cave instead of sitting
+            // diamond-wise across the tunnel (Shared\Maps\GateFacing.cs).
+            int id = Enemies.CreateFromScript(s.Server, s.Connection, Role, s.Data.Key(gate.Def.Type), x, y,
+                SteambirdsShared.GateFacing.Degrees, gate.Group, null, invulnerable, now, log);
             gate.Pieces[i] = (x, y, id);
             if (id != 0) created++;
         }

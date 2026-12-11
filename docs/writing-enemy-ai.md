@@ -1,0 +1,266 @@
+# Writing an enemy AI or a formation
+
+This is the procedure for adding the behavior of a unit. It is written for a person and for an LLM (Cursor, Claude and the same kind of tool). The field lists below are the ones the server runs. When this file and `Server\ai\README.md` disagree, trust the code in `Shared\EnemyAi`, then the README, then this guide, and fix the one that is wrong.
+
+The original enemy AI lived only on the servers and is empty in every client build. Everything here is a reconstruction. Say that in the AI's `description`. Do not present a rebuilt fight as captured original data.
+
+## Ground rules
+
+1. **The behavior is a file, not C#.** An AI is `Server\ai\brains\...\*.json`. A shared way of moving is `Server\ai\behaviors\*.json`. A formation is `Server\ai\formations\...\*.json`. Do not add a `switch` on the unit's name in `Enemies.cs` or anywhere else. The server already runs whatever the file asks.
+
+2. **If the editor cannot express it, add it to the editor.** A move, a condition, a summon place, a formation place or a link that the fight needs and `AiCatalog` does not list is a missing tool, not a reason to fake the fight with a pile of states or with code that only that unit runs. Add it once, in the shared core, so every unit can use it and the launcher can edit it:
+   - `Shared\EnemyAi\AiCatalog.cs`: the id, the label and the help. The editor's lists are built from this file.
+   - `Shared\EnemyAi\AiRuntime.cs`: what it does. The simulator runs this same code.
+   - `Shared\EnemyAi\AiLibrary.cs`: reject an unknown value (`CheckMove` and the condition check). A value the runtime reads must not be reported as an error.
+   - `Launcher\EnemyAi\AiFields.cs`: the field, and `EnabledWhen` / `UsedBy` so a field the choice does not read is gray or hidden. `DescribeCondition` must not print a number a condition does not read.
+   - `Launcher\EnemyAi\AiHelp.cs`: one short paragraph. F1 shows it.
+   - `Launcher\lang\pt-BR.json` and `Launcher\lang\_template.json`: every new or changed English string, the whole string, as the key. A changed sentence is a new key. The Portuguese value goes in `pt-BR.json`; `_template.json` keeps `""`.
+   - `Server\ai\README.md` and `docs\enemy-ai.md`: the field, in the same change.
+   - `docs\update-notes-0.15.0.md` (or whichever version is open): one line, in the Enemy AI section.
+   - This guide, when the rule or the list of moves and conditions changed.
+   The Great Pooper is the example. `flee` keeps turning toward "away from the player" and `recentlyHit` stays true for the hit that just entered the state, so neither could express "point away once, and drop another bomb only on a *new* hit". `dash` and `hitInState` were added to the editor, then the AI file used them. A hardcoded `if (template == "minelayer")` would have been the wrong fix.
+
+3. **English in every file you write.** Identifiers, comments, JSON, docs, update notes, the `description` inside an AI. The only Portuguese in the repository is `Launcher\lang\pt-BR.json`.
+
+4. **The file name is the id.** Lowercase letters, digits and `_`. The `"name"` inside the file is the same text. The launcher rewrites `name` on save. Two files with the same id are an error even when they sit in different folders.
+
+5. **Do not edit a generic AI.** `Server\ai\brains\generic\` (the `generic_*` flights and the other all-round files) and a behavior file one of them uses are protected. The editor will not save a change to them. A unit that needs something else gets its own file. A generic AI is what a unit runs when nobody made one for it.
+
+6. **One folder, one owner.**
+   - `brains\world\` — an open-world unit. **One** file whose `units` list names that template is the AI the open world runs when the host did not pick another (`AiLibrary.WorldAiMadeFor`). Two files for the same template means the host has to pick, and the unit falls back to `generic_chase`.
+   - `brains\dungeons\<dungeon>\` — a unit of that dungeon. The tutorial is a dungeon.
+   - `brains\generic\` — only an AI that really is for any unit, and only by the rule above.
+   - `formations\world\` and `formations\dungeons\<dungeon>\` — the same split.
+   Do not write `world-enemies.json`, `Launcher\dist\` or `map_maker_enemies.json`. The first is the host's own list. The catalog map is generated.
+
+7. **Read the unit before inventing numbers.** `Server\data\units_config.txt` (the header says what each column is): health, `minSpeed`, `maxSpeed`, `turn` in degrees per second, radius, and one `gun` line per mount. A gun line is `fireMode`, `mountAngle`, `firingArc`, `slewRate`, `rof`, `burst`, `cooldown`, `damage`, `speed`, `duration`, `range`, `multiBullets`. Fire mode 7 is JustShootDammit (shoots where the mount points; a 360 degree arc fires without facing the player). Several bullets on a 360 degree arc are a ring: the gap is `360 / bullets` when the game did not export a spread (`GunPattern.Spread`). Use the unit's own gun. Do not summon an invisible shooter when the unit already has the ring.
+
+8. **Speed is a fraction of the unit's top speed.** `move.speed` 1 is `maxSpeed`. `move.topSpeed` replaces that top speed for the state (a unit whose game speed is 0, or a bolt that has to be faster than the airframe). `move.turnMult` multiplies `turn`. The body still accelerates. `AiMotion.Steer` slows a sharp turn and turns at `turn` degrees per second, so a unit that must *face* somewhere before it *moves* can spend the whole state turning. `dash` slides along the locked heading while the body catches up, which is why a distance you care about belongs on `dash` (or on `arc`, which also slides) and not on `flee` plus a hope.
+
+9. **Say it is a reconstruction.** The `description` says what the unit does, in the order a reader would watch it, and that the original AI is lost. Numbers you were given (a second, 10 units, 4 units, 3 seconds) go in the file as those numbers, not as a nearby round value you liked better, unless the airframe cannot hit them and the description says what you used instead.
+
+10. **Build, and update the checklist with the script.** After the change:
+
+    ```
+    dotnet build Server\SteambirdsServer.csproj -nologo -v q -clp:ErrorsOnly
+    dotnet build Launcher\SteambirdsLauncher.csproj -nologo -v q -clp:ErrorsOnly
+    python tools/make_ai_checklist.py
+    ```
+
+    Do not tick `docs\enemy-ai-checklist.md` by hand. The script rewrites it. A new editor capability also gets one short `- [x]` line in `CHECKLIST.md` and the summary table is recounted.
+
+11. **Do not claim an in-game playtest you did not do.** The simulator (right-click hits the unit, the player plane can be walked into range) is the check you can make. Say "not played in the game" when that is true.
+
+## Where the code lives
+
+| Piece | File |
+|---|---|
+| File shape | `Shared\EnemyAi\AiModels.cs`, `FormationFile.cs` |
+| The lists the editor shows | `Shared\EnemyAi\AiCatalog.cs` |
+| Load, check, compile | `Shared\EnemyAi\AiLibrary.cs` |
+| What a state does each tick | `Shared\EnemyAi\AiRuntime.cs` |
+| Flight, gun aim, bullet spread | `Shared\EnemyAi\AiMath.cs`, `AiGunPattern.cs` |
+| The server applying it | `Server\Enemies.Brains.cs`, `Server\Enemies.Ai.cs` |
+| The editor | `Launcher\EnemyAi\AiFields.cs`, `AiHelp.cs`, `AiBrainEditor*.cs` |
+| The format, with the tables | `Server\ai\README.md` |
+| The history of the editor | `docs\enemy-ai.md` |
+
+A behavior the server runs and the editor cannot show is a bug. The two are fed by `AiCatalog`.
+
+## How a unit gets its AI
+
+1. The file's `units` array lists the game template (`"minelayer"`, not the display name "Great Pooper").
+2. Open world: the single world-folder AI that lists the template is the default. You do not also write a biome row.
+3. A dungeon map or `enemies.json`: `"ai": "<id>"` on the unit type. Prefer the file's `units` list plus the folder; set the map type when that dungeon already names an AI and you are replacing it.
+4. A summon line that names a unit and leaves `ai` empty creates the type `summon/<unit>` with `generic_chase`. **Write `summonAi` (or `ai` on a line of `summons`).** The summoned unit's own file is not picked up by that path.
+5. A formation's leader `ai`, and each member's `ai`, is the same kind of id. Empty on a member means that unit's own AI.
+6. On a map row and on a biome row, Formation and AI are not both set. A formation wins and turns the AI cell off. The leader still runs the AI named in the formation file.
+
+## Procedure
+
+1. Find the template in `units_config.txt` and in `docs\enemy-ai-checklist.md` (biome or dungeon, armed or not, already in a formation or not). Read the guns.
+2. Read one existing AI that is shaped like the request. The table of examples is below. Copy its shape, not its numbers.
+3. Decide the states as a watcher would narrate them: what it is doing, what ends that, what the next thing is. One state per thing it is doing. A phase is just a state that a `healthBelow` transition leads to.
+4. If a sentence of the request is not a move, a condition, a summon or a formation place that already exists, stop and add that tool (ground rule 2) before writing the file.
+5. Write the JSON. Comments and trailing commas are allowed.
+6. Build, run the checklist script, add the update-notes line, and the translations if you touched the editor.
+
+## The brain file
+
+```json
+{
+  "format": 1,
+  "id": "minelayer_ai",
+  "name": "minelayer_ai",
+  "author": "Steambirds Revive",
+  "description": "What a watcher sees, then the sentence that it is a reconstruction.",
+  "units": ["minelayer"],
+  "initial": "wander",
+  "states": []
+}
+```
+
+Whole-AI fields, all optional:
+
+| Field | Use it when |
+|---|---|
+| `firstShotDelay` | The first shot must not wait the default 1.5 s. `0` shoots on the first tick firing is on. |
+| `durationSeconds` | The unit blows up this long after it first wakes. A death, so `deathSummons` runs. |
+| `excludeFromRoomClear` | A bomb, a ring shooter, a trail. A dungeon room must not wait for it. |
+| `killSummonsOnDeath`, `killSummonsAfter` | Its summons die with it (the Bomb Kitten's bombs). Not for a mine that should still go off. |
+| `deathSummons` | Something is left where it dies. One line: `unit`, `ai`, `place`, `count`, `distance`, `angle`, `facing`, `turn`. They are not its summons. |
+| `formation` | This AI brings that formation when the unit is the leader. |
+
+A state is either `"behavior": "<id>"` or its own `move` / `fire` / `contact`, plus summons, look, shield and `transitions`. Transitions are checked in order, every tick. Every condition in `when` must be true. No `when` means always. For "or", write two transitions. Up to eight can chain in one tick. A transition back into the same state **re-enters**: the clock starts over, a summon line without `keepTimer` summons again, and `dash` / `arc` / a random `hold` pick their heading again.
+
+`selfDestruct` blows the unit up when the state is entered (no XP, no loot). Give the guns a short state first if the explosion has to be a shot. `contact.explodeRadius` blows it up when a player is that close, and it does **not** pass through a firing state. A bomb that must shoot and then die uses a transition, not `explodeRadius`.
+
+## Moves
+
+`speed` is a fraction of top speed. `topSpeed` `0` means the unit's own. `turnMult` `1` means the unit's own turn rate.
+
+| mode | What it does | Fields it reads |
+|---|---|---|
+| `wander` | Random points around where it was born. | `distance` (radius), `interval`, `speed` |
+| `hold` | Does not move. Turns to `facing`: empty (the Face switch), `player`, `away`, `random`. | `face`, `facing`, `spinRate` |
+| `flee` | Away from the player, retargeted every tick. | `speed` |
+| `dash` | Heading locked at entry: `away`, `player`, `random`, or empty for the way it already points. Slides along it; the body turns to face it. Re-entry locks again. | `facing`, `speed` |
+| `straight` | Keeps the heading it has now. It is not locked: if the body is turned, the path follows. | `speed` |
+| `arc` | Heading turns `curve` degrees per second. `spin` 1 right, -1 left, 0 tosses a coin at entry. Starts from the heading it has, so a `hold` before it aims it. | `curve`, `spin`, `speed` |
+| `approach` | At the player, aiming `lead` seconds ahead. | `speed`, `lead` |
+| `orbit` | Circle around `around` (`player`, `summoner`, `leader`, `home`). | `distance`, `deviation`, `speed`, `farSpeed`, `farFactor`, `spin`, `around`, `lock`, `faceForward` |
+| `orbitLeader` | Circle the group leader; without one, a wider circle on the player. | same as orbit |
+| `home` | Back to where it was born, then a small circle. | `speed` |
+| `path` | Points relative to birth, `{x,y}` or `[x,y]`. `loop` false stops at the last. | `points`, `speed`, `loop` |
+| `zigzag` | Toward the player, swapping side. | `deviation`, `interval`, `speed`, `pause`, `jitter` |
+| `steps` | Straight steps that do not follow the player, then a turn. `shape`: `square`, `hexagon`, `triangle`, `octagon`, `grid`, `custom`. | `shape`, `distance`, `angle`, `spin`, `pause`, `speed` |
+| `builtin` | An old flight: `chase`, `circle`, `charge`, `turret`, `route`, `kamikaze`, `patrol`, `escort`, `fixed`, `idle`, `mine`. Empty uses the unit type. The simulator only approximates these. | `builtin`, `speedMult` |
+
+`waveAngle` (0 to 80) and `wavePeriod` sway `orbit`, `orbitLeader`, `approach`, `straight`, `wander`, `flee`, `home` and `path`. A formation chain follows the path the head flew, so a swaying head draws a swaying body (the Catipede). `dash`, `arc`, `hold` and `steps` do not sway.
+
+`turned` is true when the body is within `value` degrees of the heading a `hold` is turning to, or of the heading a `dash` locked. In any other state it is the same as `facingTarget`.
+
+## Conditions
+
+Checked in order. `"not": true` flips one condition.
+
+| type | True when | Reads |
+|---|---|---|
+| `always` | Always. | nothing |
+| `timeInState` | `value` seconds in the state. `max` rolls a time between the two, once per entry. | `value`, `max` |
+| `playerWithin` / `playerBeyond` | A player is closer / farther than `value`. False when there is no player. | `value` |
+| `hasTarget` | A live player exists. | nothing |
+| `healthBelow` / `healthAbove` | Health fraction at or under / over `value` (0 to 1). | `value` |
+| `recentlyHit` | Damage in the last `value` seconds. **Includes the hit that just entered the state.** | `value` |
+| `hitInState` | Damage *after* this entry. The entering hit does not count, so a transition back into this state runs once per new hit. | nothing |
+| `facingTarget` | The player is inside `value` degrees of the nose. | `value` |
+| `turned` | Pointing at the `hold` or `dash` heading, within `value` degrees. | `value` |
+| `summonerInState` | This unit was summoned and its summoner's AI is in `state` right now. | `state` |
+| `summonsAtMost` | Its own live summons number at most `value`. `unit` and `role` filter. | `value`, `unit`, `role` |
+| `siblingsAtMost` | For a summoned unit, its summoner's *other* live summons number at most `value`. | `value`, `unit` |
+| `legsDone` | That many zigzag dashes, path points or `steps` corners in this state. | `value` |
+| `chance` | Probability per second. | `value` |
+
+The trap: a state entered *because* of `recentlyHit` still sees `recentlyHit` on the next lines of the same tick. A transition from that state back to itself on `recentlyHit` chains until the guard stops it and drops a summon on every hop. `hitInState` is the condition that means "a hit since I arrived". Put it above the timer. The timer is what happens when the second runs out with no new hit.
+
+`healthBelow` transitions that a single hit crosses all run, in order, in that tick. That is how a phase chain works.
+
+## Weapons
+
+```json
+"fire": { "enabled": true, "always": false, "guns": [0], "rateMult": 1, "range": 0 }
+```
+
+`enabled` false means this state does not shoot. `guns` empty means every mount; a list is the mount indexes from `units_config.txt`. `always` true shoots with no player and ignores `range`; the shot still aims at a player who is there, and along the mount otherwise. A unit that is asleep still does not shoot.
+
+`firstShotDelay` is from the moment the unit wakes, not from the moment a state turns firing on. A bomb that waits 3 seconds and then shoots is fine with the default 1.5. A bomb a player can touch in the first second needs `firstShotDelay` 0, or the ring is late.
+
+Match the firing state to the gun. Burst 1 and a rate of 20 is one shot if the state lasts about 0.12 s and ends before the reload (the Waste Bomb, the Bomb Kitten's grenade). A state that stays on `always` keeps firing.
+
+## Summons
+
+On the state, either the single fields (`summon`, `summonAi`, `summonCount`, `summonPlace`, `summonEvery`, `summonMax`, `summonKeepTimer`, `summonFacing`, `summonTurn`, `summonAngle`, `summonOn`) or a `summons` array of lines (`unit`, `ai`, `count`, `place`, `every`, `max`, `keepTimer`, `facing`, `turn`, `angle`, `on`, `role`). Count 0 summons nothing. The line runs when the state is entered, then every `every` seconds. `keepTimer` true means leaving and coming back does not summon early and does not reset the clock. The first entry still summons.
+
+| place | Where |
+|---|---|
+| `here` | On the summoner, facing up the map. A fixed gun keeps its pattern. Distance is ignored. |
+| `behind`, `front`, `left`, `right` | That side, `distance` away (0 means 5), fanned 40 degrees when several spawn. |
+| `near` | Random, mostly close. 0 means on the summoner. |
+| `random` | Spread over the whole circle. 0 means radius 5. |
+| `ring` | Fixed slots on the circle. `max` is the slot count (`count` when `max` is 0). `angle` is slot 0. |
+| `point:<formation>/<id>` | On a point of a formation. |
+| `member:<id>` | The next free place of a summoned piece of this AI's formation. `unit` and `ai` may be empty; the piece names them. |
+
+`facing`: empty (the unit's default), `same` (the summoner's heading), `away`, `toward`, `map` (`turn` is the heading, 0 = up). `on` `corner` waits for a `steps` move to finish a straight step instead of using the timer.
+
+A summoned unit joins the summoner's group and room. In the open world it stays free to roam. A dungeon type is looked up as `<map>/<name>` first.
+
+## Formations
+
+A formation is not an AI. It says who is born with the leader, where they sit, and which links tie them together. Each piece still has its own AI. Glued pieces (`chain`, `slot`, `ring`) do not fly their AI's move; the formation places them, and the AI only shoots. `free` flies its own AI. `follow` flies toward its offset and may stop there (the Sergeant Pup's pods). `chain` rides the path the leader has already flown, `distance` behind the piece in front (0 uses the file's `spacing`).
+
+```json
+{
+  "format": 1,
+  "id": "centipede",
+  "name": "centipede",
+  "bindToUnit": true,
+  "leader": { "unit": "centipede01", "ai": "centipede_ai" },
+  "spacing": 1.7,
+  "members": [],
+  "links": [],
+  "points": []
+}
+```
+
+`bindToUnit` true means a leader of that unit brings the formation even when its AI is generic (the train, the Sergeant Pup, the Five Star). False means only an AI that names `"formation": "<id>"` brings it (the Ambassador body). Do not both bind a formation and also summon the same pieces from the AI: the Ambassador's cats are summons of `ambassador.json`, and `ambassador_body.json` stays unbound so they are not born twice.
+
+`points` are x to the right and y in front of the leader. A member `place.kind` of `points` uses `motion`: `patrol` (vertex to vertex, `pause`, `speed`, `spin`), `fixed`, `toward`, `orbit` (`orbitRadius`). `place.point` empty plus `count` spreads the copies across the vertices. A `ring` with `count` 1, repeated by 30 degrees, is a clock face.
+
+A member with `"summoned": true` is not born with the leader. A summon line `member:<id>` creates it later and it joins the formation, including shields and kill links.
+
+Links are one row each. The kinds in use: `shield` while some piece is alive (`whileAlive`, `whileRole`, `whileAnyAlive`; an empty effect is no bubble and no damage), `killAll` when a piece dies, `killBehind` when any piece dies (the Catipede: only the pieces behind the dead one), unshield the next shield when a role is first alive and under a health fraction, and heal. The Formation tab's help (F1) is the field-by-field text. `Server\ai\README.md` has the place and link tables.
+
+The leader's own flight is its AI. A chain will look like whatever that AI does: a wander, a sway, a dash. Write the leader's AI first, then the formation.
+
+## Examples to copy from
+
+| Shape of the fight | Read |
+|---|---|
+| Wander until a player is close, then a round of aim, arc, shoot | `brains\world\ninjaa_ai.json` and `ninjaagrenade_ai.json`. The arc drops bombs with `facing` `same`. The bombs sit on `summonerInState` of `"aim"` and also on a timer, then fire one shot and `selfDestruct`. `killSummonsOnDeath` takes the bombs with the kitten. |
+| Sit still, blow up when a player is close, leave a ring shooter | `bombbarrel_ai.json` and `dungeons\bomb\new_bombbarrelboom_ai.json`. The ring unit has `firstShotDelay` 0, `durationSeconds` 1.5, `excludeFromRoomClear`, `always` fire. |
+| A hit starts a straight bolt and each new hit extends it | `brains\world\minelayer_ai.json` and `minelayergrenade_ai.json`. `dash` plus `hitInState`, described below. |
+| Walk a shape and leave something at each corner | `gridleader.json` (`steps`, summon `on` `corner`) and `beequeen.json` (a hexagon, summons that walk a smaller one). |
+| Born as another unit, then swell back | `puffer_small.json` and `pufferfish_ai.json`. `becomes` on a state. As the *first* state it is a swap at birth. |
+| A chain that follows the head, and dies from the break backward | `formations\world\centipede.json` plus `centipede_ai.json` (`waveAngle` on the head). |
+| Pods that fly to a slot and may stop | `formations\world\sergeant_pup.json`, place `follow`. |
+| Phases, summons on a ring, a shield that waits for siblings | `brains\world\ambassador.json`. Not `formations\world\ambassador_body.json`. |
+
+## The Great Pooper, as a worked case
+
+The request, turned into states:
+
+- Until it is hit, wander slowly. The unit's top speed is 1.5, so `speed` 0.55 is about 0.8 units per second. It has no guns, so `fire.enabled` is false.
+- On a hit: face away from the player, drop a Waste Bomb on the spot (`place` `here`), move about 10 units in about 1 second.
+- Then drop one more bomb and wander again.
+- A hit during that second drops a bomb immediately and the bolt continues. The closing bomb is pushed back by one for every such hit.
+
+`flee` cannot do the heading: it retargets every tick, and at 45 degrees per second a turn of 180 degrees takes four seconds, so the "10 units" would be a curve. `dash` with `facing` `away`, `topSpeed` 12 and `speed` 1 slides, and from a standstill the acceleration of a slide (`max(3, topSpeed * 3)`) covers about 10 units in one second. `turnMult` 10 brings the nose around at 450 degrees per second while it is already moving.
+
+`recentlyHit` cannot do the extra bomb: the hit that *enters* the bolt is still "recent", so a self-transition on it would drop a bomb every chained hop of the same tick. `hitInState` is false for that entering hit and true for the next one. The bolt's transitions, in order, are `hitInState` back to `bolt`, then `timeInState` 1 to `close`. `close` summons the last bomb and leaves for `wander` on `always`, in the same tick. Each re-entry of `bolt` summons, locks the away heading again, and starts the second over. That is "a hit between the second and the third goes on to a fourth".
+
+The Waste Bomb is the gun the unit already has: mode 7, arc 360, 16 bullets, burst 1, rate 20, reload 1.5. It waits with firing off. `playerWithin` 4 or `timeInState` 3 goes to a 0.12 second `always` shot, then `selfDestruct`. `firstShotDelay` 0 so a player who is already close gets the ring now. `excludeFromRoomClear` so a room does not wait for it. `contact.explodeRadius` is not set: that would destroy it without the shot.
+
+The dungeon twin, Greater Pooper (`DQ_CS_21MID_minelayer`, grenade `DQ_CS_21MID_minelayergrenade`), is a different unit. A request for one template does not silently cover the other. Its gun line is not the same.
+
+## Before you finish
+
+- The id, the file name and `name` match. `units` has the template. The folder is `world` or `dungeons\<name>`, not `generic`.
+- Every summon line names the AI the summoned unit should run.
+- A bomb that shoots does it in a firing state and only then dies. `explodeRadius` is only for a blast with no shot.
+- A distance you were asked for was checked against `topSpeed`, acceleration and turn rate, not against `speed` 1 and a wish.
+- No field is set on a mode that does not read it, apart from values the editor leaves in place.
+- New editor text exists in both language files, as the full English string.
+- `docs\update-notes-0.15.0.md` has a line. `docs\enemy-ai.md` and `Server\ai\README.md` mention a new move or condition.
+- Both projects build. `python tools/make_ai_checklist.py` was run.
+- The description tells a reader what they would see, and that it is a reconstruction.

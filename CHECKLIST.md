@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
 | 16 | Launcher — Server tab | 15 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 9 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 28 | 0 | 0 |
-| | **Total** | **226** | **9** | **7** |
+| 18 | Editors: maps, AI and formations | 29 | 0 | 0 |
+| | **Total** | **227** | **9** | **7** |
 
 Notes and appendices are outside the count.
 
@@ -351,6 +351,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Enemy AI and Formation tabs redesigned (0.14.0): context bar, folding panels, sections, one simulator toolbar, problems panel, layout remembered, several summon lines per state; checked in the launcher window
 - [x] Enemy AI and Formation: new generic options (0.14.1): arc move, hold facing, sway, unit swap (`becomes`, also at birth), `turned` and `summonerInState` conditions, formation `killBehind`; the Rhino, Bomb Kitten, Catipede and Pufferfish are made with them (`docs\enemy-ai.md`); checked in the simulator and the launcher window, not played in the game
 - [x] Enemy AI: a summon line can keep its timer when the state is left and entered again (0.15.0, `keepTimer`); off still summons at once on every entry
+- [x] Enemy AI: dash on a locked heading and `hitInState` (0.15.0); the Great Pooper wanders and drops Waste Bombs when hit (`minelayer_ai`, `minelayergrenade_ai`); guide `docs/writing-enemy-ai.md`
 - [x] Enemy AI checklist of every unit by biome and dungeon (`docs/enemy-ai-checklist.md`, written by `tools\make_ai_checklist.py`): which units have an AI, which are formation pieces
 - [x] Map, world and AI editor talk to each other: changing the AI or the formation in one changes it in the other; the unit list is the same in the three
 - [x] Settings > Units (`server\unit-origins.json`): where each unit comes from; every unit picker lists what is assigned (Enemy AI, Formation, map editor, biome enemies, units of a procedural dungeon); *Fill from maps and world lists*; checked in the real window

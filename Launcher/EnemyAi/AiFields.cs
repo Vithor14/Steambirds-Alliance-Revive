@@ -33,7 +33,7 @@ internal static class AiFields
             EnabledWhen = UsedBy("steps")
         };
         yield return Number("move.speed", "Speed (fraction of top speed)", 0.7, 0, 3, 0.05,
-            "1 = the unit's top speed. Most modes use it.", UsedBy("orbit", "orbitLeader", "approach", "straight", "wander", "flee", "home", "steps", "path", "zigzag"),
+            "1 = the unit's top speed. Most modes use it.", UsedBy("orbit", "orbitLeader", "approach", "straight", "wander", "flee", "dash", "arc", "home", "steps", "path", "zigzag"),
             MoveNote("speed", 0.7, (data, fraction) => AiUnitBase.OfTopSpeed(data, fraction, true)));
         yield return new FieldSpec("move.farSpeed", "Speed when far (orbit)", FieldKind.OptionalNumber)
         {
@@ -94,20 +94,20 @@ internal static class AiFields
         yield return Number("move.spinRate", "Spin (degrees/s)", 0, -1440, 1440, 1,
             "How fast the body turns by itself, up to 1440. On hold, the unit stays put and spins. On a path, the body spins while it slides. A piece of a formation spins in place on top of its place. The Turn multiplier of this state and of the unit type scale it.",
             UsedBy("hold", "path", "orbit"), _ => AiUnitBase.UnitTurn());
-        yield return new FieldSpec("move.facing", "Turns to (hold)", FieldKind.Choice)
+        yield return new FieldSpec("move.facing", "Heading (hold, dash)", FieldKind.Choice)
         {
             Choices = () => AiCatalog.HoldFacings.Select(o => o.Id),
             ChoiceLabel = id => L.T(AiCatalog.HoldFacings.FirstOrDefault(o => o.Id == id)?.Label ?? id),
             AllowEmpty = true,
             PlainIds = true,
-            Help = "hold: where the unit turns to. Empty = by the face switch above. random picks a new heading each time the state starts; a transition with the \"Pointing where it wanted\" condition waits until the unit points there.",
-            EnabledWhen = UsedBy("hold")
+            Help = "hold: where the unit turns while it stays still. Empty = by the face switch above. random picks a new heading each time the state starts; a transition with \"Pointing where it wanted\" waits until the unit points there. dash: the heading locked when the state starts. Empty keeps the way it already points. away locks the direction away from the player, player locks the direction toward the player, and random locks a new heading. Entering the state again picks it again.",
+            EnabledWhen = UsedBy("hold", "dash")
         };
         yield return Number("move.curve", "Curve (degrees/s)", 40, 0, 360, 5,
             "arc: how fast the heading turns while it flies, so the unit draws a circle arc (0 flies straight). Spin picks the side. A state with a summon line leaves a trail of units along the arc. 70 degrees a second at 6 units a second is an arc about 5 units wide.",
             UsedBy("arc"), _ => AiUnitBase.UnitTurn());
         yield return Number("move.waveAngle", "Sway (degrees)", 0, 0, 80, 1,
-            "How far, to each side, the heading swings from the straight line to where it is going, so the unit flies a snake instead of a line. 0 = straight. A formation chain follows the head's path, so a swaying head makes a swaying body (the Catipede). Gray for hold, spin and arc.",
+            "How far, to each side, the heading swings from the straight line to where it is going, so the unit flies a snake instead of a line. 0 = straight. A formation chain follows the head's path, so a swaying head makes a swaying body (the Catipede). Gray for hold, arc, steps, zigzag, builtin and dash.",
             Sways);
         yield return Number("move.wavePeriod", "Sway period (s)", 4, 0.5, 60, 0.5,
             "Seconds the sway takes to go left, right and back. Gray while Sway is 0.",
@@ -504,10 +504,16 @@ internal static class AiFields
             Help = string.Join("\n", AiCatalog.ConditionTypes.Select(o => o.Id + ": " + L.T(o.Help))),
             HelpTranslated = true
         };
-        yield return new FieldSpec("value", "Value", FieldKind.Number) { Increment = 0.5, Help = "Seconds, distance, a fraction or degrees, depending on the condition." };
+        yield return new FieldSpec("value", "Value", FieldKind.Number)
+        {
+            Increment = 0.5,
+            Help = "Seconds, distance, a fraction or degrees, depending on the condition. Gray for a condition that does not read a number.",
+            EnabledWhen = ConditionReadsValue
+        };
         yield return new FieldSpec("max", "Up to (random)", FieldKind.OptionalNumber)
         {
-            Help = "timeInState only: the time is picked at random between value and this number, each time the state starts."
+            Help = "timeInState only: the time is picked at random between value and this number, each time the state starts.",
+            EnabledWhen = data => Json.Str(data, "type") == "timeInState"
         };
         yield return new FieldSpec("not", "Not (the opposite)", FieldKind.Bool) { Help = "The condition is true when it is NOT met." };
         yield return new FieldSpec("state", "Summoner's state", FieldKind.Text)
@@ -517,11 +523,13 @@ internal static class AiFields
         };
         yield return new FieldSpec("unit", "Count only this unit", FieldKind.Text)
         {
-            Help = "summonsAtMost only: count summons of this unit name. Empty = every unit."
+            Help = "summonsAtMost and siblingsAtMost: count summons of this unit name. Empty = every unit. Gray for every other condition.",
+            EnabledWhen = data => Json.Str(data, "type") is "summonsAtMost" or "siblingsAtMost"
         };
         yield return new FieldSpec("role", "Count only this role", FieldKind.Text)
         {
-            Help = "summonsAtMost only: count summons with this role. Empty = every role."
+            Help = "summonsAtMost only: count summons with this role. Empty = every role. Gray for every other condition.",
+            EnabledWhen = data => Json.Str(data, "type") == "summonsAtMost"
         };
     }
 
@@ -569,6 +577,13 @@ internal static class AiFields
         ModeOf(data) is "orbit" or "orbitLeader" or "approach" or "straight" or "wander" or "flee" or "home" or "path";
 
     private static Func<JsonObject, bool> UsedBy(params string[] modes) => data => modes.Contains(ModeOf(data), StringComparer.Ordinal);
+
+    // Conditions that read the number in "value". The others (always, has a player, summoner's state, a hit since the state started) do not.
+    private static bool ConditionReadsValue(JsonObject data)
+    {
+        string type = Json.Str(data, "type");
+        return type is not ("always" or "hasTarget" or "summonerInState" or "hitInState");
+    }
 
     // The weapon fields are read only while the unit shoots ("enabled" is on when it is missing, as in the file reader).
     private static bool FireOn(JsonObject data) => Json.Bool(Json.ObjOrNull(data, "fire"), "enabled", true);
@@ -944,7 +959,7 @@ internal static class AiFields
             string wanted = Json.Str(condition, "state").Trim();
             text += " " + (wanted.Length == 0 ? "?" : "\"" + wanted + "\"");
         }
-        else if (type != "always" && type != "hasTarget")
+        else if (type != "always" && type != "hasTarget" && type != "hitInState")
         {
             text += " " + Json.Num(condition, "value").ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
             if (type == "timeInState" && Json.Has(condition, "max"))

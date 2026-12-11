@@ -175,6 +175,8 @@ public sealed class AiRuntime
     private float arcHeading = float.NaN;
     private float arcSide = 1f;
     private float wantedHeading = float.NaN;
+    // dash: the heading locked when the state started. NaN until then.
+    private float dashHeading = float.NaN;
 
     // 1 clockwise, -1 counter-clockwise (when the move does not say).
     private readonly float defaultSpin;
@@ -291,6 +293,7 @@ public sealed class AiRuntime
         summonerTurn = 1f;
         arcHeading = float.NaN;
         wantedHeading = float.NaN;
+        dashHeading = float.NaN;
 
         AiCompiledState state = Brain.States[index];
         Out.EnteredStates.Add(state);
@@ -302,6 +305,13 @@ public sealed class AiRuntime
         // hold facing "random": a new heading each time the state starts.
         if (entering.Mode == "hold" && string.Equals(entering.Facing, "random", StringComparison.OrdinalIgnoreCase))
             wantedHeading = AiMath.NormalizeAngle((float)(rng.NextDouble() * 360.0 - 180.0));
+        // dash: lock the heading now. A later transition back into this state locks it again.
+        // wantedHeading is what the "turned" condition waits for, the same field a hold state uses.
+        if (entering.Mode == "dash")
+        {
+            dashHeading = DashHeading(entering, s);
+            wantedHeading = dashHeading;
+        }
 
         // Shield: for a number of seconds, or for as long as the state lasts.
         shieldUntil = !state.Shield ? 0.0 : state.ShieldSeconds > 0f ? now + state.ShieldSeconds : double.MaxValue;
@@ -469,6 +479,11 @@ public sealed class AiRuntime
                 break;
             case "recentlyHit":
                 result = s.LastHitAt >= 0 && s.Now - s.LastHitAt <= value;
+                break;
+            case "hitInState":
+                // Strictly after the state started, so the hit that caused this entry does not fire the transition again
+                // on the same tick (LastHitAt and enteredAt are the same "now").
+                result = s.LastHitAt > enteredAt;
                 break;
             case "facingTarget":
                 result = s.HasTarget &&
@@ -664,6 +679,19 @@ public sealed class AiRuntime
     {
         foreach (AiSummonEntry line in Brain.States[stateIndex].Summons)
             if (AiSummonEntry.IsCorner(line.On)) QueueSummon(line, s);
+    }
+
+    // The heading a dash locks when the state starts. Empty facing keeps the way the unit already points.
+    private float DashHeading(AiMove m, in AiSense s)
+    {
+        string facing = (m.Facing ?? "").Trim().ToLowerInvariant();
+        if (facing == "random")
+            return AiMath.NormalizeAngle((float)(rng.NextDouble() * 360.0 - 180.0));
+        if (facing == "away" && s.HasTarget)
+            return AiMath.Heading(s.TargetX, s.TargetY, s.X, s.Y);
+        if (facing == "player" && s.HasTarget)
+            return AiMath.Heading(s.X, s.Y, s.TargetX, s.TargetY);
+        return s.Rot;
     }
 
     // The moves that fly toward a point and can sway on the way (waveAngle).
@@ -982,6 +1010,19 @@ public sealed class AiRuntime
                 }
                 o.TargetVel = top * speed;
                 break;
+
+            case "dash":
+            {
+                // A point well ahead on the locked heading, refreshed every tick, so the unit never arrives and stops.
+                // Slide moves along that line at once; the body turns to face it at its own turn rate.
+                float heading = float.IsNaN(dashHeading) ? s.Rot : dashHeading;
+                o.TargetX = s.X + MathF.Sin(heading * AiMath.Rad) * 40f;
+                o.TargetY = s.Y + MathF.Cos(heading * AiMath.Rad) * 40f;
+                o.TargetVel = top * speed;
+                o.Slide = true;
+                o.FaceRot = heading;
+                break;
+            }
 
             case "home":
             {

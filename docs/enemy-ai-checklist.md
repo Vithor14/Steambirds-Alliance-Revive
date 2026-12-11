@@ -45,8 +45,8 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Dungeon: The Great Leader's Inner Sanctum | 16 | 15 | 1 | 0 |
 | Dungeon: Training Grounds (tutorial) | 11 | 4 | 1 | 0 |
 | Open world: event bosses | 7 | 6 | 6 | 0 |
-| Not in any biome or dungeon | 1024 | 416 | 2 | 0 |
-| **Whole game (each unit once)** | **1635** | **860** | **91** | **14** |
+| Not in any biome or dungeon | 1024 | 416 | 3 | 0 |
+| **Whole game (each unit once)** | **1635** | **860** | **92** | **14** |
 
 ## Open world: City Ruins
 
@@ -143,7 +143,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 **Unarmed units** (1)
 
-- [ ] `minelayer` - Great Pooper
+- [x] `minelayer` - Great Pooper - AI `minelayer_ai`
 
 ## Open world: Graveyard
 
@@ -1082,7 +1082,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Not in any biome or dungeon
 
-summons, bullets, mines, allied turrets, tests and leftovers; the long lists are folded - 1024 units, 2 of 416 armed units and bosses have an AI.
+summons, bullets, mines, allied turrets, tests and leftovers; the long lists are folded - 1024 units, 3 of 416 armed units and bosses have an AI.
 
 **Bosses** (5)
 
@@ -1351,7 +1351,7 @@ summons, bullets, mines, allied turrets, tests and leftovers; the long lists are
 - [ ] `meowzaB2` - Godleader Meowza
 - [ ] `meowzaC1m2` - Godleader Meowza
 - [ ] `meowzanuke1m2` - Godleader Meowza
-- [ ] `minelayergrenade` - Waste Bomb
+- [x] `minelayergrenade` - Waste Bomb - AI `minelayergrenade_ai`
 - [ ] `molehead`
 - [ ] `molering`
 - [x] `ninjaAgrenade` - Bomb Kitten Grenade - AI `ninjaagrenade_ai`

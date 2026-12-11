@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "id": "minelayergrenade_ai",
+  "name": "minelayergrenade_ai",
+  "author": "Steambirds Revive",
+  "description": "Waste Bomb of the Great Pooper (minelayergrenade). Sits where it was dropped. After 3 seconds, or when a player comes within 4 units, it fires one ring from its own gun (JustShootDammit, a full circle, 16 bullets) and blows up. A dungeon room does not wait for it. Reconstruction from a description of the fight.",
+  "units": ["minelayergrenade"],
+  "excludeFromRoomClear": true,
+  "firstShotDelay": 0,
+  "initial": "wait",
+  "states": [
+    {
+      "id": "wait",
+      "graphX": 40,
+      "graphY": 60,
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "burst", "when": [ { "type": "playerWithin", "value": 4 } ] },
+        { "to": "burst", "when": [ { "type": "timeInState", "value": 3 } ] }
+      ]
+    },
+    {
+      // Long enough for the one shot of the burst (rate 20, burst 1) and shorter than the 1.5 s reload, so it fires once.
+      "id": "burst",
+      "graphX": 280,
+      "graphY": 60,
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": true, "always": true, "guns": [0] },
+      "transitions": [
+        { "to": "pop", "when": [ { "type": "timeInState", "value": 0.12 } ] }
+      ]
+    },
+    {
+      "id": "pop",
+      "graphX": 500,
+      "graphY": 60,
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "selfDestruct": true
+    }
+  ]
+}

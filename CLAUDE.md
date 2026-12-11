@@ -58,6 +58,7 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/redeem-codes.md` | redeem codes: the host's `redeem-codes.json` (rewards, uses, dates), `redeemed-codes.json`, `/redeem` and the Options button (`Server\Codes\`) (English) |
 | `docs/enemies.md` | enemy AI protocol, scripted enemies, chat commands |
 | `docs/enemy-ai.md` | Enemy AI editor: AI/behavior files (`Server\ai`), shared core `Shared\EnemyAi`, launcher tab and simulator (English) |
+| `docs/writing-enemy-ai.md` | how to write a unit's AI or formation, for a person or an LLM: ground rules, the files, the fields, worked examples (English) |
 | `docs/enemy-ai-checklist.md` | every unit by biome and dungeon: which have an AI made for them, which lead or are part of a formation; written by `tools/make_ai_checklist.py` (English) |
 | `docs/enemy-ai-ux-redesign.md` | the redesign of the Enemy AI and Formation tabs (07-08/12/2026, 0.14.0): inventory of every control, the layout, the screens before and after, the controls and files as built (English) |
 | `docs/stores.md` | stores: shelves, `ClientReceiveStoreContent` bytes, purchase, slots, `stores.json` (English) |

@@ -11,9 +11,10 @@
                           shield bubbles, damage zones, detection rings and the other looks can be compared side by side.
                           The name written on the floor is the exact effect name (Shield look / visualEffect).
   map_maker_terrain.json  every territory of the game (configBinary "territoryTiles": what the map editor calls a terrain): one room
-                          each, whose tiles have that territory (floor.territoryAreas), the floor pieces of its ground with the game's
-                          own frequencies and a ring of walls in its own wall art, with a door on each side. The text in the middle
-                          is the terrain card of the map editor: number and name, the zone, where the game uses it, floor and walls.
+                          of 2 x 2 tiles (4 tiles) each, sharing an edge with the next. Its tiles have that territory
+                          (floor.territoryAreas), the floor pieces of its ground with the game's own frequencies and a ring of walls
+                          in its own wall art, with a door on each side. The text in the middle is the terrain card of the map editor:
+                          number and name, the zone, where the game uses it, floor and walls.
 
 Every item has a floor text in front of it (signs: the client shows the key itself when the lore table has no such key) with
 the name of the floor piece / decoration / unit / effect. Each map is on a floor of its own with walls all around it. The ground
@@ -61,14 +62,14 @@ MARGIN = 36.0            # free floor between the items and the walls
 NEVER = 99999.0          # a checkpoint that is only reached with /room N (flying never makes it the current one)
 
 # map_maker_terrain: one room per territory, in rows from the start up, by number. Sizes in tiles (12 u).
-TERRAIN_ROOM = 5         # a room is 5 x 5 tiles; its outer ring of wall sub-cells is the territory's walls
-TERRAIN_DOOR = (8, 11)   # the open wall sub-cells of each side (the middle tile: 12 u)
-TERRAIN_GAP = 1          # corridor between two rooms (the map's own territory)
+TERRAIN_ROOM = 2         # 2 x 2 tiles (4 tiles): the most ground one territory takes
+TERRAIN_GAP = 0          # rooms share an edge, so the flight from one to the next is just that room
 TERRAIN_COLUMNS = 9
-TERRAIN_MARGIN = 2       # corridor between the rooms and the edge walls (top, left, right)
-TERRAIN_PLAZA = 3        # under the first row: the start and the title
+TERRAIN_MARGIN = 1       # one tile between the block of rooms and the edge walls
+TERRAIN_PLAZA = 2        # under the first row: the start and the title
 TERRAIN_LINE = 4.5       # between two lines of a room's text, straight up on the screen (the tutorial's own signs are 4.8 apart)
-TERRAIN_SIGN_RADIUS = 34 # the text shows from the corridor next to the room
+TERRAIN_SIGN_RADIUS = 11 # just under half the 24 u pitch, so the next room's card stays hidden
+TERRAIN_TITLE_RADIUS = 10
 NO_TAG = "_none_"
 
 # The editor's own table of the dungeons (Launcher/Editor/Territories.cs): terrain, territory, name. The terrain picker adds these
@@ -1108,16 +1109,21 @@ def make_terrain(rows):
     b_min = -(height // 2)
     shape = [(a_min * 12.0, (a_min + width) * 12.0, b_min * 12.0, (b_min + height) * 12.0)]
     subs = 4 * TERRAIN_ROOM
+    # One tile (12 u) open in the middle of each side, with wall left on both ends, so a straight flight crosses every room.
+    opening = min(4, subs - 2) if subs > 2 else subs
+    door0 = (subs - opening) // 2
+    door1 = door0 + opening - 1
     plaza_v = (b_min + TERRAIN_PLAZA / 2.0) * 12.0
     rise = TERRAIN_LINE / math.sqrt(2.0)        # one line up on the screen: as much +u as +v (Ground.ToWorld turns the map 45 degrees)
 
     pieces, walls, areas = [], set(), []
-    signs = [
-        {"key": "TERRAINS: the %d territories of the game, one room each, by number" % count, "u": 0.0,
-         "v": round(plaza_v + 6.0, 1), "radius": 45, "rot": 0},
-        {"key": "Each room: number and name, zone, where the game uses it, floor and walls", "u": round(-rise, 1),
-         "v": round(plaza_v + 6.0 - rise, 1), "radius": 45, "rot": 0},
-    ]
+    signs = []
+    for n, key in enumerate((
+            "TERRAINS: the %d territories, one room of 4 tiles each, by number" % count,
+            "Each room: number and name, zone, where the game uses it, floor and walls")):
+        up = (0.5 - n) * rise
+        signs.append({"key": key, "u": round(up, 1), "v": round(plaza_v + up, 1),
+                      "radius": TERRAIN_TITLE_RADIUS, "rot": 0})
     checkpoints = [("start", -NEVER, 0.0, round(plaza_v, 1))]
     for index, row in enumerate(rows):
         col, line = index % cols, index // cols
@@ -1126,7 +1132,7 @@ def make_terrain(rows):
         if col == 0:
             last = rows[min(count, index + cols) - 1]
             checkpoints.append(("row %d: #%d to #%d" % (line + 1, row["id"], last["id"]), NEVER, 0.0,
-                                round((b0 - TERRAIN_GAP / 2.0) * 12.0 if line > 0 else plaza_v, 1)))
+                                round((b0 + TERRAIN_ROOM / 2.0) * 12.0, 1)))
         areas.append({"name": "#%d %s" % (row["id"], row["name"]), "territory": row["id"],
                       "minU": a0 * 12.0, "maxU": (a0 + TERRAIN_ROOM) * 12.0, "minV": b0 * 12.0, "maxV": (b0 + TERRAIN_ROOM) * 12.0})
 
@@ -1143,7 +1149,7 @@ def make_terrain(rows):
         # A ring of wall sub-cells inside the room (so they have its territory), open in the middle tile of each side.
         s0, t0 = 4 * a0, 4 * b0
         for i in range(subs):
-            if TERRAIN_DOOR[0] <= i <= TERRAIN_DOOR[1]:
+            if door0 <= i <= door1:
                 continue
             walls.update({(s0 + i, t0), (s0 + i, t0 + subs - 1), (s0, t0 + i), (s0 + subs - 1, t0 + i)})
 
@@ -1156,7 +1162,7 @@ def make_terrain(rows):
                           "radius": TERRAIN_SIGN_RADIUS, "rot": 0})
 
     path = write_map("map_maker_terrain", "Map Maker: Terrains",
-                     "Catalog of every territory of the game (generated by tools/make_map_maker_helper.py from the configBinary territoryTiles): what the map editor calls a terrain. One room each, by number, in rows from the start up: its tiles have that territory (floor.territoryAreas: palette, light, fog, floor height, wall art), its floor is the pieces of its ground with the game's frequencies (a territory with no floor keeps the corridor floor) and its ring of walls is its own wall art, with a door in the middle of each side. The text in the middle is the terrain card of the map editor: number and name, zone, where the game uses it, floor tag and wall tag. /room N jumps to a row. Nothing ends this map: leave with /leave.",
+                     "Catalog of every territory of the game (generated by tools/make_map_maker_helper.py from the configBinary territoryTiles): what the map editor calls a terrain. One room of 2 x 2 tiles (4 tiles) each, by number, in rows from the start up, sharing an edge with the next room: its tiles have that territory (floor.territoryAreas: palette, light, fog, floor height, wall art), its floor is the pieces of its ground with the game's frequencies (a territory with no floor keeps the map's floor) and its ring of walls is its own wall art, with a door in the middle of each side. The text in the middle is the terrain card of the map editor: number and name, zone, where the game uses it, floor tag and wall tag. /room N jumps to the middle of a row. Nothing ends this map: leave with /leave.",
                      shape, pieces, [], signs, {}, plaza_v, [], {}, checkpoints, 0, walls=walls, territory_areas=areas)
     return path, count, room_rows
 
