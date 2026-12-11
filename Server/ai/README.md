@@ -114,6 +114,11 @@ A **state** either names a behavior file (`"behavior": "orbit_close"`) or carrie
 quick chat id of the game; `Enemy_Exclamation` is the red "!" the original enemies showed when they noticed a player, the
 others are the players' emotes, `AiCatalog.Emotes`; the id is case sensitive in the game).
 
+A state can also play an engine plume while it lasts, with `trail`: `darkSmoke` (the Rhino's) or `darkSmokeSlow` (the softer one), and empty
+plays nothing. Any unit can use either, including one the game gives no smoke of its own. The server sets a unit-flag bit the client does not
+paint and Steambirds Quieter 1.35.0 plays the particles on the flight plane (`Shared\Classes\EngineTrails.cs`, `QuieterPlugin\DashTrail.cs`).
+The library check reports a value that is neither. The Rhino's dash (`unicorn_ai`) uses `darkSmoke`.
+
 Two states of one AI never share an `id`, and case is ignored (`attack` and `Attack` count as the same name): the library
 reports two such states as an error (`AiCatalog.StateIdComparer`). The launcher never makes them: *Add* picks a free name
 (`state`, `state_2`...), *Duplicate* names the copy `<id>_copy` (then `<id>_copy_2`...) and a rename to a name in use is refused.

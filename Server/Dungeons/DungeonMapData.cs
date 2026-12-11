@@ -438,12 +438,12 @@ public static class DungeonMapData
                 if (type.DrillThreat.Length == 0 || type.DrillThreat == "blast") type.DrillThreat = "planted";
                 if (type.VisualEffect.Length == 0) type.VisualEffect = "enemyEffect_DamageZone_small";
                 if (type.Arrive.Length == 0) type.Arrive = "pop";
-                type.ArriveSpeed = DigNumber(data, "drillPopSpeed", 14f);
+                type.ArriveSpeed = DigNumber(data, "drillMineRiseSpeed", "drillPopSpeed", 14f);
                 type.Behavior = "idle";
                 if (type.Ai.Length == 0 || type.Ai == "generic_charge") type.Ai = "generic_idle";
-                float mineRadius = DigNumber(data, "drillMineRadius", 2.5f);
+                float mineRadius = DigNumber(data, "drillMineExplosionDistance", "drillMineRadius", 2.5f);
                 if (mineRadius > 0f) type.ContactRadius = mineRadius;
-                type.DrillFraction = DigNumber(data, "drillMineFraction", 0.05f);
+                type.DrillFraction = DigNumber(data, "drillMineShareOfDrillHealth", "drillMineFraction", 0.05f);
             }
             else if (template == "escorthealdrone" || template == "escortmission")
             {
@@ -461,11 +461,11 @@ public static class DungeonMapData
 
         if (data.Types.TryGetValue("escortturretmissile", out Enemies.EnemyType? speedBall))
         {
-            float missileSpeed = DigNumber(data, "drillMissileSpeed", 1f);
+            float missileSpeed = DigNumber(data, "drillTurretBallSpeed", "drillMissileSpeed", 1f);
             if (missileSpeed > 0f) speedBall.CruiseSpeed = missileSpeed;
         }
-        float gap = DigNumber(data, "drillMissileGap", 3.2f);
-        float fly = DigNumber(data, "drillFlySpeed", 10f);
+        float gap = DigNumber(data, "drillSecondsBetweenTurretBalls", "drillMissileGap", 3.2f);
+        float fly = DigNumber(data, "drillFlyInSpeed", "drillFlySpeed", 10f);
         foreach (Enemies.EnemyType type in data.Types.Values)
         {
             if (type.Missile.Length > 0 && gap > 0f) type.MissileGap = gap;
@@ -488,15 +488,18 @@ public static class DungeonMapData
             ball.FirstShotDelay = 0f;
             ball.PassesWalls = true;
             ball.FreeRoam = true;
-            if (ball.CruiseSpeed <= 0f) ball.CruiseSpeed = DigNumber(data, "drillMissileSpeed", 1f);
+            if (ball.CruiseSpeed <= 0f) ball.CruiseSpeed = DigNumber(data, "drillTurretBallSpeed", "drillMissileSpeed", 1f);
             if (data.Extras.TryGetValue("escortturretmissile", out UnitExtras? ballExtras))
                 ballExtras.ExcludeFromRoomClear = true;
         }
     }
 
-    private static float DigNumber(Loaded data, string name, float fallback)
+    // "previous" is the key these maps used before the names were spelled out. A file that still has it keeps working.
+    private static float DigNumber(Loaded data, string name, string previous, float fallback)
     {
-        if (data.File.Values != null && data.File.Values.TryGetValue(name, out float value) && value > 0f) return value;
+        if (data.File.Values == null) return fallback;
+        if (data.File.Values.TryGetValue(name, out float value) && value > 0f) return value;
+        if (previous.Length > 0 && data.File.Values.TryGetValue(previous, out float older) && older > 0f) return older;
         return fallback;
     }
 

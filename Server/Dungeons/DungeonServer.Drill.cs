@@ -29,9 +29,8 @@ public static partial class DungeonServer
     private const float DrillGateGap = 4f;           // the drill stops this far before a closed gate
     private const float DrillNose = 1.7f;            // how far the head reaches in front of the unit's center
     private const float DrillBlockHalf = 1.6f;       // a rock this close to the route, across it, stops the drill
-    private const float DrillDigRadius = 5.5f;       // area around the nose that still nicks a side rock
-    private const float DrillRowBand = 1.6f;         // only the row being dug; the next wall is a row further (3)
-    private const float DrillPassHalf = 4.5f;        // how far to the side a rock is still chewed while the drill passes
+    private const float DrillDefaultHeadReach = 6f;  // from the nose; every rock inside takes the same damage
+    private const float DrillDefaultSameWall = 3.2f; // along the route; the next wall sits about 3 ahead
     private const float DrillDigDamageScale = 8f;    // times the old rate, which emptied one piece in drillDigSeconds
     private const float DrillDefaultDigSeconds = 30f;
     private const float DrillDefaultStartRadius = 24f;
@@ -66,9 +65,13 @@ public static partial class DungeonServer
         public readonly Dictionary<GateState, float> GateAlong = new Dictionary<GateState, float>();
     }
 
-    private static float DrillValue(Session s, string name, float fallback)
+    // "name" is the key in the map's values. "previous" is the older key, still read so a map saved before the rename works.
+    private static float DrillValue(Session s, string name, string previous, float fallback)
     {
-        return s.Data?.File.Values != null && s.Data.File.Values.TryGetValue(name, out float v) && v > 0f ? v : fallback;
+        if (s.Data?.File.Values == null) return fallback;
+        if (s.Data.File.Values.TryGetValue(name, out float value) && value > 0f) return value;
+        if (previous.Length > 0 && s.Data.File.Values.TryGetValue(previous, out float older) && older > 0f) return older;
+        return fallback;
     }
 
     // Makes the drill at the point "drill" of the map (the start of its route when the map has no such point).
@@ -213,8 +216,8 @@ public static partial class DungeonServer
         }
         else if (!d.Started)
         {
-            float radius = DrillValue(s, "drillStartRadius", DrillDefaultStartRadius);
-            float delay = DrillValue(s, "drillStartDelay", DrillDefaultStartDelay);
+            float radius = DrillValue(s, "drillDistanceBeforeItStarts", "drillStartRadius", DrillDefaultStartRadius);
+            float delay = DrillValue(s, "drillSecondsBeforeItStarts", "drillStartDelay", DrillDefaultStartDelay);
             bool pilot = false;
             foreach (NetConnection member in s.Members.ToList())
             {
@@ -281,10 +284,10 @@ public static partial class DungeonServer
     private static void RepairDrill(Session s, DrillState d, float x, float y, float dt, double now, Action<string, string> log)
     {
         if (s.Data == null || dt <= 0f || d.Dead) return;
-        float radius = DrillValue(s, "drillHealRadius", DrillDefaultHealRadius);
-        float call = DrillValue(s, "drillHealCallRadius", DrillDefaultHealCallRadius);
-        float rate = DrillValue(s, "drillHealPerSecond", DrillDefaultHealPerSecond);
-        float cost = DrillValue(s, "drillHealCost", 1f);
+        float radius = DrillValue(s, "drillGreenCircleOnTheDrill", "drillHealRadius", DrillDefaultHealRadius);
+        float call = DrillValue(s, "drillGreenCircleOnTheDrone", "drillHealCallRadius", DrillDefaultHealCallRadius);
+        float rate = DrillValue(s, "drillHealthRestoredEachSecond", "drillHealPerSecond", DrillDefaultHealPerSecond);
+        float cost = DrillValue(s, "drillDroneHealthSpentPerHealPoint", "drillHealCost", 1f);
         bool wasHealing = d.Healing;
         bool healed = false;
         int healer = 0;
@@ -402,12 +405,14 @@ public static partial class DungeonServer
         return forward > -0.4f && forward < DrillGateGap + 1f && MathF.Abs(lateral) <= DrillBlockHalf;
     }
 
-    // Rocks of the row the drill is digging. The one on the route takes the full dig. A side rock takes a little while
-    // it is still ahead, and the full dig once the drill is passing it. A rock of the next wall is a row further along
-    // and is left alone.
+    // Every rock inside the head's reach takes the same damage. The rock in front is simply reached first, so it
+    // breaks first. A rock a little further along the tunnel (the next block, once the drill is in the gap) is included.
+    // A rock of a wall beyond drillSameWallDistance is left alone.
     private static void DigAround(Session s, DrillState d, float x, float y, float along, float dt, double now, Action<string, string> log)
     {
         if (dt <= 0f || !HeadForward(d, x, y, out float fx, out float fy)) return;
+        float reach = DrillValue(s, "drillHeadReach", "", DrillDefaultHeadReach);
+        float band = DrillValue(s, "drillSameWallDistance", "", DrillDefaultSameWall);
         float nearest = float.MaxValue;
         foreach (GateState gate in s.Gates)
         {
@@ -416,13 +421,13 @@ public static partial class DungeonServer
             {
                 if (id == 0 || !Enemies.IsAlive(s.Connection, id)) continue;
                 float ahead = RouteAlong(d, px, py) - along;
-                if (ahead < -3.5f || ahead > DrillDigRadius + 2f) continue;
+                if (ahead < -reach || ahead > reach + 2f) continue;
                 if (ahead < nearest) nearest = ahead;
             }
         }
         if (nearest == float.MaxValue) return;
 
-        float seconds = DrillValue(s, "drillDigSeconds", DrillDefaultDigSeconds);
+        float seconds = DrillValue(s, "drillSecondsToBreakOneRock", "drillDigSeconds", DrillDefaultDigSeconds);
         float full = DrillDigDamageScale / Math.Max(0.05f, seconds);
         float noseX = x + fx * DrillNose;
         float noseY = y + fy * DrillNose;
@@ -433,24 +438,10 @@ public static partial class DungeonServer
             {
                 if (id == 0 || !Enemies.IsAlive(s.Connection, id)) continue;
                 float ahead = RouteAlong(d, px, py) - along;
-                if (MathF.Abs(ahead - nearest) > DrillRowBand) continue;
-                float ox = px - x;
-                float oy = py - y;
-                float forward = ox * fx + oy * fy;
-                float lateral = MathF.Abs(ox * fy - oy * fx);
-                float dist = Distance(noseX, noseY, px, py);
-                float factor;
-                if (lateral <= DrillBlockHalf && forward > 0f && forward < DrillGateGap + 2f)
-                    factor = 1f;
-                else if (forward > -3.5f && forward < 2.2f && lateral <= DrillPassHalf)
-                    factor = 0.9f;
-                else if (dist <= DrillDigRadius && forward > -1f)
-                    factor = MathF.Pow(1f - dist / DrillDigRadius, 3f);
-                else
-                    continue;
-                if (factor < 0.02f) continue;
+                if (MathF.Abs(ahead - nearest) > band) continue;
+                if (Distance(noseX, noseY, px, py) > reach) continue;
                 if (!Enemies.GetHealthPoints(s.Connection, id, out _, out float max) || max <= 0f) continue;
-                Enemies.TakeDamage(s.Connection, id, max * full * factor * dt, now, log);
+                Enemies.TakeDamage(s.Connection, id, max * full * dt, now, log);
             }
         }
     }
@@ -544,7 +535,7 @@ public static partial class DungeonServer
     {
         fromX = homeX;
         fromY = homeY;
-        speed = DrillValue(s, "drillFlySpeed", 10f);
+        speed = DrillValue(s, "drillFlyInSpeed", "drillFlySpeed", 10f);
         (float sx, float sy) = s.Drill!.Route[0];
         (float ex, float ey) = s.Drill.Route[^1];
         float dx = ex - sx;

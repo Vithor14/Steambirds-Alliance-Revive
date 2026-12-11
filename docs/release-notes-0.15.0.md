@@ -17,7 +17,7 @@ On top of 0.14.1 (10/12/2026). Client **201219.1413** is unchanged. Plugin **Ste
 
 ## The Dig
 
-- **The drill chews the wall one rock at a time.** The middle rock takes the hit, then the side rocks as the drill drives through. Breaking the middle no longer drops the whole wall. The next wall is left alone.
+- **The drill chews the wall one rock at a time.** Every rock inside the drill's reach takes the same damage, so the one in front breaks first. Breaking one no longer drops the whole wall. The next wall is left alone.
 - **Turrets stay on the wall** and shoot a fireball every 3.2 seconds. The ball flies slowly (1 unit a second) and hits the drill for 20. A pilot can shoot it down.
 - **A gate can turn its pieces** without turning the row. Piece rotation is on the Gates tab. Empty stays lined up with the cave tiles.
 

@@ -785,7 +785,7 @@ public static partial class Enemies
     private static void SpendMissile(Enemy enemy, GunState? gun, double now)
     {
         float rate = gun != null && gun.Model.FireRate > 0.05f ? gun.Model.FireRate : 0.45f;
-        // The mount's own rate is a muzzle marker (2 a second). The gap is the map's drillMissileGap (3.2 s).
+        // The mount's own rate is a muzzle marker (2 a second). The gap is the map's drillSecondsBetweenTurretBalls (3.2 s).
         double between = enemy.Type.MissileGap > 0f ? enemy.Type.MissileGap : Math.Max(3.2, 1.0 / rate);
         if (gun == null)
         {
