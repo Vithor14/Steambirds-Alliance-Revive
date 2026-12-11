@@ -20,6 +20,7 @@ internal sealed class SettingsTab : UserControl
     private ThemedTabControl tabs = null!;
     private TabPage filesPage = null!;
     private TabPage? unitsPage;
+    private UnitOriginsPage? units;
     private bool loading;
     private readonly Label updateStatus;
     private readonly Label updateBlock;
@@ -361,9 +362,21 @@ internal sealed class SettingsTab : UserControl
     {
         if (unitsPage != null || IsDisposed) return;
         unitsPage = new TabPage(L.T("Units")) { Padding = new Padding(2, 14, 2, 4) };
-        unitsPage.Controls.Add(new UnitOriginsPage());
+        units = new UnitOriginsPage();
+        unitsPage.Controls.Add(units);
         tabs.TabPages.Insert(tabs.TabPages.IndexOf(filesPage), unitsPage);
         tabs.SetIcon(unitsPage, Icons.Enemies);
+    }
+
+    protected override bool ProcessCmdKey(ref Message message, Keys keyData)
+    {
+        // F1 on the tab strip, while Units is the page: the page itself handles F1 when a control inside it has the focus.
+        if (keyData == Keys.F1 && unitsPage != null && tabs.SelectedTab == unitsPage)
+        {
+            units?.ShowHelp();
+            return true;
+        }
+        return base.ProcessCmdKey(ref message, keyData);
     }
 
     // A sub-tab whose content scrolls when the window is small.

@@ -23,7 +23,8 @@ internal static class AiHelp
             "- Bottom: Problems, Log and Routes. Ctrl+J opens or closes it.",
             "The sizes of the panels, the open sections and the chosen pages are remembered between sessions.",
             "## Where the files are",
-            "Every AI is a .json file in server\\ai\\brains and every behavior is one in server\\ai\\behaviors. The file name is the id. The running server reads the folder again by itself when a file changes: enemies that are born afterwards use the new version. Enemies that are already alive keep the old one."),
+            "Every AI is a .json file in server\\ai\\brains and every behavior is one in server\\ai\\behaviors. The file name is the id. The running server reads the folder again by itself when a file changes: enemies that are born afterwards use the new version. Enemies that are already alive keep the old one.",
+            "This window: the box at the top searches every topic. Every word you type has to appear. The matches are marked in the text, F3 goes to the next match and Shift+F3 to the previous one. Esc clears the search, and the next Esc closes the window."),
 
         new HelpTopic("The unit list",
             "The Units tab of the left panel chooses the unit the simulator flies, and the editor shows that unit's AI. It is sorted by where the unit lives: a dungeon, a biome of the open world, generic, or no origin. A unit that lives in several places is listed in each, and each entry runs the AI that place gives it.",
@@ -253,7 +254,9 @@ internal static class AiHelp
             "## Open folder",
             "Opens the ai folder. Files can also be copied there by hand and loaded with Reload.",
             "## Reload",
-            "Reads the folder from the disk again. Files with unsaved changes are kept as they are in the launcher."),
+            "Reads the folder from the disk again. Files with unsaved changes are kept as they are in the launcher.",
+            "## Drop a file on the launcher",
+            "Drag a .json onto the launcher. An AI (a file with states), a behavior or a shared package opens in this tab. A file that is already in server\\ai just opens. A file from somewhere else stays unsaved until Save, and Save writes a copy into the ai folder: into the folder the path names under brains, or into brains\\world when it names none or names generic, so a generic AI is never overwritten. Save does not change the file you dropped. If that id already exists, the new file gets another name and the launcher says so. A map or a formation dropped on the window opens in its own tab."),
 
         new HelpTopic("Menus and shortcuts",
             "## File",
@@ -266,6 +269,7 @@ internal static class AiHelp
             "- Delete: sends the file to server\\_backup, so it is not lost for good. AIs that use a deleted behavior are left with a state that has a missing behavior.",
             "## Unit, State, Simulator and View",
             "- Unit: Load another AI..., Back to the unit's AI, Set as the default AI for this unit, and the Enemy types.",
+            "Set as the default AI for this unit makes the open AI the one that unit runs. A generic AI is saved as a new AI made for the unit, and the generic file stays as it is. An AI that already belongs to some units gains this unit in its Made for list. When the map editor sent the unit, that unit type of the map is updated. When the unit was picked from a biome, the open-world list is updated. When the row is a type of enemies.json, that type is updated. It does not walk every dungeon map. The tip of the command says when it cannot do it.",
             "- State: New state, Duplicate, Rename state..., Set as first state, Move up, Move down and Delete, for the selected state. A right click on the list of states has the same.",
             "- Simulator: the commands of the simulator toolbar.",
             "- View: the left panel and the panel at the bottom, the two pages, the list or the graph, Problems, Log and Routes, and whether the fields a choice does not read are hidden.",

@@ -19,7 +19,10 @@ internal static class FormationHelp
             "- Put a fight that summons units during the battle in the leader's AI (Phase summons), not in the formation. The Ambassador does that: cats and diplomats appear in phases, they are not born with him.",
             "- Do not point the Ambassador AI at the ambassador_body formation. That file is an optional glued body. Using both spawns the cats twice.",
             "## Where the files are",
-            "Files live in server\\ai\\formations, in the same folders as the AIs: generic, world (the list also groups those by biome) and dungeons\\<name>. The file name is the id. The running server reads the folder again when a file changes. Leaders that are already alive keep the old formation."),
+            "Files live in server\\ai\\formations, in the same folders as the AIs: generic, world (the list also groups those by biome) and dungeons\\<name>. The file name is the id. The running server reads the folder again when a file changes. Leaders that are already alive keep the old formation.",
+            "This window: the box at the top searches every topic. Every word you type has to appear. The matches are marked in the text, F3 goes to the next match and Shift+F3 to the previous one. Esc clears the search, and the next Esc closes the window.",
+            "## Drop a file on the launcher",
+            "Drag a formation .json onto the launcher to open it here. A file that is already in server\\ai\\formations just opens. A file from somewhere else stays unsaved until Save, and Save writes a copy into the folder of its leader (generic, world or dungeons\\<name>). Save does not change the file you dropped. If that id already exists, the file is opened under another name and the launcher says so. A map, a room or an AI dropped on the window opens in its own tab."),
 
         new HelpTopic("The list of files",
             "The list on the left is every formation, grouped like the AI brains: generic, world by biome, and one folder per dungeon. Pick one to edit it. A * before the name means it is not saved. Right-click the list, or use the File and Edit menus, for New, Duplicate, Rename, Delete, Save and Reload. Ctrl+B hides or shows the list.",

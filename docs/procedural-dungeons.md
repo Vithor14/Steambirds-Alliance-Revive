@@ -115,7 +115,7 @@ defaults* puts back the release's file, or the gates and the shape of the dungeo
 
 ### Room editor tab (CREATE: making a dungeon)
 
-A drop-down at the top picks the dungeon (a folder of `server\procedural_dungeons`); the pages work on it:
+A drop-down at the top picks the dungeon (a folder of `server\procedural_dungeons`). **Help** (or F1) opens the help of the tab (`UI\RoomEditorHelp.cs`), the same window as the other editors, with a search box. The pages:
 
 | page | what it does |
 |---|---|

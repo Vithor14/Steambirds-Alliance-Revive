@@ -49,7 +49,9 @@ internal sealed class UnitOriginsPage : UserControl
         armedOnly = new ThemedCheckBox { Text = L.T("Armed units only") };
         armedOnly.CheckedChanged += (_, _) => Fill();
         ThemedButton reload = Ui.Button(L.T("Reload"), (_, _) => Reload());
-        FlowLayoutPanel filters = Ui.WrapFlow(Ui.Text(L.T("Find:")), filterBox, Ui.Text(L.T("Show:")), showBox, armedOnly, reload,
+        ThemedButton help = Ui.Button(L.T("Help"), (_, _) => ShowHelp());
+        help.Tip = L.T("Opens the help of this page (F1).");
+        FlowLayoutPanel filters = Ui.WrapFlow(Ui.Text(L.T("Find:")), filterBox, Ui.Text(L.T("Show:")), showBox, armedOnly, reload, help,
             Ui.Help(L.T("Every unit of the game, and where it comes from. The unit pickers of the launcher (Enemy AI, Formation, the map editor, the enemies of a biome, the units of a procedural dungeon) list under each dungeon, each biome and Generic exactly the units assigned here. The server does not read this file, and the maps and the lists of the open world keep the units they already use: it only decides what can be picked. A unit may belong to several places."),
                 L.T("Units and where they come from")));
 
@@ -110,6 +112,22 @@ internal sealed class UnitOriginsPage : UserControl
 
         VisibleChanged += (_, _) => { if (Visible) Reload(); };
         Reload();
+    }
+
+    // The help of this page (the Help button, and F1 while the page or Settings has the focus and this page is showing).
+    public void ShowHelp()
+    {
+        HelpWindow.ShowFor(FindForm() ?? (IWin32Window)this, "units", L.T("Help: Units"), UnitOriginsHelp.Topics, 0);
+    }
+
+    protected override bool ProcessCmdKey(ref Message message, Keys keyData)
+    {
+        if (keyData == Keys.F1)
+        {
+            ShowHelp();
+            return true;
+        }
+        return base.ProcessCmdKey(ref message, keyData);
     }
 
     // ------------------------------------------------------------------ load and show

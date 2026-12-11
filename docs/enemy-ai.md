@@ -185,7 +185,7 @@ The menus (`AiTab.Keys.cs`): *File* (New AI, New behavior file..., Save, Save as
 Reload), *Edit* (Copy id, Duplicate, Rename, Move to folder, Delete), *Unit* (Load another AI..., Back to the unit's AI, Set as
 the default AI for this unit, Enemy types), *State* (New state, Duplicate, Rename state, Set as first state, Move up / down,
 Delete), *Simulator* (the toolbar's commands), *View* (panels, pages, list or graph, Problems, Log, Routes, hide unread fields)
-and *Help* (F1, `AiHelp.cs`: a topic per area; the window is `UI\HelpWindow.cs`).
+and *Help* (F1, `AiHelp.cs`: a topic per area; the window is `UI\HelpWindow.cs`, with a search box over the topics).
 
 *Set as the default AI for this unit* makes the open AI specific to the selected unit. A generic AI is saved as a copy made for that unit; an existing specific AI gains the unit in its `units` list. It writes the AI into the map type when the map editor opened that unit, into the biome (`world-enemies.json`, the same `ai` entry as Server > Open world > Enemies of each biome) when the unit was picked from a biome, and into `enemies.json` when the row is a type of that file. A unit of the open world is not a type of `enemies.json`: its id is the game unit (`flamer`), and the button used to stop with "enemies.json has no type". The open world's own default (one AI in `brains\world` made for the unit, else `generic_chase`) is not stored again. It does not scan dungeon maps: only the AI's unit association is changed there.
 

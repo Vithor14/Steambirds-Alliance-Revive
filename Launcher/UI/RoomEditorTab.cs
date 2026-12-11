@@ -40,7 +40,9 @@ internal sealed class RoomEditorTab : UserControl
         dungeonBox.SelectedIndexChanged += (_, _) => { if (!loading) PickFromBox(); };
         status = Ui.Note("");
         ThemedButton newButton = Ui.Button(L.T("New dungeon..."), (_, _) => tabs!.SelectedTab = newPage);
-        var top = Ui.WrapFlow(Ui.Note(L.T("Procedural dungeon:")), dungeonBox, newButton, status,
+        ThemedButton helpButton = Ui.Button(L.T("Help"), (_, _) => ShowHelp(0));
+        helpButton.Tip = L.T("Opens the help of this tab (F1).");
+        var top = Ui.WrapFlow(Ui.Note(L.T("Procedural dungeon:")), dungeonBox, newButton, helpButton, status,
             Ui.Help(L.T("Where the assets of a procedural dungeon are made: its rooms, its look and its base unit types. The Server tab only uses them to host a server (which dungeon is on, its seed, the gates, the AI of the units). A dungeon is a folder of server\\procedural_dungeons: copy it to share it."),
                 L.T("Room editor")));
         top.Dock = DockStyle.Top;
@@ -160,6 +162,21 @@ internal sealed class RoomEditorTab : UserControl
             Ui.SetStatus(status, "", TextRole.Muted);
         }
         ShowPage();
+    }
+
+    private void ShowHelp(int topic)
+    {
+        HelpWindow.ShowFor(FindForm() ?? (IWin32Window)this, "rooms", L.T("Help: Room editor"), RoomEditorHelp.Topics, topic);
+    }
+
+    protected override bool ProcessCmdKey(ref Message message, Keys keyData)
+    {
+        if (keyData == Keys.F1)
+        {
+            ShowHelp(0);
+            return true;
+        }
+        return base.ProcessCmdKey(ref message, keyData);
     }
 
     // The pages that cost something (the check, the layout) are made when they are opened.
