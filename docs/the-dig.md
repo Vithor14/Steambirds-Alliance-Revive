@@ -70,13 +70,13 @@ From the review (the same points the frames agree with):
    world units; `_2` is about 7 and `_3` about 11). A drone stays where it was placed until a pilot enters that circle (`drillGreenCircleOnTheDrone`, 4). Then it
    flies to the drill and heals it while it stays inside the drill's circle (`drillGreenCircleOnTheDrill`, 4), at `drillHealthRestoredEachSecond` (25). Each point restored costs
    the drone `drillDroneHealthSpentPerHealPoint` of its own health (1), so a drone only heals as much as it has (100 in the game data) and then it is destroyed. The pilot has to
-   fly up to the drone; it does not come on its own. The numbers are map `values`, edited on the map editor's Map page.
+   fly up to the drone; it does not come on its own. The numbers are map `values`, edited in the map editor's Points tab, Values list (only a map that has a drill carries them; selecting one says what it does and what the server uses without it).
 5. **Who appears when the drill arrives (11/12).** A room with `"wakes": "drill"` stays empty until the drill is inside it. Turrets then appear on the
    towers that were already there. Grunts fly in as a pack from past the far end of the route (`arrive`: `end`) and stop at their points. Spotters fly in
    from before the entrance (`arrive`: `start`). Bosses appear where they were placed. Mines pop up a short way out of the floor (`arrive`: `pop`), then
    wait with `enemyEffect_DamageZone_small`. They do not chase the drill. When it comes within `drillMineExplosionDistance` (2.5) they blow up for `drillMineShareOfDrillHealth`
    of its health (0.05, five percent: the game data has no damage for this bomb). A map that has a drill and does not set those fields gets them from the
-   unit template (`DungeonMapData.ApplyDigDefaults`). The Map page and the unit type page edit every one of these.
+   unit template (`DungeonMapData.ApplyDigDefaults`). The Values list of the Points tab and the unit type page edit every one of these.
 6. **Bosses, boxes and loot.** The Abandoned Supplies before the walls, the loot tables, the Drill Operator barks, the quest `dungeon_rescue_01` and the mission text.
 7. **Launcher and docs.** Host settings in `dungeons.json` (speed, health, dig time, repair), the map editor check, the checklist.
 

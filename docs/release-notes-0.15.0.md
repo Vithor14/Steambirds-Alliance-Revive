@@ -19,6 +19,7 @@ On top of 0.14.1 (10/12/2026). Client **201219.1413** is unchanged. Plugin **Ste
 
 - **The drill chews the wall one rock at a time.** Every rock inside the drill's reach takes the same damage, so the one in front breaks first. Breaking one no longer drops the whole wall. The next wall is left alone.
 - **Turrets stay on the wall** and shoot a fireball every 3.2 seconds. The ball flies slowly (1 unit a second) and hits the drill for 20. A pilot can shoot it down.
+- **The drill's settings have plain names** (`drillSecondsToBreakOneRock`, `drillHeadReach` and the rest) and are values of the map, in Points > Values, so only a map that has a drill lists them. Selecting one says what it does. A map saved with the older names still works.
 - **A gate can turn its pieces** without turning the row. Piece rotation is on the Gates tab. Empty stays lined up with the cave tiles.
 
 ## Enemy AI

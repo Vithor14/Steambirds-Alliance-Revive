@@ -26,6 +26,7 @@ internal sealed class PointsPage : EditorPage
     private readonly CollectionPanel collisionsPanel;
     private readonly CollectionPanel linesPanel;
     private readonly CollectionPanel valuesPanel;
+    private readonly Label valueNote;
     private readonly CollectionPanel routesPanel;
     private readonly CollectionPanel checkpointsPanel;
     private readonly CollectionPanel signsPanel;
@@ -72,9 +73,15 @@ internal sealed class PointsPage : EditorPage
                 (oldName, newName) => MapRefactor.Rename(Document, NameKind.Line, oldName, newName)),
             new[] { Coordinate("value", "v of the line") }, "line", listHeight: 150);
 
+        // The settings of The Dig's drill are values of the map, so a map without a drill does not list them. When one is
+        // selected the note under the form says what it does.
+        valueNote = Ui.Wrapping("", 340, gray: true);
+        var valueNoteHost = new Panel { AutoScroll = true };
+        valueNoteHost.Controls.Add(valueNote);
         valuesPanel = new CollectionPanel(Session,
             new NumberDictionarySource(() => Json.ObjOrNull(Root(), "values"), () => Json.Obj(Root(), "values")),
-            new[] { Coordinate("value", "Value") }, "value", listHeight: 150);
+            new[] { Coordinate("value", "Value") }, "value", listHeight: 150, extra: valueNoteHost, formHeight: 60);
+        valuesPanel.ItemSelected += item => valueNote.Text = DrillValueHelp.Describe(item?.Key);
 
         routesPanel = new CollectionPanel(Session,
             new PointListDictionarySource(() => Json.ObjOrNull(Root(), "routes"), () => Json.Obj(Root(), "routes")),
@@ -169,7 +176,7 @@ internal sealed class PointsPage : EditorPage
         ["Areas"] = "A rectangle. A room uses an area as the place where its enemies stay and fight.",
         ["Invisible walls"] = "Solid rectangular scenery. These walls are invisible in the game and can also block planes where the map has no floor, such as the Nexus.",
         ["Lines (v)"] = "A height (v) on the map. A room can wake up when the plane crosses its line.",
-        ["Values"] = "Named numbers that scripts and rules can read.",
+        ["Values"] = "Named numbers that scripts and rules can read. The settings of The Dig's drill are values too (the names that start with drill): select one to see what it does, or add it with that exact name. docs/the-dig.md lists them.",
         ["Routes"] = "A path of points that units of a group follow.",
         ["Checkpoints"] = "Where the plane comes back after it falls. A checkpoint works once the plane crosses its line, a height (v) or a column (u); select one to see its line on the map.",
         ["Signs"] = "A text written on the floor, shown when a plane comes near.",
