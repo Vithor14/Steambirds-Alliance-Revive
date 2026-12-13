@@ -1,5 +1,7 @@
+using System.Drawing.Drawing2D;
 using System.Text.Json.Nodes;
 using SteambirdsLauncher.Core;
+using SteambirdsLauncher.UI;
 using SteambirdsProcedural;
 
 namespace SteambirdsLauncher.Editor;
@@ -9,6 +11,8 @@ namespace SteambirdsLauncher.Editor;
 internal sealed partial class MapCanvas
 {
     private static readonly Color DoorColor = Color.FromArgb(76, 175, 80);
+    private static readonly Color DoorRemoveColor = Color.FromArgb(230, 70, 70);
+    private static readonly Color DoorFaultColor = Color.FromArgb(255, 152, 0);
     private RoomGhost? ghost;
 
     // A neighbor to show next to the room (null: none). Its tiles are in the frame the room has when it is saved (its lowest tile at 0, 0).
@@ -53,6 +57,63 @@ internal sealed partial class MapCanvas
         }
     }
 
+    // An opening on the screen (RoomDoors.Opening: v goes up in the map and down on the screen).
+    private RectangleF OpeningScreenRect(Side side, int a, int b, int thickness)
+    {
+        (double u0, double v0, double u1, double v1) = RoomDoors.Opening(side, a, b, thickness);
+        return RectangleF.FromLTRB(ScreenX(u0), ScreenY(v1), ScreenX(u1), ScreenY(v0));
+    }
+
+    // The Door tool's preview of what a click would do here: a see-through door on the stretch of wall that would open (orange, with the reason, when that
+    // door would leave the room out of the draw), or a cross on the door that would be taken away.
+    private void DrawDoorPreview(Graphics g, Theme.Palette p)
+    {
+        if (Doc.Room == null) return;
+        JsonArray? doors = Json.ArrOrNull(Doc.Root, "doors");
+        if (RoomDoors.TargetAt(Doc.Floor, doors, hoverU, hoverV) is not DoorTarget target) return;
+        RectangleF r = OpeningScreenRect(target.Side, target.A, target.B, target.Thickness);
+        SmoothingMode before = g.SmoothingMode;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        if (target.Door == null)
+        {
+            DoorFault fault = RoomDoors.FaultOf(Doc.Floor, doors, target);
+            bool fine = fault == DoorFault.None;
+            using var fill = new SolidBrush(Color.FromArgb(fine ? 120 : 150, fine ? DoorColor : DoorFaultColor));
+            using var outline = new Pen(fine ? Color.White : DoorFaultColor, fine ? 1.5f : 2.5f) { DashStyle = DashStyle.Dash };
+            g.FillRectangle(fill, r);
+            g.DrawRectangle(outline, r.X, r.Y, r.Width, r.Height);
+            if (!fine)
+            {
+                string why = L.T(fault switch
+                {
+                    DoorFault.OpeningNotWall => "Left out of the draw: no wall here",
+                    DoorFault.SharedCells => "Left out of the draw: it shares wall with another door",
+                    _ => "Left out of the draw: no free floor behind the wall"
+                });
+                // under the door, and inside the view
+                float wide = g.MeasureString(why, LabelFont).Width;
+                DrawLabel(g, p, why, Math.Max(2f, Math.Min(r.X, Width - wide - 2)), Math.Min(r.Bottom + 6, Height - 20), DoorFaultColor, always: true);
+            }
+        }
+        else
+        {
+            using var fill = new SolidBrush(Color.FromArgb(140, DoorRemoveColor));
+            using var outline = new Pen(DoorRemoveColor, 2f);
+            g.FillRectangle(fill, r);
+            g.DrawRectangle(outline, r.X, r.Y, r.Width, r.Height);
+            // the cross stays big enough to be seen on a thin door, zoomed out
+            float half = Math.Max(8f, Math.Min(r.Width, r.Height) * 0.55f), x = r.X + r.Width / 2f, y = r.Y + r.Height / 2f;
+            using var under = new Pen(Color.White, 6f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+            using var over = new Pen(DoorRemoveColor, 3f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+            foreach (Pen pen in new[] { under, over })
+            {
+                g.DrawLine(pen, x - half, y - half, x + half, y + half);
+                g.DrawLine(pen, x - half, y + half, x + half, y - half);
+            }
+        }
+        g.SmoothingMode = before;
+    }
+
     private void DrawDoors(Graphics g)
     {
         if (Doc.Room == null) return;
@@ -64,16 +125,7 @@ internal sealed partial class MapCanvas
             if (!known) continue;
             bool onFloor = RoomDoors.BoundaryOf(Doc.Floor, side, Json.Int(door, "tile"), out int a, out int b);
             if (!onFloor) continue;
-            float depth = Math.Max(1, Json.Int(door, "thickness", 1)) * 3f * (float)scale, wide = 6f * (float)scale;
-            RectangleF tile = TileScreenRect(a, b);
-            float step = 3f * (float)scale;
-            RectangleF r = side switch
-            {
-                Side.MinusV => new RectangleF(tile.X + step, tile.Bottom - depth, wide, depth),
-                Side.PlusV => new RectangleF(tile.X + step, tile.Y, wide, depth),
-                Side.MinusU => new RectangleF(tile.X, tile.Y + step, depth, wide),
-                _ => new RectangleF(tile.Right - depth, tile.Y + step, depth, wide)
-            };
+            RectangleF r = OpeningScreenRect(side, a, b, RoomDoors.Thickness(door));
             g.FillRectangle(fill, r);
             g.DrawRectangle(outline, r.X, r.Y, r.Width, r.Height);
             if (ShowLabels && scale >= 4) g.DrawString(Json.Str(door, "id"), Font, Brushes.White, r.Right + 2, r.Y);

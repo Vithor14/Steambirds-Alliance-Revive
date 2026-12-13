@@ -72,6 +72,13 @@ The Rooms page of the Room editor has the same look: a check box, **Shadow and c
 The map previews of the Server tab and of the Room editor's Preview page already draw with the default look, so their gates get it too.
 It only changes how the editor draws. Checked in the launcher window with a Bomb Factory room that has destroyable gates.
 
+**The Door tool shows what a click will do.**
+In room mode, with the Door tool, the map now draws the result under the cursor before you click: a see-through door with a dashed edge on the exact stretch of wall that would open (two cells wide, as deep as the wall is there), or a red cross over the door that would be taken away. No mark means a click does nothing there.
+A door goes on the outermost tile of its line, so in a room with a gap (a U shape) the preview shows up there and not under the cursor.
+A click now also works anywhere on a door and on the whole depth of a thick wall, not only near the outer edge. On a corner tile of a thick wall a new door no longer takes the wall of the other side for its own depth.
+The see-through door turns **orange**, with the reason under it, when putting it would leave the room out of the draw: no wall to open, wall shared with another door, or no free floor behind the wall. It is the server's own rule for a door (`RoomDoor.Check` in `Shared\Procedural\RoomFile.cs`, now used by both). The click still puts the door, so the floor or the wall can be drawn afterwards.
+Checked in the launcher window with a Bomb Factory room, with walls one and two cells thick; the reader of the room files answers the same as before on every room of the repository.
+
 ## Launcher
 
 **The Server tab's side menu scrolls.**

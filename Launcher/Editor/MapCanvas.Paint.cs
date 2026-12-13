@@ -777,9 +777,10 @@ internal sealed partial class MapCanvas
         g.DrawRectangle(pen, x - half, y - half, half * 2, half * 2);
     }
 
-    private void DrawLabel(Graphics g, Theme.Palette p, string text, float x, float y, Color color)
+    // `always`: a warning, shown also with the names of the objects hidden.
+    private void DrawLabel(Graphics g, Theme.Palette p, string text, float x, float y, Color color, bool always = false)
     {
-        if (!ShowLabels || text.Length == 0) return;
+        if ((!ShowLabels && !always) || text.Length == 0) return;
         SizeF size = g.MeasureString(text, LabelFont);
         using (var back = new SolidBrush(Color.FromArgb(170, p.Back))) g.FillRectangle(back, x, y, size.Width, size.Height - 2);
         using var fore = new SolidBrush(color);
@@ -932,6 +933,9 @@ internal sealed partial class MapCanvas
             case EditorTool.DestroyableGate:
             case EditorTool.ShieldedGate:
                 DrawBlockPreview(g);
+                break;
+            case EditorTool.Door:
+                DrawDoorPreview(g, p);
                 break;
             default:
             {

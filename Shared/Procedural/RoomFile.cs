@@ -7,6 +7,15 @@ using static SteambirdsProcedural.ProceduralJson;
 
 namespace SteambirdsProcedural;
 
+// Why a door marker cannot be where it is (RoomDoor.Check): a room with such a door is left out of the draw.
+public enum DoorFault
+{
+    None,
+    OpeningNotWall,
+    SharedCells,
+    NoFloorBehind
+}
+
 // A door marker of a room. The room is drawn closed; the marker says where the wall may open and where it leads out.
 // `Boundary` is the outermost tile of the room along the door's line (a tile of the drawing's own frame); the opening is the
 // cells 1 and 2 of that tile, through `Thickness` cells of wall.
@@ -39,6 +48,22 @@ public sealed class RoomDoor
 
     // The cells just behind the wall (inside the room): they must be free floor.
     public IEnumerable<(int Si, int Sj)> InsideCells() => Cells(Thickness, Thickness + 1);
+
+    // What stops the door from being where it is, and the cell at fault: every cell of its opening has to be wall that no door before it has (`used`, which the
+    // cells of this one join), and the cells behind it free floor. The reader of the room files and the Door tool of the launcher both ask this.
+    public (DoorFault Fault, int Si, int Sj) Check(Func<int, int, bool> isWall, Func<int, int, bool> isFree, ISet<(int, int)> used)
+    {
+        foreach ((int si, int sj) in OpeningCells())
+        {
+            if (!isWall(si, sj)) return (DoorFault.OpeningNotWall, si, sj);
+            if (!used.Add((si, sj))) return (DoorFault.SharedCells, si, sj);
+        }
+        foreach ((int si, int sj) in InsideCells())
+        {
+            if (!isFree(si, sj)) return (DoorFault.NoFloorBehind, si, sj);
+        }
+        return (DoorFault.None, 0, 0);
+    }
 
     private IEnumerable<(int Si, int Sj)> Cells(int fromDepth, int toDepth)
     {
@@ -396,35 +421,15 @@ public sealed class RoomFile
                 continue;
             }
             var door = new RoomDoor { Id = id, Side = side, BoundaryA = a, BoundaryB = b, Thickness = thickness, Gate = gate };
-            bool good = true;
-            foreach ((int si, int sj) in door.OpeningCells())
-            {
-                if (drawing.Get(si, sj) != FloorDrawing.Wall)
-                {
-                    result.Errors.Add(label + ": the cell " + si + "," + sj + " of the opening is not wall (draw the wall closed; the door opens when it joins a room)");
-                    good = false;
-                    break;
-                }
-                if (!used.Add((si, sj)))
-                {
-                    result.Errors.Add(label + ": it shares cells with another door");
-                    good = false;
-                    break;
-                }
-            }
-            if (good)
-            {
-                foreach ((int si, int sj) in door.InsideCells())
-                {
-                    if (drawing.Get(si, sj) != FloorDrawing.Free)
-                    {
-                        result.Errors.Add(label + ": there is no free floor behind the wall at cell " + si + "," + sj + " (thickness " + thickness + ")");
-                        good = false;
-                        break;
-                    }
-                }
-            }
-            if (good) doors.Add(door);
+            (DoorFault fault, int si, int sj) = door.Check((i, j) => drawing.Get(i, j) == FloorDrawing.Wall, (i, j) => drawing.Get(i, j) == FloorDrawing.Free, used);
+            if (fault == DoorFault.OpeningNotWall)
+                result.Errors.Add(label + ": the cell " + si + "," + sj + " of the opening is not wall (draw the wall closed; the door opens when it joins a room)");
+            else if (fault == DoorFault.SharedCells)
+                result.Errors.Add(label + ": it shares cells with another door");
+            else if (fault == DoorFault.NoFloorBehind)
+                result.Errors.Add(label + ": there is no free floor behind the wall at cell " + si + "," + sj + " (thickness " + thickness + ")");
+            else
+                doors.Add(door);
         }
         return doors;
     }
