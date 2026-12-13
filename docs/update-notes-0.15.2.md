@@ -49,6 +49,22 @@ Checked with an export on a copy of the game and in the launcher window; not com
 The editor says 0 puts the units on the summoner, but the game read it as 5 and scattered them. It works now for a summon line, the single summon fields and the units left on death. A line with no distance still uses 5, and no shipped AI changes.
 The help of the **Zigzag** movement also names the fields it reads: `distance` (the length of a dash), not `interval`.
 
+**New movement: Thrown to a spot (`toss`).**
+A grenade or a missile. The unit flies once from where it was born to a spot, fast at first and slowing to a stop there after `duration` seconds (**Flight time**). The spot is the point a summon line names in its new field `to` (**Lands at (thrown units)**, a formation point measured from the summoner as it is when it summons); without one it is `distance` units along `facing`.
+It is not steered: it flies over walls, `spinRate` makes it tumble, and a unit born to be thrown pushes nobody, in the air or on the ground. The client gets the real direction of the flight apart from the way the body points.
+The server and the simulator run it (`Shared\EnemyAi`), the Summons list shows where each line lands, and F1 explains it. The launcher's two languages have the new texts.
+
+**Robo Bomber and Brother Bombers.**
+The Robo Bomber (`flakboss`, Robot Factory) has its AI (`flakboss_ai`) and comes with a Brother Bomber at each side (`formations\world\robo_bomber.json`).
+It flies slowly after the player. With the player closer than 10 units it stops, keeps turning to face them, and every 2 seconds throws five bombs from its right arm that land in a line across its front, 5 units ahead. A second after landing each bomb fires its own ring of 6 slow bullets and blows up.
+The Brother Bombers follow at its sides and stop where it stops. With the player closer than 11 units each launches a missile at them every 3 seconds: it leaves hard, slows to a stop 10 units away and blows up in a blast that lasts 0.4 seconds. A Brother Bomber met on its own does the same, flying after the player by itself.
+Bombs and missiles are the game's own units and guns, and can be shot down.
+Reconstruction from a description of the fight and screenshots of the hosted game: the spacing of the line, the flight times, the range of the brothers and their 3 seconds are ours.
+Checked in a headless run of the simulator and in the launcher window (Enemy AI and Formation tabs); not played in the game yet.
+
+**`/enemy` brings the formation.**
+A unit created with the chat command `/enemy` now comes with the formation bound to it, as it does in the open world: `/enemy flakboss` is the Robo Bomber with its two Brother Bombers, and the trains, the Sergeant Pup and the Five Star arrive whole too.
+
 ## Map and room editors
 
 **Destroyable gate and Shielded gate tools.**
@@ -94,3 +110,4 @@ Changing the launcher language no longer drops unsaved formations: they stay, st
 
 **Formation tab.**
 New **States** tab (add, delete, move, rename with F2), **Starts in state** on the Leader and settings tab, **Turns and faces with the leader** on a ring member, the link rule **Change the state** and the link field **Only in states**. The preview shows the current state, the problems panel reports states that do not exist, and F1 has a States topic.
+Fix: the points of a formation now turn with the leader in the preview, as the game turns a summon placed on a point (the Robo Bomber's arm and landing points). Before, they stayed fixed to the map while the leader turned, and a point added or dragged while it was turned showed up away from the mouse. Points that pieces walk (the Five Star) stay fixed to the map, as in the game.

@@ -216,6 +216,7 @@ public static partial class Enemies
         };
 
         enemy.Ai = AttachBrain(key, aiOverride ?? EffectiveAi(type), log, startState);
+        enemy.Lobbed = enemy.Ai?.State.Move.Mode == "toss";
 
         // Most units spawn facing the player. A steps path and a fixed pattern do not: they are born facing up the map,
         // and a placement that passes its own rotation (CreateFromScript) still overwrites this. An aimed gun tracks

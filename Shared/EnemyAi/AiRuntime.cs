@@ -31,6 +31,9 @@ public struct AiSense
     // The unit was summoned and its summoner is dead or gone (HasSummoner is false for that too, and for a unit nobody summoned):
     // the summonerDead condition.
     public bool SummonerDied;
+    // Where the summon line that made the unit said it lands (AiSummonEntry.To): the spot the toss move flies to.
+    public bool HasSpot;
+    public float SpotX, SpotY;
 }
 
 // A summon the AI asks for: the caller creates "Count" units of the type near the summoner.
@@ -41,6 +44,8 @@ public sealed class AiSummonOrder
     public string Ai = "";
     public string Role = "";
     public string Place = "behind";
+    // The formation point a thrown unit lands on ("" = none).
+    public string To = "";
     public float Distance = 5f;
     public float Angle;
     // At most alive of the line: the slots of a ring (0 = none).
@@ -58,6 +63,7 @@ public sealed class AiSummonOrder
             Ai = line.Ai,
             Role = line.Role,
             Place = line.Place.Length == 0 ? "behind" : line.Place,
+            To = line.To ?? "",
             Distance = AiSummonEntry.LineDistance(line.Place, line.Distance),
             Angle = line.Angle,
             Max = line.Max,
@@ -109,6 +115,10 @@ public sealed class AiOutput
     public float SpinRate;
     // Absolute heading the body turns toward. NaN = spin at SpinRate instead.
     public float FaceRot = float.NaN;
+    // toss: the unit is in the air. The caller puts it at (ThrowX, ThrowY) as it is, moving at ThrowSpeed along ThrowDir, with
+    // no steering, separation or walls (AiMotion.Thrown).
+    public bool Thrown;
+    public float ThrowX, ThrowY, ThrowSpeed, ThrowDir;
 
     // The shield of the state is up now (ShieldEffect = the look while it lasts, "" = the default one).
     public bool ShieldOn;
@@ -185,6 +195,8 @@ public sealed class AiRuntime
     private float wantedHeading = float.NaN;
     // dash: the heading locked when the state started. NaN until then.
     private float dashHeading = float.NaN;
+    // toss: the flight chosen when the state started.
+    private float tossFromX, tossFromY, tossToX, tossToY, tossHeading;
 
     // 1 clockwise, -1 counter-clockwise (when the move does not say).
     private readonly float defaultSpin;
@@ -246,6 +258,7 @@ public sealed class AiRuntime
             o.Explode = false;
             o.UseBuiltin = false;
             o.Slide = false;
+            o.Thrown = false;
             o.TopSpeed = 0f;
             o.ShieldOn = false;
             o.Trail = "";
@@ -320,6 +333,11 @@ public sealed class AiRuntime
         {
             dashHeading = DashHeading(entering, s);
             wantedHeading = dashHeading;
+        }
+        if (entering.Mode == "toss")
+        {
+            StartToss(entering, s);
+            wantedHeading = tossHeading;
         }
 
         // Shield: for a number of seconds, or for as long as the state lasts.
@@ -722,6 +740,24 @@ public sealed class AiRuntime
         return s.Rot;
     }
 
+    // Where a toss starts and ends: the spot of the summon line, else Distance along the heading facing picks (as a dash does).
+    private void StartToss(AiMove m, in AiSense s)
+    {
+        tossFromX = s.X;
+        tossFromY = s.Y;
+        if (s.HasSpot)
+        {
+            tossToX = s.SpotX;
+            tossToY = s.SpotY;
+            tossHeading = AiMath.Distance(s.X, s.Y, s.SpotX, s.SpotY) > 0.01f ? AiMath.Heading(s.X, s.Y, s.SpotX, s.SpotY) : s.Rot;
+            return;
+        }
+        tossHeading = DashHeading(m, s);
+        float distance = Math.Max(0f, m.Distance);
+        tossToX = s.X + MathF.Sin(tossHeading * AiMath.Rad) * distance;
+        tossToY = s.Y + MathF.Cos(tossHeading * AiMath.Rad) * distance;
+    }
+
     // The moves that fly toward a point and can sway on the way (waveAngle).
     private static bool SwaysAlong(string mode)
     {
@@ -756,6 +792,7 @@ public sealed class AiRuntime
 
         o.State = state;
         o.Hold = false;
+        o.Thrown = false;
         o.UseBuiltin = false;
         o.Builtin = "";
         o.SpeedMult = 1f;
@@ -1060,6 +1097,23 @@ public sealed class AiRuntime
                 o.TargetVel = top * speed;
                 o.Slide = true;
                 o.FaceRot = heading;
+                break;
+            }
+
+            case "toss":
+            {
+                // Ease out: it leaves at twice the average speed and stops on the spot after Duration seconds.
+                float duration = Math.Max(0.05f, m.Duration);
+                float left = 1f - Math.Clamp((float)(s.Now - enteredAt) / duration, 0f, 1f);
+                float done = 1f - left * left;
+                o.Thrown = true;
+                o.ThrowX = tossFromX + (tossToX - tossFromX) * done;
+                o.ThrowY = tossFromY + (tossToY - tossFromY) * done;
+                o.ThrowSpeed = AiMath.Distance(tossFromX, tossFromY, tossToX, tossToY) * 2f * left / duration;
+                o.ThrowDir = tossHeading;
+                o.TargetX = tossToX;
+                o.TargetY = tossToY;
+                o.TargetVel = o.ThrowSpeed;
                 break;
             }
 

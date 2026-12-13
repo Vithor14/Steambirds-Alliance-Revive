@@ -44,7 +44,7 @@ internal static class AiFields
                 : AiUnitBase.OfTopSpeed(data, Json.Num(Json.ObjOrNull(data, "move"), "farSpeed"), true)
         };
         yield return Number("move.distance", "Distance", 14, 0, 500, 1,
-            "orbit: radius of the circle. wander: radius around the place it wanders around. zigzag: length of one dash. steps: length of one straight step.", UsedBy("orbit", "orbitLeader", "wander", "zigzag", "steps"));
+            "orbit: radius of the circle. wander: radius around the place it wanders around. zigzag: length of one dash. steps: length of one straight step. toss: how far it flies when its summon line names no landing point.", UsedBy("orbit", "orbitLeader", "wander", "zigzag", "steps", "toss"));
         yield return Number("move.angle", "Turn angle (degrees)", 90, 1, 180, 1,
             "steps, Custom only: how many degrees the unit turns at each corner. 90 is a square, 60 a hexagon, 120 a triangle.",
             StepsCustom);
@@ -53,6 +53,8 @@ internal static class AiFields
         yield return Number("move.farFactor", "Far factor", 1.6, 1, 20, 0.1, "orbit: \"far\" starts at distance x this value.", UsedBy("orbit", "orbitLeader"));
         yield return Number("move.lead", "Lead (s)", 0, 0, 5, 0.05, "approach: seconds of the player's velocity the unit aims ahead (0 = at the player).", UsedBy("approach"));
         yield return Number("move.interval", "Interval (s)", 5, 0.5, 120, 0.5, "wander: seconds between two destinations.", UsedBy("wander"));
+        yield return Number("move.duration", "Flight time (s)", 1, 0.1, 10, 0.1,
+            "toss: seconds from where it is to its landing spot. It leaves fast and slows to a stop there.", UsedBy("toss"));
         yield return new FieldSpec("move.spin", "Spin (1 right, -1 left, 0 random)", FieldKind.Int)
         {
             Min = -1, Max = 1,
@@ -97,16 +99,16 @@ internal static class AiFields
             EnabledWhen = UsedBy("orbit")
         };
         yield return Number("move.spinRate", "Spin (degrees/s)", 0, -1440, 1440, 1,
-            "How fast the body turns by itself, up to 1440. On hold, the unit stays put and spins. On a path, the body spins while it slides. A piece of a formation spins in place on top of its place. The Turn multiplier of this state and of the unit type scale it.",
-            UsedBy("hold", "path", "orbit"), _ => AiUnitBase.UnitTurn());
-        yield return new FieldSpec("move.facing", "Heading (hold, dash)", FieldKind.Choice)
+            "How fast the body turns by itself, up to 1440. On hold, the unit stays put and spins. On a path, the body spins while it slides. On toss, it tumbles in the air. A piece of a formation spins in place on top of its place. The Turn multiplier of this state and of the unit type scale it.",
+            UsedBy("hold", "path", "orbit", "toss"), _ => AiUnitBase.UnitTurn());
+        yield return new FieldSpec("move.facing", "Heading (hold, dash, toss)", FieldKind.Choice)
         {
             Choices = () => AiCatalog.HoldFacings.Select(o => o.Id),
             ChoiceLabel = id => L.T(AiCatalog.HoldFacings.FirstOrDefault(o => o.Id == id)?.Label ?? id),
             AllowEmpty = true,
             PlainIds = true,
-            Help = "hold: where the unit turns while it stays still. Empty = by the face switch above. random picks a new heading each time the state starts; a transition with \"Pointing where it wanted\" waits until the unit points there. dash: the heading locked when the state starts. Empty keeps the way it already points. away locks the direction away from the player, player locks the direction toward the player, and random locks a new heading. Entering the state again picks it again.",
-            EnabledWhen = UsedBy("hold", "dash")
+            Help = "hold: where the unit turns while it stays still. Empty = by the face switch above. random picks a new heading each time the state starts; a transition with \"Pointing where it wanted\" waits until the unit points there. dash: the heading locked when the state starts. Empty keeps the way it already points. away locks the direction away from the player, player locks the direction toward the player, and random locks a new heading. Entering the state again picks it again. toss: the same choices as dash, read when its summon line names no landing point.",
+            EnabledWhen = UsedBy("hold", "dash", "toss")
         };
         yield return Number("move.curve", "Curve (degrees/s)", 40, 0, 360, 5,
             "arc: how fast the heading turns while it flies, so the unit draws a circle arc (0 flies straight). Spin picks the side. A state with a summon line leaves a trail of units along the arc. 70 degrees a second at 6 units a second is an arc about 5 units wide.",
@@ -276,6 +278,16 @@ internal static class AiFields
             DropDownWidth = 520,
             Help = "Where the units appear. random spreads them anywhere inside a circle of radius Summon distance; near gathers them close to the summoner; ring puts them on fixed slots of that circle, one for each At most alive (the ring fills up and a freed slot is filled again); here puts them on the summoner, facing up the map. A formation point is point:formation/id. member:id puts them in the places of a summoned piece of the AI's formation, and fills an empty unit, AI and role from that piece. Empty = behind.",
             EnabledWhen = data => LineCount(data) > 0
+        };
+        yield return new FieldSpec("to", "Lands at (thrown units)", FieldKind.EditableChoice)
+        {
+            Choices = () => UnitLists.Places(formation()).Where(id => id.StartsWith("point:", StringComparison.OrdinalIgnoreCase)),
+            ChoiceLabel = PlaceLabel,
+            PlainIds = true,
+            Writer = (data, value) => WritePlaceTo(data, "to", value),
+            DropDownWidth = 520,
+            Help = "For units that move with Thrown to a spot: the formation point they land on, measured from this unit as it is when it summons (x to the right, y in front). Place is where they leave from. Empty = no landing point: they fly the Distance of their own movement.",
+            EnabledWhen = LineLive
         };
         yield return Number("distance", "Summon distance", 5, 0, 80, 0.5,
             "How far from the summoner they appear: the radius of the circle for random, near and ring. 0 = 5 (near: 0 puts them on the summoner). Gray for here, the formation points and pieces, which ignore it, and when this line summons nothing.",
@@ -841,7 +853,11 @@ internal static class AiFields
         string ai = Json.Str(line, "ai");
         string role = Json.Str(line, "role");
         bool corner = Json.Str(line, "on").Equals("corner", StringComparison.OrdinalIgnoreCase);
+        // The landing point of a thrown unit, by its name alone: lines that differ only in it must read differently.
+        string to = Json.Str(line, "to");
+        to = to.Substring(to.LastIndexOfAny(new[] { '/', ':' }) + 1);
         return LineCount(line) + " x " + (unit.Length > 0 ? unit : place) + (ai.Length > 0 ? "  [" + ai + "]" : "") + "   " + place +
+               (to.Length > 0 ? "   " + L.F("lands at {0}", to) : "") +
                (role.Length > 0 ? "   " + L.T("role") + " " + role : "") +
                (corner ? "   " + L.T("at each corner") : "") +
                (!corner && Json.Bool(line, "keepTimer") ? "   " + L.T("keeps its timer") : "");

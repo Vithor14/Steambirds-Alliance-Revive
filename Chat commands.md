@@ -186,7 +186,7 @@ Work on any server.
 | `/wave N` | Jumps to wave N of the `enemies.json` encounter |
 | `/next` | Calls the next wave |
 | `/boss` | Calls the boss wave (inside a dungeon, `/boss` is the dungeon command) |
-| `/enemy TYPE [count]` | Creates enemies near you (up to 20). TYPE is a type of `enemies.json`, or an AI id: `/enemy ai_ambassador` and `/enemy ambassador` are the Ambassador (`ufo`); `/enemy ai_inquisitor` and `/enemy inquisitor_chase` are the hunter. A summon named like an AI file (the cats, the diplomat) uses that file too |
+| `/enemy TYPE [count]` | Creates enemies near you (up to 20). TYPE is a type of `enemies.json`, or an AI id: `/enemy ai_ambassador` and `/enemy ambassador` are the Ambassador (`ufo`); `/enemy ai_inquisitor` and `/enemy inquisitor_chase` are the hunter. A summon named like an AI file (the cats, the diplomat) uses that file too. A unit with a formation bound to it comes with it: `/enemy flakboss` is the Robo Bomber with its two Brother Bombers |
 | `/spawn TEMPLATE [count]` | Creates any unit of the game by its template name (up to 20) |
 | `/conversation ID` | Starts one of the game's 62 conversations (the dialogue box with a portrait and replies) for you. With no id, lists them |
 | `/clear` | Removes every enemy and stops the waves |

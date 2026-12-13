@@ -1,0 +1,41 @@
+{
+  "format": 1,
+  "id": "flakboss_ai",
+  "name": "flakboss_ai",
+  "author": "Steambirds Revive",
+  "description": "Robo Bomber (flakboss). It flies slowly after the player. With the player closer than 10 units it stops, keeps turning to face them, and every 2 seconds throws five bombs from its right arm, which land in a line across its front, 5 units ahead. It goes after the player again when they are farther than 11 units. Two Brother Bombers fly at its sides (formation robo_bomber). Reconstruction from a description of the fight: the original AI lived only on the server and is lost.",
+  "units": ["flakboss"],
+  "formation": "robo_bomber",
+  "initial": "follow",
+  "states": [
+    {
+      "id": "follow",
+      "graphX": 40,
+      "graphY": 80,
+      "move": {"mode": "approach", "speed": 1},
+      "fire": {"enabled": false},
+      "transitions": [
+        {"to": "bombard", "when": [{"type": "playerWithin", "value": 10}]}
+      ]
+    },
+    {
+      // The summon lines keep their timer, so a player stepping in and out of range does not get extra volleys.
+      "id": "bombard",
+      "graphX": 320,
+      "graphY": 80,
+      "move": {"mode": "hold", "facing": "player"},
+      "fire": {"enabled": false},
+      "summons": [
+        {"unit": "flakbossexploder", "ai": "flakbossexploder_ai", "role": "bomb", "place": "point:robo_bomber/arm", "to": "point:robo_bomber/drop1", "count": 1, "every": 2, "keepTimer": true},
+        {"unit": "flakbossexploder", "ai": "flakbossexploder_ai", "role": "bomb", "place": "point:robo_bomber/arm", "to": "point:robo_bomber/drop2", "count": 1, "every": 2, "keepTimer": true},
+        {"unit": "flakbossexploder", "ai": "flakbossexploder_ai", "role": "bomb", "place": "point:robo_bomber/arm", "to": "point:robo_bomber/drop3", "count": 1, "every": 2, "keepTimer": true},
+        {"unit": "flakbossexploder", "ai": "flakbossexploder_ai", "role": "bomb", "place": "point:robo_bomber/arm", "to": "point:robo_bomber/drop4", "count": 1, "every": 2, "keepTimer": true},
+        {"unit": "flakbossexploder", "ai": "flakbossexploder_ai", "role": "bomb", "place": "point:robo_bomber/arm", "to": "point:robo_bomber/drop5", "count": 1, "every": 2, "keepTimer": true}
+      ],
+      "transitions": [
+        {"to": "follow", "when": [{"type": "playerBeyond", "value": 11}]},
+        {"to": "follow", "when": [{"type": "hasTarget", "not": true}]}
+      ]
+    }
+  ]
+}

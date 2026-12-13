@@ -128,7 +128,8 @@ public static partial class Enemies
             SummonerX = enemy.Summoner?.X ?? 0f, SummonerY = enemy.Summoner?.Y ?? 0f, SummonerRot = enemy.Summoner?.Rot ?? 0f,
             CountSiblings = name => CountSiblings(inst, enemy, name),
             SummonerState = enemy.Summoner != null && inst.Enemies.ContainsKey(enemy.Summoner.ShortId) ? enemy.Summoner.Ai?.State.Id ?? "" : "",
-            SummonerDied = SummonerIsGone(inst, enemy)
+            SummonerDied = SummonerIsGone(inst, enemy),
+            HasSpot = enemy.HasSpot, SpotX = enemy.SpotX, SpotY = enemy.SpotY
         };
         AiOutput o = ai.Step(sense);
 
@@ -458,6 +459,19 @@ public static partial class Enemies
             // The line's own heading wins over the unit's default (faces the player) and over "here" (up the map).
             float? facing = AiSummonEntry.FacingRot(order.Facing, order.Turn, enemy.Rot, enemy.X, enemy.Y, fresh.X, fresh.Y);
             if (facing.HasValue) fresh.Rot = facing.Value;
+            // Where a thrown unit lands: a point beside the summoner as it stands now.
+            if (order.To.Length > 0)
+            {
+                if (SummonAtPoint(enemy, order.To, out float spotX, out float spotY))
+                {
+                    ConfineTo(enemy.Area, roam, ref spotX, ref spotY, DestMargin);
+                    fresh.HasSpot = true;
+                    fresh.SpotX = spotX;
+                    fresh.SpotY = spotY;
+                }
+                else if (log != null && reportedBrainFailures.Add("to|" + enemy.TypeKey + "|" + order.To))
+                    log("ENEMY", "the AI of '" + enemy.TypeKey + "' throws to '" + order.To + "', which is not a point of its formation");
+            }
             fresh.Summoner = fromDeath ? null : enemy;
             fresh.SummonUnit = typeName;
             fresh.SummonRole = order.Role ?? "";

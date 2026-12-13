@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "id": "flakblimp2exploder_ai",
+  "name": "flakblimp2exploder_ai",
+  "author": "Steambirds Revive",
+  "description": "A missile of the Brother Bomber (flakblimp2exploder). It leaves hard toward where the player was, slows to a stop 10 units away, and fires its own blast, one still bullet that lasts 0.4 seconds, as it blows up. It can be shot down first. It never holds a dungeon room open. Reconstruction from a description of the fight.",
+  "units": ["flakblimp2exploder"],
+  "excludeFromRoomClear": true,
+  "firstShotDelay": 0,
+  "initial": "fly",
+  "states": [
+    {
+      "id": "fly",
+      "graphX": 40,
+      "graphY": 60,
+      "move": {"mode": "toss", "facing": "player", "distance": 10, "duration": 1},
+      "fire": {"enabled": false},
+      "transitions": [
+        {"to": "blast", "when": [{"type": "timeInState", "value": 1.05}]}
+      ]
+    },
+    {
+      // Long enough for one shot and shorter than the reload, so it fires once.
+      "id": "blast",
+      "graphX": 260,
+      "graphY": 60,
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": true, "always": true, "guns": [0]},
+      "transitions": [
+        {"to": "pop", "when": [{"type": "timeInState", "value": 0.12}]}
+      ]
+    },
+    {"id": "pop", "graphX": 480, "graphY": 60, "move": {"mode": "hold", "face": false}, "fire": {"enabled": false}, "selfDestruct": true}
+  ]
+}

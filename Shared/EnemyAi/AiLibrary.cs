@@ -381,6 +381,12 @@ public sealed class AiLibrary
         }
         float every = Math.Max(0f, line.Every);
         if (every > 0f && every < 0.1f) every = 0.1f;
+        string to = (line.To ?? "").Trim().ToLowerInvariant();
+        if (to.Length > 0 && !to.StartsWith("point:", StringComparison.Ordinal))
+        {
+            problems.Add(new AiProblem(false, where, "\"to\" is a formation point (point:formation/id), not \"" + to + "\": it is not read"));
+            to = "";
+        }
         return new AiSummonEntry
         {
             Id = line.Id ?? "",
@@ -388,6 +394,7 @@ public sealed class AiLibrary
             Ai = (line.Ai ?? "").Trim(),
             Role = (line.Role ?? "").Trim(),
             Place = string.IsNullOrWhiteSpace(line.Place) ? "behind" : line.Place.Trim().ToLowerInvariant(),
+            To = to,
             Count = count,
             Every = every,
             Max = Math.Max(0, line.Max),
@@ -450,6 +457,8 @@ public sealed class AiLibrary
             problems.Add(new AiProblem(false, where, "wavePeriod is shorter than 0.5 seconds: 0.5 is used"));
         if (string.Equals(move.Mode, "arc", StringComparison.Ordinal) && move.Curve <= 0f)
             problems.Add(new AiProblem(false, where, "arc with curve 0 or less flies straight"));
+        if (string.Equals(move.Mode, "toss", StringComparison.Ordinal) && move.Duration <= 0f)
+            problems.Add(new AiProblem(false, where, "toss with duration 0 or less: it is at its spot at once"));
         string facing = (move.Facing ?? "").Trim();
         if (facing.Length > 0 && !AiCatalog.IsHoldFacing(facing))
             problems.Add(new AiProblem(true, where, "unknown hold facing \"" + facing + "\""));

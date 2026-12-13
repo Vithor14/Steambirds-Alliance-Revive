@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "id": "robo_bomber",
+  "name": "robo_bomber",
+  "author": "Steambirds Revive",
+  "description": "The Robo Bomber with a Brother Bomber flying at each side: they follow it and stop where it stops. The points are the throw of its bombs: they leave the point on its right arm (arm) and land on the five points of a line 5 units ahead (drop1 to drop5). Reconstruction from a description of the fight.",
+  "bindToUnit": true,
+  "leader": {
+    "unit": "flakboss",
+    "ai": "flakboss_ai"
+  },
+  "spacing": 1.7,
+  "points": [
+    {"id": "arm", "x": 2.2, "y": 1.9},
+    {"id": "drop1", "x": -4, "y": 5},
+    {"id": "drop2", "x": -2, "y": 5},
+    {"id": "drop3", "x": 0, "y": 5},
+    {"id": "drop4", "x": 2, "y": 5},
+    {"id": "drop5", "x": 4, "y": 5}
+  ],
+  "members": [
+    {
+      "id": "brother_left",
+      "unit": "flakblimp2",
+      "ai": "flakblimp2_ai",
+      "role": "brother",
+      "place": {"kind": "follow", "x": -4.5, "y": 0}
+    },
+    {
+      "id": "brother_right",
+      "unit": "flakblimp2",
+      "ai": "flakblimp2_ai",
+      "role": "brother",
+      "place": {"kind": "follow", "x": 4.5, "y": 0}
+    }
+  ],
+  "links": []
+}

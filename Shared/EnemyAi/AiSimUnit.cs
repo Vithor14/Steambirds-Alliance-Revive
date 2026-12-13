@@ -96,6 +96,10 @@ public sealed class AiSimUnit
     public float GoalX, GoalY;
 
     public float X, Y, Rot, Vel;
+    // Where the summon line that made it said it lands (the toss move), and whether it is in the air.
+    public bool HasSpot;
+    public float SpotX, SpotY;
+    public bool Thrown;
     // Degrees the body is turned on top of the heading its formation gives it (the spinRate of its AI state).
     public float SpinAngle;
     public float HomeX, HomeY;
@@ -204,6 +208,8 @@ public sealed class AiSimUnit
         SpawnY = y;
         HomeX = x;
         HomeY = y;
+        HasSpot = false;
+        Thrown = false;
         // A steps path and a fixed pattern face up the map, not the player. An aimed gun still tracks on its mount.
         Rot = Brain != null && Brain.BodyIgnoresPlayer() ? 0f : AiMath.Heading(x, y, world.PlayerX, world.PlayerY);
         MaxHealth = Math.Max(1f, Unit.MaxHealth * Math.Max(0.01f, Tuning.HealthMult));
@@ -379,7 +385,8 @@ public sealed class AiSimUnit
                 SummonerRot = Summoner != null ? Summoner.Rot : 0f,
                 CountSiblings = name => world.CountSiblings(this, name),
                 SummonerState = Summoner != null && !Summoner.Dead ? Summoner.StateId : "",
-                SummonerDied = Summoner != null && Summoner.Dead
+                SummonerDied = Summoner != null && Summoner.Dead,
+                HasSpot = HasSpot, SpotX = SpotX, SpotY = SpotY
             };
             o = runtime.Step(sense);
             if (o.Entered)
@@ -439,8 +446,19 @@ public sealed class AiSimUnit
             }
         }
 
-        if (o != null && !Glued)
+        if (o != null && !Glued && o.Thrown && Control == AiSimControl.Ai)
         {
+            // Thrown (the toss move), as the server applies it.
+            Thrown = true;
+            AiMotion.Thrown(ref X, ref Y, ref Rot, ref Vel, o, AiMotion.ScaledSpin(o.SpinRate, o.TurnMult, Tuning.TurnMult), dt);
+        }
+        else if (o != null && !Glued)
+        {
+            if (Thrown)
+            {
+                Thrown = false;
+                Vel = 0f;
+            }
             if (o.TopSpeed > 0f)
             {
                 velMax = o.TopSpeed;

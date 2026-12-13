@@ -535,7 +535,35 @@ public sealed class AiSim
             if (AiSummonEntry.IsHere(order.Place)) unit.Rot = 0f;
             float? facing = AiSummonEntry.FacingRot(order.Facing, order.Turn, by.Rot, by.X, by.Y, x, y);
             if (facing.HasValue) unit.Rot = facing.Value;
+            // Where a thrown unit lands: a point beside the summoner as it stands now.
+            if (order.To.Length > 0)
+            {
+                if (TryFormationPoint(by, order.To, out float spotX, out float spotY))
+                {
+                    unit.HasSpot = true;
+                    unit.SpotX = spotX;
+                    unit.SpotY = spotY;
+                }
+                else if (i == 0) Log("'" + order.To + "' is not a point of the formation: the unit has no spot to be thrown to");
+            }
         }
+    }
+
+    // "point:id" or "point:formation/id": that formation point, in front of and beside the unit.
+    private bool TryFormationPoint(AiSimUnit by, string place, out float x, out float y)
+    {
+        x = 0f;
+        y = 0f;
+        if (!place.StartsWith("point:", StringComparison.OrdinalIgnoreCase)) return false;
+        string rest = place.Substring(6);
+        int slash = rest.IndexOf('/');
+        FormationFile? file = slash >= 0 ? KnownFormations?.Get(rest.Substring(0, slash)) : Formation;
+        file ??= Formation;
+        if (!FormationMotion.TryPointOffset(place, file, out float localX, out float localY)) return false;
+        FormationMotion.Pose pose = FormationMotion.Slot(by.X, by.Y, by.Rot, 0f, localX, localY);
+        x = pose.X;
+        y = pose.Y;
+        return true;
     }
 
     // A summon place "member:<id>": the units take the next free places of that summoned piece of the formation and belong to it from
@@ -605,20 +633,7 @@ public sealed class AiSim
             y = by.Y + MathF.Cos(ringRad) * radius;
             return;
         }
-        if (place.StartsWith("point:", StringComparison.OrdinalIgnoreCase))
-        {
-            string rest = place.Substring(6);
-            int slash = rest.IndexOf('/');
-            FormationFile? file = slash >= 0 ? KnownFormations?.Get(rest.Substring(0, slash)) : Formation;
-            file ??= Formation;
-            if (FormationMotion.TryPointOffset(place, file, out float localX, out float localY))
-            {
-                FormationMotion.Pose pose = FormationMotion.Slot(by.X, by.Y, by.Rot, 0f, localX, localY);
-                x = pose.X;
-                y = pose.Y;
-                return;
-            }
-        }
+        if (TryFormationPoint(by, place, out x, out y)) return;
         if (AiSummonEntry.IsHere(place))
         {
             x = by.X;

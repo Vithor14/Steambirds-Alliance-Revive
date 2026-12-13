@@ -81,6 +81,16 @@ public static class AiMotion
         return Math.Clamp(spinRate * state * type, -MaxSpin, MaxSpin);
     }
 
+    // A unit in the air (the toss move): the AI says exactly where it is and how fast. The body points along the flight,
+    // or tumbles at spinRate degrees per second.
+    public static void Thrown(ref float x, ref float y, ref float rot, ref float vel, AiOutput o, float spinRate, float dt)
+    {
+        x = o.ThrowX;
+        y = o.ThrowY;
+        vel = o.ThrowSpeed;
+        rot = spinRate != 0f ? AiMath.NormalizeAngle(rot + spinRate * dt) : o.ThrowDir;
+    }
+
     // Moves straight to the destination (never past it) while the body turns on its own: toward faceRot when it is a
     // number, otherwise spinRate degrees per second. moveDir is the heading of the step.
     public static void Slide(ref float x, ref float y, ref float rot, ref float vel, out float moveDir, float targetX, float targetY,

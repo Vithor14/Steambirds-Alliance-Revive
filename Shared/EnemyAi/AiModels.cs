@@ -28,6 +28,8 @@ public sealed class AiMove
     public float Lead { get; set; }
     // wander: seconds between two destinations.
     public float Interval { get; set; } = 5f;
+    // toss: seconds the flight to the spot takes.
+    public float Duration { get; set; } = 1f;
     // orbit direction: 1 clockwise, -1 counter-clockwise, 0 random per unit.
     public int Spin { get; set; }
     // hold: turns to look at the player.
@@ -197,6 +199,9 @@ public sealed class AiSummonEntry
     // or member:<id> (the units take the places of a summoned piece of the leader's formation, see FormationMember.Summoned;
     // the unit may then be left empty: the piece names it). AiCatalog.SummonPlaces describes each one.
     public string Place { get; set; } = "behind";
+    // point:<formation>/<point>: where a thrown unit (the toss move) lands, measured from the summoner as it is at the moment
+    // of the summon. Empty = no spot.
+    public string To { get; set; } = "";
     public int Count { get; set; } = 1;
     public float Every { get; set; }
     public int Max { get; set; }

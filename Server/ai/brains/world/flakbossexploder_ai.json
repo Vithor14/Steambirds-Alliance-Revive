@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "id": "flakbossexploder_ai",
+  "name": "flakbossexploder_ai",
+  "author": "Steambirds Revive",
+  "description": "A bomb of the Robo Bomber (flakbossexploder). It is thrown to its landing point, tumbling, and lies there. One second after landing it fires its own ring of 6 slow bullets and blows up. It can be shot down first. It never holds a dungeon room open. Reconstruction from a description of the fight.",
+  "units": ["flakbossexploder"],
+  "excludeFromRoomClear": true,
+  "firstShotDelay": 0,
+  "initial": "fly",
+  "states": [
+    {
+      "id": "fly",
+      "graphX": 40,
+      "graphY": 60,
+      "move": {"mode": "toss", "duration": 0.5, "distance": 5, "spinRate": 540},
+      "fire": {"enabled": false},
+      "transitions": [
+        {"to": "fuse", "when": [{"type": "timeInState", "value": 0.6}]}
+      ]
+    },
+    {
+      // With the 0.1 s it already lay there in "fly", this makes one second on the ground.
+      "id": "fuse",
+      "graphX": 260,
+      "graphY": 60,
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": false},
+      "transitions": [
+        {"to": "blast", "when": [{"type": "timeInState", "value": 0.9}]}
+      ]
+    },
+    {
+      // Long enough for one shot (burst 1) and far shorter than the 10 s reload, so it fires once.
+      "id": "blast",
+      "graphX": 480,
+      "graphY": 60,
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": true, "always": true, "guns": [0]},
+      "transitions": [
+        {"to": "pop", "when": [{"type": "timeInState", "value": 0.12}]}
+      ]
+    },
+    {"id": "pop", "graphX": 700, "graphY": 60, "move": {"mode": "hold", "face": false}, "fire": {"enabled": false}, "selfDestruct": true}
+  ]
+}

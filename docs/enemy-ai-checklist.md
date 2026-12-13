@@ -23,7 +23,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Open world: Fishing Zone | 8 | 8 | 7 | 0 |
 | Open world: Hospital Area | 7 | 7 | 1 | 1 |
 | Open world: Egyptian Dig | 13 | 12 | 2 | 0 |
-| Open world: Robot Factory | 18 | 15 | 1 | 0 |
+| Open world: Robot Factory | 18 | 15 | 1 | 1 |
 | Open world: Noble Estates | 15 | 15 | 2 | 0 |
 | Open world: Imperial Palace | 31 | 29 | 8 | 2 |
 | Dungeon: Iron Lair | 4 | 3 | 1 | 0 |
@@ -45,8 +45,8 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Dungeon: The Great Leader's Inner Sanctum | 16 | 15 | 1 | 0 |
 | Dungeon: Training Grounds (tutorial) | 11 | 4 | 1 | 0 |
 | Open world: event bosses | 7 | 6 | 6 | 0 |
-| Not in any biome or dungeon | 1024 | 416 | 3 | 0 |
-| **Whole game (each unit once)** | **1635** | **860** | **94** | **15** |
+| Not in any biome or dungeon | 1024 | 416 | 5 | 0 |
+| **Whole game (each unit once)** | **1635** | **860** | **96** | **16** |
 
 ## Open world: City Ruins
 
@@ -273,8 +273,8 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 **Unarmed units** (3)
 
-- [ ] `flakblimp2` - Brother Bomber
-- [ ] `flakboss` - Robo Bomber
+- [x] `flakblimp2` - Brother Bomber - AI `flakblimp2_ai` - **part of formation** `robo_bomber`
+- [x] `flakboss` - Robo Bomber - AI `flakboss_ai` - **leads formation** `robo_bomber`
 - [ ] `robomineshield` - Robot of Unusual Design
 
 ## Open world: Noble Estates
@@ -1082,7 +1082,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Not in any biome or dungeon
 
-summons, bullets, mines, allied turrets, tests and leftovers; the long lists are folded - 1024 units, 3 of 416 armed units and bosses have an AI.
+summons, bullets, mines, allied turrets, tests and leftovers; the long lists are folded - 1024 units, 5 of 416 armed units and bosses have an AI.
 
 **Bosses** (5)
 
@@ -1269,8 +1269,8 @@ summons, bullets, mines, allied turrets, tests and leftovers; the long lists are
 - [ ] `evo3fireball` - Monstrous Orphan
 - [ ] `explodertemplate`
 - [ ] `fireeye` - Flame Thrower
-- [ ] `flakblimp2exploder` - Brother Bomber
-- [ ] `flakbossexploder` - Robo Bomber
+- [x] `flakblimp2exploder` - Brother Bomber - AI `flakblimp2exploder_ai`
+- [x] `flakbossexploder` - Robo Bomber - AI `flakbossexploder_ai`
 - [ ] `ghostshipghost1` - Ghost
 - [ ] `hammerplanet2_hammer` - Crowd Control II
 - [ ] `hammerplanet_hammer` - Crowd Control

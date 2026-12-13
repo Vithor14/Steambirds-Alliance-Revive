@@ -285,8 +285,14 @@ public static partial class Enemies
         public float Rot;
         // Degrees the body is turned on top of the heading its formation gives it (the spinRate of its AI state).
         public float SpinAngle;
-        // Heading a glued formation piece moves on when it is not the way it faces (FormationMotion.Pose.Course). Null = Rot.
+        // Heading a glued formation piece or a thrown unit moves on when it is not the way it faces. Null = Rot.
         public float? Course;
+        // Where the summon line that made it said it lands (AiSummonEntry.To), for the toss move; and whether it is in the air.
+        public bool HasSpot;
+        public float SpotX, SpotY;
+        public bool Thrown;
+        // Born to be thrown (its AI starts with toss: a grenade, a missile): it pushes nobody, in the air or on the ground.
+        public bool Lobbed;
         public float Vel;
         public float HomeX;
         public float HomeY;
@@ -865,6 +871,9 @@ public static partial class Enemies
                         if (enemy != null) added2.Add(enemy);
                     }
                     SendSpawns(inst, added2, now);
+                    // A unit that never comes alone (the Robo Bomber, a train) brings its formation here too, as in the world.
+                    if (command == "/enemy" && connection != null)
+                        foreach (Enemy leader in added2) SpawnFormationMembers(connection, leader.ShortId, now, log);
                     Reply(inst, added2.Count > 0
                         ? added2.Count + "x " + Describe(added2[0]) + " (health " + Num(added2[0].MaxHp) + ")"
                         : "Could not create: " + FailureReason(type));

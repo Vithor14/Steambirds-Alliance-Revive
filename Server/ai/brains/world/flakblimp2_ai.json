@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "id": "flakblimp2_ai",
+  "name": "flakblimp2_ai",
+  "author": "Steambirds Revive",
+  "description": "Brother Bomber (flakblimp2). At the side of a Robo Bomber the formation flies it. Alone, it flies after the player and stops. With the player closer than 11 units it launches a missile at them every 3 seconds. Reconstruction from a description of the fight: the original AI lived only on the server and is lost.",
+  "units": ["flakblimp2"],
+  "initial": "escort",
+  "states": [
+    {
+      "id": "escort",
+      "graphX": 40,
+      "graphY": 80,
+      "move": {"mode": "approach", "speed": 1},
+      "fire": {"enabled": false},
+      "transitions": [
+        {"to": "launch", "when": [{"type": "playerWithin", "value": 11}]}
+      ]
+    },
+    {
+      "id": "launch",
+      "graphX": 320,
+      "graphY": 80,
+      "move": {"mode": "hold", "facing": "player"},
+      "fire": {"enabled": false},
+      "summons": [
+        {"unit": "flakblimp2exploder", "ai": "flakblimp2exploder_ai", "role": "missile", "place": "front", "distance": 1, "count": 1, "every": 3, "keepTimer": true}
+      ],
+      "transitions": [
+        {"to": "escort", "when": [{"type": "playerBeyond", "value": 12}]},
+        {"to": "escort", "when": [{"type": "hasTarget", "not": true}]}
+      ]
+    }
+  ]
+}

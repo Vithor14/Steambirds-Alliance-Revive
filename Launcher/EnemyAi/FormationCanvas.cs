@@ -226,7 +226,7 @@ internal sealed class FormationCanvas : Control
         int hit = HitPoint(e.X, e.Y, lx, ly, rot);
         if (hit >= 0) { dragPoint = hit; return; }
         ToWorld(e.X, e.Y, out float wx, out float wy);
-        FormationMotion.ToLocal(lx, ly, rot, wx, wy, out float localX, out float localY);
+        FormationMotion.ToLocal(lx, ly, PointTurn(rot), wx, wy, out float localX, out float localY);
         file.Points.Add(new FormationPoint
         {
             Id = "p" + (file.Points.Count + 1),
@@ -328,7 +328,7 @@ internal sealed class FormationCanvas : Control
         if (dragPoint < 0 || file == null || dragPoint >= file.Points.Count) return;
         (float lx, float ly, float rot, _) = Leader();
         ToWorld(e.X, e.Y, out float wx, out float wy);
-        FormationMotion.ToLocal(lx, ly, rot, wx, wy, out float localX, out float localY);
+        FormationMotion.ToLocal(lx, ly, PointTurn(rot), wx, wy, out float localX, out float localY);
         file.Points[dragPoint].X = MathF.Round(localX, 2);
         file.Points[dragPoint].Y = MathF.Round(localY, 2);
         Changed?.Invoke();
@@ -402,14 +402,20 @@ internal sealed class FormationCanvas : Control
         return (anchorX, anchorY, anchorRot, anchorSpeed);
     }
 
+    // The heading the points are drawn and edited with: the leader's, as a summon measures a point from its summoner. Pieces that
+    // walk the points keep them fixed to the map in the game (FormationMotion.Place), and so does the preview.
+    private float PointTurn(float leaderRot) =>
+        file != null && file.Expand().Any(slot => slot.Kind == "points") ? 0f : leaderRot;
+
     private int HitPoint(int mx, int my, float lx, float ly, float rot)
     {
         if (file == null) return -1;
+        float turn = PointTurn(rot);
         int best = -1;
         float bestD = 12f;
         for (int i = 0; i < file.Points.Count; i++)
         {
-            FormationMotion.Pose at = FormationMotion.Slot(lx, ly, 0f, 0f, file.Points[i].X, file.Points[i].Y);
+            FormationMotion.Pose at = FormationMotion.Slot(lx, ly, turn, 0f, file.Points[i].X, file.Points[i].Y);
             Point p = ToScreen(at.X, at.Y);
             float d = MathF.Sqrt((p.X - mx) * (p.X - mx) + (p.Y - my) * (p.Y - my));
             if (d < bestD) { bestD = d; best = i; }
@@ -476,11 +482,12 @@ internal sealed class FormationCanvas : Control
         if (file.HasStates)
             TextRenderer.DrawText(g, L.F("State: {0}", clock.StateId), Font, new Point(8, 6), palette.Muted);
 
+        float pointTurn = PointTurn(rot);
         if (file.Points.Count >= 2)
         {
             Point[] poly = file.Points.Select(p =>
             {
-                FormationMotion.Pose at = FormationMotion.Slot(lx, ly, 0f, 0f, p.X, p.Y);
+                FormationMotion.Pose at = FormationMotion.Slot(lx, ly, pointTurn, 0f, p.X, p.Y);
                 return ToScreen(at.X, at.Y);
             }).ToArray();
             using var pen = new Pen(Color.FromArgb(140, palette.Accent), 1.5f) { DashStyle = DashStyle.Dash };
@@ -488,7 +495,7 @@ internal sealed class FormationCanvas : Control
         }
         for (int i = 0; i < file.Points.Count; i++)
         {
-            FormationMotion.Pose at = FormationMotion.Slot(lx, ly, 0f, 0f, file.Points[i].X, file.Points[i].Y);
+            FormationMotion.Pose at = FormationMotion.Slot(lx, ly, pointTurn, 0f, file.Points[i].X, file.Points[i].Y);
             Point p = ToScreen(at.X, at.Y);
             using var brush = new SolidBrush(palette.Accent);
             g.FillRectangle(brush, p.X - 4, p.Y - 4, 8, 8);

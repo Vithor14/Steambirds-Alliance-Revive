@@ -391,6 +391,22 @@ public static partial class Enemies
             }
         }
 
+        // Thrown (the toss move): the AI says where it is. No steering, no separation, and it flies over walls.
+        if (enemy.Ai != null && enemy.Ai.Out.Thrown)
+        {
+            enemy.Thrown = true;
+            enemy.Course = enemy.Ai.Out.ThrowDir;
+            AiMotion.Thrown(ref enemy.X, ref enemy.Y, ref enemy.Rot, ref enemy.Vel, enemy.Ai.Out, SpinOf(enemy), dt);
+            return;
+        }
+        // It landed: nothing of the flight speed is left.
+        if (enemy.Thrown)
+        {
+            enemy.Thrown = false;
+            enemy.Course = null;
+            enemy.Vel = 0f;
+        }
+
         switch (mode)
         {
             case "brain":
@@ -526,7 +542,7 @@ public static partial class Enemies
         {
             foreach (Enemy outro in inst.Enemies.Values)
             {
-                if (outro == enemy) continue;
+                if (outro == enemy || outro.Lobbed) continue;
                 if (enemy.Formation != null && ReferenceEquals(outro.Formation, enemy.Formation)) continue;   // its own cars and pods
                 float ox = enemy.X - outro.X;
                 float oy = enemy.Y - outro.Y;

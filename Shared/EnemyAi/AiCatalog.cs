@@ -50,6 +50,8 @@ public static class AiCatalog
             "Flies away from the player. The direction updates every moment, so the unit keeps turning as the player moves. Uses: speed."),
         new AiOption("dash", "Dash on a locked heading",
             "Flies straight on a heading chosen once when the state starts, and slides along it while the body turns to face it, so a slow turn does not eat the distance. Facing says which heading: away from the player, toward the player, a random heading, or empty to keep the way it already points. Entering the state again picks the heading again. Uses: facing, speed."),
+        new AiOption("toss", "Thrown to a spot",
+            "Flies once to a spot, fast at first and slowing to a stop there, like a grenade or a missile. The spot is the \"Lands at\" point of the summon line that made the unit; without one it is Distance units along the heading facing picks (player, away, random, or empty for the way it already points). Walls do not stop it. The unit points along its flight unless Spin degrees/s tumbles it. Uses: duration (flight time), distance, facing, spinRate."),
         new AiOption("home", "Go back home",
             "Flies to the place where the unit was born and circles there. Uses: speed."),
         new AiOption("path", "Follow a path",

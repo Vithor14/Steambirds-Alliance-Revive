@@ -152,6 +152,7 @@ A behavior only this AI uses can be written inside the file, in `"behaviors": [ 
 | `approach` | At the player, aiming `lead` seconds ahead. | `speed`, `lead` |
 | `orbit` | Circle around `around` (`player`, `summoner`, `leader`, `home`). | `distance`, `deviation`, `speed`, `farSpeed`, `farFactor`, `spin`, `around`, `lock`, `faceForward` |
 | `orbitLeader` | Circle the group leader; without one, a wider circle on the player. | `distance`, `deviation`, `speed`, `farSpeed`, `farFactor`, `spin` |
+| `toss` | Thrown: one flight to a spot, fast then stopping, in `duration` seconds. The spot is the summon line's `to`, else `distance` along `facing`. No steering, no walls, pushes nobody. `spinRate` tumbles it. | `duration`, `distance`, `facing`, `spinRate` |
 | `home` | Back to where it was born, then a small circle. | `speed` |
 | `path` | Points relative to birth, `{x,y}` or `[x,y]`. `loop` false stops at the last. | `points`, `speed`, `loop` |
 | `zigzag` | Straight dashes toward the player, swapping side. | `distance` (length of a dash), `deviation`, `speed`, `pause`, `jitter` |
@@ -218,6 +219,8 @@ On the state, either the single fields (`summon`, `summonAi`, `summonRole`, `sum
 
 `facing`: empty (the unit's default), `same` (the summoner's heading), `away`, `toward`, `map` (`turn` is the heading, 0 = up). `on` `corner` waits for a `steps` move to finish a straight step instead of using the timer.
 
+A unit that moves with `toss` also reads `to` on its line: the formation point it lands on (`point:<formation>/<id>`, x to the right and y in front of the summoner as it is when it summons), while `place` is where it leaves from. Five lines with one `place` and five `to` points are a volley into a line.
+
 A summoned unit joins the summoner's group and room. In the open world it stays free to roam. A dungeon type is looked up as `<map>/<name>` first.
 
 ## Formations
@@ -282,6 +285,7 @@ A link takes `"inState": ["turn"]` to count only in those states. Outside them a
 | Wander until a player is close, then a round of aim, arc, shoot | `brains\world\ninjaa_ai.json` and `ninjaagrenade_ai.json`. The arc drops bombs with `facing` `same`. The bombs sit on `summonerInState` of `"aim"` and also on a timer, then fire one shot and `selfDestruct`. `killSummonsOnDeath` takes the bombs with the kitten. |
 | Guards that wander around their summoner, then hunt the player when it dies | A summon line on the boss makes the guards with an AI of two states. `guard`: `wander` with `around` `summoner`, a small `distance` and `interval`. `hunt`: `approach` (or `orbit`). The transition `guard` to `hunt` has one condition, `summonerDead`. With `killSummonsOnDeath` on the boss's AI the guards die with it instead, so leave that off. |
 | Sit still, blow up when a player is close, leave a ring shooter | `bombbarrel_ai.json` and `dungeons\bomb\new_bombbarrelboom_ai.json`. The ring unit has `firstShotDelay` 0, `durationSeconds` 1.5, `excludeFromRoomClear`, `always` fire. |
+| Grenades thrown from an arm into a line, and missiles that stop and burst | `brains\world\flakboss_ai.json` with `formations\world\robo_bomber.json` (the arm and the landing points), `flakbossexploder_ai.json`, `flakblimp2_ai.json` and `flakblimp2exploder_ai.json`. `toss`, a wait, one `always` shot, `selfDestruct`. |
 | A hit starts a straight bolt and each new hit extends it | `brains\world\minelayer_ai.json` and `minelayergrenade_ai.json`. `dash` plus `hitInState`, described below. |
 | Walk a shape and leave something at each corner | `gridleader.json` (`steps`, summon `on` `corner`) and `beequeen.json` (a hexagon, summons that walk a smaller one). |
 | Born as another unit, then swell back | `puffer_small.json` and `pufferfish_ai.json`. `becomes` on a state. As the *first* state it is a swap at birth. |
