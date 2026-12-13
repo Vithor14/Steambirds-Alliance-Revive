@@ -108,6 +108,10 @@ New gate field `shielded` (and the **Shielded** box in the Gates tab).
 The older **Shielded boxes** tool now sets it too, so its boxes wear the shield in the game, as its name says. Gates already drawn with it keep their look until **Shielded** is ticked in the Gates tab; no shipped map has one.
 Checked in the editor window (map and room mode) and in a headless run of the server's readers and of the generator; the shield has not been seen in the game yet.
 
+**Destroyable walls face 0.**
+Gate pieces and destroyable walls now face **0** when nothing says otherwise (it was 315), so their art sits square with the cells instead of diamond-wise: the gates of every dungeon map and room, shielded or not, in the game and in the editor (`Shared\Maps\GateFacing.cs`). The Enemy tool and the Rooms tab start a destroyable wall unit at 0 too, and the one wall the Arena 2 map places as a unit is turned to 0.
+The laser gate of Meowza's throne room stays at 315: it fires out of its sides. A **Piece rotation** typed in a gate still wins.
+
 **The room list can show the game's things.**
 Three check boxes on the Rooms page of the Room editor, off by default: **Game floor and walls**, **Enemy sprites** and **Gates and destroyable walls**. They work on the sheet of rooms and on the big picture of the selected room.
 The floor and the walls are drawn with the art of the game, each enemy with its own picture turned the way it faces (waves included), and the gates with their boxes (destroyable, shielded and opening walls told apart by color), all by the Map editor's own drawing code (`Editor\RoomPainter.cs`, `MapCanvas.Offscreen.cs`).

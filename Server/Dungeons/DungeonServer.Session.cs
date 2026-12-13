@@ -291,8 +291,8 @@ public static partial class DungeonServer
         for (int i = 0; i < gate.Pieces.Count; i++)
         {
             (float x, float y, _) = gate.Pieces[i];
-            // Each box turns on its own. The row stays where it is. Empty = the cave-tile spin (315).
-            float rot = gate.Def.Rot ?? SteambirdsShared.GateFacing.Degrees;
+            // Each box turns on its own. The row stays where it is. Empty = GateFacing (0; a laser gate keeps the cave-tile spin).
+            float rot = gate.Def.Rot ?? SteambirdsShared.GateFacing.Of(s.Data.Template(gate.Def.Type));
             int id = Enemies.CreateFromScript(s.Server, s.Connection, Role, s.Data.Key(gate.Def.Type), x, y,
                 rot, gate.Group, null, invulnerable, now, log);
             gate.Pieces[i] = (x, y, id);

@@ -66,7 +66,7 @@ public static class DungeonMapData
         // False: one broken box drops the gate. True: each box dies on its own, and the gate opens when the last one does.
         public bool BreakApart { get; set; }
         public string OpensWhen { get; set; } = "";
-        // Degrees of each box, clockwise from +y. Null = 315, the same spin as the cave tiles. The row itself does not turn.
+        // Degrees of each box, clockwise from +y. Null = 0 (a laser gate 315): Shared\Maps\GateFacing.cs. The row itself does not turn.
         public float? Rot { get; set; }
         // Room the gate leads into (used by "closesOnEnter").
         public string Room { get; set; } = "";
@@ -219,6 +219,10 @@ public static class DungeonMapData
         }
 
         public bool HasType(string localType) => Types.ContainsKey(localType);
+
+        // The game unit of a type of the map (its name when the map says none).
+        public string Template(string localType) =>
+            Types.TryGetValue(localType, out Enemies.EnemyType? type) && !string.IsNullOrWhiteSpace(type.Template) ? type.Template : localType;
 
         public List<EncounterDef> Encounters => File.Encounters ?? new List<EncounterDef>();
     }

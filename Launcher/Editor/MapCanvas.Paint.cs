@@ -151,6 +151,13 @@ internal sealed partial class MapCanvas
         return n == 0 ? Color.Gray : Color.FromArgb(r / n, g / n, b / n);
     }
 
+    // The game unit of a type of the map (the name itself when there is no such type, as with the walls a room names directly).
+    private string TemplateOf(string typeName)
+    {
+        string template = Json.Str(Json.ObjOrNull(Json.ObjOrNull(Doc.Root, "types"), typeName), "template");
+        return template.Length > 0 ? template : typeName;
+    }
+
     private UnitLook LookOf(string typeName)
     {
         if (looks.TryGetValue(typeName, out UnitLook? known)) return known;
@@ -568,10 +575,10 @@ internal sealed partial class MapCanvas
             {
                 double cu = item.Vertical ? (Json.Int(item.Data, "si") + 0.5) * MapCoords.Sub : (n + 0.5) * MapCoords.Sub;
                 double cv = item.Vertical ? (n + 0.5) * MapCoords.Sub : (Json.Int(item.Data, "sj") + 0.5) * MapCoords.Sub;
-                // Each box turns on its own (the gate's "rot"). Empty = 315, the cave-tile spin. The row does not turn.
+                // Each box turns on its own (the gate's "rot"). Empty = GateFacing (0; a laser gate 315). The row does not turn.
                 float gx = ScreenX(cu);
                 float gy = ScreenY(cv);
-                double pieceRot = Json.Has(item.Data, "rot") ? Json.Num(item.Data, "rot") : GateFacing.Degrees;
+                double pieceRot = Json.Has(item.Data, "rot") ? Json.Num(item.Data, "rot") : GateFacing.Of(TemplateOf(Json.Str(item.Data, "type")));
                 double angle = MapCoords.CanvasAngle(pieceRot);
                 if (Math.Abs(angle) < 0.5)
                 {

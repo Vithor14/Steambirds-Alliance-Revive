@@ -168,7 +168,8 @@ internal sealed class RoomsPage : EditorPage
         };
         yield return new FieldSpec("pos", "Positions (u, v, rotation)", FieldKind.Positions)
         {
-            Help = "One enemy per line: u, v, rotation. You can also place them with the Enemy tool on the map."
+            Help = "One enemy per line: u, v, rotation. You can also place them with the Enemy tool on the map.",
+            DefaultRotation = group => Context.FacingOfType(Json.Str(group, "type"))
         };
         yield return new FieldSpec("wakes", "Appears when", FieldKind.Condition)
         {

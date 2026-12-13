@@ -33,6 +33,13 @@ internal sealed class EditorContext
 
     public IEnumerable<string> TypeNames() => Json.ObjectProperties(Json.ObjOrNull(Root, "types")).Select(p => p.Key);
 
+    // The rotation of a unit of this type when a position gives none: a destroyable wall is square with the cells, the others face the entrance.
+    public double FacingOfType(string typeName)
+    {
+        string template = Json.Str(Json.ObjOrNull(Json.ObjOrNull(Root, "types"), typeName), "template");
+        return SteambirdsShared.GateFacing.IsWallUnit(template.Length > 0 ? template : typeName) ? SteambirdsShared.GateFacing.Walls : MapCoords.FaceMinusV;
+    }
+
     // Picture of the game unit a unit type of this map is made from (its "template"; a type with no template is
     // looked up by its own name). Null when the type, the unit or the pictures do not exist.
     public AssetPicture? PictureOfType(string typeName)

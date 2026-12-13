@@ -1,14 +1,24 @@
+using System;
+
 namespace SteambirdsShared;
 
-// Which way a gate piece of a dungeon faces (the stone walls of The Dig, the pink boxes of Meowza).
+// Which way a gate piece or a destroyable wall of a dungeon faces when nothing says otherwise.
 //
-// The client's floor tile is turned 45 degrees counter-clockwise (GroundPlacementEntry), which is 315 in the map's
-// clockwise angles, so the cave rocks drawn on that tile point along the corridor. A gate piece is an ordinary unit:
-// rotation 0 points at world +y, 45 degrees off those rocks, and the barricade sits diamond-wise across the tunnel.
-// 315 points along +v, the same spin as the tile. A gate's own "rot" replaces this. The Dig's stone
-// walls set 0: that rock sits diamond-wise at 315, 45 degrees off the cells of the row.
-// The map editor draws the piece at this angle when the gate has no "rot".
+// They face 0 (world +y). Their art sits diamond-wise at the spin of the cave floor tile (315, the map's +v), and 0 squares it with the
+// cells of the row: the client's floor tile is turned 45 degrees, and so is the map editor's grid. A "rot" of the gate or of the
+// position replaces this.
+// A laser gate is the exception: it fires out of its sides, so it keeps the tile's spin and its beam runs along its row.
+// The server spawns with these and the map editor draws and places with them.
 public static class GateFacing
 {
-    public const float Degrees = 315f;
+    public const float Walls = 0f;
+    public const float LaserGates = 315f;
+
+    // How a piece of a gate faces. "unit" = the game unit (the "template" of the gate's type).
+    public static float Of(string? unit) => Has(unit, "lasergate") ? LaserGates : Walls;
+
+    // The unit is a destroyable wall, so it faces like a gate piece also when it is placed on its own (the Enemy tool of the editor).
+    public static bool IsWallUnit(string? unit) => DungeonWalls.IsWall(unit) || Has(unit, "destroyablewall") || Has(unit, "destructiblewall");
+
+    private static bool Has(string? unit, string part) => unit != null && unit.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0;
 }

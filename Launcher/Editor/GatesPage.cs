@@ -104,7 +104,7 @@ internal sealed class GatesPage : EditorPage
         };
         yield return new FieldSpec("rot", "Piece rotation", FieldKind.OptionalNumber)
         {
-            Help = "Degrees of each box, clockwise from +y. The row stays put; only the pieces turn. Empty = 315, lined up with the cave tiles. 0 turns them 45 degrees from that."
+            Help = "Degrees of each box, clockwise from +y. The row stays put; only the pieces turn. Empty = 0, square with the cells (a laser gate: 315, so its beam runs along the row)."
         };
         yield return new FieldSpec("room", "Leads to room", FieldKind.EditableChoice)
         {

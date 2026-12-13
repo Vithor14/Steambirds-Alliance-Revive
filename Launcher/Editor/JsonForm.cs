@@ -90,6 +90,9 @@ internal sealed class FieldSpec
     // Positions: write only "u" and "v" (routes have no rotation).
     public bool NoRotation { get; init; }
 
+    // Positions: the rotation of a line that gives none, by the object being edited. Null = facing the entrance (-v).
+    public Func<JsonObject, double>? DefaultRotation { get; init; }
+
     // Choice and EditableChoice: the picture of a choice (a unit, a floor piece), drawn next to its name in the list.
     public Func<string, AssetPicture?>? Picture { get; init; }
 
@@ -633,7 +636,7 @@ internal sealed class JsonForm : Panel
                 LoadCombo(combo, spec, Json.AsString(node));
                 break;
             case TextBox text:
-                text.Text = TextOf(spec, node);
+                text.Text = TextOf(spec, node, Data);
                 break;
         }
     }
@@ -719,7 +722,8 @@ internal sealed class JsonForm : Panel
         public override string ToString() => Text;
     }
 
-    private static string TextOf(FieldSpec spec, JsonNode? node)
+    // "data" = the object being edited (the default rotation of a position depends on it).
+    private static string TextOf(FieldSpec spec, JsonNode? node, JsonObject? data = null)
     {
         switch (spec.Kind)
         {
@@ -736,7 +740,7 @@ internal sealed class JsonForm : Panel
                 {
                     if (text.Length > 0) text.Append("\r\n");
                     text.Append(Number(Json.Num(pos, "u"))).Append(", ").Append(Number(Json.Num(pos, "v")));
-                    if (!spec.NoRotation) text.Append(", ").Append(Number(Json.Num(pos, "rot", MapCoords.FaceMinusV)));
+                    if (!spec.NoRotation) text.Append(", ").Append(Number(Json.Num(pos, "rot", (data == null ? null : spec.DefaultRotation?.Invoke(data)) ?? MapCoords.FaceMinusV)));
                 }
                 return text.ToString();
             }
@@ -942,7 +946,7 @@ internal sealed class JsonForm : Panel
         JsonObject data = Data;
         string shown = box.Text;
         JsonNode? old = Read(data, spec.Key);
-        if (TextOf(spec, old) == shown) return;
+        if (TextOf(spec, old, data) == shown) return;
 
         switch (spec.Kind)
         {
@@ -1000,7 +1004,7 @@ internal sealed class JsonForm : Panel
                     if (parts.Length < 2) continue;
                     if (!double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out double u) ||
                         !double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out double v)) continue;
-                    double rot = MapCoords.FaceMinusV;
+                    double rot = spec.DefaultRotation?.Invoke(data) ?? MapCoords.FaceMinusV;
                     if (parts.Length >= 3 && double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double r)) rot = r;
                     else if (oldArray != null && index < oldArray.Count && oldArray[index] is JsonObject previous) rot = Json.Num(previous, "rot", rot);
                     if (spec.NoRotation) positions.Add(new JsonObject { ["u"] = Json.Round(u), ["v"] = Json.Round(v) });

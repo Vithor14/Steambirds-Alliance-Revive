@@ -1146,7 +1146,8 @@ internal sealed partial class MapCanvas : Control
             groups.Add(group);
         }
         JsonArray positions = Json.Arr(group, "pos");
-        JsonObject position = Json.NewPoint(u, v, MapCoords.FaceMinusV);
+        // Enemies face the entrance; a destroyable wall faces like a gate piece, square with the cells.
+        JsonObject position = Json.NewPoint(u, v, GateFacing.IsWallUnit(TemplateOf(PlaceType)) ? GateFacing.Walls : MapCoords.FaceMinusV);
         positions.Add(position);
         objects = null;
         MapObject? created = FindData(position);
