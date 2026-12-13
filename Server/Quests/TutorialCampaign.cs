@@ -133,6 +133,16 @@ public static class TutorialCampaign
         log("QUEST", PlayerSessions.NameOf(connection) + " took the tutorial mission " + step.QuestId);
     }
 
+    // The pilot flies into the open-world carrier of the dungeon of their next mission: the mission is taken, as the Mission
+    // Transport would, so the run counts.
+    public static void AcceptAtCarrier(NetServer server, NetConnection connection, string dungeonType)
+    {
+        using Accounts.Scope scope = Accounts.UseFor(connection);
+        Step? step = Next();
+        if (step == null || !step.Dungeon.Equals(dungeonType, StringComparison.OrdinalIgnoreCase) || Taken() != null) return;
+        Accept(server, connection, step);
+    }
+
     // A kill was counted. True when it finished the taken mission: the quest list has been sent. Needs the account scope.
     public static bool TryComplete(NetServer server, NetConnection connection)
     {

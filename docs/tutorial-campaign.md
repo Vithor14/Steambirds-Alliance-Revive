@@ -58,7 +58,9 @@ in. It comes back 20 seconds after it dies, for the next pilot.
 
 Maps `maps\dungeon_forward_base.json` and `maps\dungeon_catipede_nest.json` (format: `docs\map-format.md`), entries
 `Dungeon_tut_03` and `Dungeon_tut_05` of `dungeons.json` (a host without them gets the same maps from the server). No random
-modifier. By default they have no carrier in Rebel City: the Mission Transport is how the mission reaches them.
+modifier. By default they have no carrier in Rebel City: the Mission Transport is how the mission reaches them. When the host
+turns on the carriers dropped by enemies (`world.json` `carriers.mode`, `docs\open-world.md`), their carriers can also drop in the
+open world for pilots who have not finished those missions, and flying into the one of the next mission takes it.
 
 **Host and editor.** Server > Maps and dungeons lists both, with or without the entries (`Shared\Maps\CampaignDungeons.cs`, used
 by the server and the launcher), with everything another dungeon has: map file, "In the Nexus", health, opening date, on/off and

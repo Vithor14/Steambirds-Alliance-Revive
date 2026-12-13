@@ -353,9 +353,11 @@ internal sealed class WorldMapView : Control
             "nexus" => L.F("Edge nexus, {0}", settings.EdgeNexusDistance.ToString("0")),
             _ => L.F("Edge {0}, {1}", settings.EdgeMode, settings.EdgeMargin.ToString("0"))
         };
-        string carriers = settings.CarriersEnabled
-            ? L.F("Carriers {0}–{1}", settings.CarrierMinDistance.ToString("0"), settings.CarrierMaxDistance.ToString("0"))
-            : L.T("Carriers off");
+        string carriers = !settings.CarriersEnabled
+            ? L.T("Carriers off")
+            : settings.CarriersFromKillsOnly
+                ? L.T("Carriers from kills")
+                : L.F("Carriers {0}–{1}", settings.CarrierMinDistance.ToString("0"), settings.CarrierMaxDistance.ToString("0"));
         (string Text, Color? Swatch, bool Unsaved)[] rows =
         {
             (L.F("Safe zone {0}", settings.SafeZoneRadius.ToString("0")), Color.FromArgb(255, 90, 90), SafeUnsaved),
@@ -454,7 +456,7 @@ internal sealed class WorldMapView : Control
         g.SetClip(clip);
         try
         {
-            if (Overlays.HasFlag(WorldMapOverlays.Carriers) && settings.CarriersEnabled)
+            if (Overlays.HasFlag(WorldMapOverlays.Carriers) && settings.CarriersEnabled && !settings.CarriersFromKillsOnly)
             {
                 // A carrier is placed at a distance from the spawn between the two rings (never closer than 60 units to the border).
                 float outer = Math.Min(settings.CarrierMaxDistance, map.Radius - 60f);

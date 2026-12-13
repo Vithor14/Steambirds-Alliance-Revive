@@ -199,7 +199,7 @@ internal sealed class WorldMapPage : UserControl
         generation.CustomEditors["sizeScale"] = WorldScaleSlider.Editor;
         generation.CustomEditors["biomeSizes"] = BiomeSizeSliders.Editor;
         return new SettingsPage(context.ToolTip,
-            L.T("Settings of the open world (world.json). Saving updates the map beside this form. If nobody is in the world, the server builds it at once; with players inside it starts when the world is empty. With the server closed the picture is a preview and only these settings are saved. How enemies spawn is in the Enemies tab and which enemies live in each biome in the Enemies of each biome tab; carriers and the spawn point are in the file itself (Settings tab, Files)."),
+            L.T("Settings of the open world (world.json). Saving updates the map beside this form. If nobody is in the world, the server builds it at once; with players inside it starts when the world is empty. With the server closed the picture is a preview and only these settings are saved. How enemies spawn is in the Enemies tab and which enemies live in each biome in the Enemies of each biome tab; dungeon carriers are in Maps and dungeons, Open world carriers; the spawn point is in the file itself (Settings tab, Files)."),
             SettingsSection.Part(L.T("The world"), "world.json", new[] { "enabled", "name", "maxPlayers" }, savedNote),
             generation,
             SettingsSection.Part(L.T("World edge"), "world.json", new[] { "edgeMode", "edgeMargin", "edgeNexusDistance" }, savedNote),

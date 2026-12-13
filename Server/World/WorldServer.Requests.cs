@@ -266,13 +266,19 @@ public static partial class WorldServer
             return false;
         }
 
+        if (entry != null && HasCarrier(s, entry.Type))
+        {
+            message = "There is already a carrier of " + entry.Label + " in the world.";
+            return false;
+        }
+
         (float X, float Y)? at = request.X.HasValue && request.Y.HasValue ? (request.X.Value, request.Y.Value) : null;
         Carrier? made = CreateCarrier(s, WorldSettingsFile.Current.Carriers, entry, now, log, at);
         if (made == null)
         {
             message = at.HasValue
                 ? "No free land near that point for a carrier. Pick another place."
-                : "No dungeon is open or there is no free place for a carrier.";
+                : "No open dungeon is left without a carrier, or there is no free place for one.";
             return false;
         }
 

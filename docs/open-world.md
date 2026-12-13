@@ -31,8 +31,7 @@ The client has the data structures (`WorldLayout`, `GroundAssetContainer`, `Terr
    - region name: `ReceiveCurrentSubterritoryName` (`62683`) with the base name (`beach`, `lowlands`, `midlands`, `highlands`,
      `mountains`, `highmountains`, the keys of `Texts/<lang>/territories`) when it changes;
    - enemies: spawn sites near the players (see below);
-   - carriers: every `carriers.everySeconds` one open dungeon of `dungeons.json` gets a carrier on free land, for
-     `lifetimeSeconds` (the client shows the countdown); the chat says the direction. `ServerSendMeThroughPortal` on a carrier sends
+   - carriers: on a timer and/or dropped by enemies (see "Dungeon carriers" below). `ServerSendMeThroughPortal` on a carrier sends
      the player to that dungeon, which returns to the Nexus as always.
 6. **Other players:** the relay (`PlayerRelay`, room `world`) already sends every plane to every client, at any distance. The green markers on the ring around the local plane are the client's radar (`Radar`). Outside the Nexus the client hides a player who is not in the squad (`GameClient.IsUnitSquadVisible`) and anyone past `radarPlayerCutoff`, and it caps how many non-friends it draws. The server puts the players of a room in one squad (`Server\Social\Squads.cs`), which is the game's own way past the first filter, and the plugin (1.28.0 as `WorldPlayerRadar.cs`, since 1.31.0 `QuieterPlugin\GameConfigTweaks.cs`, `[Fixes] PlayerRadarAnyDistance`) sets the distance cutoff and the cap in the game's config to "no limit" in every map, so every player on the map is a green marker in the direction they are. A player who is on the screen is still the plane itself. A friend keeps the game's star and a flockmate keeps the game's other color. Dungeons keep the game's own rules. Off with `Fixes` / `OpenWorldPlayerRadar`.
 7. **Way out:** the menu's "Return to Rebel City" (`ServerSendMeToNexus`) or `/leave`. While the first mission is open (`tut_01`, kill 3 Scavenger Convoys; `docs/tutorial.md`, `docs/quests.md`) that request is sent back to the world, and the Nexus login is too: Rebel City opens when the mission is done.
@@ -111,6 +110,27 @@ What happens to a plane that flies out of the world is the host's choice, `world
 `edgeMode` replaced the old switch `edgeWall` (true = the wall, false = no limit). An older `world.json` is rewritten once when the server
 starts (`WorldSettingsUpgrade.cs`): only the `edgeWall` line (and the comment above it, if the host left it as it was) changes, to the
 same behavior as `edgeMode`, and `edgeNexusDistance` is added under `edgeMargin`. If the file cannot be written the server still honors the old key.
+
+## Dungeon carriers
+
+`world.json` > `carriers.mode` says how they come (`Server\World\WorldServer.Carriers.cs`, `WorldServer.CarrierDrops.cs`, rules
+shared with the launcher in `Shared\Maps\CarrierDropRules.cs`; edited in Server > Maps and dungeons > Open world carriers):
+
+- `"timer"` (default): every `carriers.everySeconds` one open dungeon of `dungeons.json` gets a carrier on free land between
+  `minDistance` and `maxDistance` of the spawn, at most `maxAtOnce`, for `lifetimeSeconds`. The tutorial's dungeons are left out.
+- `"kills"`: only the drops below. `"both"`: the two, each with its own limit.
+
+**Drops** (`carrierDrops`). Each enemy a player shoots down (walls never; summoned units only with `countSummoned`) rolls
+`chance` percent, a boss `bossChance`. The tier of the biome where it fell (over water: the nearest land) picks among the open
+dungeons whose tier is at most `tierRange` away, weighted `tierRange + 1 - difference`. A dungeon's tier is the one the game
+shows on its carrier (`Texts/en-US/dungeons`) unless `dungeons.<type>.tier` says otherwise; `dungeons.<type>.enabled: false`
+keeps it out. A pilot whose campaign has not reached mission 3 or 5 also rolls `chance x tutorialBoost` for the Forward Base or
+the Catipede Nest (same tier rule); flying into the carrier of their next mission takes it (`takeTutorialMission`). At most
+`maxAtOnce` drops, then `cooldownSeconds` without one; the carrier appears about `distance` units from the enemy (`nearEnemy`
+false: placed like the timer's) and stays `lifetimeSeconds`. No dungeon ever has two carriers, timer and host requests included.
+
+With the game's tiers, City Ruins (0) only opens the Forward Base of a new pilot, biomes of tier 2 to 5 open the low dungeons,
+6 the middle ones and the Imperial Palace (8) the tier 10 ones. Reconstruction: the hosted game's rule is not in the client.
 
 ## Nexus carriers (22/11)
 

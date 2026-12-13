@@ -69,6 +69,8 @@ public static partial class WorldServer
         public readonly List<Site> Sites = new List<Site>();
         public readonly Dictionary<int, Carrier> Carriers = new Dictionary<int, Carrier>();
         public double NextCarrierAt;
+        // No enemy drops a carrier before this (carrierDrops.cooldownSeconds).
+        public double NextDropAt;
         // Region name last sent to each player.
         public readonly Dictionary<long, string> RegionShown = new Dictionary<long, string>();
         // Players that must go back to the Nexus (the world could not keep them) and when.

@@ -25,8 +25,8 @@ public static class NetworkFileKeys
         AllowTrailingCommas = true
     };
 
-    // One top-level key of a file: the byte where its value ends.
-    private readonly record struct KeySpan(string Key, int ValueEnd);
+    // One top-level key of a file: the bytes where the key starts and where its value ends.
+    private readonly record struct KeySpan(string Key, int KeyStart, int ValueEnd);
 
     // The keys it added (empty when the file had them all, or could not be changed).
     public static List<string> AddMissing(string path, string defaultText, Action<string, string>? log, string category = "NETWORK")
@@ -56,7 +56,7 @@ public static class NetworkFileKeys
 
                 // A key with its own comment gets a blank line before it, like in the default file; one without (combatSimPort) does not.
                 string lead = defaults[i].Lines.Count > 1 ? newline + newline : newline;
-                bytes = InsertAfter(bytes, anchor.ValueEnd, lead + string.Join(newline, defaults[i].Lines));
+                bytes = InsertAfter(bytes, anchor.ValueEnd, lead + string.Join(newline, defaults[i].Lines).Replace("\r\n", "\n").Replace("\n", newline));
                 added.Add(defaults[i].Key);
             }
             if (added.Count == 0) return added;
@@ -124,14 +124,15 @@ public static class NetworkFileKeys
             if (reader.TokenType == JsonTokenType.EndObject && reader.CurrentDepth == 0) break;
             if (reader.TokenType != JsonTokenType.PropertyName) throw new FormatException("unexpected " + reader.TokenType);
             string key = reader.GetString() ?? "";
+            int start = (int)reader.TokenStartIndex + offset;
             if (!reader.Read()) throw new FormatException("the file ends after \"" + key + "\"");
             if (reader.TokenType == JsonTokenType.StartObject || reader.TokenType == JsonTokenType.StartArray) reader.Skip();
-            keys.Add(new KeySpan(key, (int)reader.BytesConsumed + offset));
+            keys.Add(new KeySpan(key, start, (int)reader.BytesConsumed + offset));
         }
         return keys;
     }
 
-    // Each top-level key of the default file with the // comment lines right above it and its own line (without the comma).
+    // Each top-level key of the default file with the // comment lines right above it and its own lines, one or more (without the comma).
     private static List<(string Key, List<string> Lines)> DefaultBlocks(string defaultText)
     {
         string text = defaultText.Replace("\r\n", "\n");
@@ -140,7 +141,7 @@ public static class NetworkFileKeys
         foreach (KeySpan key in ReadKeys(bytes))
         {
             string head = Encoding.UTF8.GetString(bytes, 0, key.ValueEnd);
-            int lineStart = head.LastIndexOf('\n') + 1;
+            int lineStart = head.LastIndexOf('\n', Encoding.UTF8.GetCharCount(bytes, 0, key.KeyStart)) + 1;
             var lines = new List<string> { head.Substring(lineStart) };
             int end = lineStart - 1;
             while (end > 0)

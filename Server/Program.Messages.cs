@@ -353,6 +353,8 @@ public static partial class Program
                     return;
                 }
                 Log("PORTAL", $"[world] ServerSendMeThroughPortal({portal}): carrier of {carrierEntry.Label} -> ClientPortalResult true");
+                if (WorldSettingsFile.Current.CarrierDrops.TakeTutorialMission)
+                    TutorialCampaign.AcceptAtCarrier(server, msg.SenderConnection, carrierEntry.Type);
                 SendToDungeon(server, msg.SenderConnection, carrierEntry.Type, "[world] carrier of " + carrierEntry.Label);
                 return;
             }

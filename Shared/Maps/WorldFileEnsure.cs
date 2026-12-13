@@ -21,6 +21,7 @@ public static class WorldFileEnsure
     {
         if (string.IsNullOrEmpty(path) || !File.Exists(path)) return;
         NetworkFileKeys.AddMissing(path, WorldBiomeScales.Snippet, log, "WORLD");
+        NetworkFileKeys.AddMissing(path, CarrierDropRules.Snippet, log, "WORLD");
         InsertDensity(path, log);
     }
 

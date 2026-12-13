@@ -36,6 +36,20 @@ Each one run to the exit with the headless client; not played in the game yet.
 **Maps: a radio line for an invisible unit.**
 A unit type of a dungeon map can now have `radio` (a portrait, such as `sergeant`): an invisible unit with no gun, which the server does not create, then says its `onWake` bark as a dialogue when its room wakes.
 
+## Open world
+
+**Dungeon carriers can drop from the enemies players shoot down.**
+Server > Maps and dungeons has a new tab, **Open world carriers**, where the host chooses how carriers come to the open world: on a timer at random places (the default, as before), dropped by enemies, or both.
+With drops on, each enemy a player shoots down has a small chance (1%, 10% for a boss) to open a carrier a little way from where it fell. The tier of the biome picks the dungeon: an open one whose tier is at most 2 away, the closer the likelier.
+A pilot who has not finished the tutorial missions also rolls, with 4 times the chance, for the dungeons of the missions they miss (the **Forward Base** and the **Catipede Nest**). Flying into the carrier of their next mission takes the mission, so the run counts.
+Everything is a setting of that tab: the chances, the tier range, how many at once, the wait between drops, how long a carrier stays, where it appears, whether summoned units count, the chat message, and for each dungeon whether it drops and which tier decides its biomes. The timer's own values are there too. They live in `world.json` (`carriers.mode` and `carrierDrops`); an older file gets the new block by itself.
+Walls never drop a carrier, and units another unit summoned do not either unless the host turns that on.
+Reconstruction: how the hosted game decided where dungeons came from is not in the client.
+Checked with the server's own drop code on a generated world (thousands of simulated kills) and in the launcher window; not played in the game yet.
+
+**A dungeon never has two carriers in the open world.**
+The timer used to open a second carrier of a dungeon once every open dungeon had one; it now waits. `/carrier NAME` and the launcher's map also refuse a dungeon that already has a carrier.
+
 ## Enemy AI
 
 **Wander can circle a place other than home.**

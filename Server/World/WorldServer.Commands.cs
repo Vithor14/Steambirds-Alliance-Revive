@@ -115,10 +115,15 @@ public static partial class WorldServer
                     }
                     // Next to the player (free land), so it can be tested at once.
                     WorldSettings.CarrierSettings settings = WorldSettingsFile.Current.Carriers;
-                    entry ??= DungeonCatalog.All().FirstOrDefault(d => d.IsOpen(DateTime.Now, out _));
+                    if (entry != null && HasCarrier(s, entry.Type))
+                    {
+                        WorldObjects.SendChat(server, connection, "There is already a carrier of " + entry.Label + " in the world.");
+                        return true;
+                    }
+                    entry ??= DungeonCatalog.All().FirstOrDefault(d => d.IsOpen(DateTime.Now, out _) && !HasCarrier(s, d.Type));
                     if (entry == null)
                     {
-                        WorldObjects.SendChat(server, connection, "No dungeon is open (dungeons.json).");
+                        WorldObjects.SendChat(server, connection, "No open dungeon is left without a carrier (dungeons.json).");
                         return true;
                     }
                     float cx = px, cy = py;
@@ -133,17 +138,7 @@ public static partial class WorldServer
                         cy = ty;
                         break;
                     }
-                    var carrier = new Carrier
-                    {
-                        Id = WorldObjects.NewShortId(),
-                        Entry = entry,
-                        X = cx,
-                        Y = cy,
-                        EndsAt = now + settings.LifetimeSeconds,
-                        RemoveAt = now + settings.LifetimeSeconds + LeaveDelay
-                    };
-                    s.Carriers[carrier.Id] = carrier;
-                    foreach (NetConnection member in Connected(s)) SendCarrier(s, member, carrier, now);
+                    Carrier carrier = PlaceCarrier(s, entry, cx, cy, settings.LifetimeSeconds, now);
                     Chat(s, "A carrier of " + entry.Label + " appeared near " + PlayerSessions.NameOf(connection) + ".");
                     log("WORLD", "[world] /carrier: " + entry.Label + " (" + carrier.Id + ")");
                 }

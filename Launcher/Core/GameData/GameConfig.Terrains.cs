@@ -17,6 +17,9 @@ public sealed partial class GameConfig
         // What the game's texts call the dungeon ("Iron Lair"); empty when they have no name for it.
         public string DisplayName { get; init; } = "";
 
+        // The tier its carrier shows (the same texts); 0 when they give none.
+        public int Tier { get; init; }
+
         // Names of the territory tiles the terrain lists (the same names as GameConfig.WorldTile.Name).
         public string[] Tiles { get; init; } = Array.Empty<string>();
 
@@ -72,6 +75,7 @@ public sealed partial class GameConfig
                 Name = name,
                 Role = item["role"].AsString(""),
                 DisplayName = display,
+                Tier = text.IsScalar ? 0 : text["tier"].AsInt(0),
                 Tiles = tiles.ToArray(),
                 HiddenTiles = hidden.ToArray()
             });

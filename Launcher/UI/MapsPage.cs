@@ -20,6 +20,8 @@ internal sealed partial class MapsPage : UserControl
     private readonly DataGridView grid;
     private readonly ThemedTabControl tabs;
     private readonly TabPage proceduralTab;
+    private readonly TabPage carriersTab;
+    private readonly CarrierSettingsPanel carrierPanel;
     private readonly ProceduralHostPanel proceduralPanel;
     private readonly NumberBox maxPlayers;
     private readonly NumberBox autoExit;
@@ -243,6 +245,10 @@ internal sealed partial class MapsPage : UserControl
         proceduralPanel = new ProceduralHostPanel(context) { Dock = DockStyle.Fill };
         proceduralTab = new TabPage(L.T("Procedural")) { Padding = new Padding(2, 10, 2, 4) };
         proceduralTab.Controls.Add(proceduralPanel);
+        // The carriers of the open world (world.json) have a tab of their own too, with their own Save.
+        carrierPanel = new CarrierSettingsPanel(context) { Dock = DockStyle.Fill };
+        carriersTab = new TabPage(L.T("Open world carriers")) { Padding = new Padding(2, 10, 2, 4) };
+        carriersTab.Controls.Add(carrierPanel);
         var settingsTab = new TabPage(L.T("Dungeon settings")) { Padding = new Padding(2, 14, 2, 4), AutoScroll = true };
         var settingsStack = Ui.Table(1);
         settingsStack.Dock = DockStyle.Top;
@@ -254,10 +260,11 @@ internal sealed partial class MapsPage : UserControl
         }
         settingsTab.Controls.Add(settingsStack);
         tabs = new ThemedTabControl { Dock = DockStyle.Fill };
-        tabs.TabPages.AddRange(new[] { mapsTab, proceduralTab, settingsTab });
+        tabs.TabPages.AddRange(new[] { mapsTab, proceduralTab, settingsTab, carriersTab });
         tabs.SelectedIndexChanged += (_, _) =>
         {
-            toolbar.Visible = tabs.SelectedTab != proceduralTab;
+            toolbar.Visible = tabs.SelectedTab != proceduralTab && tabs.SelectedTab != carriersTab;
+            if (tabs.SelectedTab == carriersTab) carrierPanel.ShowAgain();
             ShowEditorLinks();
             if (tabs.SelectedTab == mapsTab) RefreshFolderChoices();
         };
@@ -274,7 +281,7 @@ internal sealed partial class MapsPage : UserControl
     }
 
     // One titled card of settings blocks that wrap onto as many rows as the width needs.
-    private static Card SettingsGroup(string title, params Control[] fields)
+    internal static Card SettingsGroup(string title, params Control[] fields)
     {
         FlowLayoutPanel flow = Ui.WrapFlow(fields);
         flow.Dock = DockStyle.Top;
@@ -292,7 +299,7 @@ internal sealed partial class MapsPage : UserControl
     }
 
     // A name over its field.
-    private static Control Field(string name, Control field)
+    internal static Control Field(string name, Control field)
     {
         var block = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(0, 0, 22, 8) };
         if (name.Length > 0)

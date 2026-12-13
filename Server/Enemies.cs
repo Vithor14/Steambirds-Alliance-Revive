@@ -704,6 +704,10 @@ public static partial class Enemies
                 // With several players in the instance, every one of them gets the XP and their own loot bags.
                 if (enemy.Team == EnemyTeam)
                 {
+                    // Open world: the kill may drop a dungeon carrier (World/WorldServer.CarrierDrops.cs), once per enemy.
+                    if (inst.Role.Trim('[', ']') == WorldServer.Role)
+                        WorldServer.EnemyKilled(connection, enemy.X, enemy.Y, enemy.Boss || enemy.Model.Boss, enemy.Model.Wall,
+                            enemy.Summoner != null, now, log);
                     float totalDamage = enemy.DamageBy.Values.Sum();
                     foreach (NetConnection member in inst.Members.ToList())
                     {

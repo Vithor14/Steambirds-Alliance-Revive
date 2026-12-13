@@ -105,6 +105,8 @@ public sealed class WorldSettings
     public EnemySettings Enemies { get; set; } = new EnemySettings();
 
     public CarrierSettings Carriers { get; set; } = new CarrierSettings();
+    // Carriers dropped by the enemies the players shoot down (carriers.mode "kills" or "both"; WorldServer.CarrierDrops.cs).
+    public CarrierDropSettings CarrierDrops { get; set; } = new CarrierDropSettings();
 
     [JsonExtensionData]
     public Dictionary<string, JsonElement>? UnknownKeys { get; set; }
@@ -223,6 +225,40 @@ public sealed class WorldSettings
         // Distance from the spawn point where carriers may appear (units).
         public float MinDistance { get; set; } = 120f;
         public float MaxDistance { get; set; } = 900f;
+        // "timer" (the carriers above, at random places), "kills" (only CarrierDrops) or "both".
+        public string Mode { get; set; } = CarrierDropRules.ModeTimer;
+    }
+
+    public sealed class CarrierDropSettings
+    {
+        // Percentages for each enemy (and each boss) shot down.
+        public float Chance { get; set; } = CarrierDropRules.DefaultChance;
+        public float BossChance { get; set; } = CarrierDropRules.DefaultBossChance;
+        // A dungeon whose tier is at most this far from the tier of the biome can drop.
+        public int TierRange { get; set; } = CarrierDropRules.DefaultTierRange;
+        // Multiplies the chances for the tutorial mission dungeons a pilot has not finished (0 = they never drop).
+        public float TutorialBoost { get; set; } = CarrierDropRules.DefaultTutorialBoost;
+        // Flying into the carrier of the next tutorial mission takes the mission, as the Mission Transport would.
+        public bool TakeTutorialMission { get; set; } = true;
+        public int MaxAtOnce { get; set; } = CarrierDropRules.DefaultMaxAtOnce;
+        // No other drop for this long after one.
+        public float CooldownSeconds { get; set; } = CarrierDropRules.DefaultCooldownSeconds;
+        public float LifetimeSeconds { get; set; } = CarrierDropRules.DefaultLifetimeSeconds;
+        // The carrier appears about Distance units from the enemy; false: at a random place (carriers.minDistance / maxDistance).
+        public bool NearEnemy { get; set; } = true;
+        public float Distance { get; set; } = CarrierDropRules.DefaultDistance;
+        // Units another unit summoned also roll (off: a boss that keeps calling units cannot be farmed).
+        public bool CountSummoned { get; set; }
+        public bool Announce { get; set; } = true;
+        // What differs per dungeon type.
+        public Dictionary<string, DungeonDrop> Dungeons { get; set; } = new Dictionary<string, DungeonDrop>(StringComparer.OrdinalIgnoreCase);
+    }
+
+    public sealed class DungeonDrop
+    {
+        public bool Enabled { get; set; } = true;
+        // The tier that decides which biomes open it; null = the game's own tier of the dungeon.
+        public int? Tier { get; set; }
     }
 }
 
@@ -392,6 +428,22 @@ public static class WorldSettingsFile
         c.LifetimeSeconds = Math.Max(30f, c.LifetimeSeconds);
         c.MinDistance = Math.Max(0f, c.MinDistance);
         c.MaxDistance = Math.Max(c.MinDistance + 50f, c.MaxDistance);
+        c.Mode = CarrierDropRules.Mode(c.Mode);
+        WorldSettings.CarrierDropSettings d = s.CarrierDrops ??= new WorldSettings.CarrierDropSettings();
+        d.Chance = Math.Clamp(d.Chance, 0f, 100f);
+        d.BossChance = Math.Clamp(d.BossChance, 0f, 100f);
+        d.TierRange = Math.Clamp(d.TierRange, 0, CarrierDropRules.MaxTier);
+        d.TutorialBoost = Math.Clamp(d.TutorialBoost, 0f, 100f);
+        d.MaxAtOnce = Math.Clamp(d.MaxAtOnce, 0, 12);
+        d.CooldownSeconds = Math.Max(0f, d.CooldownSeconds);
+        d.LifetimeSeconds = Math.Max(30f, d.LifetimeSeconds);
+        d.Distance = Math.Clamp(d.Distance, 20f, 300f);
+        d.Dungeons = new Dictionary<string, WorldSettings.DungeonDrop>(
+            (d.Dungeons ?? new Dictionary<string, WorldSettings.DungeonDrop>()).Where(p => p.Value != null), StringComparer.OrdinalIgnoreCase);
+        foreach (WorldSettings.DungeonDrop dungeon in d.Dungeons.Values)
+        {
+            if (dungeon.Tier.HasValue) dungeon.Tier = Math.Clamp(dungeon.Tier.Value, 0, CarrierDropRules.MaxTier);
+        }
     }
 
     // Default file (the reader skips the comments).
@@ -526,14 +578,39 @@ public static class WorldSettingsFile
     ""skip"": []
   },
 
-  // Dungeon carriers that appear in the world (the dungeons come from dungeons.json).
+  // Dungeon carriers that appear in the world (the dungeons come from dungeons.json). mode: ""timer"" (one every everySeconds at a
+  // random place), ""kills"" (only dropped by enemies, carrierDrops below) or ""both"". Edited in the launcher: Server > Maps and dungeons.
   ""carriers"": {
     ""enabled"": true,
+    ""mode"": ""timer"",
     ""maxAtOnce"": 2,
     ""everySeconds"": 180,
     ""lifetimeSeconds"": 600,
     ""minDistance"": 120,
     ""maxDistance"": 520
+  },
+
+  // Carriers dropped by the enemies the players shoot down (carriers.mode ""kills"" or ""both""). The tier of the biome where the
+  // enemy fell picks the dungeon: one whose tier is at most tierRange away, the closer the likelier. The same dungeon never has two
+  // carriers. chance and bossChance are percentages for each enemy. tutorialBoost multiplies them for the carriers of the tutorial
+  // mission dungeons, which only drop for a pilot who has not finished that mission; takeTutorialMission gives the pilot the
+  // mission when they fly into its carrier. nearEnemy: the carrier appears about ""distance"" units from the enemy (false: at a
+  // random place, as the timer does). ""dungeons"" holds what differs per dungeon type, for example
+  // { ""DungeonBomb"": { ""enabled"": false, ""tier"": 4 } }.
+  ""carrierDrops"": {
+    ""chance"": 1.0,
+    ""bossChance"": 10.0,
+    ""tierRange"": 2,
+    ""tutorialBoost"": 4.0,
+    ""takeTutorialMission"": true,
+    ""maxAtOnce"": 2,
+    ""cooldownSeconds"": 120,
+    ""lifetimeSeconds"": 600,
+    ""nearEnemy"": true,
+    ""distance"": 40,
+    ""countSummoned"": false,
+    ""announce"": true,
+    ""dungeons"": {}
   }
 }
 ";

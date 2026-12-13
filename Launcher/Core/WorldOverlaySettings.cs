@@ -47,6 +47,8 @@ public sealed class WorldOverlaySettings
     public float EdgeMargin { get; private set; } = 24f;
     public float EdgeNexusDistance { get; private set; } = 20f;
     public bool CarriersEnabled { get; private set; } = true;
+    // carriers.mode "kills": no carrier appears on the timer, so there is no ring to draw.
+    public bool CarriersFromKillsOnly { get; private set; }
     public float CarrierMinDistance { get; private set; } = 120f;
     public float CarrierMaxDistance { get; private set; } = 900f;
 
@@ -90,6 +92,8 @@ public sealed class WorldOverlaySettings
             if (root.TryGetProperty("carriers", out JsonElement carriers) && carriers.ValueKind == JsonValueKind.Object)
             {
                 result.CarriersEnabled = Flag(carriers, "enabled", result.CarriersEnabled);
+                result.CarriersFromKillsOnly = carriers.TryGetProperty("mode", out JsonElement how) && how.ValueKind == JsonValueKind.String &&
+                                               !CarrierDropRules.UsesTimer(how.GetString());
                 result.CarrierMinDistance = Math.Max(0f, Number(carriers, "minDistance", result.CarrierMinDistance));
                 result.CarrierMaxDistance = Math.Max(result.CarrierMinDistance, Number(carriers, "maxDistance", result.CarrierMaxDistance));
             }

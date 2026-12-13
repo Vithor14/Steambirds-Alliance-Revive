@@ -1,10 +1,13 @@
 using Lidgren.Network;
+using SteambirdsShared;
 
 // Open world: dungeon carriers (portals) that appear on the land for a while. Flying into one takes the player to that dungeon
-// (the dungeon server, with the same plane); when the dungeon ends the player returns to the Nexus, as always.
+// (the dungeon server, with the same plane); when the dungeon ends the player returns to the Nexus, as always. A dungeon never
+// has two carriers at once.
 //
-// Reconstruction: the original server decided which dungeon showed up, where and for how long; here it is one random open dungeon
-// of dungeons.json at a time, up to maxAtOnce, every everySeconds, for lifetimeSeconds (world.json).
+// Reconstruction: the original server decided which dungeon showed up, where and for how long; here they come on a timer (one
+// random open dungeon of dungeons.json, up to maxAtOnce, every everySeconds, for lifetimeSeconds) and/or out of the enemies the
+// players shoot down (WorldServer.CarrierDrops.cs), as world.json carriers.mode says.
 public static partial class WorldServer
 {
     private sealed class Carrier
@@ -15,6 +18,8 @@ public static partial class WorldServer
         public double EndsAt;
         // The carrier leaves the map a little after its countdown ends (the client closes its doors first).
         public double RemoveAt;
+        // Dropped by an enemy (carrierDrops.maxAtOnce counts these; carriers.maxAtOnce the others).
+        public bool Dropped;
     }
 
     private const double LeaveDelay = 17.0;   // the client's finish animation lasts 15.5 s
@@ -32,13 +37,18 @@ public static partial class WorldServer
             log("WORLD", "[world] carrier of " + carrier.Entry.Label + " (" + carrier.Id + ") left");
         }
 
-        if (!settings.Enabled || players.Count == 0 || now < s.NextCarrierAt || s.Carriers.Count >= settings.MaxAtOnce) return;
+        if (!settings.Enabled || !CarrierDropRules.UsesTimer(settings.Mode)) return;
+        if (players.Count == 0 || now < s.NextCarrierAt || s.Carriers.Values.Count(c => !c.Dropped) >= settings.MaxAtOnce) return;
         s.NextCarrierAt = now + settings.EverySeconds;
         Carrier? made = CreateCarrier(s, settings, null, now, log);
         if (made != null) Chat(s, "A dungeon carrier appeared in the open world: " + made.Entry.Label + ". " + Direction(made.X, made.Y, players));
     }
 
-    // One carrier of an open dungeon (a given one, or at random among those without a carrier). Null if there is no room or dungeon.
+    private static bool HasCarrier(Session s, string dungeonType) =>
+        s.Carriers.Values.Any(c => c.Entry.Type.Equals(dungeonType, StringComparison.OrdinalIgnoreCase));
+
+    // One carrier of an open dungeon (a given one, or at random among those without a carrier). Null if there is no room, no
+    // dungeon left without a carrier, or the given one already has its own.
     // "at": next to that point (the host's request from the launcher's map) instead of a random place.
     private static Carrier? CreateCarrier(Session s, WorldSettings.CarrierSettings settings, DungeonCatalog.Entry? wanted, double now,
         Action<string, string> log, (float X, float Y)? at = null)
@@ -47,11 +57,13 @@ public static partial class WorldServer
         DungeonCatalog.Entry? entry = wanted;
         if (entry == null)
         {
-            List<DungeonCatalog.Entry> open = DungeonCatalog.All().Where(d => d.IsOpen(clock, out _)).ToList();
-            List<DungeonCatalog.Entry> free = open.Where(d => !s.Carriers.Values.Any(c => c.Entry.Type == d.Type)).ToList();
-            if (free.Count == 0) free = open;
+            List<DungeonCatalog.Entry> free = DungeonCatalog.All().Where(d => d.IsOpen(clock, out _) && !HasCarrier(s, d.Type)).ToList();
             if (free.Count == 0) return null;
             entry = free[random.Next(free.Count)];
+        }
+        else if (HasCarrier(s, entry.Type))
+        {
+            return null;
         }
 
         float x, y;
@@ -63,22 +75,29 @@ public static partial class WorldServer
         {
             return null;
         }
+        Carrier carrier = PlaceCarrier(s, entry, x, y, settings.LifetimeSeconds, now);
+        log("WORLD", "[world] carrier of " + entry.Label + " (" + carrier.Id + ") at (" + x.ToString("0") + ", " + y.ToString("0") + "), for " +
+            settings.LifetimeSeconds.ToString("0") + " s");
+        return carrier;
+    }
+
+    // Puts the carrier in the world and shows it to every player who already has the world.
+    private static Carrier PlaceCarrier(Session s, DungeonCatalog.Entry entry, float x, float y, float lifetimeSeconds, double now)
+    {
         var carrier = new Carrier
         {
             Id = WorldObjects.NewShortId(),
             Entry = entry,
             X = x,
             Y = y,
-            EndsAt = now + settings.LifetimeSeconds,
-            RemoveAt = now + settings.LifetimeSeconds + LeaveDelay
+            EndsAt = now + lifetimeSeconds,
+            RemoveAt = now + lifetimeSeconds + LeaveDelay
         };
         s.Carriers[carrier.Id] = carrier;
         foreach (NetConnection member in Connected(s))
         {
             if (s.Synced.Contains(member.RemoteUniqueIdentifier)) SendCarrier(s, member, carrier, now);
         }
-        log("WORLD", "[world] carrier of " + entry.Label + " (" + carrier.Id + ") at (" + x.ToString("0") + ", " + y.ToString("0") + "), for " +
-            settings.LifetimeSeconds.ToString("0") + " s");
         return carrier;
     }
 
