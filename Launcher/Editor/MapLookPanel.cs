@@ -5,8 +5,9 @@ using SteambirdsLauncher.UI;
 namespace SteambirdsLauncher.Editor;
 
 // The settings of View > Floor and wall look: sliders for how the map editor draws the floor (a tint from the fog color of the terrain)
-// and the walls (contrast, an outline, light on the edge that faces the light, and the shadow they throw). It sits inside the drop-down of
-// the menu, so the map behind it changes while a slider moves. Everything goes to the MapLook it was given.
+// and the walls (contrast, an outline, light on the edge that faces the light, and the shadow they throw), and whether the gates get the
+// same. It sits inside a drop-down (the menu of the map editor, the button of the Room editor), so what is behind it changes while a slider
+// moves. Everything goes to the MapLook it was given.
 internal sealed class MapLookPanel : Control
 {
     private readonly MapLook look;
@@ -15,6 +16,8 @@ internal sealed class MapLookPanel : Control
     private readonly List<(string Text, Control Row)> rows = new List<(string, Control)>();
     private readonly List<(string Title, int Y)> sections = new List<(string, int)>();
     private readonly LightPicker light;
+    private bool loading;
+    private readonly ThemedCheckBox gatesBox;
 
     // The widest value any slider writes, so every track has the same length.
     private const string Widest = "+100%";
@@ -71,6 +74,19 @@ internal sealed class MapLookPanel : Control
         Row("Edge light", "A light line on the wall edges that face the light, so a wall looks raised.",
             0, 100, () => look.EdgeLight, v => look.EdgeLight = v, v => v == 0 ? L.T("off") : v + "%", Widest);
 
+        ThemedCheckBox gates = gatesBox = new ThemedCheckBox { Text = L.T("Also on gates"), Checked = look.OnGates, ForeColor = Theme.P.Text, Location = new Point(sliderLeft + Dpi.Px(this, 8), y + Dpi.Px(this, 2)) };
+        gates.CheckedChanged += (_, _) =>
+        {
+            if (loading) return;
+            look.OnGates = gates.Checked;
+            Changed?.Invoke();
+            Committed?.Invoke();
+        };
+        tips.SetToolTip(gates, L.T("The gates, destroyable and shielded walls among them, get the same contrast, outline, edge light and shadow as the walls, so they stand out from the floor."));
+        Controls.Add(gates);
+        loaders.Add((gates, () => gates.Checked = look.OnGates));
+        y += rowHeight;
+
         y += Dpi.Px(this, 6);
         Section("Shadow of the walls");
         Row("Strength", "How dark the shadow is where it touches the wall. 0 = no shadow.",
@@ -125,6 +141,7 @@ internal sealed class MapLookPanel : Control
         look.LightFrom = values.LightFrom;
         look.Outline = values.Outline;
         look.EdgeLight = values.EdgeLight;
+        look.OnGates = values.OnGates;
         Reload();
         Changed?.Invoke();
         Committed?.Invoke();
@@ -133,7 +150,10 @@ internal sealed class MapLookPanel : Control
     // The sliders show what the look has (it may have been changed by Reset).
     public void Reload()
     {
+        loading = true;
         foreach ((Control _, Action load) in loaders) load();
+        loading = false;
+        gatesBox.ForeColor = Theme.P.Text;      // the theme may have changed since the panel was made
         Invalidate();
     }
 

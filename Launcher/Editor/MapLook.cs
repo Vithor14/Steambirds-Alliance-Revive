@@ -29,6 +29,13 @@ internal sealed class MapLook
     public int Outline { get; set; } = 1;
     public int EdgeLight { get; set; } = 40;
 
+    // The gates (destroyable and shielded walls among them) get the same contrast, shadow, outline and edge light as the walls.
+    public bool OnGates { get; set; } = true;
+
+    // The look the person chose, one for the whole launcher: the Map editor and the rooms of the Room editor draw with it.
+    private static MapLook? shared;
+    public static MapLook Shared => shared ??= Load();
+
     private static readonly string[] LightNames =
     {
         "Light from the top left", "Light from the top", "Light from the top right", "Light from the left",
@@ -78,6 +85,7 @@ internal sealed class MapLook
             look.LightFrom = Read(root, "lightFrom", look.LightFrom, 0, Falls.Length - 1);
             look.Outline = Read(root, "outline", look.Outline, 0, 3);
             look.EdgeLight = Read(root, "edgeLight", look.EdgeLight, 0, 100);
+            look.OnGates = Read(root, "gates", 1, 0, 1) != 0;
         }
         catch (Exception)
         {
@@ -100,7 +108,8 @@ internal sealed class MapLook
                 ["shadowLength"] = ShadowLength,
                 ["lightFrom"] = LightFrom,
                 ["outline"] = Outline,
-                ["edgeLight"] = EdgeLight
+                ["edgeLight"] = EdgeLight,
+                ["gates"] = OnGates ? 1 : 0
             };
             TextFiles.WriteAtomic(FilePath, root.ToJsonString(new System.Text.Json.JsonSerializerOptions { WriteIndented = true }), withBom: false);
         }

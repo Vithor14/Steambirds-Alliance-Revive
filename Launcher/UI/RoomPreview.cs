@@ -1,16 +1,17 @@
 using System.Drawing.Drawing2D;
 using SteambirdsLauncher.Core;
+using SteambirdsLauncher.Editor;
 using SteambirdsProcedural;
 
 namespace SteambirdsLauncher.UI;
 
 // The room selected in the Rooms page, drawn cell by cell at the right (u to the right, v up, 12 units to a tile): the floor and the wall, the doors, the middle
 // of the room and its enemies. Read only: the room is edited in the Map editor tab. The wheel zooms, dragging with the right or the middle button moves the view
-// and a double-click fits the room in the window again.
+// and a double-click fits the room in the window again. The floor and walls of the game, the gates and the enemy pictures are drawn when Layers asks for them.
 internal sealed class RoomPreview : Control
 {
-    private static readonly Color FloorColor = Color.FromArgb(104, 116, 136);
-    private static readonly Color WallColor = Color.FromArgb(62, 66, 84);
+    private static readonly Color FloorColor = MapCanvas.PlanFloor;
+    private static readonly Color WallColor = MapCanvas.PlanWall;
     private static readonly Color DoorColor = Color.FromArgb(76, 175, 80);
 
     // The pens and brushes are made once: a repaint (every mouse move while panning) only draws.
@@ -29,6 +30,7 @@ internal sealed class RoomPreview : Control
     private bool manual;
     private bool panning;
     private System.Drawing.Point panLast;
+    private MapLayers layers;
 
     public RoomPreview()
     {
@@ -42,6 +44,20 @@ internal sealed class RoomPreview : Control
         {
             room = value;
             manual = false;
+            Invalidate();
+        }
+    }
+
+    // Draws the gates and the enemies, and the floor and walls with the game's pictures. Needed for any layer but None.
+    public RoomPainter? Painter { get; set; }
+
+    // What of the game is shown (None = the plain drawing: flat colors and a circle for each enemy).
+    public MapLayers Layers
+    {
+        get => layers;
+        set
+        {
+            layers = value;
             Invalidate();
         }
     }
@@ -98,7 +114,30 @@ internal sealed class RoomPreview : Control
         RoomFile file = room.Room;
         if (!manual) Fit();
 
-        // the floor, cell by cell (3 units); only the cells that are on the screen
+        bool painted = layers != MapLayers.None && Painter != null && Painter.CanPaint(room);
+        // the ground the canvas draws: the game's art, or the plan when the look has to be added to it
+        MapLayers ground = (layers & MapLayers.Art) != 0 ? MapLayers.Art : (layers & MapLayers.Effects) != 0 ? MapLayers.Plan : MapLayers.None;
+        if (!painted || ground == MapLayers.None) DrawPlan(g, file);
+        // the gates go with the ground, so their shadow is under them
+        if (painted) Painter!.Paint(g, ClientSize, room, scale, origin, ground | (layers & (MapLayers.Gates | MapLayers.Effects)));
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        foreach ((int a, int b) in file.Footprint)
+        {
+            RectangleF r = TileRect(a, b);
+            g.DrawRectangle(gridPen, r.X, r.Y, r.Width, r.Height);
+        }
+
+        DrawDoors(g, file);
+        PointF center = ToScreen(6.0 * (room.MinA + room.MaxA + 1), 6.0 * (room.MinB + room.MaxB + 1));
+        g.DrawLine(centerPen, center.X - 6, center.Y, center.X + 6, center.Y);
+        g.DrawLine(centerPen, center.X, center.Y - 6, center.X, center.Y + 6);
+        if (painted && (layers & MapLayers.Units) != 0) Painter!.Paint(g, ClientSize, room, scale, origin, layers & (MapLayers.Units | MapLayers.Effects), 12f);
+        else DrawEnemies(g);
+    }
+
+    // The floor, cell by cell (3 units), in two plain colors; only the cells that are on the screen.
+    private void DrawPlan(Graphics g, RoomFile file)
+    {
         FloorDrawing drawing = file.Drawing;
         float cell = 3f * scale;
         for (int sj = drawing.SjStart; sj < drawing.SjStart + drawing.Height; sj++)
@@ -112,18 +151,6 @@ internal sealed class RoomPreview : Control
                 g.FillRectangle(c == FloorDrawing.Wall ? wallBrush : floorBrush, p.X, p.Y, cell + 0.6f, cell + 0.6f);
             }
         }
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        foreach ((int a, int b) in file.Footprint)
-        {
-            RectangleF r = TileRect(a, b);
-            g.DrawRectangle(gridPen, r.X, r.Y, r.Width, r.Height);
-        }
-
-        DrawDoors(g, file);
-        PointF center = ToScreen(6.0 * (room.MinA + room.MaxA + 1), 6.0 * (room.MinB + room.MaxB + 1));
-        g.DrawLine(centerPen, center.X - 6, center.Y, center.X + 6, center.Y);
-        g.DrawLine(centerPen, center.X, center.Y - 6, center.X, center.Y + 6);
-        DrawEnemies(g);
     }
 
     private void DrawDoors(Graphics g, RoomFile file)

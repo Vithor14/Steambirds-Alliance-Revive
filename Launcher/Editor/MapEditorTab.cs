@@ -78,7 +78,7 @@ internal sealed partial class MapEditorTab : UserControl
 
         EditorAssets.Load(context.GameFolder);
         session = existing ?? new MapSession(MapFactory.Blank("new_dungeon", L.T("New dungeon"), "DungeonBomb", 41));
-        canvas = new MapCanvas(session) { Dock = DockStyle.Fill, AltTooltip = true, Look = MapLook.Load() };
+        canvas = new MapCanvas(session) { Dock = DockStyle.Fill, AltTooltip = true, Look = MapLook.Shared };
         editor = new EditorContext(session, canvas, context.ToolTip) { OpenFormation = id => context.OpenFormationTab?.Invoke(id) };
 
         var mapPage = new MapSettingsPage(editor);

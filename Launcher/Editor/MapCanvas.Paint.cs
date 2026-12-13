@@ -31,6 +31,9 @@ internal sealed partial class MapCanvas
         // Pictures this style made itself (the look changes colors on copies, never on the game's pictures).
         public List<Bitmap> Owned = new List<Bitmap>();
 
+        // The boxes of the gates with the walls' contrast, made when a gate is first drawn.
+        public Dictionary<AssetPicture, AssetPicture> GatePictures = new Dictionary<AssetPicture, AssetPicture>();
+
         public void Release()
         {
             foreach (Bitmap bitmap in Owned) bitmap.Dispose();
@@ -261,7 +264,7 @@ internal sealed partial class MapCanvas
         g.PixelOffsetMode = PixelOffsetMode.Half;
         g.InterpolationMode = InterpolationMode.Bilinear;
         if (ShowFloor) DrawFloor(g, floorStyle, u0, u1, v0, v1);
-        if (ShowWalls) DrawWalls(g, floorStyle, u0, u1, v0, v1);
+        if (ShowWalls) DrawWalls(g, floorStyle, u0, u1, v0, v1, ShowGates);
 
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
@@ -334,7 +337,8 @@ internal sealed partial class MapCanvas
         }
     }
 
-    private void DrawWalls(Graphics g, FloorStyle floorStyle, double u0, double u1, double v0, double v1)
+    // "gates": the gates are going to be drawn, so they throw their shadow together with the walls.
+    private void DrawWalls(Graphics g, FloorStyle floorStyle, double u0, double u1, double v0, double v1, bool gates)
     {
         FloorGrid floor = Doc.Floor;
         if (floor.TileCount == 0) return;
@@ -360,9 +364,10 @@ internal sealed partial class MapCanvas
                 }
             }
         }
-        if (cells.Count == 0) return;
-
-        DrawWallShadows(g, cells, a0, a1, b0, b1);
+        var solid = new List<Rectangle>(cells.Count);
+        foreach (WallCell cell in cells) solid.Add(cell.Rect);
+        if (gates && Look.OnGates) solid.AddRange(GateRects());
+        DrawWallShadows(g, solid, a0, a1, b0, b1);
 
         bool pictures = UsePictures && MapCoords.Sub * scale >= 9;
         using var flat = new SolidBrush(floorStyle.WallColor);
@@ -556,7 +561,7 @@ internal sealed partial class MapCanvas
         if (look.Picture != null && subPx >= 8)
         {
             // One box per sub-cell, like in the game.
-            AssetPicture picture = look.Picture;
+            AssetPicture picture = Contrasted(look.Picture);
             float half = (float)(picture.Half * scale);
             int startSub = Item(item, "siFrom", "sjFrom"), endSub = Item(item, "siTo", "sjTo");
             for (int n = startSub; n <= endSub; n++)
@@ -588,7 +593,9 @@ internal sealed partial class MapCanvas
             using var fill = new SolidBrush(Color.FromArgb(150, color));
             g.FillRectangle(fill, x0, y0, x1 - x0, y1 - y0);
         }
-        using (var pen = new Pen(color, 2f)) g.DrawRectangle(pen, x0, y0, x1 - x0, y1 - y0);
+        float colored = Math.Max(2f, 1.5f * LineScale);
+        using (var pen = new Pen(color, colored)) g.DrawRectangle(pen, x0, y0, x1 - x0, y1 - y0);
+        DrawGateEdges(g, x0, y0, x1, y1, colored);
 
         string text = item.Name;
         string opens = Json.Str(item.Data, "opensWhen");
@@ -722,7 +729,7 @@ internal sealed partial class MapCanvas
         g.RotateTransform((float)angle);
         if (look.Picture != null)
         {
-            float half = (float)(look.Picture.Half * scale);
+            float half = Math.Max((float)(look.Picture.Half * scale), MinUnitPixels / 2);
             g.DrawImage(look.Picture.Image, -half, -half, half * 2, half * 2);
         }
         else
@@ -733,8 +740,11 @@ internal sealed partial class MapCanvas
         }
         g.Restore(state);
 
-        using (var pen = new Pen(Color.FromArgb(item.InWave ? 140 : 230, color), 1.5f) { DashStyle = item.InWave ? DashStyle.Dot : DashStyle.Solid })
+        if (ShowUnitRings || item.InWave)
+        {
+            using var pen = new Pen(Color.FromArgb(item.InWave ? 140 : 230, color), 1.5f) { DashStyle = item.InWave ? DashStyle.Dot : DashStyle.Solid };
             g.DrawEllipse(pen, x - r, y - r, r * 2, r * 2);
+        }
         if (look.Picture == null && r >= 9)
         {
             using var font = new Font(Font.FontFamily, Math.Min(r * 0.8f, 14f), FontStyle.Bold, GraphicsUnit.Pixel);

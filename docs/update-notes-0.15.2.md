@@ -60,6 +60,18 @@ New gate field `shielded` (and the **Shielded** box in the Gates tab).
 The older **Shielded boxes** tool now sets it too, so its boxes wear the shield in the game, as its name says. Gates already drawn with it keep their look until **Shielded** is ticked in the Gates tab; no shipped map has one.
 Checked in the editor window (map and room mode) and in a headless run of the server's readers and of the generator; the shield has not been seen in the game yet.
 
+**The room list can show the game's things.**
+Three check boxes on the Rooms page of the Room editor, off by default: **Game floor and walls**, **Enemy sprites** and **Gates and destroyable walls**. They work on the sheet of rooms and on the big picture of the selected room.
+The floor and the walls are drawn with the art of the game, each enemy with its own picture turned the way it faces (waves included), and the gates with their boxes (destroyable, shielded and opening walls told apart by color), all by the Map editor's own drawing code (`Editor\RoomPainter.cs`, `MapCanvas.Offscreen.cs`).
+With any of them on the rooms of the sheet are drawn bigger (28 pixels to a tile instead of 16) and no enemy is drawn smaller than 13 pixels, so they can be told apart. With all off the rooms are the plain plans of before. The choice is kept between sessions.
+Checked in the launcher window with the Bomb Factory rooms.
+
+**Gates get the shadow and contrast of the walls.**
+View > Floor and wall look of the Map editor has a new box, **Also on gates** (on by default): the gates, destroyable and shielded walls among them, are drawn with the same contrast, dark outline, light edge and shadow as the walls, so a gate is easy to tell apart from the floor and from the walls.
+The Rooms page of the Room editor has the same look: a check box, **Shadow and contrast** (off by default), and a **Floor and wall look** button with the same sliders. It works with the art of the game and on the plain plans, on the sheet and on the selected room. The two pages share one set of settings (`map-editor-look.json`).
+The map previews of the Server tab and of the Room editor's Preview page already draw with the default look, so their gates get it too.
+It only changes how the editor draws. Checked in the launcher window with a Bomb Factory room that has destroyable gates.
+
 ## Launcher
 
 **The Server tab's side menu scrolls.**

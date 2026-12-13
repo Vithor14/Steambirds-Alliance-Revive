@@ -6,14 +6,18 @@ using SteambirdsLauncher.Core.GameData;
 namespace SteambirdsLauncher.Editor;
 
 // What the canvas adds to the floor and the walls so they are easy to tell apart (View > Floor and wall look): a tint from the fog color
-// of the terrain on the floor, more contrast on the walls, the shadow the walls throw, a dark outline and a light edge. All of it is only
-// how the editor draws; the game's pictures are not changed and nothing is written to the map.
+// of the terrain on the floor, more contrast on the walls, the shadow the walls throw, a dark outline and a light edge; the gates get the
+// contrast, shadow, outline and light too (MapLook.OnGates). All of it is only how the editor draws; the game's pictures are not changed and
+// nothing is written to the map.
 internal sealed partial class MapCanvas
 {
     // One wall cell in view: where it is on the screen and which sub-cell it is.
     private readonly record struct WallCell(Rectangle Rect, int Si, int Sj, int Set);
 
     public MapLook Look { get; set; } = new MapLook();
+
+    // How much thicker the lines are drawn, for a picture that is made bigger and then made smaller.
+    public float LineScale { get; set; } = 1f;
 
     // ------------------------------------------------------------------ pictures
 
@@ -131,14 +135,62 @@ internal sealed partial class MapCanvas
         }
     }
 
+    // ------------------------------------------------------------------ gates
+
+    private bool LookOnGates => Look.OnGates && style != null;
+
+    // The picture of a gate's box with the contrast of the walls.
+    private AssetPicture Contrasted(AssetPicture picture)
+    {
+        if (!LookOnGates || Look.WallContrast <= 0) return picture;
+        if (!style!.GatePictures.TryGetValue(picture, out AssetPicture? changed)) style.GatePictures[picture] = changed = Recolor(picture, WallMatrix(), style.Owned);
+        return changed;
+    }
+
+    // Where the gates are on the screen: they throw the same shadow as the walls.
+    private IEnumerable<Rectangle> GateRects()
+    {
+        foreach (MapObject item in Objects())
+        {
+            if (item.Kind != ObjectKind.Gate) continue;
+            item.GateBounds(out double minU, out double maxU, out double minV, out double maxV);
+            int x0 = (int)Math.Floor(ScreenX(minU)), x1 = (int)Math.Floor(ScreenX(maxU));
+            int y0 = (int)Math.Floor(ScreenY(maxV)), y1 = (int)Math.Floor(ScreenY(minV));
+            yield return new Rectangle(x0, y0, Math.Max(1, x1 - x0), Math.Max(1, y1 - y0));
+        }
+    }
+
+    // The dark line around a gate (outside its colored line, so it parts it from the floor and from the walls) and the light line inside the
+    // edges that face the light.
+    private void DrawGateEdges(Graphics g, float x0, float y0, float x1, float y1, float colored)
+    {
+        if (!LookOnGates) return;
+        if (Look.Outline > 0)
+        {
+            float width = Look.Outline * LineScale;
+            float out_ = colored / 2 + width / 2;
+            using var dark = new Pen(Color.FromArgb(220, 8, 8, 14), width);
+            g.DrawRectangle(dark, x0 - out_, y0 - out_, x1 - x0 + 2 * out_, y1 - y0 + 2 * out_);
+        }
+        if (Look.EdgeLight <= 0) return;
+        (int fx, int fy) = Look.ShadowFall;
+        float inset = colored / 2 + LineScale / 2;
+        if (x1 - x0 <= 2 * inset || y1 - y0 <= 2 * inset) return;
+        using var glow = new Pen(Color.FromArgb((int)Math.Round(40 + 150 * Look.EdgeLight / 100.0), 255, 246, 226), LineScale);
+        if (fy > 0) g.DrawLine(glow, x0 + inset, y0 + inset, x1 - inset, y0 + inset);
+        if (fy < 0) g.DrawLine(glow, x0 + inset, y1 - inset, x1 - inset, y1 - inset);
+        if (fx > 0) g.DrawLine(glow, x0 + inset, y0 + inset, x0 + inset, y1 - inset);
+        if (fx < 0) g.DrawLine(glow, x1 - inset, y0 + inset, x1 - inset, y1 - inset);
+    }
+
     // ------------------------------------------------------------------ shadows, outline and light
 
     // The shadow of the walls on the floor: the walls' shape moved away from the light in a few steps, each a little see-through, so it
     // is darkest where it touches the wall and fades out. Only the floor is shaded (the clip is the floor tiles) and the walls are drawn
     // over it afterwards.
-    private void DrawWallShadows(Graphics g, List<WallCell> cells, int a0, int a1, int b0, int b1)
+    private void DrawWallShadows(Graphics g, List<Rectangle> solid, int a0, int a1, int b0, int b1)
     {
-        if (Look.ShadowStrength <= 0 || cells.Count == 0) return;
+        if (Look.ShadowStrength <= 0 || solid.Count == 0) return;
         double length = Look.ShadowLength * 1.5 * scale;
         if (length < 1.5) return;
         (int dx, int dy) = Look.ShadowFall;
@@ -148,7 +200,7 @@ internal sealed partial class MapCanvas
         float stepY = (float)(dy * norm * length / layers);
 
         using var walls = new GraphicsPath(FillMode.Winding);
-        foreach (WallCell cell in cells) walls.AddRectangle(cell.Rect);
+        foreach (Rectangle rect in solid) walls.AddRectangle(rect);
         using var floorTiles = new GraphicsPath(FillMode.Winding);
         FloorGrid floor = Doc.Floor;
         for (int a = a0; a <= a1; a++)
@@ -182,9 +234,9 @@ internal sealed partial class MapCanvas
 
         FloorGrid floor = Doc.Floor;
         (int fx, int fy) = Look.ShadowFall;
-        using var dark = new Pen(Color.FromArgb(220, 8, 8, 14), Math.Max(1, width)) { Alignment = PenAlignment.Center };
-        using var glow = new Pen(Color.FromArgb((int)Math.Round(40 + 150 * light / 100.0), 255, 246, 226), 1f);
-        float inset = width / 2f + 1f;
+        using var dark = new Pen(Color.FromArgb(220, 8, 8, 14), Math.Max(1, width) * LineScale) { Alignment = PenAlignment.Center };
+        using var glow = new Pen(Color.FromArgb((int)Math.Round(40 + 150 * light / 100.0), 255, 246, 226), LineScale);
+        float inset = (width / 2f + 1f) * LineScale;
         foreach (WallCell cell in cells)
         {
             Rectangle r = cell.Rect;
@@ -202,11 +254,14 @@ internal sealed partial class MapCanvas
             }
             if (light > 0)
             {
-                // An edge faces the light when the shadow falls away from it.
-                if (top && fy > 0) g.DrawLine(glow, r.Left + inset, r.Top + inset, r.Right - inset, r.Top + inset);
-                if (bottom && fy < 0) g.DrawLine(glow, r.Left + inset, r.Bottom - inset, r.Right - inset, r.Bottom - inset);
-                if (left && fx > 0) g.DrawLine(glow, r.Left + inset, r.Top + inset, r.Left + inset, r.Bottom - inset);
-                if (right && fx < 0) g.DrawLine(glow, r.Right - inset, r.Top + inset, r.Right - inset, r.Bottom - inset);
+                // An edge faces the light when the shadow falls away from it. In a picture that is made smaller, the small step at both ends
+                // of each cell would show as a dashed line: there the ends step in only at a corner.
+                float l = LineScale > 1f && !left ? 0 : inset, rr = LineScale > 1f && !right ? 0 : inset;
+                float t = LineScale > 1f && !top ? 0 : inset, b = LineScale > 1f && !bottom ? 0 : inset;
+                if (top && fy > 0) g.DrawLine(glow, r.Left + l, r.Top + inset, r.Right - rr, r.Top + inset);
+                if (bottom && fy < 0) g.DrawLine(glow, r.Left + l, r.Bottom - inset, r.Right - rr, r.Bottom - inset);
+                if (left && fx > 0) g.DrawLine(glow, r.Left + inset, r.Top + t, r.Left + inset, r.Bottom - b);
+                if (right && fx < 0) g.DrawLine(glow, r.Right - inset, r.Top + t, r.Right - inset, r.Bottom - b);
             }
         }
     }

@@ -10,6 +10,8 @@ namespace SteambirdsLauncher.UI;
 // selected is drawn at the right; New room, Copy from a map (both open a panel inside this page, not a window), Edit (or a double-click), Duplicate and
 // Delete work on the files. The details of a room (the floor, the walls, the doors, the enemies, the decoration) are edited in the Map editor tab, in room mode
 // (Editor/RoomDocument.cs): Edit, a double-click, New room and Copy from a map open the room there.
+// Check boxes add the game's things to the drawings (floor and wall art, enemy pictures, gates) and the Map editor's shadow and contrast (the same
+// settings, changed from here too); with all of them off the rooms are plain plans.
 internal sealed class RoomSheetPanel : UserControl
 {
     private readonly LauncherContext context;
@@ -30,6 +32,13 @@ internal sealed class RoomSheetPanel : UserControl
     private readonly NewRoomPanel newRoomPanel;
     private readonly CopyRegionPanel copyPanel;
     private bool syncing;
+    private readonly RoomPainter painter = new RoomPainter();
+    private readonly ThemedCheckBox artBox;
+    private readonly ThemedCheckBox enemiesBox;
+    private readonly ThemedCheckBox gatesBox;
+    private readonly ThemedCheckBox effectsBox;
+    private readonly ThemedButton lookButton;
+    private ToolStripDropDown? lookDrop;
     private List<RoomSummary> entries = new List<RoomSummary>();
     private RoomLimits limits = new RoomLimits();
 
@@ -104,6 +113,23 @@ internal sealed class RoomSheetPanel : UserControl
         toolbar.Dock = DockStyle.Top;
         toolbar.Padding = new Padding(4);
 
+        artBox = LayerBox(L.T("Game floor and walls"), "rooms.art",
+            L.T("Draws the floor and the walls of the rooms with the art of the game, as the Map editor does. Off: two plain colors."));
+        enemiesBox = LayerBox(L.T("Enemy sprites"), "rooms.enemies",
+            L.T("Draws each enemy of a room with its picture of the game, turned the way it faces, the waves included."));
+        gatesBox = LayerBox(L.T("Gates and destroyable walls"), "rooms.gates",
+            L.T("Draws the gates of a room: walls that can be destroyed (orange), shielded boxes (pink) and walls that open (red)."));
+        effectsBox = LayerBox(L.T("Shadow and contrast"), "rooms.effects",
+            L.T("Draws the walls and the gates with the contrast, shadow, outline and edge light of the Map editor (View > Floor and wall look), so a gate stands out from the floor and from the walls."));
+        lookButton = Ui.Button(L.T("Floor and wall look"), (_, _) => ToggleLook());
+        context.ToolTip.SetToolTip(lookButton, L.T("The sliders of the shadow and contrast, the same ones as View > Floor and wall look in the Map editor."));
+        var shown = Ui.WrapFlow(Ui.Note(L.T("Show in the rooms:")), artBox, enemiesBox, gatesBox, effectsBox, lookButton);
+        shown.Dock = DockStyle.Top;
+        shown.Padding = new Padding(4, 0, 4, 4);
+        sheet.Painter = painter;
+        preview.Painter = painter;
+        Disposed += (_, _) => painter.Dispose();
+
         newRoomPanel = new NewRoomPanel { Visible = false };
         newRoomPanel.RoomRequested += NewRoomCreated;
         newRoomPanel.Cancelled += HideActions;
@@ -123,11 +149,61 @@ internal sealed class RoomSheetPanel : UserControl
         Controls.Add(content);
         Controls.Add(newRoomPanel);
         Controls.Add(copyPanel);
+        Controls.Add(shown);
         Controls.Add(toolbar);
+        ApplyLayers();
         SetDungeon("");
     }
 
     public string Dungeon => dungeon;
+
+    // A check box of what the drawings show; the choice is kept between sessions.
+    private ThemedCheckBox LayerBox(string text, string key, string help)
+    {
+        var box = new ThemedCheckBox { Text = text, Checked = LayoutMemory.Flag(key, false), Margin = new Padding(3, 6, 12, 3) };
+        context.ToolTip.SetToolTip(box, help);
+        box.CheckedChanged += (_, _) =>
+        {
+            LayoutMemory.SetFlag(key, box.Checked);
+            ApplyLayers();
+        };
+        return box;
+    }
+
+    private void ApplyLayers()
+    {
+        MapLayers layers = (artBox.Checked ? MapLayers.Art : MapLayers.None) | (enemiesBox.Checked ? MapLayers.Units : MapLayers.None) |
+                           (gatesBox.Checked ? MapLayers.Gates : MapLayers.None) | (effectsBox.Checked ? MapLayers.Effects : MapLayers.None);
+        lookButton.Enabled = effectsBox.Checked;
+        // the pictures of the game, when the Map editor did not read them yet
+        if (layers != MapLayers.None && EditorAssets.Current.Folder.Length == 0) EditorAssets.Load(context.GameFolder);
+        sheet.Layers = layers;
+        preview.Layers = layers;
+    }
+
+    // The sliders of the look, in a drop-down under the button. The room at the right follows a slider while it moves; the rooms of the sheet
+    // are drawn again when it is let go.
+    private void ToggleLook()
+    {
+        if (lookDrop != null && !lookDrop.IsDisposed && lookDrop.Visible)
+        {
+            lookDrop.Close();
+            return;
+        }
+        var panel = new MapLookPanel(MapLook.Shared, context.ToolTip);
+        panel.Changed += () => preview.Invalidate();
+        panel.Committed += () =>
+        {
+            MapLook.Shared.Save();
+            sheet.RedrawPictures();
+            preview.Invalidate();
+        };
+        var drop = new ToolStripDropDown { AutoClose = true, Padding = Padding.Empty, DropShadowEnabled = true, BackColor = Theme.P.Input };
+        drop.Items.Add(new ToolStripControlHost(panel) { AutoSize = false, Size = panel.Size, Margin = Padding.Empty, Padding = Padding.Empty });
+        drop.Closed += (_, _) => BeginInvoke(new Action(() => drop.Dispose()));
+        lookDrop = drop;
+        drop.Show(lookButton, new System.Drawing.Point(0, lookButton.Height + 4));
+    }
 
     // The dungeon whose rooms are listed ("" = none).
     public void SetDungeon(string folder)
@@ -172,6 +248,7 @@ internal sealed class RoomSheetPanel : UserControl
             grid.CurrentCell = row.Cells["name"];
             break;
         }
+        painter.Reset(dungeon);
         sheet.SetItems(entries.Select(entry => new RoomSheetItem
         {
             Tag = entry,
