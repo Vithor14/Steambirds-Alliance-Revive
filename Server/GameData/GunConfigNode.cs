@@ -16,6 +16,8 @@ internal sealed class GunConfigNode : IGameConfigNode
 
     public bool Flag(string key) => node[key].AsBool(false);
 
+    public (float X, float Y) Vector(string key) => (node[key][0].AsFloat(0f), node[key][1].AsFloat(0f));
+
     public IGameConfigNode? Child(string key)
     {
         ConfigNode child = node[key];

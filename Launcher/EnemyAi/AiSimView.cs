@@ -33,6 +33,10 @@ internal sealed class AiSimView : Panel
     private readonly CheckBox freeAim;
     private bool showExits = true;
     private bool showRanges;
+    // Shots as the game draws them (AiSimShots); off = plain dots, one color per gun.
+    private bool showArt = true;
+    private int damageMultiple = 1;
+    private readonly AiSimShots shots = new AiSimShots();
     private readonly Label status;
     private readonly TextBox log;
     private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 33 };
@@ -117,8 +121,10 @@ internal sealed class AiSimView : Panel
             .Glyph = "";
         toolbar.AddLayer(L.T("Ways out"), L.T("Draws what makes the AI leave the current state: a circle for a distance, a mark on the health bar, a clock for a time, a cone for facing the player. Each transition has its own color, and a list at the bottom has all of them (a condition that is true now is marked)."),
             true, on => { showExits = on; canvas.Invalidate(); });
-        toolbar.AddLayer(L.T("Range"), L.T("Weapon range: draws how far each gun that the current state lets fire can shoot, and the area where the player has to be for it to shoot (the gun's arc). One color per gun, the same as its shots."),
+        toolbar.AddLayer(L.T("Range"), L.T("Weapon range: draws how far each gun that the current state lets fire can shoot, and the area where the player has to be for it to shoot (the gun's arc). One color per gun, the one of its dot in the list of guns."),
             false, on => { showRanges = on; canvas.Invalidate(); });
+        toolbar.AddLayer(L.T("Game art"), L.T("Draws the shots as the game does: the bullet of each gun, the particles of its element, the flash at the gun and the sparks of a hit. Off: plain dots, one color per gun. The pictures come from your own game files."),
+            true, on => { showArt = on; canvas.Invalidate(); });
 
         toolbar.AddPanel(PlayerCaption, L.T("How the player's plane moves and looks in the test."),
             SimToolbar.Fields(SimToolbar.Pair(L.T("Moves"), playerBox), SimToolbar.Pair(L.T("Speed"), playerSpeed), SimToolbar.Pair(L.T("Circle"), playerRadius),
@@ -160,6 +166,7 @@ internal sealed class AiSimView : Panel
         if (disposing)
         {
             timer.Dispose();
+            shots.Dispose();
             if (log.Parent == null) log.Dispose();
         }
         base.Dispose(disposing);
@@ -266,6 +273,7 @@ internal sealed class AiSimView : Panel
         fireMult.Value = Clamp(fireMult, choice?.FireRateMult ?? 1f);
         aimLead.Value = Clamp(aimLead, choice?.AimLead ?? 0f);
         freeAim.Checked = choice?.FreeAim ?? false;
+        damageMultiple = choice?.DamageMultiple ?? 1;
         ApplyUnit();
         sim.Reset();
         trail.Clear();
@@ -373,6 +381,7 @@ internal sealed class AiSimView : Panel
             FireRateMult = (float)fireMult.Value,
             AimLead = (float)aimLead.Value,
             FreeAim = freeAim.Checked,
+            DamageMultiple = damageMultiple,
             Builtin = builtinFlight
         };
     }
@@ -651,9 +660,12 @@ internal sealed class AiSimView : Panel
 
             DrawTrail(g);
             DrawTarget(g, p);
+            if (view.showArt) view.shots.DrawTrails(g, sim, ToScreen, zoom);
             DrawBullets(g);
             DrawPlayer(g);
             DrawUnits(g, p);
+            // Flashes and sparks are light: the game draws them over the planes.
+            if (view.showArt) view.shots.DrawFlashes(g, sim, ToScreen, zoom);
             if (view.showExits && view.brain != null)
             {
                 float unitRadius = Math.Max(6f, sim.Unit.Radius * zoom);
@@ -720,9 +732,11 @@ internal sealed class AiSimView : Panel
 
         private void DrawBullets(Graphics g)
         {
+            if (view.showArt) view.shots.DrawExpired(g, view.sim, ToScreen, zoom);
             foreach (AiSimBullet b in view.sim.Bullets)
             {
                 PointF at = ToScreen(b.X, b.Y);
+                if (view.showArt && view.shots.DrawBullet(g, view.sim, b, at, zoom, GunColor(b.Gun, 200))) continue;
                 using var fill = new SolidBrush(GunColor(b.Gun, 235));
                 g.FillEllipse(fill, at.X - 3f, at.Y - 3f, 6f, 6f);
             }
@@ -882,10 +896,16 @@ internal sealed class AiSimView : Panel
                     Font, new Point(10, y), p.Muted);
                 y += 18;
             }
+            // Game files exported before plugin 1.36.0 have the pictures of the units and no bullets.
+            if (view.showArt && EditorAssets.Current.HasPictures && !EditorAssets.Current.HasBulletPictures)
+            {
+                TextRenderer.DrawText(g, L.T("Shots are plain dots: export the game files again (SteambirdsGameFiles.exe) to see the game's bullets."), Font, new Point(10, y), p.Muted);
+                y += 18;
+            }
             DrawGunList(g, p, y + 2);
         }
 
-        // The guns of the unit: color = the color of its shots; dimmed when the state does not let it fire right now.
+        // The guns of the unit: the bullet it shoots (or, as plain dots, its color); dimmed when the state does not let it fire now.
         private void DrawGunList(Graphics g, Theme.Palette p, int y)
         {
             AiOutput? o = view.sim.Last;
@@ -893,9 +913,11 @@ internal sealed class AiSimView : Panel
             {
                 bool allowed = o != null && o.FireEnabled && (o.Guns.Length == 0 || Array.IndexOf(o.Guns, gun.Index) >= 0);
                 using (var dot = new SolidBrush(GunColor(gun.Index, allowed ? 255 : 90))) g.FillEllipse(dot, 12, y + 4, 9, 9);
+                // With the game's art the bullet the gun shoots sits next to its color (the color of its range).
+                int text = view.showArt && view.shots.DrawIcon(g, gun, new Rectangle(24, y, 16, 16), allowed) ? 43 : 26;
                 string name = gun.Name.Length > 0 ? gun.Name : "gun" + gun.Index;
                 string reach = allowed && view.showRanges ? "   -   " + AiSimOverlay.GunSummary(view.sim, gun) : "";
-                TextRenderer.DrawText(g, "#" + gun.Index + " " + name + reach + (allowed ? "" : "  (" + L.T("off in this state") + ")"), Font, new Point(26, y), allowed ? p.Text : p.Muted);
+                TextRenderer.DrawText(g, "#" + gun.Index + " " + name + reach + (allowed ? "" : "  (" + L.T("off in this state") + ")"), Font, new Point(text, y), allowed ? p.Text : p.Muted);
                 y += 16;
             }
         }

@@ -266,7 +266,7 @@ internal static class Program
 
         ConsoleUi.Info("export: " + result.Outcome + " - " + result.Value("detail"));
         ConsoleUi.Info("floor pictures: " + result.Value("ground") + ", unit pictures: " + result.Value("units") + ", effect pictures: " + result.Value("effects") +
-            ", icon pictures: " + result.Value("emotes"));
+            ", icon pictures: " + result.Value("emotes") + ", bullet pictures: " + result.Value("bullets") + ", shot effects: " + result.Value("shot_effects"));
         List<string> problems = result.Values("problem").ToList();
         if (problems.Count > 0)
         {

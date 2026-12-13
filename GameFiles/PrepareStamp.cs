@@ -10,7 +10,7 @@ namespace SteambirdsGameFiles;
 internal static class PrepareStamp
 {
     // Bump when a new version of this tool writes other files or other content: a run of the old tool is then not enough.
-    public const int Format = 1;
+    public const int Format = 2;
     public const string FileName = "game-files.stamp";
 
     public static string PathIn(ToolLayout layout) => Path.Combine(layout.ServerDataFolder, FileName);

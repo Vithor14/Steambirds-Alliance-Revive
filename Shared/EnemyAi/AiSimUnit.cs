@@ -595,18 +595,33 @@ public sealed class AiSimUnit
             int bullets = Math.Max(1, m.Multi);
             float bulletGap = GunPattern.Spread(m.Pattern, bullets, m.Arc);
             float shotSpeed = m.Speed <= 0.05f ? 0f : m.Speed;
+            // Where the client makes each bullet (GunWielder.CreateBullets): the mount's place on the unit and the side by side
+            // step of a shot, both turned with the unit, then the length of the barrel along the bullet's own way.
+            float facing = Rot * AiMath.Rad;
+            float sin = MathF.Sin(facing), cos = MathF.Cos(facing);
+            float barrel = m.Pattern?.FlashOffset ?? 0f;
             for (int i = 0; i < bullets; i++)
             {
-                float spread = (i - (bullets - 1) * 0.5f) * bulletGap;
-                float heading = (Rot + rotation + spread) * AiMath.Rad;
-                world.Bullets.Add(new AiSimBullet
+                float place = i - (bullets - 1) * 0.5f;
+                float spread = place * bulletGap;
+                float degrees = Rot + rotation + spread;
+                float heading = degrees * AiMath.Rad;
+                float right = m.OffsetX + place * (m.Pattern?.MultiOffsetX ?? 0f);
+                float ahead = m.OffsetY + place * (m.Pattern?.MultiOffsetY ?? 0f);
+                var shot = new AiSimBullet
                 {
-                    X = X, Y = Y,
+                    X = X + right * cos + ahead * sin + MathF.Sin(heading) * barrel,
+                    Y = Y - right * sin + ahead * cos + MathF.Cos(heading) * barrel,
                     VX = MathF.Sin(heading) * shotSpeed,
                     VY = MathF.Cos(heading) * shotSpeed,
                     Life = m.Duration > 0.05f ? m.Duration : 1.5f,
-                    Gun = m.Index
-                });
+                    Gun = m.Index,
+                    Source = m,
+                    Heading = degrees,
+                    Multiple = Math.Clamp(Tuning.DamageMultiple, 1, 10)
+                };
+                world.Bullets.Add(shot);
+                if (m.Look == null || m.Look.Flash) world.AddEffect(AiSimFxKind.Muzzle, shot);
             }
             ShotsFired++;
             gun.Ammo--;

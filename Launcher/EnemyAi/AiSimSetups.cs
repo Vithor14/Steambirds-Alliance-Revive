@@ -38,6 +38,7 @@ internal static class AiSimSetups
                 SpeedMult = choice.SpeedMult,
                 TurnMult = choice.TurnMult,
                 FireRateMult = choice.FireRateMult,
+                DamageMultiple = choice.DamageMultiple,
                 AimLead = choice.AimLead,
                 FreeAim = choice.FreeAim,
                 Builtin = flight

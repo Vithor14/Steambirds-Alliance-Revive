@@ -27,6 +27,8 @@ internal sealed class AiUnitChoice
     public float SpeedMult { get; init; } = 1f;
     public float TurnMult { get; init; } = 1f;
     public float FireRateMult { get; init; } = 1f;
+    // "damageMultiple" of the type: the game draws that many sprites side by side for each of its bullets.
+    public int DamageMultiple { get; init; } = 1;
     public float AimLead { get; init; }
     public bool FreeAim { get; init; }
 
@@ -122,6 +124,7 @@ internal static class AiUnits
             SpeedMult = Positive(type, "speedMultiplier"),
             TurnMult = Positive(type, "turnMultiplier"),
             FireRateMult = Positive(type, "fireRateMultiplier"),
+            DamageMultiple = (int)Math.Clamp(Json.Num(type, "damageMultiple"), 1, 10),
             AimLead = (float)Math.Max(0.0, Json.Num(type, "aimLead")),
             FreeAim = Json.Bool(type, "freeAim")
         };

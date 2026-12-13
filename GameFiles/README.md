@@ -25,7 +25,7 @@ The launcher runs it by itself after it downloads the game from Steam (first-run
 5. In that mode the plugin (`QuieterPlugin\GameFilesExport.cs`) waits for the game to load, writes the data files to the
    BepInEx folder (`GameFilesExport.Data.cs`: since plugin 1.31.0 only in this mode, a normal game session writes none), draws a top view of every floor piece and unit art with the game's own meshes,
    materials and light, plus one frame of every looping visual effect (`statefulEffects`: its particle systems are played for a
-   moment and drawn with the same top camera), writes `thumbs.json` and `export_done.txt`, and closes the game.
+   moment and drawn with the same top camera), every bullet look a gun mount uses and the shot effects (`GameFilesExport.Bullets.cs`, plugin 1.36.0), writes `thumbs.json` and `export_done.txt`, and closes the game.
 6. Stops the server it started and copies:
 
 | From | To | Used by |
@@ -35,6 +35,7 @@ The launcher runs it by itself after it downloads the game from Steam (first-run
 | `ground\*.png`, `units\*.png`, `thumbs.json` | `editor-assets\` | map editor (pictures) |
 | `effects\*.png` (plugin 1.24.0) | `editor-assets\effects\` | effect pickers of the map editor, the Enemy AI tab and the Formation tab |
 | `emotes\*.png` (plugin 1.34.0) | `editor-assets\emotes\` | the *Icon over the head* list of an AI state (Enemy AI tab): the quick chats the game draws over a unit |
+| `bullets\*.png`, `fx\*.png` (plugin 1.36.0) | `editor-assets\bullets\`, `editor-assets\fx\` | the shots of the Enemy AI simulator: one picture per bullet config, palette and hue, and the frames of the muzzle flash, hit sparks and element trails. Which of them each gun mount uses is in six columns of `units_config.txt` |
 
 ## Where it writes
 

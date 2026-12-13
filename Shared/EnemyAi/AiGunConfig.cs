@@ -12,6 +12,8 @@ public interface IGameConfigNode
     float Number(string key);
     // The value as true or false (false when the key is missing).
     bool Flag(string key);
+    // A Vector2 of the config, written as a list [x, y] ((0, 0) when the key is missing).
+    (float X, float Y) Vector(string key);
     // The node under the key (null when it is missing).
     IGameConfigNode? Child(string key);
     // The items of the list under the key (empty when it is missing).
@@ -19,7 +21,7 @@ public interface IGameConfigNode
 }
 
 // What the game's own config says about every gun mount of every unit: how far apart the bullets of one shot are, how a sprinkler turns,
-// and which mount each one is synchronized to. The plugin's units_config.txt has the rest (reach, damage, burst...), and its mounts are in
+// which mount each one is synchronized to and where its bullets leave from. The plugin's units_config.txt has the rest (reach, damage, burst...), and its mounts are in
 // the same order as the "gunMounts" list of the unit's config (checked against all 2342 mounts of build 201219), so a mount is found by
 // the unit and its index. Reading the config directly means the patterns are right without exporting the game files again.
 //
@@ -78,6 +80,8 @@ public sealed class GunConfigCatalog
                 }
                 float spread = mount.Number("multiSpreadOverride");
                 if (spread == 0f && type != null) spread = type.Number("multiSpread");
+                (float X, float Y) side = mount.Vector("multiOffsetOverride");
+                if (side.X == 0f && side.Y == 0f && type != null) side = type.Vector("multiOffset");
                 patterns[i] = new GunPattern
                 {
                     MultiSpread = spread,
@@ -86,7 +90,10 @@ public sealed class GunConfigCatalog
                     SprinklerFlyback = mount.Flag("sprinklerFlyback"),
                     SprinklerTurnback = mount.Number("sprinklerTurnbackAngle"),
                     SyncTo = mount.Text("syncTo"),
-                    SyncOffset = mount.Number("syncOffset")
+                    SyncOffset = mount.Number("syncOffset"),
+                    MultiOffsetX = side.X,
+                    MultiOffsetY = side.Y,
+                    FlashOffset = mount.Number("flashOffset")
                 };
             }
             // Two files with the same template name (a test copy): the last one read wins, like the client's own loading.

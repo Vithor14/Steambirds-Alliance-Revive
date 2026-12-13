@@ -122,7 +122,7 @@ internal static class ExportRun
     public static int CountPictures(string exportFolder)
     {
         int count = 0;
-        foreach (string sub in new[] { "ground", "units", "effects", "emotes" })
+        foreach (string sub in new[] { "ground", "units", "effects", "emotes", "bullets", "fx" })
         {
             try
             {

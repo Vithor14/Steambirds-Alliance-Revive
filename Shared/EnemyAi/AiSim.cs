@@ -18,14 +18,31 @@ public sealed class AiGunStats
     // Spread of the bullets and sprinkler turning from the game's gun mount config. Null = data exported by an older plugin.
     public GunPattern? Pattern;
 
-    // Extra data of the mount for the launcher (not used by the simulation): turn speed of the mount, where it sits on the
-    // art, the gun group of the client, the bullet's own turn rate and the name of the gun type (shot type) of the game.
+    // Where the mount sits on the unit (x to its right, y ahead): the simulator's bullets leave from there. The rest is extra
+    // data for the launcher that the simulation does not use: turn speed of the mount, the gun group of the client, the
+    // bullet's own turn rate and the name of the gun type (shot type) of the game.
     public float SlewRate;
     public float OffsetX;
     public float OffsetY;
     public int Group;
     public float BulletTurn;
     public string GunType = "";
+    // How the client draws its bullets (not used by the simulation). Null = data exported by a plugin older than 1.36.0.
+    public AiBulletLook? Look;
+}
+
+// The bullets of a gun as the client draws them: the columns Shared\Bullets\BulletArt.cs adds to units_config.txt.
+public sealed class AiBulletLook
+{
+    // The bullet config of the client, and the palette and hue of its gradient shader.
+    public string Config = "";
+    public string Palette = "";
+    public string Hue = "";
+    public float Size = 1f;
+    // "fire", "ice", "lightning", "water", "poison" or "": the particles the bullets carry and throw where they hit.
+    public string Element = "";
+    // The mount flashes when it shoots.
+    public bool Flash = true;
 }
 
 // What the simulator needs to know about a game unit (the launcher reads it from units_config.txt).
@@ -50,6 +67,8 @@ public sealed class AiSimTuning
     public float HealthMult = 1f;
     public float AimLead;
     public float ShotRange;
+    // "damageMultiple" of the unit type: the client draws that many sprites side by side for each bullet.
+    public int DamageMultiple = 1;
     public float FirstShotDelay = 1.5f;
     public bool FreeAim;
     // The gun mounts follow each other as the game's config says (see MountSyncPlan); false = each one fires on its own clock.
@@ -76,6 +95,29 @@ public sealed class AiSimBullet
 
     // Index of the gun that fired it (AiGunStats.Index), so the launcher can color the shots by gun.
     public int Gun;
+
+    // What the launcher draws it with: the gun that fired it, the way it was fired (degrees, 0 = up, clockwise; a bullet that
+    // stays put keeps it too), how long ago, and how many sprites the client puts side by side.
+    public AiGunStats? Source;
+    public float Heading;
+    public float Age;
+    public int Multiple = 1;
+}
+
+// Something that happens to a bullet and is only seen: the flash of the gun, the hit, the end of its life.
+public enum AiSimFxKind
+{
+    Muzzle,
+    Hit,
+    Expired
+}
+
+public sealed class AiSimFx
+{
+    public AiSimFxKind Kind;
+    public float X, Y;
+    public double Born;
+    public AiSimBullet Bullet = null!;
 }
 
 // A small flight arena where an AI runs against a scripted player plane. Headless: the launcher only draws it.
@@ -188,6 +230,10 @@ public sealed class AiSim
     public double Time { get; private set; }
     public int PlayerHits { get; private set; }
     public readonly List<AiSimBullet> Bullets = new List<AiSimBullet>();
+    // Flashes, hits and ends of bullets of the last second, oldest first (only the launcher reads them).
+    public readonly List<AiSimFx> Effects = new List<AiSimFx>();
+    private const double EffectSeconds = 1.0;
+    private const int MaxEffects = 300;
     public IReadOnlyList<string> Events => events;
 
     public event Action<string>? EventAdded;
@@ -228,6 +274,7 @@ public sealed class AiSim
         Time = 0;
         PlayerHits = 0;
         Bullets.Clear();
+        Effects.Clear();
         events.Clear();
         deathSummonsDue.Clear();
         units.RemoveAll(u => !ReferenceEquals(u, Main));
@@ -785,13 +832,25 @@ public sealed class AiSim
             b.X += b.VX * dt;
             b.Y += b.VY * dt;
             b.Life -= dt;
+            b.Age += dt;
             bool remove = b.Life <= 0f;
-            if (!remove && PlayerAlive && AiMath.Distance(b.X, b.Y, PlayerX, PlayerY) < 1.2f)
+            if (remove) AddEffect(AiSimFxKind.Expired, b);
+            else if (PlayerAlive && AiMath.Distance(b.X, b.Y, PlayerX, PlayerY) < 1.2f)
             {
                 PlayerHits++;
                 remove = true;
+                AddEffect(AiSimFxKind.Hit, b);
             }
             if (remove) Bullets.RemoveAt(i);
         }
+        int old = 0;
+        while (old < Effects.Count && Time - Effects[old].Born > EffectSeconds) old++;
+        if (old > 0) Effects.RemoveRange(0, old);
+    }
+
+    internal void AddEffect(AiSimFxKind kind, AiSimBullet bullet)
+    {
+        if (Effects.Count >= MaxEffects) Effects.RemoveAt(0);
+        Effects.Add(new AiSimFx { Kind = kind, X = bullet.X, Y = bullet.Y, Born = Time, Bullet = bullet });
     }
 }

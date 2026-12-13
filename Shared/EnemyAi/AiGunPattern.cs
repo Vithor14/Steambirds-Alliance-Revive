@@ -23,6 +23,14 @@ public sealed class GunPattern
     public string SyncTo = "";
     public float SyncOffset;
 
+    // Where the client makes the bullets (GunWielder.CreateBullets), besides the mount's own place on the unit
+    // (AiGunStats.OffsetX / OffsetY): the step between two bullets of one shot side by side ("multiOffset", in the unit's frame:
+    // x to its right, y ahead) and the length of the barrel along the bullet's way ("flashOffset"). Only the game's config has
+    // them (GunConfigCatalog); the server does not use them, its clients place their own bullets.
+    public float MultiOffsetX;
+    public float MultiOffsetY;
+    public float FlashOffset;
+
     public const int FirstColumn = 21;
     public const int ColumnCount = 5;
 

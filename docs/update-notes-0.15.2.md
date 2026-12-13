@@ -2,7 +2,7 @@
 
 **Status: not released.** Changes for 0.15.2 go here until the release.
 
-Base: 0.15.1 (11/12/2026). Client **201219.1413**. Steambirds Quieter **1.35.0**.
+Base: 0.15.1 (11/12/2026). Client **201219.1413**. Steambirds Quieter goes from 1.35.0 to **1.36.0** (export of the shot pictures).
 
 ## Enemy AI
 
@@ -34,6 +34,13 @@ They hold ten seconds, then turn 420 degrees in four seconds, so the open one en
 In the open world its group spawns as this formation alone, so no small Disinfector comes loose. That is a new formation option, `wholeGroup` (**In the open world it replaces a group of its own pieces**), off for every other formation.
 Reconstruction: the movement and the shields follow a description of the original fight; the radius (5) and the shield look are ours.
 Checked in a headless run of the formation code and in the Formation tab; not played in the game yet.
+
+**The simulator draws the shots as the game does.**
+The bullets of the Enemy AI simulator were dots of one color per gun. They are now the game's own: the bullet of each gun mount (shape, palette and hue, size, spin and pulse), the sprites side by side of a type with a **Damage multiplier**, the particles of its element behind it (fire, ice, lightning, water; the client's poison trail shows nothing), the flash at the gun, the sparks where it hits the player and the short fade at the end of its life. A bullet the client does not draw is a faint dotted ring.
+The pictures are drawn by the game itself from each player's copy: the export has a new step (110 bullet looks and 15 shot effects on build 201219) and six new columns on every gun line of `units_config.txt` (`Shared\Bullets\BulletArt.cs`). **The game files have to be exported again** (SteambirdsGameFiles.exe; RecompLauncher does it by itself after the update); until then the shots stay dots and the simulator says why.
+The **Game art** button of the simulator toolbar turns it off (dots, one color per gun); the gun list shows each gun's bullet next to its color.
+Shots leave from where the client makes them, not from the middle of the unit: the mount's place on the unit, the side by side step of the bullets of one shot and the length of the barrel, so a boss fires from its turrets and the flash is at the gun. The values come from the game's config, so this needs no new export. Still not modeled: the random scatter of a gun (263 of the 1414 mounts that do damage have some) and the different speeds or lifetimes of the bullets of one shot (51).
+Checked with an export on a copy of the game and in the launcher window; not compared side by side with a fight.
 
 **Fix: a formation led by a generic AI went to every unit that ran that AI.**
 `grunt_leader` names `generic_charge` as its leader's AI, so every unit running `generic_charge` was born with two grunts (the Riddle cubes and some Meowza copies of the Arena among them). A generic AI no longer brings a formation; `grunt_leader` still goes with the Grunt leader.

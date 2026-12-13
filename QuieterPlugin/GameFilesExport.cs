@@ -20,7 +20,8 @@ using UnityEngine;
 //   2. draws a top view of every floor piece of the GroundAssetContainer and of every unit art (UnitConfig.art), with the
 //      game's own meshes, materials and light, into <output>\ground\<name>.png and <output>\units\<art>.png, and one frame
 //      of every looping visual effect (statefulEffects, 1.24.0) into <output>\effects\<name>.png (GameFilesExport.Effects.cs),
-//      and of every quick chat the game draws over a unit (1.34.0) into <output>\emotes\<id>.png (GameFilesExport.Emotes.cs);
+//      and of every quick chat the game draws over a unit (1.34.0) into <output>\emotes\<id>.png (GameFilesExport.Emotes.cs),
+//      and of every bullet look and shot effect (1.36.0) into <output>\bullets and <output>\fx (GameFilesExport.Bullets.cs);
 //   3. writes <output>\thumbs.json ("half" of each picture in world units, the format Launcher\Editor\EditorAssets.cs
 //      reads) and <output>\export_done.txt (the result), then closes the game.
 // Without the variable this component is never created: normal play is not affected.
@@ -212,6 +213,10 @@ public partial class GameFilesExport : MonoBehaviour
         // failure only leaves that list without pictures.
         yield return StartCoroutine(ExportEmotes());
 
+        // Bullets, muzzle flash, hits and element trails: how the Enemy AI simulator draws a shot (GameFilesExport.Bullets.cs).
+        // The same: a failure leaves the simulator with plain dots.
+        yield return StartCoroutine(ExportBullets());
+
         Restore();
 
         try
@@ -228,7 +233,7 @@ public partial class GameFilesExport : MonoBehaviour
             : "failed";
         List<string> missing = MissingDataFiles();
         string detail = groundHalves.Count + " floor pictures, " + unitHalves.Count + " unit pictures, " + effectHalves.Count + " effect pictures, " +
-            emoteHalves.Count + " icon pictures" +
+            emoteHalves.Count + " icon pictures, " + bulletPictures.Count + " bullet pictures, " + fxStrips.Count + " shot effects" +
             (missing.Count > 0 ? "; data files not written in this run: " + string.Join(", ", missing.ToArray()) : "");
         Finish(result, detail);
     }
@@ -737,6 +742,8 @@ public partial class GameFilesExport : MonoBehaviour
         AppendSection(json, "effects", effectHalves);
         json.Append(",\n");
         AppendSection(json, "emotes", emoteHalves);
+        json.Append(",\n");
+        AppendBulletSections(json);
         json.Append("\n}\n");
         File.WriteAllText(Path.Combine(outputFolder, "thumbs.json"), json.ToString(), new UTF8Encoding(false));
     }
@@ -774,6 +781,8 @@ public partial class GameFilesExport : MonoBehaviour
         lines.Add("units=" + unitHalves.Count + "/" + unitTotal);
         lines.Add("effects=" + effectHalves.Count + "/" + effectTotal);
         lines.Add("emotes=" + emoteHalves.Count + "/" + emoteTotal);
+        lines.Add("bullets=" + bulletPictures.Count + "/" + bulletTotal);
+        lines.Add("shot_effects=" + fxStrips.Count);
         List<string> missing = MissingDataFiles();
         lines.Add("missing_data=" + (missing.Count == 0 ? "-" : string.Join(",", missing.ToArray())));
         lines.Add("seconds=" + ((int)Time.realtimeSinceStartup).ToString(CultureInfo.InvariantCulture));

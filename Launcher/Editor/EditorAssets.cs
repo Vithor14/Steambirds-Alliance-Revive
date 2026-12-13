@@ -156,7 +156,7 @@ internal sealed class GameUnit
 
 // Everything the editor knows about the game assets: floor pieces and walls (names by id), the units (catalog and
 // pictures). Nothing here is required: without the pictures the editor draws flat colors and symbols.
-internal sealed class EditorAssets
+internal sealed partial class EditorAssets
 {
     private static readonly Regex GroundLine = new Regex(@"^ID=(-?\d+)\s+name=(.*?)\s+fourPiece=", RegexOptions.Compiled);
 
@@ -366,6 +366,7 @@ internal sealed class EditorAssets
                 ReadHalves(document.RootElement, "units", unitHalf);
                 ReadHalves(document.RootElement, "effects", effectHalf);
                 ReadHalves(document.RootElement, "emotes", emoteHalf);
+                ReadShots(document.RootElement);
             }
             HasPictures = groundHalf.Count > 0 || unitHalf.Count > 0 || HasPictureFiles("units") || HasPictureFiles("ground");
             HasEffectPictures = effectHalf.Count > 0 || HasPictureFiles("effects");
@@ -449,6 +450,7 @@ internal sealed class EditorAssets
                 if (!File.Exists(path)) continue;
                 foreach (string line in TextFiles.ReadLinesShared(path))
                 {
+                    if (ReadBulletSpacing(line)) continue;
                     if (line.StartsWith("gun\t", StringComparison.Ordinal))
                     {
                         // gun <unit> <index> <name> <mode> <angle> <arc> <slew> <rof> <burst> <cooldown> <damage> <speed> <duration> <range> <multi> <offsetX> <offsetY> <group> <bulletTurn> [gunType]
@@ -475,7 +477,8 @@ internal sealed class EditorAssets
                             Group = (int)ParseNumber(g[18]),
                             BulletTurn = g.Length > 19 ? (float)ParseNumber(g[19]) : 0f,
                             GunType = g.Length > 20 ? g[20] : "",
-                            Pattern = SteambirdsAi.GunPattern.Parse(g)
+                            Pattern = SteambirdsAi.GunPattern.Parse(g),
+                            Look = ParseBulletLook(g)
                         });
                         continue;
                     }
