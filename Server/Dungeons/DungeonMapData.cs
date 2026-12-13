@@ -34,6 +34,8 @@ public static class DungeonMapData
         public Dictionary<string, List<RoutePoint>>? Routes { get; set; }
         public Dictionary<string, JsonElement>? Types { get; set; }
         public List<EncounterDef>? Encounters { get; set; }
+        // Units that belong to no room, in the groups of a room's "enemies" (DungeonServer.Free.cs).
+        public List<PlacedUnits>? FreeEnemies { get; set; }
     }
 
     public sealed class ExitRule
@@ -225,6 +227,8 @@ public static class DungeonMapData
             Types.TryGetValue(localType, out Enemies.EnemyType? type) && !string.IsNullOrWhiteSpace(type.Template) ? type.Template : localType;
 
         public List<EncounterDef> Encounters => File.Encounters ?? new List<EncounterDef>();
+
+        public List<PlacedUnits> FreeEnemies => File.FreeEnemies ?? new List<PlacedUnits>();
     }
 
     private static readonly UnitExtras Empty = new UnitExtras();
@@ -374,6 +378,10 @@ public static class DungeonMapData
             {
                 if (!data.HasType(p.Type)) data.Warnings.Add("room '" + enc.Room + "': type '" + p.Type + "' is not in \"types\"");
             }
+        }
+        foreach (PlacedUnits p in data.FreeEnemies)
+        {
+            if (!data.HasType(p.Type)) data.Warnings.Add("free enemies: type '" + p.Type + "' is not in \"types\"");
         }
         ApplyGateRules(data, file); // before the check below: it makes the types of the game walls a gate names
         foreach (GateDef g in (file.Gates ?? new List<GateDef>()).Concat(file.SideGates ?? new List<GateDef>()))

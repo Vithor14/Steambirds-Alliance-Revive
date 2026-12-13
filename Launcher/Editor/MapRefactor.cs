@@ -58,6 +58,7 @@ internal static class MapRefactor
                 foreach (JsonObject group in Json.Objects(Json.ArrOrNull(wave, "groups"))) ReplaceIfEqual(group, "type", oldName, newName);
             }
         }
+        foreach (JsonObject group in Json.Objects(Json.ArrOrNull(root, UnitRooms.FreeKey))) ReplaceIfEqual(group, "type", oldName, newName);
         foreach (JsonObject gate in Gates(root)) ReplaceIfEqual(gate, "type", oldName, newName);
 
         foreach (KeyValuePair<string, JsonObject> pair in Json.ObjectProperties(Json.ObjOrNull(root, "types")))
@@ -87,6 +88,7 @@ internal static class MapRefactor
     {
         if (root["exit"] is JsonObject exit) RewriteCondition(exit, "when", prefix, oldName, newName);
         foreach (JsonObject gate in Gates(root)) RewriteCondition(gate, "opensWhen", prefix, oldName, newName);
+        foreach (JsonObject group in Json.Objects(Json.ArrOrNull(root, UnitRooms.FreeKey))) RewriteCondition(group, "wakes", prefix, oldName, newName);
         foreach (JsonObject room in Json.Objects(Json.ArrOrNull(root, "encounters")))
         {
             RewriteCondition(room, "wakes", prefix, oldName, newName);

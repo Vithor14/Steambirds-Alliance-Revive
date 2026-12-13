@@ -111,17 +111,17 @@ public static partial class CombatSimServer
         try
         {
             DungeonMapData.Loaded data = DungeonMapData.Get(pilot.Room.MapId, 1f, log);
-            foreach (DungeonMapData.EncounterDef encounter in data.Encounters)
+            IEnumerable<DungeonMapData.PlacedUnits> scenery = data.Encounters
+                .SelectMany(encounter => encounter.Enemies ?? new List<DungeonMapData.PlacedUnits>())
+                .Concat(data.FreeEnemies);
+            foreach (DungeonMapData.PlacedUnits placed in scenery)
             {
-                foreach (DungeonMapData.PlacedUnits placed in encounter.Enemies ?? new List<DungeonMapData.PlacedUnits>())
+                if (!data.Types.ContainsKey(placed.Type)) continue;
+                string key = data.Key(placed.Type);
+                foreach (DungeonMapData.PosDef pos in placed.Pos ?? new List<DungeonMapData.PosDef>())
                 {
-                    if (!data.Types.ContainsKey(placed.Type)) continue;
-                    string key = data.Key(placed.Type);
-                    foreach (DungeonMapData.PosDef pos in placed.Pos ?? new List<DungeonMapData.PosDef>())
-                    {
-                        Ground.ToWorld(pos.U / Ground.CellSize, pos.V / Ground.CellSize, out float x, out float y);
-                        Enemies.CreateFromScript(pilot.Server, pilot.Connection, Role, key, x, y, pos.Rot, "scenery", null, true, now, log);
-                    }
+                    Ground.ToWorld(pos.U / Ground.CellSize, pos.V / Ground.CellSize, out float x, out float y);
+                    Enemies.CreateFromScript(pilot.Server, pilot.Connection, Role, key, x, y, pos.Rot, "scenery", null, true, now, log);
                 }
             }
         }

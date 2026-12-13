@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
 | 16 | Launcher — Server tab | 15 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 9 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 35 | 1 | 0 |
-| | **Total** | **235** | **10** | **6** |
+| 18 | Editors: maps, AI and formations | 35 | 2 | 0 |
+| | **Total** | **235** | **11** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -338,6 +338,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Export to the server: saving checks the map; with errors it writes a draft (`"draft": true`)
 - [x] The 17 dungeons open in the editor (the `.json` is the source); the host chooses the file of each dungeon, and the community can swap versions
 - [x] Map editor: Shielded boxes tool (a gate of invulnerable boxes, the unit type made by itself) and Storage carrier tool; checked in the editor window
+- [ ] 🟡 Map editor: several enemies selected at once, their room picked from a list, *Auto rooms* by position and enemies of no room (`freeEnemies`, server included); checked with a scripted run of the editor, not played
 - [ ] 🟡 Map and room editors: Destroyable gate and Shielded gate tools (one box of the dungeon's wall per click); checked in the editor window, not played (the shield was not seen in game)
 - [x] Map editor: invisible collision rectangles can be created, moved, resized and edited in Points; not tested in the game
 - [x] World floor of a map (`floor.worldTile`, 0.10.0): the server still reads it; the editor sets a ground by picking a terrain now

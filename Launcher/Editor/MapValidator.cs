@@ -215,8 +215,15 @@ internal static class MapValidator
             }
         }
 
+        // The enemies of no room ("freeEnemies"): the same checks as those of a room, without an area to be inside of.
+        private void FreeEnemies()
+        {
+            foreach (JsonObject group in Json.Objects(Json.ArrOrNull(root, UnitRooms.FreeKey))) CheckGroup(L.T("Free enemies"), group, "");
+        }
+
         private void Rooms()
         {
+            FreeEnemies();
             JsonArray? list = Json.ArrOrNull(root, "encounters");
             if (list == null || list.Count == 0)
             {

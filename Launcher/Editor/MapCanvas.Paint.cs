@@ -50,6 +50,7 @@ internal sealed partial class MapCanvas
     }
 
     private static readonly Color SelectionColor = Color.FromArgb(255, 214, 64);
+    private static readonly Color FreeUnitColor = Color.FromArgb(0, 176, 116);
     private static readonly Color InvisibleWallColor = Color.FromArgb(235, 82, 72);
     private static readonly Color[] AreaColors =
     {
@@ -286,7 +287,12 @@ internal sealed partial class MapCanvas
             DrawObject(g, p, item);
         }
         DrawDoors(g);
-        if (selected != null && IsKindVisible(selected.Kind)) DrawSelection(g, selected);
+        if (picked.Count > 1 && IsKindVisible(ObjectKind.Unit))
+        {
+            foreach (MapObject unit in SelectedUnits()) DrawSelection(g, unit);
+        }
+        else if (selected != null && IsKindVisible(selected.Kind)) DrawSelection(g, selected);
+        DrawBand(g);
 
         DrawToolPreview(g, p);
         if (ShowOverlay) DrawOverlay(g, p);
@@ -757,6 +763,12 @@ internal sealed partial class MapCanvas
             using var font = new Font(Font.FontFamily, Math.Min(r * 0.8f, 14f), FontStyle.Bold, GraphicsUnit.Pixel);
             TextRenderer.DrawText(g, look.Letter, font, new Rectangle((int)(x - r), (int)(y - r), (int)(r * 2), (int)(r * 2)), Color.White,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+        }
+        // A unit of no room ("freeEnemies"): a dashed ring of its own color.
+        if (item.Free)
+        {
+            using var pen = new Pen(FreeUnitColor, 2.4f) { DashStyle = DashStyle.Dash };
+            g.DrawEllipse(pen, x - r - 3, y - r - 3, r * 2 + 6, r * 2 + 6);
         }
         if (scale >= 2.2) DrawLabel(g, p, item.Name, x + r + 2, y - 6, color);
     }

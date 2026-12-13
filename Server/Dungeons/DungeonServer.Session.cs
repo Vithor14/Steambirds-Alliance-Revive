@@ -220,6 +220,7 @@ public static partial class DungeonServer
             s.Rooms.Add(room);
             s.RoomsByName[room.Name] = room;
         }
+        SetupFreeUnits(s);
 
         // Gates: one wall piece per free sub-cell of the row (or column), at its center, like the tutorial.
         int index = 0;

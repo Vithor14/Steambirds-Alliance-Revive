@@ -65,6 +65,7 @@ internal static class MapFieldTransfer
     {
         Dict("types", "Unit types", "types"),
         Rows("encounters", "Rooms", "room", new[] { "encounters" }),
+        Rows("freeEnemies", "Free enemies", "", new[] { "freeEnemies" }),
         Rows("gates", "Gates", "name", new[] { "gates" }, "gates"),
         Rows("sideGates", "Side-corridor gates", "name", new[] { "sideGates" }, "gates"),
         Dict("points", "Points", "points"),

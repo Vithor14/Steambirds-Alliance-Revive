@@ -24,6 +24,7 @@ public static partial class DungeonServer
                 UpdateCheckpoint(s, member, pa, pb, log);
                 UpdateReveal(s, member, pa, pb, log);
                 UpdateRooms(s, pa, pb, now, log);
+                UpdateFreeUnits(s, pa, pb, now, log);
                 // A spectator's camera, or the place a dead plane fell, is the view instead of the plane (Admin\Spectate.cs).
                 float va = pa, vb = pb;
                 if (Spectate.TryViewpoint(member, out float cameraX, out float cameraY)) Ground.ToGrid(cameraX, cameraY, out va, out vb);
@@ -141,6 +142,7 @@ public static partial class DungeonServer
             hidden.Add(room.Group);
             hidden.Add(room.Extra);
         }
+        HideFreeUnits(s, pa, pb, seen, hidden);
         HideScriptGroups(s, hidden, shown, seen);
         Enemies.SetHiddenGroups(s.Connection, peer, hidden);
     }
@@ -208,6 +210,7 @@ public static partial class DungeonServer
             hidden.Add(room.Group);
             hidden.Add(room.Extra);
         }
+        HideAllFreeUnits(s, hidden);
         HideScriptGroups(s, hidden, new HashSet<string>(StringComparer.Ordinal), new HashSet<RoomState>());
         s.ViewRooms[member.RemoteUniqueIdentifier] = new HashSet<RoomState>();
         Enemies.SetHiddenGroups(s.Connection, member.RemoteUniqueIdentifier, hidden);

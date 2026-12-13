@@ -42,6 +42,7 @@ internal sealed partial class MapEditorTab : UserControl
     private readonly RoomSettingsPage roomPage;
     private ToolStripMenuItem? saveAsItem;
     private ToolStripMenuItem? centerItem;
+    private ToolStripMenuItem? autoRoomsItem;
     private ToolStripMenuItem? backToRoomsItem;
     private ToolStripMenuItem? checkItem;
     private ToolStripMenuItem? exportFieldsItem;
@@ -268,6 +269,7 @@ internal sealed partial class MapEditorTab : UserControl
 
         if (saveAsItem != null) saveAsItem.Enabled = !room;
         if (centerItem != null) centerItem.Enabled = !room;
+        if (autoRoomsItem != null) autoRoomsItem.Enabled = IsDungeonDocument();
         if (backToRoomsItem != null) backToRoomsItem.Visible = room;
         if (checkItem != null) checkItem.Text = room ? L.T("Check room...") : L.T("Check map...");
         // The fields of a room are the dungeon's (its unit types, its script): they are copied with the dungeon's map, not from a room.
@@ -344,6 +346,10 @@ internal sealed partial class MapEditorTab : UserControl
         Tool(EditorTool.StorageCarrier, "Storage carrier", "Click to place the storage carrier: a small carrier where the players dock to open their storage, like the one in the room before the boss in the original game. It appears when the dungeon starts. Points tab, Buildings, says when it leaves.");
         Tool(EditorTool.Unit, "Enemy", "Click to place an enemy of the chosen type in the chosen room. Right button removes one.");
         Tool(EditorTool.Door, "Door", "Room mode. Click the outer wall of the room to put a door there, or to take the door that is there away. The generator joins a door to another room or to a corridor.");
+        autoRoomsButton = Ui.Button(L.T("Auto rooms"), (_, _) => AutoSetRooms());
+        autoRoomsButton.Margin = new Padding(2, 4, 2, 1);
+        context.ToolTip.SetToolTip(autoRoomsButton, L.T("Gives each enemy the room whose area it stands in. The ones outside every room are listed first: make them free, or move them yourself."));
+        panel.Controls.Add(autoRoomsButton);
 
         Heading("Markers");
         Tool(EditorTool.Point, "Point", "A named place the script or the server looks up.");
@@ -360,6 +366,8 @@ internal sealed partial class MapEditorTab : UserControl
         // can never end up apart from its box.
         types = TypeOption(panel, "Enemy type", "Unit type the Enemy tool places (the types of this map, Units tab). Click to pick it from pictures.", "type");
         rooms = OptionBox(panel, "Room", "Room that receives the enemies placed with the Enemy tool (Rooms tab).", "room");
+        pickBox = OptionBox(panel, "Room of the enemy", "Room of the selected enemies. Choose another to move them all there. Shift or Ctrl + click selects more, and a drag from an empty place selects the enemies inside the rectangle.", "pick");
+        pickBox.SelectionChangeCommitted += (_, _) => OnRoomPicked();
         gateTypes = TypeOption(panel, "Gate type", "Unit type the gate is made of: the blocks that close the way until the gate opens. Click to pick it from pictures.", "gate");
         wallBox = OptionBox(panel, "Wall", "The destroyable wall of this dungeon that the Destroyable gate and Shielded gate tools place.", "wall");
         wallBox.DropDownWidth = 340;
@@ -493,6 +501,8 @@ internal sealed partial class MapEditorTab : UserControl
         }
         if (toolButtons.TryGetValue(canvas.Tool, out ToolButton? current) && (!current.Available || !current.Visible)) canvas.Tool = EditorTool.Select;
 
+        autoRoomsButton.Visible = dungeon;
+
         // The Rooms tab needs an area: a room is a place on the map.
         if (roomsTab != null)
         {
@@ -515,10 +525,13 @@ internal sealed partial class MapEditorTab : UserControl
         EditorTool tool = canvas.Tool;
         bool places = tool is EditorTool.Select or EditorTool.Entrance or EditorTool.Exit or EditorTool.Checkpoint or EditorTool.Point or
             EditorTool.GroupPoint or EditorTool.Sign or EditorTool.Line or EditorTool.Unit or EditorTool.Route or EditorTool.StorageCarrier;
+        IReadOnlyList<MapObject> units = tool == EditorTool.Select ? canvas.SelectedUnits() : Array.Empty<MapObject>();
+        if (units.Count > 0) FillPickBox(units);
         var visible = new Dictionary<string, bool>
         {
             ["type"] = tool == EditorTool.Unit,
             ["room"] = tool == EditorTool.Unit,
+            ["pick"] = units.Count > 0,
             ["gate"] = tool == EditorTool.Gate,
             ["wall"] = tool is EditorTool.DestroyableGate or EditorTool.ShieldedGate,
             ["group"] = tool == EditorTool.GroupPoint,
@@ -555,6 +568,7 @@ internal sealed partial class MapEditorTab : UserControl
         canvas.GateType = gateTypeBox.Value;
         canvas.WallType = ChosenWall();
         UpdateToolAvailability();
+        UpdateOptions();
     }
 
     // The palette's unit type: the one that was chosen while the map still has it, else the first type of the map.
@@ -675,6 +689,8 @@ internal sealed partial class MapEditorTab : UserControl
         var tools = new ToolStripMenuItem(L.T("Tools"));
         checkItem = Item(L.T("Check map..."), CheckMap);
         tools.DropDownItems.Add(checkItem);
+        autoRoomsItem = Item(L.T("Set the rooms of the enemies by position..."), AutoSetRooms);
+        tools.DropDownItems.Add(autoRoomsItem);
         centerItem = Item(L.T("Center the map on the grid"), CenterMap);
         tools.DropDownItems.Add(centerItem);
         tools.DropDownItems.Add(Item(L.T("Edit the file text..."), EditText));
@@ -1283,6 +1299,7 @@ internal sealed partial class MapEditorTab : UserControl
     // Every tab always stays visible.
     private void OnCanvasSelection()
     {
+        UpdateOptions();
         MapObject? item = canvas.Selected;
         if (item == null)
         {

@@ -100,6 +100,7 @@ internal static class MapTransforms
             AddInt(door, "tile", alongU ? db : da);
         }
 
+        foreach (JsonObject group in Json.Objects(root[UnitRooms.FreeKey] as JsonArray)) MoveGroup(group, du, dv);
         foreach (JsonObject room in Json.Objects(root["encounters"] as JsonArray))
         {
             foreach (JsonObject group in Json.Objects(room["enemies"] as JsonArray)) MoveGroup(group, du, dv);

@@ -47,6 +47,9 @@ internal sealed class MapObject
     // Unit of a wave (drawn lighter): the room is Owner.
     public bool InWave { get; init; }
 
+    // Unit of "freeEnemies": it belongs to no room.
+    public bool Free { get; init; }
+
     // Array that holds Data (to remove it) or the object whose property "Name" is Data.
     public JsonArray? Container { get; init; }
     public JsonObject? Dictionary { get; init; }
@@ -263,6 +266,8 @@ internal static class MapObjects
                 AddUnits(list, Json.ArrOrNull(wave, "groups"), roomName, true);
         }
 
+        AddUnits(list, Json.ArrOrNull(root, UnitRooms.FreeKey), "", false, true);
+
         if (root["spawn"] is JsonObject spawn)
             list.Add(new MapObject(ObjectKind.Entrance, spawn, "spawn") { Dictionary = root });
 
@@ -275,7 +280,7 @@ internal static class MapObjects
             list.Add(new MapObject(ObjectKind.Gate, gate, Json.Str(gate, "name")) { Container = gates, Vertical = vertical });
     }
 
-    private static void AddUnits(List<MapObject> list, JsonArray? groups, string room, bool inWave)
+    private static void AddUnits(List<MapObject> list, JsonArray? groups, string room, bool inWave, bool free = false)
     {
         foreach (JsonObject group in Json.Objects(groups))
         {
@@ -287,6 +292,7 @@ internal static class MapObjects
                 {
                     Owner = room,
                     InWave = inWave,
+                    Free = free,
                     Container = positions,
                     Group = group,
                     GroupContainer = groups

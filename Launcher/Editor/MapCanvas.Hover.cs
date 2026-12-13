@@ -77,7 +77,8 @@ internal sealed partial class MapCanvas
                 kind = L.T("Unit");
                 string shown = EditorAssets.UnitDisplayName(name);
                 if (shown.Length > 0 && !shown.Equals(name, StringComparison.OrdinalIgnoreCase)) name += " (" + shown + ")";
-                if (item.Owner.Length > 0) details.Add(L.T("Room") + " " + item.Owner);
+                if (item.Free) details.Add(L.T("No room (free)"));
+                else if (item.Owner.Length > 0) details.Add(L.T("Room") + " " + item.Owner);
                 if (item.InWave) details.Add(L.T("Wave"));
                 break;
             case ObjectKind.Area:

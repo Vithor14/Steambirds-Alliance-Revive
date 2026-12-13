@@ -5,6 +5,7 @@ namespace SteambirdsLauncher.Editor;
 // The settings of The Dig's drill are ordinary named numbers of the map (`values`, edited in Points > Values), so a map
 // that has no drill does not carry them. When the selected value is one of them, this says what it does and what the
 // server uses without it; the same names are read by Server\Dungeons\DungeonServer.Drill.cs and DungeonMapData.cs.
+// freeWakeDistance (the enemies of no room, DungeonServer.Free.cs) is described here too.
 internal static class DrillValueHelp
 {
     private sealed class Entry
@@ -33,6 +34,7 @@ internal static class DrillValueHelp
         ["drillMineRiseSpeed"] = E("Mine pop speed", "How fast a mine rises out of the floor to its point.", "14"),
         ["drillMineExplosionDistance"] = E("Mine radius", "How close the drill has to be before a planted mine blows up.", "2.5"),
         ["drillMineShareOfDrillHealth"] = E("Mine damage (fraction)", "Share of the drill's health one planted mine takes. 0.05 = 5 percent. The game data has no number for this.", "0.05"),
+        ["freeWakeDistance"] = E("Free enemy wake distance", "How close a plane has to be, in world units, before an enemy of no room wakes up and fights. A hit wakes it too.", "24"),
     };
 
     // The names a map saved before 0.15.0 may still carry. The server reads them when the new name is missing.

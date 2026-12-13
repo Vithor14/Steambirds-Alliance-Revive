@@ -75,6 +75,7 @@ public static partial class DungeonServer
         public int Wave = -1;            // last wave that came in
         public double WaveAt = -1;       // when the next wave comes (-1 = none scheduled)
         public double HintAt = -1;       // when to tell the player which units are still holding the room
+        public bool Free;                // the own "room" of a unit of "freeEnemies" (DungeonServer.Free.cs): not in Session.Rooms
 
         public string Group => "room:" + Name;     // enemies that must die to clear the room
         public string Extra => "extra:" + Name;    // chests, walls, invulnerable things, wrecks
@@ -187,6 +188,8 @@ public static partial class DungeonServer
         public readonly Dictionary<int, Tracked> Units = new Dictionary<int, Tracked>();
         public readonly HashSet<string> DeadTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public readonly List<(RoomState Room, DungeonMapData.PlacedUnits Units)> Deferred = new List<(RoomState, DungeonMapData.PlacedUnits)>();
+        // The units of "freeEnemies" that are not born yet (DungeonServer.Free.cs).
+        public readonly List<FreeSpawn> FreePending = new List<FreeSpawn>();
         public readonly List<PendingAction> Pending = new List<PendingAction>();
         public readonly List<(int Id, float X, float Y)> Objects = new List<(int Id, float X, float Y)>();
         public readonly HashSet<string> SkippedControllers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

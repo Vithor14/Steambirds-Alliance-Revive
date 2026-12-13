@@ -131,6 +131,14 @@ A click now also works anywhere on a door and on the whole depth of a thick wall
 The see-through door turns **orange**, with the reason under it, when putting it would leave the room out of the draw: no wall to open, wall shared with another door, or no free floor behind the wall. It is the server's own rule for a door (`RoomDoor.Check` in `Shared\Procedural\RoomFile.cs`, now used by both). The click still puts the door, so the floor or the wall can be drawn afterwards.
 Checked in the launcher window with a Bomb Factory room, with walls one and two cells thick; the reader of the room files answers the same as before on every room of the repository.
 
+**Change the room of several enemies at once.**
+With the Select tool of the Map editor, **Shift** or **Ctrl + click** adds enemies to the selection (or takes them out) and a drag from an empty place draws a rectangle around them. The selected enemies are dragged, nudged, turned, duplicated and deleted together, and the new list on the left, **Room of the enemy**, moves them all to another room. Before, the only way was to delete them and place them again. Each enemy keeps its group settings (appears when, route, mini-boss, note), and an enemy of a wave stays in a wave: the one of the same place in the new room, or a copy of its wave when that room has none.
+**Auto rooms** (button on the left, and Tools > Set the rooms of the enemies by position...) gives every enemy that is outside the area of its room the room whose area it stands in (the smaller area when two hold it). The enemies outside every room are listed first: **Make them free**, **Ignore** (they stay as they are and are selected, so you can move them) or **Cancel**. One Undo takes it all back.
+
+**Free enemies.**
+A new list of a dungeon map, `freeEnemies`, holds enemies that belong to no room. In the editor they wear a dashed green ring. In the game such an enemy is born when a player is 36 u away, sleeps until one comes within `values.freeWakeDistance` (24 u when the map says nothing) or hits it, can fly anywhere on the floor, and never counts to clear a room. With `"enemyView": "room"` a player only knows it while close to it. This is our addition: in the original dungeons every enemy was part of a room, and no shipped map has a free one. Rooms of a procedural dungeon have none.
+Checked with a scripted run of the editor on a test map (selection, the list, Auto rooms with each answer, Undo); **not played in the game**.
+
 ## Launcher
 
 **The Server tab's side menu scrolls.**

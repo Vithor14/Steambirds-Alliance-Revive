@@ -35,10 +35,11 @@ internal enum EditorTool
 // Mouse: left button uses the tool; middle button (or right button with the Select tool, or Space + left) moves the
 // view; the wheel zooms. Floor and Walls tools: right button erases. Alt held: a tooltip with the position and what is under
 // the cursor (MapCanvas.Tip.cs; the same text as the status bar, MapCanvas.Hover.cs).
+// With the Select tool several units can be selected at once (MapCanvas.Multi.cs).
 // Keys: Delete removes, Q / E rotate (Shift = 45 degrees), arrows nudge, Ctrl+D duplicates, F fits the map, Esc = Select tool.
 internal sealed partial class MapCanvas : Control
 {
-    private enum DragMode { None, Pan, Move, Resize, Paint, Rect, Area, GateLine }
+    private enum DragMode { None, Pan, Move, Resize, Paint, Rect, Area, GateLine, Band }
 
     private readonly MapSession session;
     private List<MapObject>? objects;
@@ -276,16 +277,20 @@ internal sealed partial class MapCanvas : Control
 
     private void SetSelected(MapObject? item)
     {
-        if (selected == null && item == null) return;
+        bool several = picked.Count > 1;
+        picked.Clear();
+        if (item?.Kind == ObjectKind.Unit) picked.Add(item.Data);
+        if (selected == null && item == null && !several) return;
         selected = item;
         SelectionChanged?.Invoke();
     }
 
     public void DeleteSelected()
     {
-        if (selected == null) return;
+        List<MapObject> targets = Targets();
+        if (targets.Count == 0) return;
         session.Checkpoint();
-        selected.Delete();
+        foreach (MapObject target in targets) target.Delete();
         SetSelected(null);
         session.Touch();
         StructureChanged?.Invoke();
@@ -293,6 +298,11 @@ internal sealed partial class MapCanvas : Control
 
     public void DuplicateSelected()
     {
+        if (picked.Count > 1)
+        {
+            DuplicatePicked();
+            return;
+        }
         MapObject? item = selected;
         if (item == null) return;
         session.Checkpoint();
@@ -476,10 +486,10 @@ internal sealed partial class MapCanvas : Control
 
     private void RotateSelected(double degrees)
     {
-        MapObject? item = selected;
-        if (item == null || !item.HasRotation) return;
+        List<MapObject> targets = Targets().Where(t => t.HasRotation).ToList();
+        if (targets.Count == 0) return;
         session.Checkpoint();
-        item.Rotation = item.Rotation + degrees;
+        foreach (MapObject target in targets) target.Rotation = target.Rotation + degrees;
         session.Touch();
         StructureChanged?.Invoke();
     }
@@ -490,8 +500,9 @@ internal sealed partial class MapCanvas : Control
         if (item == null) return;
         double step = item.Kind == ObjectKind.Gate ? MapCoords.Sub : (SnapStep > 0 ? SnapStep : 1.0);
         if (big) step *= 4;
+        List<MapObject> targets = Targets();
         session.Checkpoint();
-        item.MoveBy(du * step, dv * step);
+        foreach (MapObject target in targets) target.MoveBy(du * step, dv * step);
         session.Touch();
         StructureChanged?.Invoke();
     }
@@ -610,6 +621,9 @@ internal sealed partial class MapCanvas : Control
             case DragMode.Paint:
                 PaintCells(dragLastU, dragLastV, u, v);
                 break;
+            case DragMode.Band:
+                bandTo = e.Location;
+                break;
             case DragMode.Rect:
             {
                 int cell = tool == EditorTool.Floor || WallTileSized ? 12 : 3;
@@ -661,6 +675,12 @@ internal sealed partial class MapCanvas : Control
             case DragMode.Move:
             case DragMode.Paint:
                 if (dragChecked) StructureChanged?.Invoke();
+                // A click on one of several selected units, without a drag: it alone stays selected.
+                else if (finished == DragMode.Move && picked.Count > 1 && selected?.Kind == ObjectKind.Unit) SetSelected(selected);
+                break;
+            case DragMode.Band:
+                bandTo = e.Location;
+                FinishBand();
                 break;
         }
         if (hoverValid)
@@ -681,7 +701,8 @@ internal sealed partial class MapCanvas : Control
 
     private void BeginSelect(Point at, double u, double v)
     {
-        if (selected is { IsRectangle: true })
+        bool adds = (ModifierKeys & (Keys.Shift | Keys.Control)) != 0;
+        if (!adds && selected is { IsRectangle: true })
         {
             int corner = HitAreaCorner(selected, at);
             if (corner >= 0)
@@ -693,8 +714,26 @@ internal sealed partial class MapCanvas : Control
         }
 
         MapObject? hit = HitTest(at, null);
-        SetSelected(hit);
-        if (hit != null && hit.CanMove) drag = DragMode.Move;
+        if (adds)
+        {
+            if (hit?.Kind == ObjectKind.Unit) TogglePicked(hit);
+            else StartBand(at, true);
+            return;
+        }
+
+        if (hit != null && hit.Kind == ObjectKind.Unit && picked.Count > 1 && picked.Contains(hit.Data))
+        {
+            // One of the selected units: the whole selection is dragged.
+            SetPicked(SelectedUnits(), hit);
+        }
+        else SetSelected(hit);
+
+        if (hit == null) StartBand(at, false);
+        else if (hit.CanMove)
+        {
+            drag = DragMode.Move;
+            dragTargets = Targets();
+        }
     }
 
     private void MoveSelected(double u, double v)
@@ -736,7 +775,7 @@ internal sealed partial class MapCanvas : Control
             session.Checkpoint();
             dragChecked = true;
         }
-        item.MoveBy(du, dv);
+        foreach (MapObject target in dragTargets) target.MoveBy(du, dv);
         session.Touch();
     }
 
