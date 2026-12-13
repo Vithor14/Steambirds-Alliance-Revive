@@ -12,7 +12,7 @@ The original enemy AI lived only on the servers and is empty in every client bui
    - `Shared\EnemyAi\AiCatalog.cs`: the id, the label and the help. The editor's lists are built from this file.
    - `Shared\EnemyAi\AiModels.cs`: a new field of the file.
    - `Shared\EnemyAi\AiRuntime.cs`: what it does. The simulator runs this same code. A condition or a move that needs to know something new reads it from `AiSense`, which both the server (`Server\Enemies.Brains.cs`) and the simulator (`AiSim.cs`, `AiSimUnit.cs`) have to fill.
-   - A formation feature goes in `Shared\EnemyAi\FormationFile.cs`, `FormationMotion.cs` (`FormationRules` holds the links), `Server\Enemies.Formations.cs` and the Formation tab (`Launcher\EnemyAi\FormationTab*.cs`, `FormationEditors.cs`, `FormationHelp.cs`). A rule the server and the launcher both need lives once, in `Shared\`.
+   - A formation feature goes in `Shared\EnemyAi\FormationFile.cs`, `FormationMotion.cs` (`FormationRules` holds the links), `FormationClock.cs` (the states), `Server\Enemies.Formations.cs` and the Formation tab (`Launcher\EnemyAi\FormationTab*.cs`, `FormationEditors.cs`, `FormationHelp.cs`). A rule the server and the launcher both need lives once, in `Shared\`.
    - `Shared\EnemyAi\AiLibrary.cs`: reject an unknown value (`CheckMove` and the condition check). A value the runtime reads must not be reported as an error.
    - `Launcher\EnemyAi\AiFields.cs`: the field, and `EnabledWhen` / `UsedBy` so a field the choice does not read is gray or hidden. `DescribeCondition` must not print a number a condition does not read.
    - `Launcher\EnemyAi\AiHelp.cs`: one short paragraph. F1 shows it.
@@ -36,7 +36,7 @@ The original enemy AI lived only on the servers and is empty in every client bui
    Do not write `world-enemies.json` or `map_maker_enemies.json`. The first is the host's own list. The catalog map is generated.
    Make the files in `Server\`. `Launcher\dist\server\` is the testing copy and `Build launcher.ps1` only creates the files that are missing there. When a changed file has to be tested, copy it there too, after a backup in `dist\server\_backup`, and never over a file the user edited.
 
-7. **Read the unit before inventing numbers.** `Server\data\units_config.txt` (the header says what each column is): health, `minSpeed`, `maxSpeed`, `turn` in degrees per second, radius, and one `gun` line per mount. A gun line is `unit`, `index`, `name`, then `fireMode`, `mountAngle`, `firingArc`, `slewRate`, `rof`, `burst`, `cooldown`, `damage`, `speed`, `duration`, `range`, `multiBullets`, then `offsetX`, `offsetY`, `group`, `curve`. The file is exported from the player's own game and is not in git. Fire mode 7 is JustShootDammit (shoots where the mount points; a 360 degree arc fires without facing the player). The spread, the sprinkler turning and the mount sync are read from the game's `configBinary` (`AiGunConfig.cs`), with the export as the fallback. With neither, several bullets on a 360 degree arc are a ring with a gap of `360 / bullets` (`GunPattern.Spread`). Use the unit's own gun. Do not summon an invisible shooter when the unit already has the ring.
+7. **Read the unit before inventing numbers.** `Server\data\units_config.txt` (the header says what each column is): health, `minSpeed`, `maxSpeed`, `turn` in degrees per second, radius, and one `gun` line per mount. A gun line is `unit`, `index`, `name`, then `fireMode`, `mountAngle`, `firingArc`, `slewRate`, `rof`, `burst`, `cooldown`, `damage`, `speed`, `duration`, `range`, `multiBullets`, then `offsetX`, `offsetY`, `group`, `curve`. A newer export goes on with the gun type, its pattern (`AiGunPattern.cs`) and how its shot is drawn (`Shared\Bullets\BulletArt.cs`); the header of your file lists the columns it has. The file is exported from the player's own game and is not in git. Fire mode 7 is JustShootDammit (shoots where the mount points; a 360 degree arc fires without facing the player). The spread, the sprinkler turning and the mount sync are read from the game's `configBinary` (`AiGunConfig.cs`), with the export as the fallback. With neither, several bullets on a 360 degree arc are a ring with a gap of `360 / bullets` (`GunPattern.Spread`). Use the unit's own gun. Do not summon an invisible shooter when the unit already has the ring.
 
 8. **Speed is a fraction of the unit's top speed.** `move.speed` 1 is `maxSpeed`. `move.topSpeed` replaces that top speed for the state (a unit whose game speed is 0, or a bolt that has to be faster than the airframe). `move.turnMult` multiplies `turn`. The body still accelerates. `AiMotion.Steer` slows a sharp turn and turns at `turn` degrees per second, so a unit that must *face* somewhere before it *moves* can spend the whole state turning. `dash` slides along the locked heading while the body catches up, which is why a distance you care about belongs on `dash` (or on `arc`, which also slides) and not on `flee` plus a hope.
 
@@ -63,7 +63,7 @@ The original enemy AI lived only on the servers and is empty in every client bui
 | Piece | File |
 |---|---|
 | File shape | `Shared\EnemyAi\AiModels.cs`, `FormationFile.cs` |
-| Formation places and links | `Shared\EnemyAi\FormationMotion.cs`, `Server\Enemies.Formations.cs` |
+| Formation places, links and states | `Shared\EnemyAi\FormationMotion.cs`, `FormationClock.cs`, `Server\Enemies.Formations.cs` |
 | The simulator | `Shared\EnemyAi\AiSim.cs`, `AiSimUnit.cs` |
 | The Formation tab | `Launcher\EnemyAi\FormationTab*.cs`, `FormationEditors.cs`, `FormationHelp.cs` |
 | The lists the editor shows | `Shared\EnemyAi\AiCatalog.cs` |
@@ -210,7 +210,7 @@ On the state, either the single fields (`summon`, `summonAi`, `summonRole`, `sum
 |---|---|
 | `here` | On the summoner, facing up the map. A fixed gun keeps its pattern. Distance is ignored. |
 | `behind`, `front`, `left`, `right` | That side, `distance` away (0 means 5), fanned 40 degrees when several spawn. |
-| `near` | Random within `distance`, mostly close. A 0 is read as 5: to stay on the summoner use `here`, or a very small `distance`. |
+| `near` | Random within `distance`, mostly close. 0 stays on the summoner; a line with no `distance` uses 5. |
 | `random` | Spread over the whole circle. 0 means radius 5. |
 | `ring` | Fixed slots on the circle. `max` is the slot count (`count` when `max` is 0). `angle` is slot 0. |
 | `point:<formation>/<id>` | On a point of a formation. |
@@ -239,6 +239,8 @@ A formation is not an AI. It says who is born with the leader, where they sit, a
 ```
 
 `bindToUnit` true means a leader of that unit brings the formation even when its AI is generic (the train, the Sergeant Pup, the Five Star). False means only an AI that names `"formation": "<id>"` brings it (the Ambassador body). Do not both bind a formation and also summon the same pieces from the AI: the Ambassador's cats are summons of `ambassador.json`, and `ambassador_body.json` stays unbound so they are not born twice.
+
+`"wholeGroup": true` (with `bindToUnit`) is for a formation that is a whole open-world group: a group with no leader that holds only the leader unit and members of the formation spawns as the formation alone, instead of a random mix in which pieces come loose.
 
 `points` are x to the right and y in front of the leader. A member `place.kind` of `points` uses `motion`: `patrol` (vertex to vertex, `pause`, `speed`, `spin`), `fixed`, `toward`, `orbit` (`orbitRadius`). `place.point` empty plus `count` spreads the copies across the vertices. A `ring` with `count` 1, repeated by 30 degrees, is a clock face.
 
@@ -269,9 +271,9 @@ The leader's own flight is its AI. A chain will look like whatever that AI does:
 | `spin` | degrees every glued piece turns on itself during the state. 360 ends facing as before |
 | `ease` | true = the turn and the spin start and stop gently |
 
-`start` is the state the formation is born in (empty = the first). A ring with `"relative": true` in its `place` counts `angle` from the leader's nose, turns when the leader turns and keeps the pieces facing the way the leader faces; without it the angle is on the map. A link takes `"inState": ["turn"]` to count only in those states, and `"do": {"state": "turn"}` goes to a state, when the piece in `when.died` dies or when the first living piece of `when.member` falls under `when.healthBelow`. The leader's death ends the formation, so it is no trigger. The states run on the formation's age; the server, the simulator and the Formation tab share `FormationClock.cs`.
+`start` is the state the formation is born in (empty = the first). A ring with `"relative": true` in its `place` counts `angle` from the leader's nose, turns when the leader turns and keeps the pieces facing the way the leader faces; without it the angle is on the map. The states run on the formation's age; the server, the simulator and the Formation tab share `FormationClock.cs`.
 
-`"wholeGroup": true` (with `bindToUnit`) is for a formation that is a whole open-world group: a group with no leader that holds only the leader unit and members of the formation spawns as the formation alone, instead of a random mix in which pieces come loose.
+A link takes `"inState": ["turn"]` to count only in those states. Outside them a health line waits, while a death is not heard later. `"do": {"state": "turn"}` sends the formation to a state when the piece in `when.died` dies (`any` = each piece that dies), or when the piece in `when.member` (else the first living one of `when.role`) is down to `when.healthBelow`. The pieces that are left carry on after the leader dies, but the Formation tab does not offer the leader's death as this trigger.
 
 ## Examples to copy from
 

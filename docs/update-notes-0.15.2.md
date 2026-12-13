@@ -45,6 +45,10 @@ Checked with an export on a copy of the game and in the launcher window; not com
 **Fix: a formation led by a generic AI went to every unit that ran that AI.**
 `grunt_leader` names `generic_charge` as its leader's AI, so every unit running `generic_charge` was born with two grunts (the Riddle cubes and some Meowza copies of the Arena among them). A generic AI no longer brings a formation; `grunt_leader` still goes with the Grunt leader.
 
+**Fix: a `near` summon with distance 0 stays on the summoner.**
+The editor says 0 puts the units on the summoner, but the game read it as 5 and scattered them. It works now for a summon line, the single summon fields and the units left on death. A line with no distance still uses 5, and no shipped AI changes.
+The help of the **Zigzag** movement also names the fields it reads: `distance` (the length of a dash), not `interval`.
+
 ## Launcher
 
 **The Server tab's side menu scrolls.**

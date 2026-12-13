@@ -58,7 +58,7 @@ public sealed class AiSummonOrder
             Ai = line.Ai,
             Role = line.Role,
             Place = line.Place.Length == 0 ? "behind" : line.Place,
-            Distance = line.Distance <= 0f ? 5f : line.Distance,
+            Distance = AiSummonEntry.LineDistance(line.Place, line.Distance),
             Angle = line.Angle,
             Max = line.Max,
             Facing = line.Facing ?? "",

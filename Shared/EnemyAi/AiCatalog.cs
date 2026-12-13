@@ -55,7 +55,7 @@ public static class AiCatalog
         new AiOption("path", "Follow a path",
             "Flies through the points of \"points\" (each one [x, y] relative to where the unit was born) and starts again. Uses: points, speed."),
         new AiOption("zigzag", "Zigzag toward the player",
-            "Flies toward the player, swapping side every few seconds. Uses: deviation (how wide), interval, speed."),
+            "Straight dashes toward the player, swapping side after each one. Uses: distance (length of a dash), deviation (how wide), speed, pause, jitter."),
         new AiOption("steps", "Walk a shape",
             "Straight steps of a fixed length, then a turn by a fixed angle, and the same again. The path does not follow the player. Square turns 90 degrees, hexagon 60, triangle 120, octagon 45. Grid turns 90 degrees left or right at random and stays on a lattice. Custom uses the angle you type. Spin 1 turns right and -1 turns left, so a square, hexagon, triangle or octagon closes. On Custom, spin 0 alternates. A summon line set to corner appears at each turn. Uses: shape, distance, angle, spin, pause, speed."),
         new AiOption("builtin", "Built-in flight",

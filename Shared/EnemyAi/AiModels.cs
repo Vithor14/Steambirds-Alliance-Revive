@@ -232,6 +232,10 @@ public sealed class AiSummonEntry
     public static bool IsNear(string? place) =>
         place != null && place.Trim().Equals("near", StringComparison.OrdinalIgnoreCase);
 
+    // The distance a line really uses: 0 means DefaultDistance, except for "near", where 0 stays on the summoner.
+    public static float LineDistance(string? place, float distance) =>
+        distance > 0f ? distance : IsNear(place) ? 0f : DefaultDistance;
+
     // A random point within Distance of the summoner, spread evenly over the whole circle (near gathers them close to the center).
     // Distance 0 means 5, as for the places on a side.
     public static bool IsRandom(string? place) =>
@@ -365,7 +369,8 @@ public sealed class AiStateFile
     public string? SummonAi { get; set; }
     public string? SummonRole { get; set; }
     public string? SummonPlace { get; set; }
-    public float SummonDistance { get; set; }
+    // Null (not written) is the default distance, so it is not taken for the 0 of "near".
+    public float? SummonDistance { get; set; }
     public string? SummonFacing { get; set; }
     public float SummonTurn { get; set; }
     public float SummonAngle { get; set; }

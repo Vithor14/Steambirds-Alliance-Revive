@@ -1457,7 +1457,7 @@
   "Corridors": "Corredores",
   "Finds a unit by its name, its name in the game, its AI or its folder.": "Acha uma unidade pelo nome, pelo nome no jogo, pela IA ou pela pasta.",
   "Flies through the points of \"points\" (each one [x, y] relative to where the unit was born) and starts again. Uses: points, speed.": "Voa pelos pontos de \"points\" (cada um [x, y] em relação ao lugar onde a unidade nasceu) e recomeça. Usa: points, speed.",
-  "Flies toward the player, swapping side every few seconds. Uses: deviation (how wide), interval, speed.": "Voa em direção ao jogador, trocando de lado a cada poucos segundos. Usa: deviation (a largura), interval, speed.",
+  "Straight dashes toward the player, swapping side after each one. Uses: distance (length of a dash), deviation (how wide), speed, pause, jitter.": "Investidas retas em direção ao jogador, trocando de lado depois de cada uma. Usa: distance (o comprimento da investida), deviation (a largura), speed, pause, jitter.",
   "Follow a path": "Seguir um caminho",
   "True when the units this unit summoned that are still alive number at most this value (0 = all of them are dead). Unit and role, when set, count only that kind.": "Verdadeira quando as unidades que esta unidade invocou e ainda estão vivas são no máximo este valor (0 = todas morreram). Unidade e papel, quando preenchidos, contam só esse tipo.",
   "u": "u",
