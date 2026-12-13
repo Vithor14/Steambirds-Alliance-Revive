@@ -18,10 +18,10 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Open world: Mecha Hunting Grounds | 7 | 6 | 6 | 0 |
 | Open world: Local Guard Post | 8 | 8 | 8 | 1 |
 | Open world: Poison Farms | 8 | 7 | 5 | 2 |
-| Open world: Dog Base | 9 | 8 | 1 | 0 |
+| Open world: Dog Base | 9 | 8 | 2 | 0 |
 | Open world: Graveyard | 27 | 26 | 4 | 2 |
 | Open world: Fishing Zone | 8 | 8 | 7 | 0 |
-| Open world: Hospital Area | 7 | 7 | 0 | 0 |
+| Open world: Hospital Area | 7 | 7 | 1 | 1 |
 | Open world: Egyptian Dig | 13 | 12 | 2 | 0 |
 | Open world: Robot Factory | 18 | 15 | 1 | 0 |
 | Open world: Noble Estates | 15 | 15 | 2 | 0 |
@@ -46,7 +46,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Dungeon: Training Grounds (tutorial) | 11 | 4 | 1 | 0 |
 | Open world: event bosses | 7 | 6 | 6 | 0 |
 | Not in any biome or dungeon | 1024 | 416 | 3 | 0 |
-| **Whole game (each unit once)** | **1635** | **860** | **92** | **14** |
+| **Whole game (each unit once)** | **1635** | **860** | **94** | **15** |
 
 ## Open world: City Ruins
 
@@ -125,7 +125,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Open world: Dog Base
 
-`midlands`, tier 3 - 9 units, 1 of 8 armed units and bosses have an AI.
+`midlands`, tier 3 - 9 units, 2 of 8 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -134,7 +134,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 **Armed units** (7)
 
 - [ ] `advancer` - Terrier Carrier
-- [ ] `drone` - Mutt
+- [x] `drone` - Mutt - AI `new_drone_ai`
 - [ ] `hopper` - Mini-Terrier
 - [ ] `hopperleader` - Max-Terrier
 - [ ] `stardog` - Beta Dog
@@ -205,7 +205,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Open world: Hospital Area
 
-`highlands2`, tier 4 - 7 units, 0 of 7 armed units and bosses have an AI.
+`highlands2`, tier 4 - 7 units, 1 of 7 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -217,8 +217,8 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `hurtsnakeleader` - Surgeon
 - [ ] `pulser` - Plague Reactor
 - [ ] `pulserminion` - Fever Virus
-- [ ] `sweeper` - Disinfector
-- [ ] `sweeperminion` - Disinfector
+- [ ] `sweeper` - Disinfector - **leads formation** `sweeper`
+- [x] `sweeperminion` - Disinfector - AI `world_formation_turret` - **part of formation** `sweeper`
 
 ## Open world: Egyptian Dig
 

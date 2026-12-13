@@ -285,6 +285,8 @@ public static partial class Enemies
         public float Rot;
         // Degrees the body is turned on top of the heading its formation gives it (the spinRate of its AI state).
         public float SpinAngle;
+        // Heading a glued formation piece moves on when it is not the way it faces (FormationMotion.Pose.Course). Null = Rot.
+        public float? Course;
         public float Vel;
         public float HomeX;
         public float HomeY;

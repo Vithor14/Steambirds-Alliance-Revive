@@ -39,6 +39,9 @@ public sealed class AiMove
     public float SpeedMult { get; set; } = 1f;
     // orbit: who the circle is around. Empty = the player. "leader", "summoner" or "home".
     public string Around { get; set; } = "";
+    // wander: false (the default) keeps the points relative to the place the unit wanders around, so they move with it. True picks each
+    // point around the place as it is at that moment and leaves it where it is on the map: the point does not follow the place.
+    public bool Absolute { get; set; }
     // orbit: stay on a fixed angle of the circle (spinRate degrees per second, angle where it starts) instead of chasing a point ahead.
     public bool Lock { get; set; }
     public float Angle { get; set; }

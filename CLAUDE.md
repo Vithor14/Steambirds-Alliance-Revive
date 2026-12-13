@@ -227,6 +227,8 @@ In-game testing is done by the user. When they report a test, read `server-repor
   files (`Enemies.cs`, `Game.cs` and the like are split into `partial` files by topic): read only the ranges you need.
 - Maps and game content go in data files, never hardcoded (map editor, community dungeons). Map field names are in
   English (`floor`, `decor`, `buildings`...).
+- **New units:** before you make or change a unit (its AI, a behavior, a formation or a boss fight), read
+  `docs\writing-enemy-ai.md` and follow it, its "Before you finish" list included.
 - Launcher: workflows and editors are tabs, sub-tabs and drop-downs, not windows (only short confirmations and small pickers are dialogs). Creator tools
   (CREATE) and host tools (Server) stay apart: a settings file is either the creator's or the host's (`_dungeonassets.json` / `_dungeonhost.json`).
 - Launcher: a feature that does not exist yet in the game/server still gets its menu, greyed out and disabled. New screens use

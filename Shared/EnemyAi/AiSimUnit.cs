@@ -378,7 +378,8 @@ public sealed class AiSimUnit
                 SummonerX = Summoner != null ? Summoner.X : 0f, SummonerY = Summoner != null ? Summoner.Y : 0f,
                 SummonerRot = Summoner != null ? Summoner.Rot : 0f,
                 CountSiblings = name => world.CountSiblings(this, name),
-                SummonerState = Summoner != null && !Summoner.Dead ? Summoner.StateId : ""
+                SummonerState = Summoner != null && !Summoner.Dead ? Summoner.StateId : "",
+                SummonerDied = Summoner != null && Summoner.Dead
             };
             o = runtime.Step(sense);
             if (o.Entered)

@@ -39,8 +39,21 @@ internal sealed partial class FormationTab
             return L.T("Shield") + " " + string.Join(", ", link.Shield) + (whileWhat.Length > 0 ? " / " + whileWhat : "");
         }
         if (link.When != null && link.Do != null)
-            return (link.When.Died ?? link.When.Role ?? "") + " -> " + link.Do.Kind + " " + link.Do.Target;
+            return (link.When.Died ?? link.When.Member ?? link.When.Role ?? "") + " -> " + link.Do.Kind + " " + link.Do.Target;
         return L.T("Link");
+    }
+
+    // The states a link is limited to, as they show after its text.
+    private static string LinkStates(FormationLink link) =>
+        link.InState == null || link.InState.Count == 0 ? "" : "  [" + string.Join(", ", link.InState) + "]";
+
+    private static string StateText(FormationStateDef state)
+    {
+        string text = state.Id + "   " + (state.Duration > 0f ? state.Duration.ToString("0.##") + " s" : L.T("no time limit"));
+        if (state.Turn != 0f) text += "   " + L.F("turns {0}°", state.Turn.ToString("0"));
+        if (state.Spin != 0f) text += "   " + L.F("spins {0}°", state.Spin.ToString("0"));
+        if (!string.IsNullOrWhiteSpace(state.Next)) text += "   -> " + state.Next;
+        return text;
     }
 
     private static string PointText(FormationPoint point) =>
@@ -50,7 +63,7 @@ internal sealed partial class FormationTab
     {
         if (filling || current == null || index < 0) return;
         ReplaceItem(box, index, text);
-        if (box == members) linkEditor.Show(LinkOf(links), MemberIds());
+        if (box == members) linkEditor.Show(LinkOf(links), MemberIds(), StateIds());
         Touch();
         RefreshCanvas();
     }
@@ -122,7 +135,7 @@ internal sealed partial class FormationTab
                 {
                     Kind = place.Kind, X = place.X, Y = place.Y, Radius = place.Radius, Spin = place.Spin, Angle = place.Angle,
                     Count = place.Count, Distance = place.Distance, Motion = place.Motion, Point = place.Point, Pause = place.Pause,
-                    Speed = place.Speed, OrbitRadius = place.OrbitRadius
+                    Speed = place.Speed, OrbitRadius = place.OrbitRadius, Relative = place.Relative
                 }
             };
             if (answer.Value.CountUp)
@@ -211,7 +224,7 @@ internal sealed partial class FormationTab
     {
         public LinkItem(FormationLink link) { Link = link; }
         public FormationLink Link { get; }
-        public override string ToString() => LinkText(Link);
+        public override string ToString() => LinkText(Link) + LinkStates(Link);
     }
 
     private static FormationLink? LinkOf(ListBox box) => (box.SelectedItem as LinkItem)?.Link;
@@ -235,7 +248,7 @@ internal sealed partial class FormationTab
     private void ShowLink()
     {
         shownLink = LinkOf(links);
-        linkEditor.Show(shownLink, MemberIds());
+        linkEditor.Show(shownLink, MemberIds(), StateIds());
     }
 
     private static int IndexOf(ListBox box, FormationLink? link)
@@ -261,6 +274,109 @@ internal sealed partial class FormationTab
         current.Links.Remove(link);
         RefreshLinks(null);
         Touch();
+    }
+
+    // ------------------------------------------------------------------ states
+
+    private List<string> StateIds() =>
+        current?.States == null ? new List<string>() : current.States.Where(s => s != null && !string.IsNullOrWhiteSpace(s.Id)).Select(s => s.Id).ToList();
+
+    private FormationStateDef? SelectedState() =>
+        current?.States != null && stateList.SelectedIndex >= 0 && stateList.SelectedIndex < current.States.Count
+            ? current.States[stateList.SelectedIndex] : null;
+
+    private void ShowState() => stateEditor.Show(SelectedState(), StateIds());
+
+    private void FillStates()
+    {
+        stateList.Items.Clear();
+        if (current?.States != null)
+            foreach (FormationStateDef state in current.States) stateList.Items.Add(StateText(state));
+    }
+
+    // Shows the list again with the row "at" selected, after the states were added, removed, moved or renamed.
+    private void RefreshStates(int at)
+    {
+        filling = true;
+        FillStates();
+        stateList.SelectedIndex = stateList.Items.Count == 0 ? -1 : Math.Clamp(at, 0, stateList.Items.Count - 1);
+        filling = false;
+        ShowState();
+        FillStartState();
+        ShowLink();
+        UpdateListButtons();
+        Touch();
+        canvas.Restart();
+    }
+
+    private void AddState()
+    {
+        if (current == null) return;
+        current.States ??= new List<FormationStateDef>();
+        int n = current.States.Count + 1;
+        while (current.States.Any(s => s.Id.Equals("state" + n, StringComparison.OrdinalIgnoreCase))) n++;
+        current.States.Add(new FormationStateDef { Id = "state" + n, Duration = 5f });
+        RefreshStates(current.States.Count - 1);
+    }
+
+    private void RemoveState()
+    {
+        if (current?.States == null || SelectedState() is not FormationStateDef state) return;
+        int at = stateList.SelectedIndex;
+        current.States.Remove(state);
+        if (current.States.Count == 0)
+        {
+            // A formation without states behaves as before there were states.
+            current.States = null;
+            current.Start = null;
+        }
+        RefreshStates(at);
+    }
+
+    private void MoveState(int by)
+    {
+        if (current?.States == null || SelectedState() == null) return;
+        int from = stateList.SelectedIndex;
+        int to = from + by;
+        if (to < 0 || to >= current.States.Count) return;
+        (current.States[from], current.States[to]) = (current.States[to], current.States[from]);
+        RefreshStates(to);
+    }
+
+    // F2 on the states list: a new id for the selected state.
+    private void RenameState()
+    {
+        if (current == null || SelectedState() is not FormationStateDef state) return;
+        string? typed = AiPrompt.Ask(FindForm()!, L.T("Rename state"), L.T("New id of the state:"), state.Id);
+        if (string.IsNullOrWhiteSpace(typed) || typed.Trim() == state.Id) return;
+        string next = typed.Trim();
+        if (StateIds().Any(s => !s.Equals(state.Id, StringComparison.OrdinalIgnoreCase) && s.Equals(next, StringComparison.OrdinalIgnoreCase)))
+        {
+            Ui.ShowError(FindForm(), L.F("There is already a state called \"{0}\".", next));
+            return;
+        }
+        string old = state.Id;
+        state.Id = next;
+        OnStateRenamed(old, next);
+    }
+
+    // A state changed its id: everything that named the old one follows.
+    private void OnStateRenamed(string old, string next)
+    {
+        if (current == null) return;
+        bool Same(string? value) => old.Equals((value ?? "").Trim(), StringComparison.OrdinalIgnoreCase);
+        foreach (FormationStateDef state in current.States ?? new List<FormationStateDef>())
+            if (Same(state.Next)) state.Next = next;
+        if (Same(current.Start)) current.Start = next;
+        foreach (FormationLink link in current.Links)
+        {
+            if (link.InState != null)
+                for (int i = 0; i < link.InState.Count; i++)
+                    if (Same(link.InState[i])) link.InState[i] = next;
+            if (link.Do != null && link.Do.Kind == "state" && Same(link.Do.Target)) link.Do.Target = next;
+        }
+        RefreshStates(stateList.SelectedIndex);
+        RefreshLinks(LinkOf(links));
     }
 
     // ------------------------------------------------------------------ points

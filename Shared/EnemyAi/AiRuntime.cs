@@ -28,6 +28,9 @@ public struct AiSense
     public Func<string, int>? CountSiblings;
     // The id of the state the summoner's AI is in now ("" = it has none): the summonerInState condition.
     public string SummonerState;
+    // The unit was summoned and its summoner is dead or gone (HasSummoner is false for that too, and for a unit nobody summoned):
+    // the summonerDead condition.
+    public bool SummonerDied;
 }
 
 // A summon the AI asks for: the caller creates "Count" units of the type near the summoner.
@@ -129,8 +132,11 @@ public sealed class AiRuntime
     private double enteredAt;
     private float[][] rolled = Array.Empty<float[]>();
 
-    // wander
-    private float patrolX, patrolY;
+    // wander: the destination is kept as an offset from the place it wanders around (home, the player, the summoner or the leader),
+    // so it follows that place when it moves. With AiMove.Absolute it is an offset from where that place was when the point was
+    // picked (patrolCX, patrolCY), so the point stays where it is on the map.
+    private float patrolDX, patrolDY;
+    private float patrolCX, patrolCY;
     private double nextPatrol;
     private bool needPatrol = true;
 
@@ -501,6 +507,9 @@ public sealed class AiRuntime
             case "summonerInState":
                 result = s.HasSummoner && c.State.Length > 0 && string.Equals(s.SummonerState ?? "", c.State, StringComparison.Ordinal);
                 break;
+            case "summonerDead":
+                result = s.SummonerDied;
+                break;
             case "summonsAtMost":
             {
                 int alive = s.SummonsAlive;
@@ -548,6 +557,22 @@ public sealed class AiRuntime
                 cy = s.TargetY;
                 return s.HasTarget;
         }
+    }
+
+    // The place a wander move wanders around: "player", "summoner", "leader" or "home". Empty (and anything else) is home, the way wander
+    // always worked. When that place is not there this tick (no player, the summoner or the leader is gone) it is home too.
+    private static void WanderCenter(string? around, in AiSense s, out float cx, out float cy)
+    {
+        string kind = (around ?? "").Trim().ToLowerInvariant();
+        if ((kind == "player" && s.HasTarget) || (kind == "summoner" && s.HasSummoner) || (kind == "leader" && s.HasLeader))
+        {
+            if (kind == "player") { cx = s.TargetX; cy = s.TargetY; }
+            else if (kind == "summoner") { cx = s.SummonerX; cy = s.SummonerY; }
+            else { cx = s.LeaderX; cy = s.LeaderY; }
+            return;
+        }
+        cx = s.HomeX;
+        cy = s.HomeY;
     }
 
     // Flies to a circle of "radius" around (cx, cy) and goes around it; far from the circle it goes at "farSpeed".
@@ -941,20 +966,30 @@ public sealed class AiRuntime
                 break;
 
             case "wander":
-                if (needPatrol || s.Now >= nextPatrol || AiMath.Distance(s.X, s.Y, patrolX, patrolY) < 3f)
+            {
+                // Around home unless the move says another place. A place that is not there (no player, the summoner died, no leader)
+                // is replaced by home, so the unit never stops wandering.
+                WanderCenter(m.Around, s, out float wx, out float wy);
+                // The point follows the place, unless the move asks for fixed points: then it is measured from where the place was when
+                // the point was picked.
+                float baseX = m.Absolute ? patrolCX : wx, baseY = m.Absolute ? patrolCY : wy;
+                if (needPatrol || s.Now >= nextPatrol || AiMath.Distance(s.X, s.Y, baseX + patrolDX, baseY + patrolDY) < 3f)
                 {
                     float angle = (float)(rng.NextDouble() * Math.PI * 2.0);
                     float r = Math.Max(1f, m.Distance) * (0.35f + 0.65f * (float)rng.NextDouble());
-                    patrolX = s.HomeX + MathF.Sin(angle) * r;
-                    patrolY = s.HomeY + MathF.Cos(angle) * r;
+                    patrolDX = MathF.Sin(angle) * r;
+                    patrolDY = MathF.Cos(angle) * r;
+                    patrolCX = baseX = wx;
+                    patrolCY = baseY = wy;
                     float interval = Math.Max(0.5f, m.Interval);
                     nextPatrol = s.Now + interval * (0.8 + 0.4 * rng.NextDouble());
                     needPatrol = false;
                 }
-                o.TargetX = patrolX;
-                o.TargetY = patrolY;
+                o.TargetX = baseX + patrolDX;
+                o.TargetY = baseY + patrolDY;
                 o.TargetVel = top * speed;
                 break;
+            }
 
             case "hold":
             {

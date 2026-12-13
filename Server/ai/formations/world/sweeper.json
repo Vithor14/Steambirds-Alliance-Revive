@@ -1,0 +1,102 @@
+{
+  "format": 1,
+  "id": "sweeper",
+  "name": "sweeper",
+  "author": "Steambirds Revive",
+  "description": "The Disinfector (sweeper) and its three small Disinfectors, 120 degrees apart around it. All of them face the way it flies, also while they turn. The big one takes no damage while any of them lives. Only one of the three can be hurt, and when it falls the next one opens. They hold ten seconds, then turn 420 degrees in four seconds, so each turn leaves the open one 60 degrees further round. Reconstruction: the original movement is not in the game files.",
+  "bindToUnit": true,
+  "wholeGroup": true,
+  "leader": {
+    "unit": "sweeper",
+    "ai": ""
+  },
+  "spacing": 1.7,
+  "points": [],
+  "members": [
+    {
+      "id": "m1",
+      "unit": "sweeperminion",
+      "ai": "world_formation_turret",
+      "role": "minion",
+      "place": {
+        "kind": "ring",
+        "x": 0,
+        "y": 0,
+        "radius": 5,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "relative": true
+      }
+    },
+    {
+      "id": "m2",
+      "unit": "sweeperminion",
+      "ai": "world_formation_turret",
+      "role": "minion",
+      "place": {
+        "kind": "ring",
+        "x": 0,
+        "y": 0,
+        "radius": 5,
+        "spin": 0,
+        "angle": 120,
+        "count": 1,
+        "relative": true
+      }
+    },
+    {
+      "id": "m3",
+      "unit": "sweeperminion",
+      "ai": "world_formation_turret",
+      "role": "minion",
+      "place": {
+        "kind": "ring",
+        "x": 0,
+        "y": 0,
+        "radius": 5,
+        "spin": 0,
+        "angle": 240,
+        "count": 1,
+        "relative": true
+      }
+    }
+  ],
+  "links": [
+    {
+      "shield": [
+        "leader"
+      ],
+      "whileRole": "minion",
+      "effect": "enemyShieldZone_1"
+    },
+    {
+      "shield": [
+        "m2",
+        "m3"
+      ],
+      "whileAlive": "m1"
+    },
+    {
+      "shield": [
+        "m3"
+      ],
+      "whileAlive": "m2"
+    }
+  ],
+  "start": "hold",
+  "states": [
+    {
+      "id": "hold",
+      "duration": 10,
+      "next": "turn"
+    },
+    {
+      "id": "turn",
+      "duration": 4,
+      "next": "hold",
+      "turn": 420,
+      "ease": true
+    }
+  ]
+}

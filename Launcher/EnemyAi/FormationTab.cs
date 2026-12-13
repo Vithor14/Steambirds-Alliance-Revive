@@ -118,12 +118,16 @@ internal sealed partial class FormationTab : UserControl
         pointList.Items.Clear();
         if (file != null)
             foreach (FormationPoint point in file.Points) pointList.Items.Add(PointText(point));
+        FillStates();
+        FillStartState();
         filling = false;
         if (members.Items.Count > 0) members.SelectedIndex = 0;
         else ShowMember();
         RefreshLinks(null);
         if (pointList.Items.Count > 0) pointList.SelectedIndex = 0;
         else ShowPoint();
+        if (stateList.Items.Count > 0) stateList.SelectedIndex = 0;
+        else ShowState();
         FillSummons();
         RefreshCanvas();
         UpdateListButtons();
@@ -151,6 +155,8 @@ internal sealed partial class FormationTab : UserControl
     private void Pull()
     {
         if (current == null) return;
+        // A state id still being typed goes in first.
+        stateEditor.Commit();
         current.Name = current.Id;
         current.Description = descriptionBox.Text;
         current.Leader ??= new FormationWho();
@@ -158,6 +164,7 @@ internal sealed partial class FormationTab : UserControl
         current.Leader.Ai = AiFill.Id(leaderAi);
         current.Spacing = (float)spacing.Value;
         current.BindToUnit = bindToUnit.Checked;
+        current.WholeGroup = wholeGroup.Checked;
     }
 
     // An AI was renamed (in the Enemy AI tab): the formations that use it follow. The files were already changed on the disk, so only

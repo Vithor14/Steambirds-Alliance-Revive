@@ -130,6 +130,10 @@ public sealed class AiSim
     private readonly List<(float X, float Y)> formationTrail = new List<(float X, float Y)>();
     private readonly HashSet<string> formationSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> formationFired = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    private readonly FormationClock formationClock = new FormationClock();
+
+    // The state the formation is in ("" when it has none).
+    public string FormationStateId => formationClock.StateId;
 
     // The leader of the edited unit's group (null = it has none). Applied by the next Reset.
     public AiSimSetup? LeaderSetup { get; set; }
@@ -271,6 +275,7 @@ public sealed class AiSim
         formationTrail.Clear();
         formationSeen.Clear();
         formationFired.Clear();
+        formationClock.Start(file, Time);
         foreach (FormationSlot slot in file.Expand())
         {
             // A summoned piece is born later, when a summon line of the leader's AI puts a unit in its place (SummonIntoFormation).
@@ -534,7 +539,7 @@ public sealed class AiSim
             };
             units.Add(unit);
             FormationMotion.Pose pose = FormationMotion.Place(slot, Main.X, Main.Y, Main.Rot, Main.Vel, file.Spacing,
-                formationTrail, file.Points, (float)Time);
+                formationTrail, file.Points, (float)Time, formationClock.At(file, Time));
             unit.Spawn(pose.X, pose.Y);
             unit.Rot = pose.Rot;
             made++;
@@ -601,6 +606,8 @@ public sealed class AiSim
     {
         FormationFile? file = Formation;
         if (file == null) return;
+        // Before the pieces are counted: the states go on also while a formation has no piece yet (they are summoned later).
+        if (formationClock.Step(file, Time) && formationClock.StateId.Length > 0) Log("formation state: " + formationClock.StateId);
         List<AiSimUnit> parts = units.Where(u => u.Role == AiSimUnit.RolePart).ToList();
         if (parts.Count == 0) return;
         if (formationTrail.Count == 0 || AiMath.Distance(formationTrail[^1].X, formationTrail[^1].Y, Main.X, Main.Y) >= 0.5f)
@@ -632,9 +639,14 @@ public sealed class AiSim
             });
         }
         var orders = new List<FormationOrder>();
-        FormationRules.Evaluate(file, actors, formationSeen, formationFired, orders);
+        FormationRules.Evaluate(file, actors, formationSeen, formationFired, orders, formationClock.StateId);
         foreach (FormationOrder order in orders)
         {
+            if (order.State.Length > 0)
+            {
+                if (formationClock.GoTo(file, order.State, Time)) Log("formation state: " + formationClock.StateId);
+                continue;
+            }
             if (!byId.TryGetValue(order.ActorId, out AiSimUnit? who) || who.Dead) continue;
             if (order.ClearShield) { who.ShieldSuppressed = true; who.SetShield(false); }
             if (order.HealFraction > 0f) who.Damage(-order.HealFraction);
@@ -643,12 +655,13 @@ public sealed class AiSim
         ApplyShieldFlags(Main, "leader", orders);
         foreach (AiSimUnit part in parts) ApplyShieldFlags(part, part.SlotId, orders);
 
+        FormationDial dial = formationClock.At(file, Time);
         foreach (AiSimUnit part in parts)
         {
             if (part.Dead || part.Slot == null || !part.Glued) continue;
             FormationSlot slot = part.Slot;
             FormationMotion.Pose pose = FormationMotion.Place(slot, Main.X, Main.Y, Main.Rot, Main.Vel, file.Spacing,
-                formationTrail, file.Points, (float)Time);
+                formationTrail, file.Points, (float)Time, dial);
             float spin = part.Last == null ? 0f : AiMotion.ScaledSpin(part.Last.SpinRate, part.Last.TurnMult, Tuning.TurnMult);
             part.SpinAngle = spin == 0f ? 0f : AiMath.NormalizeAngle(part.SpinAngle + spin * dt);
             if (slot.Rigid)

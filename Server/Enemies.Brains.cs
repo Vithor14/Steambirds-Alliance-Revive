@@ -127,7 +127,8 @@ public static partial class Enemies
             HasSummoner = enemy.Summoner != null && inst.Enemies.ContainsKey(enemy.Summoner.ShortId),
             SummonerX = enemy.Summoner?.X ?? 0f, SummonerY = enemy.Summoner?.Y ?? 0f, SummonerRot = enemy.Summoner?.Rot ?? 0f,
             CountSiblings = name => CountSiblings(inst, enemy, name),
-            SummonerState = enemy.Summoner != null && inst.Enemies.ContainsKey(enemy.Summoner.ShortId) ? enemy.Summoner.Ai?.State.Id ?? "" : ""
+            SummonerState = enemy.Summoner != null && inst.Enemies.ContainsKey(enemy.Summoner.ShortId) ? enemy.Summoner.Ai?.State.Id ?? "" : "",
+            SummonerDied = SummonerIsGone(inst, enemy)
         };
         AiOutput o = ai.Step(sense);
 
@@ -222,6 +223,16 @@ public static partial class Enemies
             alive++;
         }
         return alive;
+    }
+
+    // The unit was summoned and its summoner is no longer in the room, or is only a wreck playing its death (the summonerDead condition).
+    // A unit nobody summoned never has a summoner to lose.
+    private static bool SummonerIsGone(Instance inst, Enemy enemy)
+    {
+        Enemy? summoner = enemy.Summoner;
+        if (summoner == null) return false;
+        bool alive = inst.Enemies.TryGetValue(summoner.ShortId, out Enemy? found) && ReferenceEquals(found, summoner) && !summoner.Wreck;
+        return !alive;
     }
 
     private static int CountSiblings(Instance inst, Enemy enemy, string unit)

@@ -26,6 +26,10 @@ public sealed class FormationFile
     // When true, a unit with this leader name and only a generic AI still brings the formation (the train, the Pup, the Five Star).
     // When false, only an AI that names this file in its "formation" field brings it (the Ambassador body, the spirit-vessel example).
     public bool BindToUnit { get; set; } = true;
+    // Open world: a group with no leader that holds only the leader unit and members of this formation spawns as this formation
+    // alone, so none of its pieces comes loose (the Disinfector). Needs BindToUnit.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool WholeGroup { get; set; }
     public FormationWho Leader { get; set; } = new FormationWho();
     // Default gap of a chain, used when a member's place distance is 0 (a train car is about 1.2 units wide).
     public float Spacing { get; set; } = 1.7f;
@@ -34,7 +38,16 @@ public sealed class FormationFile
     public List<FormationMember> Members { get; set; } = new List<FormationMember>();
     public List<FormationLink> Links { get; set; } = new List<FormationLink>();
 
+    // States: the formation as a whole goes through named phases, each with a length and a turn of its ring pieces (the Sweeper holds
+    // still for ten seconds, then turns for four). Null or empty: the formation has no states and behaves as it always did.
+    // Start is the id of the state it is born in (null or empty: the first one). See FormationClock.cs for how a state runs.
+    public string? Start { get; set; }
+    public List<FormationStateDef>? States { get; set; }
+
     public string LeaderAi => (Leader?.Ai ?? "").Trim();
+
+    [JsonIgnore]
+    public bool HasStates => States != null && States.Any(s => s != null && !string.IsNullOrWhiteSpace(s.Id));
 
     // True when some piece is not born with the leader but created later by a summon line of the leader's AI ("member:<id>").
     [JsonIgnore]
@@ -89,6 +102,7 @@ public sealed class FormationFile
                     Y = place.Y,
                     Radius = place.Radius <= 0f ? 8f : place.Radius,
                     Spin = place.Spin,
+                    Relative = place.Relative,
                     Angle = place.Angle + (count > 1 && kind != "points" ? 360f * i / count : 0f),
                     RingIndex = i,
                     RingCount = count,
@@ -140,6 +154,11 @@ public sealed class FormationPlace
     public float Spin { get; set; }
     public float Angle { get; set; }
     public int Count { get; set; } = 1;
+    // ring: the circle is held to the leader's heading. Angle counts from the front of the leader (0 = straight ahead, clockwise), the
+    // circle turns when the leader turns, and the pieces face the way the leader faces. Off (the default): the angle is on the map and
+    // the pieces face along the circle. A state's turn and spin (FormationStateDef) move the pieces of a ring either way.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Relative { get; set; }
     // chain: map units behind the piece in front. Each copy of count uses this same gap. 0 uses the formation spacing.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public float Distance { get; set; }
@@ -167,6 +186,28 @@ public sealed class FormationPoint
     public float Y { get; set; }
 }
 
+// One phase of the formation (FormationFile.States). While it lasts the pieces of every ring advance by Turn degrees around the leader
+// and every glued piece turns by Spin degrees on itself, spread over Duration. When Duration is over the formation goes to Next.
+public sealed class FormationStateDef
+{
+    public string Id { get; set; } = "";
+    // Seconds the state lasts. 0: it has no end of its own, it stays until a link with the action "state" sends the formation elsewhere.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float Duration { get; set; }
+    // The state that follows when Duration is over. Empty: the next one in the list (the last one goes back to the first).
+    public string? Next { get; set; }
+    // Degrees every ring piece advances around the leader during the state (clockwise when positive). The advance is kept when the state
+    // ends: the next state starts from where this one left the ring. 420 is one lap and 60 degrees more.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float Turn { get; set; }
+    // Degrees each glued piece turns on itself during the state, on top of the way it faces. 360 is a full turn and leaves it facing as before.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float Spin { get; set; }
+    // false: Turn and Spin go at a constant rate. true: they start and stop gently (the rate follows a smooth curve).
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Ease { get; set; }
+}
+
 // shield: who is protected, and while whom. when + do: something that happens once (a death, a health line).
 public sealed class FormationLink
 {
@@ -179,6 +220,8 @@ public sealed class FormationLink
     public FormationWhen? When { get; set; }
     [JsonConverter(typeof(FormationDoConverter))]
     public FormationDo? Do { get; set; }
+    // The link only counts while the formation is in one of these states (ids of FormationFile.States). Null or empty: in every state.
+    public List<string>? InState { get; set; }
 }
 
 public sealed class FormationWhen
@@ -195,9 +238,10 @@ public sealed class FormationWhen
 
 public sealed class FormationDo
 {
-    // killAll, killBehind (the pieces behind the one that died in the chain), unshield, heal.
+    // killAll, killBehind (the pieces behind the one that died in the chain), unshield, heal, state (the formation goes to the state
+    // named in Target, from its start, whatever state it was in).
     public string Kind { get; set; } = "";
-    // A member id, "leader", "next" (the next living piece of the same role), or "role:<name>".
+    // A member id, "leader", "next" (the next living piece of the same role), or "role:<name>". For "state": the id of a state.
     public string Target { get; set; } = "";
     public float Amount { get; set; }
 }
@@ -222,6 +266,10 @@ public sealed class FormationDoConverter : JsonConverter<FormationDo>
                     break;
                 case "heal":
                     result.Kind = "heal";
+                    result.Target = reader.TokenType == JsonTokenType.String ? reader.GetString() ?? "" : "";
+                    break;
+                case "state":
+                    result.Kind = "state";
                     result.Target = reader.TokenType == JsonTokenType.String ? reader.GetString() ?? "" : "";
                     break;
                 case "killall":
@@ -255,9 +303,10 @@ public sealed class FormationDoConverter : JsonConverter<FormationDo>
         writer.WriteStartObject();
         if (value.Kind == "unshield") writer.WriteString("unshield", value.Target);
         else if (value.Kind == "heal") writer.WriteString("heal", value.Target);
+        else if (value.Kind == "state") writer.WriteString("state", value.Target);
         else writer.WriteString("kind", value.Kind.Length == 0 ? "killAll" : value.Kind);
         if (value.Kind == "heal" && value.Amount > 0f) writer.WriteNumber("amount", value.Amount);
-        if (value.Kind != "unshield" && value.Kind != "heal" && value.Target.Length > 0) writer.WriteString("target", value.Target);
+        if (value.Kind != "unshield" && value.Kind != "heal" && value.Kind != "state" && value.Target.Length > 0) writer.WriteString("target", value.Target);
         writer.WriteEndObject();
     }
 }
@@ -276,6 +325,8 @@ public sealed class FormationSlot
     // Map units behind the leader along the path. 0 means this slot was not expanded: use ChainIndex times the formation spacing.
     public float ChainDistance;
     public float X, Y, Radius = 8f, Spin, Angle;
+    // ring: the circle is held to the leader's heading (FormationPlace.Relative).
+    public bool Relative;
     public int RingIndex, RingCount = 1;
     public string Motion = "";
     public string Point = "";
@@ -381,8 +432,10 @@ public sealed class FormationLibrary
         ById[file.Id] = file;
         string unit = (file.Leader.Unit ?? "").Trim();
         if (file.BindToUnit && unit.Length > 0) ByLeaderUnit[unit] = file;
+        // A generic AI is shared by many units: naming it on the leader must not give this formation to all of them (the leader unit
+        // still brings it, through BindToUnit).
         string ai = (file.Leader.Ai ?? "").Trim();
-        if (ai.Length > 0) AiToId[ai] = file.Id;
+        if (ai.Length > 0 && !AiCatalog.IdOfReference(ai).StartsWith("generic_", StringComparison.OrdinalIgnoreCase)) AiToId[ai] = file.Id;
     }
 
     // The old formations.json ("trainA01": { kind, parts, slots, ... }). Skips a leader the new folder already has.

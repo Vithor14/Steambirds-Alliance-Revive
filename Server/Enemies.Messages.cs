@@ -133,8 +133,10 @@ public static partial class Enemies
     private static void WriteFields(NetBuffer m, Enemy enemy, bool withHealth, bool withEffect = false, bool withFlags = false, byte[]? guns = null)
     {
         uint mask = 1u | 2u | 4u | (withHealth ? 8u : 0u) | (withFlags ? 2048u : 0u) | (guns != null ? 4096u : 0u) | (withEffect ? 8192u : 0u);
-        float vx = MathF.Sin(enemy.Rot * Rad) * enemy.Vel;
-        float vy = MathF.Cos(enemy.Rot * Rad) * enemy.Vel;
+        // The velocity has its own direction: the client draws the unit facing Rot and moves it along the velocity.
+        float course = enemy.Course ?? enemy.Rot;
+        float vx = MathF.Sin(course * Rad) * enemy.Vel;
+        float vy = MathF.Cos(course * Rad) * enemy.Vel;
 
         m.WriteVariableUInt32(mask);
         WriteScaled(m, enemy.X, 1024f);

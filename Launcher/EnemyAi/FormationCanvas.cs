@@ -18,6 +18,8 @@ internal sealed class FormationCanvas : Control
     private readonly HashSet<string> suppressed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (float X, float Y, float Rot, float Vel)> body = new Dictionary<string, (float, float, float, float)>(StringComparer.OrdinalIgnoreCase);
     private float time;
+    // The states of the formation as the preview runs them.
+    private FormationClock clock = new FormationClock();
     private FormationFile? file;
     private int dragPoint = -1;
     private int motion;
@@ -46,6 +48,7 @@ internal sealed class FormationCanvas : Control
             {
                 float dt = 0.04f * Math.Clamp(SpeedScale, 0.25f, 4f);
                 time += dt;
+                clock.Step(file, time);
                 StepHealth(dt);
                 StepLeader(dt);
                 StepBodies(dt);
@@ -104,6 +107,7 @@ internal sealed class FormationCanvas : Control
             suppressed.Clear();
             deadFor.Clear();
             time = 0f;
+            clock = new FormationClock();
             dragPoint = -1;
             anchorReady = false;
         }
@@ -119,7 +123,17 @@ internal sealed class FormationCanvas : Control
         suppressed.Clear();
         deadFor.Clear();
         time = 0f;
+        clock = new FormationClock();
         anchorReady = false;
+        Invalidate();
+    }
+
+    // The states changed (or the start state did): they run again from the start.
+    public void Restart()
+    {
+        clock = new FormationClock();
+        time = 0f;
+        body.Clear();
         Invalidate();
     }
 
@@ -340,7 +354,7 @@ internal sealed class FormationCanvas : Control
         KeepTrail(lx, ly);
         foreach (FormationSlot slot in file.Expand())
         {
-            FormationMotion.Pose target = FormationMotion.Place(slot, lx, ly, rot, speed, file.Spacing, trail, file.Points, time);
+            FormationMotion.Pose target = FormationMotion.Place(slot, lx, ly, rot, speed, file.Spacing, trail, file.Points, time, clock.At(file, time));
             if (!body.TryGetValue(slot.Id, out (float X, float Y, float Rot, float Vel) at))
             {
                 body[slot.Id] = (target.X, target.Y, target.Rot, target.Speed);
@@ -420,7 +434,7 @@ internal sealed class FormationCanvas : Control
             if (body.TryGetValue(slot.Id, out (float X, float Y, float Rot, float Vel) at)) Consider(slot.Id, at.X, at.Y);
             else
             {
-                FormationMotion.Pose pose = FormationMotion.Place(slot, lx, ly, rot, speed, file.Spacing, trail, file.Points, time);
+                FormationMotion.Pose pose = FormationMotion.Place(slot, lx, ly, rot, speed, file.Spacing, trail, file.Points, time, clock.At(file, time));
                 Consider(slot.Id, pose.X, pose.Y);
             }
         }
@@ -457,6 +471,10 @@ internal sealed class FormationCanvas : Control
         (float lx, float ly, float rot, float speed) = Leader();
         if (trail.Count == 0 || AiMath.Distance(trail[^1].X, trail[^1].Y, lx, ly) >= 0.5f) trail.Add((lx, ly));
         KeepTrail(lx, ly);
+        // Also when paused: a formation just opened is in its first state.
+        clock.Step(file, time);
+        if (file.HasStates)
+            TextRenderer.DrawText(g, L.F("State: {0}", clock.StateId), Font, new Point(8, 6), palette.Muted);
 
         if (file.Points.Count >= 2)
         {
@@ -500,15 +518,20 @@ internal sealed class FormationCanvas : Control
                 poses[slot.Id] = (at.X, at.Y, at.Rot);
             else
             {
-                FormationMotion.Pose pose = FormationMotion.Place(slot, lx, ly, rot, speed, file.Spacing, trail, file.Points, time);
+                FormationMotion.Pose pose = FormationMotion.Place(slot, lx, ly, rot, speed, file.Spacing, trail, file.Points, time, clock.At(file, time));
                 poses[slot.Id] = (pose.X, pose.Y, pose.Rot);
             }
         }
         var orders = new List<FormationOrder>();
-        FormationRules.Evaluate(file, actors, seen, fired, orders);
+        FormationRules.Evaluate(file, actors, seen, fired, orders, clock.StateId);
         var shielded = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (FormationOrder order in orders)
         {
+            if (order.State.Length > 0)
+            {
+                clock.GoTo(file, order.State, time);
+                continue;
+            }
             if (order.ClearShield) suppressed.Add(order.ActorId);
             if (order.Shield && !suppressed.Contains(order.ActorId)) shielded[order.ActorId] = order.Effect ?? "";
             if (order.Kill) health[order.ActorId] = 0f;

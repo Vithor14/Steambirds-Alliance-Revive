@@ -13,10 +13,14 @@ public static partial class Enemies
         public readonly List<(float X, float Y)> Trail = new List<(float X, float Y)>();
         public readonly HashSet<string> SeenAlive = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public readonly HashSet<string> Fired = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // Which state of the formation file it is in and how far its states have turned the pieces.
+        public readonly FormationClock Clock = new FormationClock();
         public double BornAt;
         public double PlacedAt;
         public bool Frozen;
         public float AnchorX, AnchorY, AnchorRot;
+        // AnchorRot at the last placing: how fast the leader turns, for the velocity of a ring held to it.
+        public float PlacedRot;
     }
 
     // After the leader exists: creates the pieces its AI (or its unit, when the AI is generic) asks for.
@@ -167,6 +171,7 @@ public static partial class Enemies
             if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return;
             if (!inst.Enemies.TryGetValue(leaderId, out Enemy? leader)) return;
             var state = new FormationState { Def = def, Leader = leader, BornAt = now };
+            state.Clock.Start(def, 0);
             int glued = 0;
             foreach ((int id, FormationSlot slot) in made)
             {
@@ -259,11 +264,18 @@ public static partial class Enemies
             });
         }
 
+        double age = Math.Max(0, NowFor(inst) - f.BornAt);
+        f.Clock.Step(f.Def, age);
         var orders = new List<FormationOrder>();
-        FormationRules.Evaluate(f.Def, actors, f.SeenAlive, f.Fired, orders);
+        FormationRules.Evaluate(f.Def, actors, f.SeenAlive, f.Fired, orders, f.Clock.StateId);
         var kill = new List<Enemy>();
         foreach (FormationOrder order in orders)
         {
+            if (order.State.Length > 0)
+            {
+                f.Clock.GoTo(f.Def, order.State, age);
+                continue;
+            }
             if (!byId.TryGetValue(order.ActorId, out Enemy? who)) continue;
             if (!inst.Enemies.ContainsKey(who.ShortId)) continue;
             if (order.ClearShield) ClearShield(who);
@@ -305,14 +317,17 @@ public static partial class Enemies
             if (keepFrom > 0) f.Trail.RemoveRange(0, keepFrom);
         }
 
+        double age = Math.Max(0, NowFor(inst) - f.BornAt);
+        float dt = f.PlacedAt <= 0 ? 0.05f : (float)Math.Clamp(now - f.PlacedAt, 0, 0.25);
+        float leaderTurn = f.PlacedAt <= 0 || dt < 0.001f ? 0f : Math.Clamp(AiMath.NormalizeAngle(f.AnchorRot - f.PlacedRot) / dt, -360f, 360f);
+        f.PlacedRot = f.AnchorRot;
+        FormationDial dial = f.Clock.At(def, age).WithLeaderTurning(leaderTurn);
         foreach (Enemy part in f.Parts)
         {
             if (!inst.Enemies.ContainsKey(part.ShortId) || part.FormationSlot == null || !part.FormationSlot.Glued) continue;
             FormationSlot slot = part.FormationSlot;
-            double age = Math.Max(0, NowFor(inst) - f.BornAt);
-            float dt = f.PlacedAt <= 0 ? 0.05f : (float)Math.Clamp(now - f.PlacedAt, 0, 0.25);
             FormationMotion.Pose pose = FormationMotion.Place(slot, f.AnchorX, f.AnchorY, f.AnchorRot, leader.Vel, def.Spacing,
-                f.Trail, def.Points, (float)age);
+                f.Trail, def.Points, (float)age, dial);
             // A piece whose AI spins its body (spinRate) turns in place on top of the heading the formation gives it.
             float spin = SpinOf(part);
             part.SpinAngle = spin == 0f ? 0f : AiMath.NormalizeAngle(part.SpinAngle + spin * dt);
@@ -321,6 +336,7 @@ public static partial class Enemies
                 part.X = pose.X;
                 part.Y = pose.Y;
                 part.Rot = AiMath.NormalizeAngle(pose.Rot + part.SpinAngle);
+                part.Course = pose.Course ?? pose.Rot;
                 part.Vel = pose.Speed;
             }
             else if (slot.Kind == "follow")
@@ -389,7 +405,7 @@ public static partial class Enemies
             EnemyType? type = GetEnemyType(key);
             if (type == null) continue;
             FormationMotion.Pose pose = FormationMotion.Place(slot, state.AnchorX, state.AnchorY, state.AnchorRot, leader.Vel, state.Def.Spacing,
-                state.Trail, state.Def.Points, age);
+                state.Trail, state.Def.Points, age, state.Clock.At(state.Def, age));
             Enemy? fresh = CreateEnemy(inst, key, type, pose.X, pose.Y, leader.FromWave, now, log ?? ((_, _) => { }));
             if (fresh == null) break;
             fresh.Rot = pose.Rot;

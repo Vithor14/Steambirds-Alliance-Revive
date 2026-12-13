@@ -1,4 +1,5 @@
 using Lidgren.Network;
+using SteambirdsAi;
 
 // Open world: the regions the player flies over and the enemies of the spawn sites.
 //
@@ -498,6 +499,10 @@ public static partial class WorldServer
             if (!family.Solo && family.Leaders.Count > 0) templates.Add((family.Leaders[random.Next(family.Leaders.Count)], true));
             while (templates.Count < size && family.Members.Count > 0) templates.Add((family.Members[random.Next(family.Members.Count)], false));
             if (templates.Count == 0 && family.Leaders.Count > 0) templates.Add((family.Leaders[0], true));
+
+            // A formation marked "wholeGroup" (the Disinfector) takes a leaderless group that holds nothing but it and its pieces.
+            if (!family.Solo && family.Leaders.Count == 0 && WholeFormationLeader(family.Members) is string whole)
+                templates = new List<(string Template, bool Leader)> { (whole, true) };
         }
 
         // A formation (the Five Star ring, and any other leader that has one) replaces the random escorts:
@@ -525,6 +530,20 @@ public static partial class WorldServer
         }
 
         return PlaceSiteUnits(s, handle, site, templates, formationOwns, settings, now, log, "", leadFormation);
+    }
+
+    // The unit of the group whose "wholeGroup" formation holds every other unit of the group, or null when there is none.
+    private static string? WholeFormationLeader(IReadOnlyList<string> units)
+    {
+        foreach (string unit in units)
+        {
+            FormationFile? formation = Formations.For(unit);
+            if (formation == null || !formation.WholeGroup) continue;
+            bool whole = units.All(other => other.Equals(unit, StringComparison.OrdinalIgnoreCase) ||
+                formation.Members.Any(m => m.Unit.Split('|').Any(u => u.Trim().Equals(other, StringComparison.OrdinalIgnoreCase))));
+            if (whole && units.Any(other => !other.Equals(unit, StringComparison.OrdinalIgnoreCase))) return unit;
+        }
+        return null;
     }
 
     // Puts the units on the site, asleep. "kept" is the unit the biome is keeping (empty = an ordinary group): its formation

@@ -40,8 +40,8 @@ public static class AiCatalog
             "Flies straight at the player, a little ahead of where the plane is going. Uses: speed, lead."),
         new AiOption("straight", "Keep going straight",
             "Does not turn toward anything: keeps flying where it points (a pass through the player). Uses: speed."),
-        new AiOption("wander", "Wander near home",
-            "Picks a random point around the place where the unit was born, flies there, and picks another. Uses: distance (radius), interval, speed."),
+        new AiOption("wander", "Wander around a place",
+            "Picks a random point around a place, flies there, and picks another. The place is where the unit was born (home) unless around says the player, the summoner or the group leader; a place that is not there (no player, the summoner died) is replaced by home. The points follow the place when it moves, unless absolute is on: then each point is picked around the place as it is at that moment and stays where it is on the map. Uses: around, absolute, distance (radius), interval, speed."),
         new AiOption("hold", "Stay still",
             "Does not move, only turns. Facing says where to: the player (a turret), away from the player, or a heading picked at random each time the state starts. Uses: facing (or face)."),
         new AiOption("arc", "Fly an arc",
@@ -61,6 +61,13 @@ public static class AiCatalog
         new AiOption("builtin", "Built-in flight",
             "Runs one of the server's built-in flights (the \"behavior\" of the unit type, or the one named in \"builtin\": chase, circle, charge, turret, route, kamikaze, patrol, escort). Uses: builtin, speedMult. In the simulator it is only an approximation.")
     };
+
+    // The places a move's "around" can name (orbit: the circle is around it, empty = the player; wander: the unit wanders around it,
+    // empty = home).
+    public static readonly string[] AroundPlaces = { "player", "summoner", "leader", "home" };
+
+    public static bool IsAroundPlace(string? id) =>
+        AroundPlaces.Contains((id ?? "").Trim().ToLowerInvariant(), StringComparer.Ordinal);
 
     // The built-in flights a state can ask for (the behaviors of the server).
     public static readonly string[] BuiltinFlights = { "chase", "circle", "charge", "turret", "route", "kamikaze", "patrol", "escort", "fixed", "idle", "mine" };
@@ -184,6 +191,8 @@ public static class AiCatalog
             "True when the unit points within this angle of the heading a stay-still state turns to, or of the heading a dash locked when it started. In a state with no heading of its own it is the same as facing the player."),
         new AiOption("summonerInState", "Summoner is in state",
             "For a summoned unit: true while its summoner's AI is in the state named in \"state\" (the bombs of the Bomb Kitten explode when it starts its next round). False when the unit has no live summoner."),
+        new AiOption("summonerDead", "Summoner died",
+            "For a summoned unit: true once its summoner is dead or gone (a unit that wanders around its summoner goes for the player when the summoner dies). False while the summoner lives, and for a unit nobody summoned. Use \"not\" for: the summoner is still alive."),
         new AiOption("summonsAtMost", "Own summons alive at most",
             "True when the units this unit summoned that are still alive number at most this value (0 = all of them are dead). Unit and role, when set, count only that kind."),
         new AiOption("siblingsAtMost", "Summoner's other summons alive at most",

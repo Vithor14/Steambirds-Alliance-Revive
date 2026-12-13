@@ -22,6 +22,7 @@ internal sealed class MemberEditor : UserControl
     private readonly NumberBox radius = FormationFields.Number(8, 0, 40, 0.5m);
     private readonly NumberBox spin = FormationFields.Number(0, -1440, 1440, 0.5m);
     private readonly NumberBox angle = FormationFields.Number(0, -360, 360, 1);
+    private readonly ThemedCheckBox relative = new ThemedCheckBox { AutoSize = true };
     private readonly NumberBox count = FormationFields.Number(1, 1, 30, 1);
     private readonly NumberBox distance = FormationFields.Number(1.7m, 0.4m, 40m, 0.1m);
     private readonly ThemedTextBox point = new ThemedTextBox();
@@ -81,6 +82,8 @@ internal sealed class MemberEditor : UserControl
         Tip(radius, "Size of the circle, in map units. Only a ring reads this.");
         Tip(spin, "Degrees per second. A ring spins the circle. On points, patrol uses it as the turn at a vertex (0 = 90) and orbit uses it as the spin (0 = 40).");
         Tip(angle, "Where the first piece of a ring sits, in degrees. The others are spaced evenly. Only a ring reads this.");
+        relative.Text = L.T("Turns and faces with the leader");
+        Tip(relative, "On: the angle counts from the front of the leader, the circle turns when the leader turns and the pieces face the way the leader faces. Off: the angle is on the map and the pieces face along the circle. Only a ring reads this.");
         Tip(motion, "Only for place points. patrol walks vertex to vertex. fixed stays on a point. toward flies to a point. orbit circles a point.");
         Tip(point, "Id of one point of this formation. Empty uses this copy's index, so Count can spread the copies. A named point puts every copy on that point.");
         Tip(pause, "Seconds the piece stands still at a vertex while it turns. Only points with motion patrol. 0 does not wait.");
@@ -108,6 +111,7 @@ internal sealed class MemberEditor : UserControl
             (count, L.T("Count")), (distance, L.T("Distance")), (x, "x"), (y, "y"), (radius, L.T("Radius")), (spin, L.T("Spin")), (angle, L.T("Angle"))
         };
         foreach ((NumberBox box, string label) in positionFields) FormationFields.Add(positionGrid, label, box, false);
+        FormationFields.Add(positionGrid, L.T("Heading"), relative, false);
 
         pointsSection = Section(L.T("On the points"), "formation.section.points");
         TableLayoutPanel pointsGrid = Grid(pointsSection);
@@ -141,6 +145,7 @@ internal sealed class MemberEditor : UserControl
             if (!filling) distanceEdited = true;
             Push();
         };
+        relative.CheckedChanged += (_, _) => Push();
         EditorPrefs.HideUnreadFieldsChanged += ApplyKind;
         Show(null);
     }
@@ -206,6 +211,7 @@ internal sealed class MemberEditor : UserControl
         FormationFields.SetNumber(radius, place.Radius);
         FormationFields.SetNumber(spin, place.Spin);
         FormationFields.SetNumber(angle, place.Angle);
+        relative.Checked = place.Relative;
         FormationFields.SetNumber(count, place.Count <= 0 ? 1 : place.Count);
         FormationFields.SetNumber(distance, place.Distance > 0.05f ? place.Distance : chainSpacing);
         point.Text = place.Point;
@@ -245,7 +251,7 @@ internal sealed class MemberEditor : UserControl
         if (box == count) return place is "chain" or "ring" or "free" || (points && !namedPoint);
         if (box == distance) return place == "chain";
         if (box == x || box == y) return place is "slot" or "follow";
-        if (box == radius || box == angle) return place == "ring";
+        if (box == radius || box == angle || box == relative) return place == "ring";
         if (box == spin) return place == "ring" || (points && move is "patrol" or "orbit");
         if (box == motion || box == point) return points;
         if (box == pause) return points && move == "patrol";
@@ -268,7 +274,7 @@ internal sealed class MemberEditor : UserControl
         FormationFields.SetLive(born, hasUnit);
         FormationFields.SetLive(kind, hasUnit);
         bool anyPosition = false;
-        foreach (Control box in new Control[] { count, distance, x, y, radius, spin, angle })
+        foreach (Control box in new Control[] { count, distance, x, y, radius, spin, angle, relative })
             anyPosition |= Field(box);
         bool anyPoints = false;
         foreach (Control box in new Control[] { motion, point, pause, speed, orbit })
@@ -303,7 +309,8 @@ internal sealed class MemberEditor : UserControl
             : string.Join(" · ", new[] { id.Text.Trim(), unitName, AiFill.Id(ai) }.Where(s => s.Length > 0));
         pieceSection.SummaryRole = unitName.Length == 0 ? TextRole.Warn : TextRole.Normal;
         bornSection.Summary = born.Text + " · " + kind.Text;
-        positionSection.Summary = string.Join("   ", positionFields.Where(f => Reads(f.Box)).Select(f => f.Label + " " + FormationFields.Short(f.Box)));
+        positionSection.Summary = string.Join("   ", positionFields.Where(f => Reads(f.Box)).Select(f => f.Label + " " + FormationFields.Short(f.Box))) +
+                                  (Reads(relative) && relative.Checked ? "   " + L.T("Turns and faces with the leader") : "");
         pointsSection.Summary = PlaceId() != "points"
             ? L.T("only read when the place walks the points")
             : motion.Text + (point.Text.Trim().Length > 0 ? " · " + point.Text.Trim() : "");
@@ -326,6 +333,7 @@ internal sealed class MemberEditor : UserControl
         member.Place.Radius = (float)radius.Value;
         member.Place.Spin = (float)spin.Value;
         member.Place.Angle = (float)angle.Value;
+        member.Place.Relative = relative.Checked;
         member.Place.Count = (int)count.Value;
         // 0 in the file means "use Spacing". Writing the number shown for that would freeze the gap.
         if (distanceEdited || member.Place.Distance > 0.05f)

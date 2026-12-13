@@ -123,9 +123,10 @@ internal sealed partial class FormationTab
                 bottom.Open = !bottom.Open;
                 return true;
             case Keys.F2:
-                // F2 renames what has the focus: the member or the point of its list, else the open formation.
+                // F2 renames what has the focus: the member, the point or the state of its list, else the open formation.
                 if (members.Focused) RenameMember();
                 else if (pointList.Focused) RenamePoint();
+                else if (stateList.Focused) RenameState();
                 else Rename();
                 return true;
             case Keys.F1:

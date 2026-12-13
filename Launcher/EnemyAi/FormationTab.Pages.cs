@@ -5,9 +5,9 @@ using SteambirdsLauncher.UI;
 
 namespace SteambirdsLauncher.EnemyAi;
 
-// The editor tabs of the Formation tab: Leader and settings (sections Leader, Formation, About), Members, Links, Points and Phase
-// summons. Members, Links and Points are a list with the shared list toolbar over the fields of the selected row; the split between
-// them is kept between sessions. What each tab is for is in its "?" button.
+// The editor tabs of the Formation tab: Leader and settings (sections Leader, Formation, About), Members, Links, Points, States and
+// Phase summons. Members, Links, Points and States are a list with the shared list toolbar over the fields of the selected row; the
+// split between them is kept between sessions. What each tab is for is in its "?" button.
 internal sealed partial class FormationTab
 {
     private ThemedTabControl tabs = null!;
@@ -16,6 +16,7 @@ internal sealed partial class FormationTab
     private readonly ThemedComboBox leaderAi = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 240 };
     private readonly NumberBox spacing = FormationFields.Number(1.7m, 0.4m, 20m, 0.1m);
     private readonly ThemedCheckBox bindToUnit = new ThemedCheckBox { AutoSize = true };
+    private readonly ThemedCheckBox wholeGroup = new ThemedCheckBox { AutoSize = true };
     private ThemedButton openLeaderButton = null!;
     private CollapsibleSection leaderSection = null!;
     private CollapsibleSection settingsSection = null!;
@@ -23,6 +24,10 @@ internal sealed partial class FormationTab
     private readonly ListBox members = new ListBox();
     private readonly ListBox links = new ListBox();
     private readonly ListBox pointList = new ListBox();
+    private readonly ListBox stateList = new ListBox();
+    private readonly ThemedComboBox startState = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
+    private ListToolbar stateTools = null!;
+    private StateEditor stateEditor = null!;
     private ListToolbar memberTools = null!;
     private ListToolbar linkTools = null!;
     private ListToolbar pointTools = null!;
@@ -39,14 +44,16 @@ internal sealed partial class FormationTab
         memberEditor = new MemberEditor(context.ToolTip, id => context.OpenAiTab?.Invoke(id));
         linkEditor = new LinkEditor(context.ToolTip);
         pointEditor = new PointEditor(context.ToolTip);
+        stateEditor = new StateEditor(context.ToolTip);
 
-        // Five tabs share the middle column: half the usual room beside each name keeps all of them in view at 1366 x 768, also in a
-        // longer translation.
-        tabs = new ThemedTabControl { Dock = DockStyle.Fill, Padding = new Point(8, 8) };
+        // Six tabs share the middle column: less than half the usual room beside each name keeps all of them in view at 1366 x 768,
+        // also in a longer translation.
+        tabs = new ThemedTabControl { Dock = DockStyle.Fill, Padding = new Point(5, 8) };
         tabs.TabPages.Add(BuildLeaderPage());
         tabs.TabPages.Add(BuildMembersPage());
         tabs.TabPages.Add(BuildLinksPage());
         tabs.TabPages.Add(BuildPointsPage());
+        tabs.TabPages.Add(BuildStatesPage());
         tabs.TabPages.Add(BuildSummonsPage());
         tabs.SelectedIndex = Math.Clamp(LayoutMemory.Get("formation.page", 0), 0, tabs.TabCount - 1);
         tabs.SelectedIndexChanged += (_, _) =>
@@ -71,6 +78,13 @@ internal sealed partial class FormationTab
             if (current == null || pointList.SelectedIndex < 0 || pointList.SelectedIndex >= current.Points.Count) return;
             OnPieceEdited(pointList, pointList.SelectedIndex, PointText(current.Points[pointList.SelectedIndex]));
         };
+        stateEditor.Changed += () =>
+        {
+            FormationStateDef? shown = SelectedState();
+            if (shown == null) return;
+            OnPieceEdited(stateList, stateList.SelectedIndex, StateText(shown));
+        };
+        stateEditor.Renamed += OnStateRenamed;
         canvas.Changed += OnCanvasChanged;
         return tabs;
     }
@@ -96,9 +110,13 @@ internal sealed partial class FormationTab
         settingsSection = new CollapsibleSection(L.T("Formation")) { MemoryKey = "formation.section.settings" };
         TableLayoutPanel settingsGrid = SectionGrid(settingsSection);
         FormationFields.Add(settingsGrid, L.T("Spacing"), spacing, false);
+        FormationFields.Add(settingsGrid, L.T("Starts in state"), startState);
         bindToUnit.Text = L.T("Use this formation for the leader unit when its AI is generic");
         bindToUnit.Margin = new Padding(0, 4, 0, 6);
         settingsSection.Add(bindToUnit);
+        wholeGroup.Text = L.T("In the open world it replaces a group of its own pieces");
+        wholeGroup.Margin = new Padding(0, 0, 0, 6);
+        settingsSection.Add(wholeGroup);
         stack.Add(settingsSection);
 
         aboutSection = new CollapsibleSection(L.T("About")) { MemoryKey = "formation.section.about" };
@@ -110,6 +128,8 @@ internal sealed partial class FormationTab
         FormationFields.Add(aboutGrid, L.T("Description"), descriptionBox);
         stack.Add(aboutSection);
 
+        tip.SetToolTip(wholeGroup, L.T("On: an open-world group with no leader that holds only the leader unit and members of this formation spawns as this formation alone, so none of its pieces comes loose. Off: the group spawns a random mix of its units. Needs the box above."));
+        tip.SetToolTip(startState, L.T("The state the formation is born in (States tab). Gray while there are no states."));
         tip.SetToolTip(descriptionBox, L.T("What this formation is, in a few words. Shown to whoever you share the file with."));
         tip.SetToolTip(spacing, L.T("Default gap of a chain, in map units, when a member's Distance is 0. Gray until a member uses place chain. A ring and a slot use their own radius and offsets."));
         tip.SetToolTip(leaderUnit, L.T("The game unit of the leader, the only one a map places. The list is the same as the Enemy AI unit picker."));
@@ -156,9 +176,74 @@ internal sealed partial class FormationTab
         {
             if (filling || current == null) return;
             current.BindToUnit = bindToUnit.Checked;
+            wholeGroup.Enabled = current.BindToUnit;
             UpdateLeaderSummaries();
             Touch();
         };
+        wholeGroup.CheckedChanged += (_, _) =>
+        {
+            if (filling || current == null) return;
+            current.WholeGroup = wholeGroup.Checked;
+            Touch();
+        };
+        startState.SelectedIndexChanged += (_, _) =>
+        {
+            if (filling || current == null) return;
+            current.Start = startState.SelectedIndex > 0 ? (string)startState.SelectedItem! : null;
+            UpdateLeaderSummaries();
+            Touch();
+            canvas.Restart();
+        };
+        return page;
+    }
+
+    // The start state list follows the states of the open formation.
+    private void FillStartState()
+    {
+        bool was = filling;
+        filling = true;
+        startState.Items.Clear();
+        startState.Items.Add(L.T("(the first state)"));
+        if (current?.States != null)
+            foreach (FormationStateDef state in current.States) startState.Items.Add(state.Id);
+        string wanted = current?.Start ?? "";
+        int at = 0;
+        for (int i = 1; i < startState.Items.Count; i++)
+            if (wanted.Equals((string)startState.Items[i]!, StringComparison.OrdinalIgnoreCase)) at = i;
+        startState.SelectedIndex = at;
+        startState.Enabled = current?.HasStates == true;
+        filling = was;
+    }
+
+    // ------------------------------------------------------------------ States
+
+    private TabPage BuildStatesPage()
+    {
+        var page = new TabPage(L.T("States"));
+        stateTools = new ListToolbar("Add") { ShowDuplicate = false };
+        stateTools.AddButton.Tip = L.T("Adds a state (Insert in the list).");
+        stateTools.AddButton.Click += (_, _) => AddState();
+        stateTools.DeleteButton.Tip = L.T("Deletes the selected state (Delete in the list).");
+        stateTools.DeleteButton.Click += (_, _) => RemoveState();
+        stateTools.UpButton.Click += (_, _) => MoveState(-1);
+        stateTools.DownButton.Click += (_, _) => MoveState(1);
+        stateTools.AddExtra(PageHelp(L.T("A state is a phase of the whole formation: how long it lasts, what follows it, and how far the ring pieces turn around the leader (Turn) and on themselves (Spin) while it lasts. Without states the formation behaves the same all the time. A link with the rule Change the state sends the formation to a state, and Only in states limits a link to some of them. The order of the list is the order they follow when Then is the next in the list."),
+            L.T("States")));
+        stateList.SelectedIndexChanged += (_, _) =>
+        {
+            if (!filling) ShowState();
+            UpdateListButtons();
+        };
+        ListKeys(stateList, AddState, RemoveState);
+        stateList.KeyDown += (_, e) =>
+        {
+            if (e.KeyData == (Keys.Alt | Keys.Up)) MoveState(-1);
+            else if (e.KeyData == (Keys.Alt | Keys.Down)) MoveState(1);
+            else return;
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+        };
+        page.Controls.Add(ListPage(stateList, stateTools, stateEditor, "formation.states"));
         return page;
     }
 
@@ -189,6 +274,8 @@ internal sealed partial class FormationTab
         AiFill.Apply(leaderAi, file?.Leader?.Unit ?? "", file?.LeaderAi ?? "");
         FormationFields.SetNumber(spacing, file?.Spacing ?? 1.7f);
         bindToUnit.Checked = file?.BindToUnit ?? true;
+        wholeGroup.Checked = file?.WholeGroup ?? false;
+        wholeGroup.Enabled = on && bindToUnit.Checked;
         openLeaderButton.Enabled = on && file!.LeaderAi.Length > 0;
         UpdateSpacing();
         UpdateLeaderSummaries();
@@ -363,5 +450,10 @@ internal sealed partial class FormationTab
         linkTools.DeleteButton.Enabled = open && LinkOf(links) != null;
         pointTools.AddButton.Enabled = open;
         pointTools.DeleteButton.Enabled = open && pointList.SelectedIndex >= 0;
+        int state = open ? stateList.SelectedIndex : -1;
+        stateTools.AddButton.Enabled = open;
+        stateTools.DeleteButton.Enabled = state >= 0;
+        stateTools.UpButton.Enabled = state > 0;
+        stateTools.DownButton.Enabled = state >= 0 && state < stateList.Items.Count - 1;
     }
 }

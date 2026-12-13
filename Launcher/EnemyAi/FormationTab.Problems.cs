@@ -50,6 +50,16 @@ internal sealed partial class FormationTab
             case "points":
                 tabs.SelectedIndex = 3;
                 break;
+            case "links":
+                tabs.SelectedIndex = 2;
+                if (finding.Index >= 0 && finding.Index < links.Items.Count) links.SelectedIndex = finding.Index;
+                links.Focus();
+                break;
+            case "states":
+                tabs.SelectedIndex = 4;
+                if (finding.Index >= 0 && finding.Index < stateList.Items.Count) stateList.SelectedIndex = finding.Index;
+                stateList.Focus();
+                break;
         }
     }
 }

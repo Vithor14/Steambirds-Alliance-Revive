@@ -7,6 +7,9 @@ public static class FormationMotion
     public struct Pose
     {
         public float X, Y, Rot, Speed;
+        // Heading the piece moves on when that is not the way it faces (a ring held to the leader while it turns, a piece spun
+        // by a state). Null = Rot. The server sends it as the velocity, so the client does not push the piece along its nose.
+        public float? Course;
     }
 
     public static Pose Start(FormationSlot slot, float leaderX, float leaderY, float leaderRot, float spacing)
@@ -25,6 +28,7 @@ public static class FormationMotion
         }
         if (slot.Kind == "ring")
         {
+            if (slot.Relative) return HeldRing(leaderX, leaderY, leaderRot, 0f, slot, 0f, default);
             return Ring(leaderX, leaderY, leaderRot, 0f, slot.Radius, slot.Angle, 0f, 0f);
         }
         if (slot.Kind == "free")
@@ -74,10 +78,28 @@ public static class FormationMotion
     // client, which extrapolates along the facing, does not leave the light behind.
     public static Pose Ring(float leaderX, float leaderY, float leaderRot, float leaderSpeed, float radius, float angleDeg, float spinDeg, float time)
     {
-        float a = (angleDeg + spinDeg * time) * AiMath.Rad;
+        return RingAt(leaderX, leaderY, leaderRot, leaderSpeed, radius, angleDeg + spinDeg * time, spinDeg);
+    }
+
+    // A ring held to the leader's heading (FormationPlace.Relative): the angle counts from the leader's nose, and the piece faces the
+    // way the leader does, also while the circle turns under a state.
+    private static Pose HeldRing(float leaderX, float leaderY, float leaderRot, float leaderSpeed, FormationSlot slot, float time,
+        FormationDial dial)
+    {
+        Pose pose = RingAt(leaderX, leaderY, leaderRot, leaderSpeed, slot.Radius,
+            leaderRot + slot.Angle + slot.Spin * time + dial.Turn, slot.Spin + dial.TurnRate + dial.LeaderTurnRate);
+        pose.Course = pose.Rot;
+        pose.Rot = AiMath.NormalizeAngle(leaderRot);
+        return pose;
+    }
+
+    // The place on a circle at "angle" (degrees on the map) that is advancing "rate" degrees per second.
+    private static Pose RingAt(float leaderX, float leaderY, float leaderRot, float leaderSpeed, float radius, float angle, float rate)
+    {
+        float a = angle * AiMath.Rad;
         float x = leaderX + MathF.Sin(a) * radius;
         float y = leaderY + MathF.Cos(a) * radius;
-        float omega = spinDeg * AiMath.Rad;
+        float omega = rate * AiMath.Rad;
         float lrad = leaderRot * AiMath.Rad;
         float vx = MathF.Sin(lrad) * leaderSpeed + MathF.Cos(a) * omega * radius;
         float vy = MathF.Cos(lrad) * leaderSpeed - MathF.Sin(a) * omega * radius;
@@ -161,13 +183,31 @@ public static class FormationMotion
 
     // One place for every kind. points walks the formation's points (a pentagon is patrol: straight to the next vertex,
     // wait and turn, then the next). local points are x right and y in front of the leader.
+    // dial is what the formation's states have turned (FormationClock.At): it advances the ring pieces and turns every glued piece.
     public static Pose Place(FormationSlot slot, float leaderX, float leaderY, float leaderRot, float leaderSpeed,
-        float spacing, IReadOnlyList<(float X, float Y)> trail, IReadOnlyList<FormationPoint>? points, float time)
+        float spacing, IReadOnlyList<(float X, float Y)> trail, IReadOnlyList<FormationPoint>? points, float time,
+        FormationDial dial = default)
+    {
+        Pose pose = PlaceBare(slot, leaderX, leaderY, leaderRot, leaderSpeed, spacing, trail, points, time, dial);
+        if (dial.Spin != 0f && slot.Rigid)
+        {
+            pose.Course ??= pose.Rot;
+            pose.Rot = AiMath.NormalizeAngle(pose.Rot + dial.Spin);
+        }
+        return pose;
+    }
+
+    private static Pose PlaceBare(FormationSlot slot, float leaderX, float leaderY, float leaderRot, float leaderSpeed,
+        float spacing, IReadOnlyList<(float X, float Y)> trail, IReadOnlyList<FormationPoint>? points, float time, FormationDial dial)
     {
         if (slot.Kind == "chain")
             return AlongTrail(leaderX, leaderY, leaderRot, leaderSpeed, trail, ChainBehind(slot, spacing));
         if (slot.Kind == "ring")
-            return Ring(leaderX, leaderY, leaderRot, leaderSpeed, slot.Radius, slot.Angle, slot.Spin, time);
+        {
+            if (slot.Relative) return HeldRing(leaderX, leaderY, leaderRot, leaderSpeed, slot, time, dial);
+            return RingAt(leaderX, leaderY, leaderRot, leaderSpeed, slot.Radius,
+                slot.Angle + slot.Spin * time + dial.Turn, slot.Spin + dial.TurnRate);
+        }
         if (slot.Kind == "points")
             return OnPoints(leaderX, leaderY, slot.FaceLocked ? leaderRot : 0f, slot, points, time);
         if (slot.Kind == "free")
@@ -411,12 +451,15 @@ public sealed class FormationOrder
     public bool ClearShield;
     public bool Kill;
     public float HealFraction;
+    // Not for one piece: the formation goes to this state (FormationClock.GoTo). Empty otherwise.
+    public string State = "";
 }
 
 public static class FormationRules
 {
+    // state is the id of the state the formation is in ("" when it has none): a link with InState only counts in those.
     public static void Evaluate(FormationFile file, IReadOnlyList<FormationActor> actors, HashSet<string> seenAlive,
-        HashSet<string> fired, List<FormationOrder> into)
+        HashSet<string> fired, List<FormationOrder> into, string state = "")
     {
         foreach (FormationActor actor in actors)
             if (actor.Alive) seenAlive.Add(actor.Id);
@@ -424,7 +467,7 @@ public static class FormationRules
         var shield = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (FormationLink link in file.Links ?? new List<FormationLink>())
         {
-            if (link.Shield == null || link.Shield.Count == 0 || !Holds(link, actors)) continue;
+            if (link.Shield == null || link.Shield.Count == 0 || !Counts(link, state) || !Holds(link, actors)) continue;
             foreach (FormationActor actor in Targets(link.Shield, actors, null))
             {
                 if (!actor.Alive || actor.ShieldSuppressed) continue;
@@ -439,13 +482,22 @@ public static class FormationRules
         {
             int index = linkIndex++;
             if (link.When == null || link.Do == null || link.Do.Kind.Length == 0) continue;
+            bool counts = Counts(link, state);
+            // Outside its states a health line waits (it is still true later), while a death is over: it is not heard afterwards.
+            if (!counts && string.IsNullOrWhiteSpace(link.When.Died)) continue;
             foreach (FormationActor cause in Causes(link.When, actors, seenAlive))
             {
                 string key = index + "|" + cause.Id;
-                if (!fired.Add(key)) continue;
+                if (!fired.Add(key) || !counts) continue;
                 Apply(link.Do, cause, actors, into);
             }
         }
+    }
+
+    private static bool Counts(FormationLink link, string state)
+    {
+        if (link.InState == null || link.InState.Count == 0) return true;
+        return link.InState.Any(s => state.Equals((s ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
     }
 
     private static bool Holds(FormationLink link, IReadOnlyList<FormationActor> actors)
@@ -491,6 +543,11 @@ public static class FormationRules
     private static void Apply(FormationDo action, FormationActor cause, IReadOnlyList<FormationActor> actors, List<FormationOrder> into)
     {
         string kind = action.Kind.Trim().ToLowerInvariant();
+        if (kind == "state")
+        {
+            into.Add(new FormationOrder { State = action.Target.Trim() });
+            return;
+        }
         if (kind == "killall")
         {
             foreach (FormationActor actor in actors)

@@ -271,6 +271,7 @@ internal sealed class AiGraphView : Panel
             "healthAbove" => L.T("health") + " ≥ " + Math.Round(v * 100) + "%",
             "recentlyHit" => L.T("hit in the last") + " " + num + "s",
             "facingTarget" => L.T("facing") + " ≤ " + num + "°",
+            "summonerDead" => L.T("summoner died"),
             "summonsAtMost" => L.T("summons alive") + " ≤ " + num,
             "siblingsAtMost" => L.T("other summons alive") + " ≤ " + num,
             "legsDone" => L.T("dashes") + " ≥ " + num,

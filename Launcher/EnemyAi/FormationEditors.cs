@@ -198,7 +198,9 @@ internal sealed class LinkEditor : UserControl
         new FormationFields.NamedChoice("killAll", "Kill everyone in the formation", "When the piece named in Piece that dies dies, every other piece of this formation dies too. Players are not killed."),
         new FormationFields.NamedChoice("killBehind", "Kill the pieces behind the one that died", "When the piece named in Piece that dies dies, only the pieces of its chain that come after it die (a chain is a row of pieces that follow the leader's path, such as the Catipede's body). The pieces in front of it live. The leader dying takes the whole chain. Write any in Piece that dies and it fires for whichever piece of the chain dies. Players are not killed."),
         new FormationFields.NamedChoice("unshield", "Drop the next shield", "When the first living piece of Role falls under Health %, the next piece of that same role loses its shield."),
-        new FormationFields.NamedChoice("heal", "Heal a piece of the formation", "When the piece named in Piece that dies dies, Target (a member id, or leader) gains Heal % of its health. Players are not healed."));
+        new FormationFields.NamedChoice("heal", "Heal a piece of the formation", "When the piece named in Piece that dies dies, Target (a member id, or leader) gains Heal % of its health. Players are not healed."),
+        new FormationFields.NamedChoice("state", "Change the state", "The formation goes to the state named in Target (States tab), from its start. It fires when the piece named in Piece that dies dies, or, with that box empty, when the first living piece of Role (leader for the leader) falls under Health %."));
+    private readonly ThemedTextBox inState = new ThemedTextBox();
     private readonly ThemedTextBox who = new ThemedTextBox();
     private readonly ThemedComboBox hold = FormationFields.Choices(
         new FormationFields.NamedChoice("whileAlive", "While this one piece lives", "The shield stays up until this member id dies. Write leader for the leader. It drops when that one piece is dead."),
@@ -215,6 +217,7 @@ internal sealed class LinkEditor : UserControl
     private readonly Label ids = new Label { AutoSize = true, MaximumSize = new Size(420, 0), Tag = TextRole.Muted };
     private FormationLink? link;
     private bool filling;
+    private bool hasStates;
 
     public LinkEditor(ToolTip tip)
     {
@@ -231,6 +234,7 @@ internal sealed class LinkEditor : UserControl
         Tip(health, "Percent of health. The unshield link fires when the watched piece falls under this. 33 means a third.");
         Tip(target, "Who is affected. For unshield, next is the following piece of the role. For heal, leader is the usual target. You can type a member id.");
         Tip(amount, "Percent of health the target gains when the chosen piece dies. Only a heal link reads this.");
+        Tip(inState, "The link only counts while the formation is in one of these states (States tab). Separate ids with commas. Empty counts in every state.");
 
         TableLayoutPanel grid = FormationFields.Grid();
         FormationFields.Add(grid, L.T("Rule"), FormationFields.Stack(kind, tip));
@@ -243,6 +247,7 @@ internal sealed class LinkEditor : UserControl
         FormationFields.Add(grid, L.T("Health %"), health, false);
         FormationFields.Add(grid, L.T("Target"), target);
         FormationFields.Add(grid, L.T("Heal %"), amount, false);
+        FormationFields.Add(grid, L.T("Only in states"), inState);
         var scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
         ids.Dock = DockStyle.Top;
         ids.Padding = new Padding(0, LogicalToDeviceUnits(4), 0, 0);
@@ -252,29 +257,44 @@ internal sealed class LinkEditor : UserControl
         scroll.Controls.Add(grid);
         Controls.Add(scroll);
 
-        kind.SelectedIndexChanged += (_, _) => { ApplyKind(); Push(); };
+        kind.SelectedIndexChanged += (_, _) =>
+        {
+            // The leader's death ends the formation, so a change of state does not wait for it: it starts from a health line.
+            if (!filling && FormationFields.IdOf(kind) == "state" && died.Text.Trim().Equals("leader", StringComparison.OrdinalIgnoreCase))
+            {
+                filling = true;
+                died.Text = "";
+                filling = false;
+            }
+            ApplyKind();
+            Push();
+        };
         hold.SelectedIndexChanged += (_, _) => { ApplyKind(); Push(); };
         effect.ValueChanged += Push;
         who.TextChanged += (_, _) => Push();
         holdValue.TextChanged += (_, _) => Push();
-        died.TextChanged += (_, _) => Push();
+        died.TextChanged += (_, _) => { ApplyKind(); Push(); };
         role.TextChanged += (_, _) => Push();
         target.TextChanged += (_, _) => Push();
         health.ValueChanged += (_, _) => Push();
         amount.ValueChanged += (_, _) => Push();
-        Show(null, Array.Empty<string>());
+        inState.TextChanged += (_, _) => Push();
+        Show(null, Array.Empty<string>(), Array.Empty<string>());
     }
 
     public event Action? Changed;
 
-    public void Show(FormationLink? next, IEnumerable<string> memberIds)
+    public void Show(FormationLink? next, IEnumerable<string> memberIds, IReadOnlyList<string> stateIds)
     {
         link = next;
         filling = true;
         Enabled = next != null;
-        ids.Text = L.T("Member ids here: ") + string.Join(", ", memberIds);
+        hasStates = stateIds.Count > 0;
+        ids.Text = L.T("Member ids here: ") + string.Join(", ", memberIds) +
+                   (hasStates ? "\n" + L.T("State ids here: ") + string.Join(", ", stateIds) : "");
+        inState.Text = next?.InState == null ? "" : string.Join(", ", next.InState);
         bool shield = next?.Shield != null && next.Shield.Count > 0;
-        FormationFields.SelectId(kind, shield ? "shield" : next?.Do?.Kind == "heal" ? "heal" : next?.Do?.Kind == "unshield" ? "unshield" : next?.Do?.Kind == "killBehind" ? "killBehind" : "killAll");
+        FormationFields.SelectId(kind, shield ? "shield" : next?.Do?.Kind == "heal" ? "heal" : next?.Do?.Kind == "unshield" ? "unshield" : next?.Do?.Kind == "killBehind" ? "killBehind" : next?.Do?.Kind == "state" ? "state" : "killAll");
         who.Text = shield ? string.Join(", ", next!.Shield!) : "leader";
         if (!string.IsNullOrWhiteSpace(next?.WhileRole)) { FormationFields.SelectId(hold, "whileRole"); holdValue.Text = next!.WhileRole!; }
         else if (next?.WhileAnyAlive != null && next.WhileAnyAlive.Count > 0) { FormationFields.SelectId(hold, "whileAny"); holdValue.Text = string.Join(", ", next.WhileAnyAlive); }
@@ -282,7 +302,7 @@ internal sealed class LinkEditor : UserControl
         else { FormationFields.SelectId(hold, "always"); holdValue.Text = ""; }
         effect.Value = next?.Effect ?? "";
         died.Text = next?.When?.Died ?? "";
-        role.Text = next?.When?.Role ?? "";
+        role.Text = next?.When?.Member ?? next?.When?.Role ?? "";
         float line = next?.When?.HealthBelow ?? 33f;
         FormationFields.SetNumber(health, line <= 1f ? line * 100f : line);
         target.Text = next?.Do?.Target ?? "";
@@ -305,11 +325,14 @@ internal sealed class LinkEditor : UserControl
         FormationFields.SetLive(hold, on && shield);
         FormationFields.SetLive(holdValue, on && shield && mode != "always");
         FormationFields.SetLive(effect, on && shield);
-        FormationFields.SetLive(died, on && (chosen == "killAll" || chosen == "killBehind" || chosen == "heal"));
-        FormationFields.SetLive(role, on && chosen == "unshield");
-        FormationFields.SetLive(health, on && chosen == "unshield");
-        FormationFields.SetLive(target, on && (chosen == "unshield" || chosen == "heal"));
+        FormationFields.SetLive(died, on && (chosen == "killAll" || chosen == "killBehind" || chosen == "heal" || chosen == "state"));
+        // A change of state by health line reads Role and Health %, when no piece that dies is named.
+        bool healthLine = chosen == "unshield" || (chosen == "state" && died.Text.Trim().Length == 0);
+        FormationFields.SetLive(role, on && healthLine);
+        FormationFields.SetLive(health, on && healthLine);
+        FormationFields.SetLive(target, on && (chosen == "unshield" || chosen == "heal" || chosen == "state"));
         FormationFields.SetLive(amount, on && chosen == "heal");
+        FormationFields.SetLive(inState, on && (hasStates || inState.Text.Trim().Length > 0));
     }
 
     private void Push()
@@ -324,6 +347,8 @@ internal sealed class LinkEditor : UserControl
         link.Effect = null;
         link.When = null;
         link.Do = null;
+        List<string> states = Split(inState.Text);
+        link.InState = states.Count == 0 ? null : states;
         if (chosen == "shield")
         {
             link.Shield = Split(who.Text);
@@ -340,6 +365,18 @@ internal sealed class LinkEditor : UserControl
         link.When = new FormationWhen();
         link.Do = new FormationDo { Kind = chosen };
         if (chosen == "killAll" || chosen == "killBehind") link.When.Died = died.Text.Trim();
+        else if (chosen == "state")
+        {
+            link.Do.Target = target.Text.Trim();
+            string watched = role.Text.Trim();
+            if (died.Text.Trim().Length > 0) link.When.Died = died.Text.Trim();
+            else
+            {
+                link.When.HealthBelow = (float)health.Value;
+                if (watched.Length == 0 || watched.Equals("leader", StringComparison.OrdinalIgnoreCase)) link.When.Member = "leader";
+                else link.When.Role = watched;
+            }
+        }
         else if (chosen == "unshield")
         {
             link.When.Role = role.Text.Trim();
@@ -424,6 +461,121 @@ internal sealed class PointEditor : UserControl
         if (next.Length > 0) point.Id = next;
         point.X = (float)x.Value;
         point.Y = (float)y.Value;
+        Changed?.Invoke();
+    }
+}
+
+// One state of the formation (FormationStateDef): how long it lasts, what follows it, and how far the ring and the pieces turn
+// while it lasts. The id is applied when its box is left (or with Enter), so typing it does not rewrite the references on every key.
+internal sealed class StateEditor : UserControl
+{
+    private readonly ThemedTextBox id = new ThemedTextBox();
+    private readonly NumberBox duration = FormationFields.Number(10, 0, 600, 0.5m);
+    private readonly ThemedComboBox then = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
+    private readonly NumberBox turn = FormationFields.Number(0, -3600, 3600, 5);
+    private readonly NumberBox spin = FormationFields.Number(0, -3600, 3600, 5);
+    private readonly ThemedCheckBox ease = new ThemedCheckBox { AutoSize = true };
+    private FormationStateDef? state;
+    // The ids of the other states: a new id may not be one of them.
+    private readonly List<string> taken = new List<string>();
+    private bool filling;
+
+    public StateEditor(ToolTip tip)
+    {
+        Dock = DockStyle.Fill;
+        AutoScroll = true;
+        Padding = new Padding(LogicalToDeviceUnits(8), LogicalToDeviceUnits(4), LogicalToDeviceUnits(4), 0);
+
+        void Tip(Control box, string text) => tip.SetToolTip(box, L.T(text));
+        Tip(id, "Name of this state. Links and the other states refer to it. It is applied when you leave the box or press Enter.");
+        Tip(duration, "Seconds the state lasts before the formation goes on. 0 has no end of its own: it stays until a link with the rule Change the state sends the formation elsewhere.");
+        Tip(then, "The state that follows when the duration is over. The next in the list goes back to the first after the last.");
+        Tip(turn, "Degrees every ring piece advances around the leader during the state (clockwise when positive). The advance is kept when the state ends. 420 is one lap and 60 degrees more.");
+        Tip(spin, "Degrees every glued piece turns on itself during the state. 360 is a full turn and leaves it facing as before.");
+        Tip(ease, "On: the turn starts and stops gently. Off: it goes at a constant rate.");
+        ease.Text = L.T("Start and stop gently");
+
+        TableLayoutPanel grid = FormationFields.Grid();
+        FormationFields.Add(grid, L.T("State id"), id);
+        FormationFields.Add(grid, L.T("Duration (s)"), duration, false);
+        FormationFields.Add(grid, L.T("Then"), then);
+        FormationFields.Add(grid, L.T("Turn (degrees)"), turn, false);
+        FormationFields.Add(grid, L.T("Spin (degrees)"), spin, false);
+        FormationFields.Add(grid, L.T("Easing"), ease, false);
+        var scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+        grid.Dock = DockStyle.Top;
+        scroll.Controls.Add(grid);
+        Controls.Add(scroll);
+
+        id.Leave += (_, _) => Commit();
+        id.KeyDown += (_, e) =>
+        {
+            if (e.KeyData != Keys.Enter) return;
+            Commit();
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+        };
+        duration.ValueChanged += (_, _) => Push();
+        then.SelectedIndexChanged += (_, _) => Push();
+        turn.ValueChanged += (_, _) => Push();
+        spin.ValueChanged += (_, _) => Push();
+        ease.CheckedChanged += (_, _) => Push();
+        Show(null, Array.Empty<string>());
+    }
+
+    public event Action? Changed;
+    // The id of the state changed: (the old one, the new one).
+    public event Action<string, string>? Renamed;
+
+    public void Show(FormationStateDef? next, IReadOnlyList<string> allIds)
+    {
+        state = next;
+        filling = true;
+        Enabled = next != null;
+        taken.Clear();
+        taken.AddRange(allIds.Where(s => next == null || !s.Equals(next.Id, StringComparison.OrdinalIgnoreCase)));
+        id.Text = next?.Id ?? "";
+        FormationFields.SetNumber(duration, next?.Duration ?? 0f);
+        then.Items.Clear();
+        then.Items.Add(L.T("(the next in the list)"));
+        foreach (string other in allIds) then.Items.Add(other);
+        string wanted = next?.Next ?? "";
+        int at = 0;
+        for (int i = 1; i < then.Items.Count; i++)
+            if (wanted.Equals((string)then.Items[i]!, StringComparison.OrdinalIgnoreCase)) at = i;
+        then.SelectedIndex = at;
+        FormationFields.SetNumber(turn, next?.Turn ?? 0f);
+        FormationFields.SetNumber(spin, next?.Spin ?? 0f);
+        ease.Checked = next?.Ease ?? false;
+        filling = false;
+    }
+
+    // Puts the typed id on the state (an empty one, or one another state has, is put back).
+    public void Commit()
+    {
+        if (filling || state == null) return;
+        string typed = id.Text.Trim();
+        if (typed == state.Id) return;
+        if (typed.Length == 0 || taken.Contains(typed, StringComparer.OrdinalIgnoreCase))
+        {
+            filling = true;
+            id.Text = state.Id;
+            filling = false;
+            return;
+        }
+        string old = state.Id;
+        state.Id = typed;
+        Renamed?.Invoke(old, typed);
+    }
+
+    private void Push()
+    {
+        if (filling || state == null) return;
+        state.Duration = (float)duration.Value;
+        state.Next = then.SelectedIndex > 0 ? (string)then.SelectedItem! : null;
+        state.Turn = (float)turn.Value;
+        state.Spin = (float)spin.Value;
+        state.Ease = ease.Checked;
         Changed?.Invoke();
     }
 }

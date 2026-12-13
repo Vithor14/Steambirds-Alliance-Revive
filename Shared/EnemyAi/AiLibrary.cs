@@ -438,6 +438,11 @@ public sealed class AiLibrary
             if (shape.Length > 0 && !AiCatalog.IsStepShape(shape))
                 problems.Add(new AiProblem(true, where, "unknown step shape \"" + shape + "\""));
         }
+        string around = (move.Around ?? "").Trim();
+        if (around.Length > 0 && !AiCatalog.IsAroundPlace(around) &&
+            (string.Equals(move.Mode, "orbit", StringComparison.Ordinal) || string.Equals(move.Mode, "wander", StringComparison.Ordinal)))
+            problems.Add(new AiProblem(false, where, "unknown \"around\" \"" + around + "\": " +
+                (string.Equals(move.Mode, "wander", StringComparison.Ordinal) ? "the unit wanders around home" : "the circle is around the player")));
         if (move.SpeedMult <= 0f) problems.Add(new AiProblem(false, where, "speedMult 0 or less"));
         if (move.WaveAngle < 0f || move.WaveAngle > 80f)
             problems.Add(new AiProblem(false, where, "waveAngle goes from 0 to 80 degrees: " + (move.WaveAngle < 0f ? "0 (no sway)" : "80") + " is used"));

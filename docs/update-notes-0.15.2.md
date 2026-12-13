@@ -4,9 +4,46 @@
 
 Base: 0.15.1 (11/12/2026). Client **201219.1413**. Steambirds Quieter **1.35.0**.
 
+## Enemy AI
+
+**Wander can circle a place other than home.**
+The `wander` move picks random points around where the unit was born. It now has an `around` field (the same one `orbit` already had): empty or `home`, `player`, `summoner` (the unit that summoned this one) or `leader` (the group leader).
+The points are kept as an offset from that place, so a unit that wanders around its summoner follows it when it moves, and stays within `distance` of it.
+A place that is not there this tick (no player, the summoner died, no leader) is replaced by home, so the unit never stops.
+An AI with no `around` still wanders around home, as before.
+New switch **Fixed points (wander)** (`absolute`): off (the default), the points move with the place; on, each point is picked around the place as it is at that moment and stays where it is on the map, so a unit that wanders around the player flies to a point even if the player moves away, and the next point is picked around the player's new position. Around home it changes nothing, because home does not move.
+In the Enemy AI tab the field is **Around (orbit, wander)** and the movement is now called **Wander around a place**. An unknown value is a warning when the AI is checked.
+
+**New condition: Summoner died.**
+`summonerDead` is true once the unit's summoner is dead or gone (a summoner that is only a wreck playing its death counts as dead). It is false while the summoner lives, and for a unit nobody summoned. It reads no value; `"not": true` makes it "the summoner is still alive".
+Together with the new `around` it makes the guards of a boss: a state that wanders around `summoner`, and a transition on `summonerDead` to a state that goes for the player. The server and the simulator both feed it (`AiSense.SummonerDied`).
+Documented in `Server\ai\README.md` and `docs\writing-enemy-ai.md`, with a recipe in the examples table. Checked with the real `AiRuntime` outside the game; not flown in the game yet.
+
+**Formation states.**
+A formation can now have states: phases of the whole formation, each with an id, a duration, the state that follows it, how far the ring pieces turn around the leader (`turn`), how far the glued pieces turn on themselves (`spin`) and whether that starts and stops gently (`ease`).
+The turn adds up and is kept, so a turn of 420 degrees leaves a ring 60 degrees further round. The formation is born in `start` (or in its first state); a state of 0 seconds has no end of its own.
+A link can be limited to some states (`inState`), and the new link action `{"state": "<id>"}` changes the state when a piece dies or falls under a percent of its health.
+A ring can now be **held to the leader** (`relative`): the angle counts from the leader's nose, the circle turns when the leader turns and the pieces face the way the leader faces.
+A glued piece that does not face the way it moves (a held ring during a turn, a piece that spins) now sends the client its real movement apart from its facing, so it is not pushed along its nose between updates. That movement includes the swing of a held ring while its leader turns.
+The server, the Formation tab preview and the Enemy AI simulator run the same states (`Shared\EnemyAi\FormationClock.cs`).
+
+**Disinfector (`sweeper`).**
+The Hospital Area's Disinfector now comes with its three small Disinfectors (`formations\world\sweeper.json`), 120 degrees apart around it. All of them face the way it flies, also while they turn.
+The big one is shielded while any of the three lives. Only one of the three can be hurt at a time: when it falls, the next one opens.
+They hold ten seconds, then turn 420 degrees in four seconds, so the open one ends 60 degrees further round after every turn.
+In the open world its group spawns as this formation alone, so no small Disinfector comes loose. That is a new formation option, `wholeGroup` (**In the open world it replaces a group of its own pieces**), off for every other formation.
+Reconstruction: the movement and the shields follow a description of the original fight; the radius (5) and the shield look are ours.
+Checked in a headless run of the formation code and in the Formation tab; not played in the game yet.
+
+**Fix: a formation led by a generic AI went to every unit that ran that AI.**
+`grunt_leader` names `generic_charge` as its leader's AI, so every unit running `generic_charge` was born with two grunts (the Riddle cubes and some Meowza copies of the Arena among them). A generic AI no longer brings a formation; `grunt_leader` still goes with the Grunt leader.
+
 ## Launcher
 
 **The Server tab's side menu scrolls.**
 When the window is not maximized (or the screen is small) the list of pages on the left of the Server tab was cut off, and the groups at the bottom (World, Connection: Maps and dungeons, Open world, Network and multiplayer) could not be reached.
 The list now scrolls: the mouse wheel while the pointer is over it, a thin bar at its right edge (drag it, or click the track), and the arrow keys, Home and End, which keep the selected page in view.
 The bar only shows when the list does not fit, and a maximized window looks as before.
+
+**Formation tab.**
+New **States** tab (add, delete, move, rename with F2), **Starts in state** on the Leader and settings tab, **Turns and faces with the leader** on a ring member, the link rule **Change the state** and the link field **Only in states**. The preview shows the current state, the problems panel reports states that do not exist, and F1 has a States topic.

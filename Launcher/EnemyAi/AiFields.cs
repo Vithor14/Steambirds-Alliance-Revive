@@ -44,7 +44,7 @@ internal static class AiFields
                 : AiUnitBase.OfTopSpeed(data, Json.Num(Json.ObjOrNull(data, "move"), "farSpeed"), true)
         };
         yield return Number("move.distance", "Distance", 14, 0, 500, 1,
-            "orbit: radius of the circle. wander: radius around home. zigzag: length of one dash. steps: length of one straight step.", UsedBy("orbit", "orbitLeader", "wander", "zigzag", "steps"));
+            "orbit: radius of the circle. wander: radius around the place it wanders around. zigzag: length of one dash. steps: length of one straight step.", UsedBy("orbit", "orbitLeader", "wander", "zigzag", "steps"));
         yield return Number("move.angle", "Turn angle (degrees)", 90, 1, 180, 1,
             "steps, Custom only: how many degrees the unit turns at each corner. 90 is a square, 60 a hexagon, 120 a triangle.",
             StepsCustom);
@@ -74,12 +74,17 @@ internal static class AiFields
         yield return Number("move.speedMult", "Speed multiplier (builtin)", 1, 0.1, 5, 0.1,
             "builtin: multiplies the speed of the unit (1.2 = a fifth faster than the unit type says).", UsedBy("builtin"),
             MoveNote("speedMult", 1, (_, factor) => AiUnitBase.OfUnitSpeed(factor)));
-        yield return new FieldSpec("move.around", "Circle around", FieldKind.Choice)
+        yield return new FieldSpec("move.around", "Around (orbit, wander)", FieldKind.Choice)
         {
-            Choices = () => new[] { "player", "summoner", "leader", "home" },
+            Choices = () => AiCatalog.AroundPlaces,
             AllowEmpty = true,
-            Help = "orbit: who the circle is around. Empty = the player.",
-            EnabledWhen = UsedBy("orbit")
+            Help = "orbit: who the circle is around. Empty = the player. wander: the place the unit wanders around. Empty = home, where it was born. A place that is not there (no player, the summoner died, no leader): an orbit flies straight ahead, a wander goes around home.",
+            EnabledWhen = UsedBy("orbit", "wander")
+        };
+        yield return new FieldSpec("move.absolute", "Fixed points (wander)", FieldKind.Bool)
+        {
+            Help = "wander: off, the points move with the place the unit wanders around (the player, the summoner). On, each point is picked around the place as it is at that moment and stays where it is on the map: the unit flies to it even if the place moves away. The next point is picked around the place's new position.",
+            EnabledWhen = UsedBy("wander")
         };
         yield return new FieldSpec("move.lock", "Lock to the circle", FieldKind.Bool)
         {
@@ -591,7 +596,7 @@ internal static class AiFields
     private static bool ConditionReadsValue(JsonObject data)
     {
         string type = Json.Str(data, "type");
-        return type is not ("always" or "hasTarget" or "summonerInState" or "hitInState");
+        return type is not ("always" or "hasTarget" or "summonerInState" or "summonerDead" or "hitInState");
     }
 
     // The weapon fields are read only while the unit shoots ("enabled" is on when it is missing, as in the file reader).
@@ -969,7 +974,7 @@ internal static class AiFields
             string wanted = Json.Str(condition, "state").Trim();
             text += " " + (wanted.Length == 0 ? "?" : "\"" + wanted + "\"");
         }
-        else if (type != "always" && type != "hasTarget" && type != "hitInState")
+        else if (type != "always" && type != "hasTarget" && type != "hitInState" && type != "summonerDead")
         {
             text += " " + Json.Num(condition, "value").ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
             if (type == "timeInState" && Json.Has(condition, "max"))

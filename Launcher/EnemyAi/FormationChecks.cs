@@ -39,6 +39,46 @@ internal static class FormationChecks
             else if (place.Point.Trim().Length > 0 && !file.Points.Any(p => p.Id.Equals(place.Point.Trim(), StringComparison.OrdinalIgnoreCase)))
                 found.Add(new Finding(where, L.F("It uses the point \"{0}\", which this formation does not have.", place.Point.Trim()), "members", i));
         }
+        CheckStates(file, found);
         return found;
+    }
+
+    private static void CheckStates(FormationFile file, List<Finding> found)
+    {
+        List<FormationStateDef> states = file.States ?? new List<FormationStateDef>();
+        var known = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < states.Count; i++)
+            if (states[i].Id.Trim().Length > 0) known.Add(states[i].Id.Trim());
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        bool ring = file.Members.Any(m => string.Equals(m.Place?.Kind, "ring", StringComparison.OrdinalIgnoreCase));
+        for (int i = 0; i < states.Count; i++)
+        {
+            FormationStateDef state = states[i];
+            string where = L.F("State {0}", state.Id.Length > 0 ? state.Id : (i + 1).ToString());
+            if (state.Id.Trim().Length == 0 || !ids.Add(state.Id.Trim()))
+                found.Add(new Finding(where, L.T("The state has no id, or another state has the same one."), "states", i));
+            string next = (state.Next ?? "").Trim();
+            if (next.Length > 0 && !known.Contains(next))
+                found.Add(new Finding(where, L.F("Then names the state \"{0}\", which this formation does not have.", next), "states", i));
+            if (state.Turn != 0f && !ring)
+                found.Add(new Finding(where, L.T("It turns the ring, but no member has place ring."), "states", i));
+        }
+        string start = (file.Start ?? "").Trim();
+        if (start.Length > 0 && !known.Contains(start))
+            found.Add(new Finding(L.T("Leader"), L.F("It starts in the state \"{0}\", which this formation does not have.", start), "leader", -1));
+        for (int i = 0; i < file.Links.Count; i++)
+        {
+            FormationLink link = file.Links[i];
+            string where = L.F("Link {0}", (i + 1).ToString());
+            foreach (string named in link.InState ?? new List<string>())
+                if (!known.Contains(named.Trim()))
+                    found.Add(new Finding(where, L.F("It only counts in the state \"{0}\", which this formation does not have.", named.Trim()), "links", i));
+            if (link.Do == null || link.Do.Kind != "state") continue;
+            string target = link.Do.Target.Trim();
+            if (target.Length == 0)
+                found.Add(new Finding(where, L.T("It changes the state, but Target names none."), "links", i));
+            else if (!known.Contains(target))
+                found.Add(new Finding(where, L.F("It changes to the state \"{0}\", which this formation does not have.", target), "links", i));
+        }
     }
 }
