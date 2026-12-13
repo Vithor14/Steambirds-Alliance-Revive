@@ -109,7 +109,8 @@ public sealed class ProceduralFolder
             return;
         }
         var known = new HashSet<string>(Settings.TypeNames, StringComparer.Ordinal);
-        List<string> missing = room.TypesUsed.Where(t => !known.Contains(t)).OrderBy(t => t, StringComparer.Ordinal).ToList();
+        // a gate may name one of the game's destroyable walls without the dungeon declaring it: the server makes its unit
+        List<string> missing = room.TypesUsed.Where(t => !known.Contains(t) && !SteambirdsShared.DungeonWalls.IsWall(t)).OrderBy(t => t, StringComparer.Ordinal).ToList();
         if (missing.Count > 0)
         {
             Warnings.Add("room skipped, " + room.Id + ": it names unit types that are not in the \"types\" of " + DungeonFiles.AssetsFile + " (" + string.Join(", ", missing) + ")");

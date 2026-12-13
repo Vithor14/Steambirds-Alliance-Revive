@@ -244,6 +244,20 @@ public static partial class Enemies
         }
     }
 
+    // Puts the enemy shield paint on a whole group for as long as it lives, or takes it off (the shielded gates). It only paints:
+    // what keeps the units from being hurt is their invulnerability.
+    public static void SetShieldPaint(NetConnection connection, string group, bool val)
+    {
+        lock (Game.Lock)
+        {
+            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return;
+            foreach (Enemy enemy in inst.Enemies.Values)
+            {
+                if (enemy.Group == group) enemy.ShieldUntil = val ? double.MaxValue : 0.0;
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ one unit (dungeon server)
 
     // Health of one unit as a fraction (0..1). False if the unit does not exist (anymore) for this connection.

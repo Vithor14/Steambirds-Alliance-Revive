@@ -61,6 +61,8 @@ public static class DungeonMapData
         public int SjFrom { get; set; }
         public int SjTo { get; set; }
         public bool Damageable { get; set; }
+        // The boxes wear the enemy shield and take no damage (the gate is locked, whatever "damageable" says).
+        public bool Shielded { get; set; }
         // False: one broken box drops the gate. True: each box dies on its own, and the gate opens when the last one does.
         public bool BreakApart { get; set; }
         public string OpensWhen { get; set; } = "";
@@ -366,6 +368,7 @@ public static class DungeonMapData
                 if (!data.HasType(p.Type)) data.Warnings.Add("room '" + enc.Room + "': type '" + p.Type + "' is not in \"types\"");
             }
         }
+        ApplyGateRules(data, file); // before the check below: it makes the types of the game walls a gate names
         foreach (GateDef g in (file.Gates ?? new List<GateDef>()).Concat(file.SideGates ?? new List<GateDef>()))
         {
             if (!data.HasType(g.Type)) data.Warnings.Add("gate '" + g.Name + "': type '" + g.Type + "' is not in \"types\"");
@@ -380,6 +383,26 @@ public static class DungeonMapData
         ApplyDigDefaults(data);
         Register(data);
         return data;
+    }
+
+    // A shielded gate is a locked one (nothing may treat it as a barricade), and a gate may name one of the game's destroyable walls without declaring it
+    // in "types" (the blocks of the editor's gate tools in a room of a procedural dungeon): it gets an idle unit made from that wall.
+    private static void ApplyGateRules(Loaded data, DungeonFile file)
+    {
+        foreach (GateDef gate in (file.Gates ?? new List<GateDef>()).Concat(file.SideGates ?? new List<GateDef>()))
+        {
+            if (gate.Shielded) gate.Damageable = false;
+            if (data.HasType(gate.Type) || !SteambirdsShared.DungeonWalls.IsWall(gate.Type)) continue;
+            data.Types[gate.Type] = new Enemies.EnemyType
+            {
+                Name = SteambirdsShared.DungeonWalls.LabelOf(gate.Type),
+                Template = gate.Type,
+                Behavior = "idle",
+                Ai = "generic_idle",
+                HealthMultiplier = data.HealthMultiplier
+            };
+            data.Extras[gate.Type] = new UnitExtras();
+        }
     }
 
     // The Dig is whatever map has a drill. The game data names the units; what they did lived on the original server,

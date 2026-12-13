@@ -92,6 +92,7 @@ internal sealed partial class MapCanvas
                 break;
             case ObjectKind.Gate:
                 kind = L.T("Gate");
+                if (Json.Bool(item.Data, "shielded")) details.Add(L.T("shielded: takes no damage"));
                 break;
             case ObjectKind.Route:
                 kind = L.T("Route point");

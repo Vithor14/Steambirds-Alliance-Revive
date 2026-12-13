@@ -93,6 +93,7 @@ public static partial class DungeonServer
             if (g == null || g.Unlocked) return;
             g.Unlocked = true;
             Enemies.SetInvulnerable(s.Connection, g.Group, false);
+            if (g.Def.Shielded) Enemies.SetShieldPaint(s.Connection, g.Group, false);
         }
 
         public void GateOpenNow(string gate, bool explode, double now)

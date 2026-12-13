@@ -299,7 +299,8 @@ internal static class MapValidator
                 string where = L.F("Gate {0}", name.Length > 0 ? name : "?");
                 string type = Json.Str(gate, "type");
                 if (type.Length == 0) Error(where, L.T("The gate has no unit type (the boxes it is made of)."));
-                else if (!types.Contains(type)) Error(where, L.F("The unit type \"{0}\" of the gate does not exist in this map.", type));
+                // a destroyable wall of the game needs no type: the server makes its unit
+                else if (!types.Contains(type) && !DungeonWalls.IsWall(type)) Error(where, L.F("The unit type \"{0}\" of the gate does not exist in this map.", type));
 
                 double from = Json.Num(gate, column ? "sjFrom" : "siFrom");
                 double to = Json.Num(gate, column ? "sjTo" : "siTo");
@@ -310,7 +311,8 @@ internal static class MapValidator
 
                 string opens = Json.Str(gate, "opensWhen");
                 if (opens.Length > 0) CheckCondition(where, opens);
-                else if (!Json.Bool(gate, "damageable"))
+                // one shielded box with no condition is a piece of wall that stays; a longer gate closes a way, so it is warned about
+                else if (!Json.Bool(gate, "damageable") && !(Json.Bool(gate, "shielded") && from == to))
                     Warn(where, L.T("The gate is locked and has no \"opens when\" condition: it will never open."));
             }
         }

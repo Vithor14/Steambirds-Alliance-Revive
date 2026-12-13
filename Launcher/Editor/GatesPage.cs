@@ -89,6 +89,10 @@ internal sealed class GatesPage : EditorPage
             DefaultBool = true,
             Help = "On: the boxes take damage. Off: the boxes are invulnerable and the gate opens when \"Opens when\" is true."
         };
+        yield return new FieldSpec("shielded", "Shielded", FieldKind.Bool)
+        {
+            Help = "On: the boxes wear the enemy shield and take no damage, whatever \"Destructible barricade\" says. The gate opens only by \"Opens when\"."
+        };
         yield return new FieldSpec("breakApart", "Each box dies alone", FieldKind.Bool)
         {
             Help = "Off: breaking one box destroys the whole gate. On: each box keeps its own health, and the gate opens when the last box dies. The Dig's stone walls are on, so the drill breaks the middle rock first and the side rocks as it drives through."

@@ -297,6 +297,7 @@ public static partial class DungeonServer
             gate.Pieces[i] = (x, y, id);
             if (id != 0) created++;
         }
+        if (gate.Def.Shielded && !gate.Unlocked) Enemies.SetShieldPaint(s.Connection, gate.Group, true);
         gate.Open = false;
         return created;
     }

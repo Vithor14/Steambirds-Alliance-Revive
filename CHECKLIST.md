@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
 | 16 | Launcher — Server tab | 15 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 9 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 34 | 0 | 0 |
-| | **Total** | **232** | **9** | **7** |
+| 18 | Editors: maps, AI and formations | 34 | 1 | 0 |
+| | **Total** | **232** | **10** | **7** |
 
 Notes and appendices are outside the count.
 
@@ -337,6 +337,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Export to the server: saving checks the map; with errors it writes a draft (`"draft": true`)
 - [x] The 17 dungeons open in the editor (the `.json` is the source); the host chooses the file of each dungeon, and the community can swap versions
 - [x] Map editor: Shielded boxes tool (a gate of invulnerable boxes, the unit type made by itself) and Storage carrier tool; checked in the editor window
+- [ ] 🟡 Map and room editors: Destroyable gate and Shielded gate tools (one box of the dungeon's wall per click); checked in the editor window, not played (the shield was not seen in game)
 - [x] Map editor: invisible collision rectangles can be created, moved, resized and edited in Points; not tested in the game
 - [x] World floor of a map (`floor.worldTile`, 0.10.0): the server still reads it; the editor sets a ground by picking a terrain now
 - [x] Map editor: Appearance rebuilt (0.13.0): terrain table with filters, a terrain applies at once (Ctrl+Z), floor piece frequencies (`floor.pieceWeights`); checked in the launcher window, not played

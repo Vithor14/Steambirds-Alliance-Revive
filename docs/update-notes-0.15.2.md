@@ -49,6 +49,17 @@ Checked with an export on a copy of the game and in the launcher window; not com
 The editor says 0 puts the units on the summoner, but the game read it as 5 and scattered them. It works now for a summon line, the single summon fields and the units left on death. A line with no distance still uses 5, and no shipped AI changes.
 The help of the **Zigzag** movement also names the fields it reads: `distance` (the length of a dash), not `interval`.
 
+## Map and room editors
+
+**Destroyable gate and Shielded gate tools.**
+Two new tools in the Map editor, also in room mode: a click puts **one block** of a destroyable wall of the dungeon on a free cell, and the right button takes it away. Each block is a gate of its own, so breaking one takes only that block.
+The **Wall** option on the left picks the variant the dungeon has (wall, strong wall, barricade; `Shared\Maps\DungeonWalls.cs`), found by the terrain of the map or room; a terrain of no dungeon with walls lists all of them. The line under it shows the health of the wall.
+A **shielded** block takes no damage and wears the enemy shield, the same paint a shielded enemy has. It stays unless its **Opens when** becomes true.
+A map gets the unit type of the wall by itself. A room of a procedural dungeon needs none: the gate names the wall and the server makes its unit.
+New gate field `shielded` (and the **Shielded** box in the Gates tab).
+The older **Shielded boxes** tool now sets it too, so its boxes wear the shield in the game, as its name says. Gates already drawn with it keep their look until **Shielded** is ticked in the Gates tab; no shipped map has one.
+Checked in the editor window (map and room mode) and in a headless run of the server's readers and of the generator; the shield has not been seen in the game yet.
+
 ## Launcher
 
 **The Server tab's side menu scrolls.**

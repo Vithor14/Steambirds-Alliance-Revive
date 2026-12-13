@@ -409,7 +409,7 @@ internal sealed partial class MapCanvas
             }
         }
 
-        if (tilePx >= 56 && (tool == EditorTool.Walls || tool == EditorTool.Gate || tool == EditorTool.ShieldBoxes))
+        if (tilePx >= 56 && (tool == EditorTool.Walls || tool == EditorTool.Gate || tool == EditorTool.ShieldBoxes || IsBlockTool(tool)))
         {
             using var fine = new Pen(Color.FromArgb(Theme.Dark ? 22 : 28, Theme.Dark ? Color.White : Color.Black), 1f);
             for (double u = Math.Ceiling(u0 / MapCoords.Sub) * MapCoords.Sub; u <= u1; u += MapCoords.Sub)
@@ -548,8 +548,9 @@ internal sealed partial class MapCanvas
         float x0 = ScreenX(minU), x1 = ScreenX(maxU), y0 = ScreenY(maxV), y1 = ScreenY(minV);
         if (x1 < 0 || y1 < 0 || x0 > Width || y0 > Height) return;
 
-        bool barricade = Json.Bool(item.Data, "damageable");
-        Color color = barricade ? Color.FromArgb(205, 140, 60) : Color.FromArgb(215, 75, 75);
+        bool shielded = Json.Bool(item.Data, "shielded");
+        bool barricade = Json.Bool(item.Data, "damageable") && !shielded;
+        Color color = shielded ? ShieldColor : barricade ? Color.FromArgb(205, 140, 60) : Color.FromArgb(215, 75, 75);
         UnitLook look = LookOf(Json.Str(item.Data, "type"));
         double subPx = MapCoords.Sub * scale;
         if (look.Picture != null && subPx >= 8)
@@ -579,6 +580,7 @@ internal sealed partial class MapCanvas
                     g.DrawImage(picture.Image, -half, -half, half * 2, half * 2);
                     g.Restore(state);
                 }
+                if (shielded) DrawShield(g, gx, gy, (float)subPx);
             }
         }
         else
@@ -591,6 +593,8 @@ internal sealed partial class MapCanvas
         string text = item.Name;
         string opens = Json.Str(item.Data, "opensWhen");
         if (opens.Length > 0) text += " (" + opens + ")";
+        // Boxes placed one by one stand side by side: their names would cover each other, so only the chosen one (or one with a condition) is named.
+        else if (IsOneBox(item) && !ReferenceEquals(item.Data, selected?.Data)) return;
         DrawLabel(g, p, text, x0, y0 - 14, color);
     }
 
@@ -914,6 +918,10 @@ internal sealed partial class MapCanvas
                 break;
             }
             case EditorTool.Select:
+                break;
+            case EditorTool.DestroyableGate:
+            case EditorTool.ShieldedGate:
+                DrawBlockPreview(g);
                 break;
             default:
             {

@@ -21,6 +21,8 @@ internal enum EditorTool
     Line,
     Gate,
     ShieldBoxes,
+    DestroyableGate,
+    ShieldedGate,
     StorageCarrier,
     Unit,
     Route,
@@ -543,6 +545,7 @@ internal sealed partial class MapCanvas : Control
                     return;
                 }
             }
+            if (IsBlockTool(tool) && RemoveBlock(e.Location)) return;
             drag = DragMode.Pan;
             return;
         }
@@ -1070,6 +1073,11 @@ internal sealed partial class MapCanvas : Control
             case EditorTool.Unit:
                 created = PlaceUnit(u, v);
                 break;
+            case EditorTool.DestroyableGate:
+            case EditorTool.ShieldedGate:
+                // One box of a wall of the dungeon (MapCanvas.Gates.cs); the snap does not apply, a box fills its sub-cell.
+                created = PlaceBlock(rawU, rawV, tool == EditorTool.ShieldedGate);
+                break;
             case EditorTool.Door:
             {
                 // Room mode: a click on the outer wall puts a door marker there or takes it away (RoomDoors.cs).
@@ -1202,7 +1210,7 @@ internal sealed partial class MapCanvas : Control
     }
 
     // A drag along u makes a gate in a row of sub-cells ("gates"), a drag along v a gate in a column ("sideGates").
-    // A click makes a gate one tile wide in a row. "shielded" (the Shielded boxes tool): boxes with a shield, invulnerable, of the
+    // A click makes a gate one tile wide in a row. "shielded" (the Shielded boxes tool): boxes wearing the enemy shield, invulnerable, of the
     // map's own box type (made here when the map has none), that stay closed until the gate's "opens when" is true.
     private void CreateGate(double u0, double v0, double u1, double v1, bool shielded = false)
     {
@@ -1250,6 +1258,7 @@ internal sealed partial class MapCanvas : Control
             gate["siTo"] = last;
         }
         gate["damageable"] = !shielded;
+        if (shielded) gate["shielded"] = true;
 
         list.Add(gate);
         objects = null;

@@ -50,6 +50,7 @@ internal static class RoomEditorHelp
             "- The Rooms tab is Encounters: the area the enemies stay in, when they wake up, and their groups and waves.",
             "- The Door tool puts a marker on the outer wall, or takes the one that is there away. A door opens only when the generator joins it to another room or a corridor.",
             "- No entrance, checkpoints, lines, signs, shielded boxes or invisible walls. Only a boss room has the Exit tool.",
+            "- The Destroyable gate and Shielded gate tools put one box of a wall of this dungeon. The room needs no unit type for it.",
             "- A room may change the fields of a unit type (health, guns, barks) but not its game unit, and not what the host decides: the AI, the formation, what it leaves when it dies and what it summons.",
             "- Save writes the file and moves the room so its lowest tile is 0, 0. Tools, Check room runs the server's check. A room with errors is left out of the draw. Save asks first, and writes the file anyway if you want to go on later.",
             "- Play test opens the game on a map made of this room alone. Tools, Edit the file text shows the file as it will be saved.",

@@ -8,7 +8,7 @@ namespace SteambirdsLauncher.Editor;
 // The "Map editor" tab of the launcher: menu, tool palette, the map canvas and the property pages.
 // Maps are the .json files of the server (server\maps). The editor can start from a dungeon of the game or from an
 // empty dungeon, open and save map files, and checks the map when it is saved.
-internal sealed class MapEditorTab : UserControl
+internal sealed partial class MapEditorTab : UserControl
 {
     private readonly LauncherContext context;
     private readonly MapSession session;
@@ -51,6 +51,8 @@ internal sealed class MapEditorTab : UserControl
     private readonly AssetPickerBox unitTypeBox;
     private readonly ComboBox roomBox;
     private readonly AssetPickerBox gateTypeBox;
+    private ComboBox wallBox = null!;
+    private Label wallNote = null!;
     private readonly TextBox groupBox;
     private readonly ComboBox snapBox;
     private readonly Dictionary<string, Control[]> optionControls = new Dictionary<string, Control[]>();
@@ -337,6 +339,8 @@ internal sealed class MapEditorTab : UserControl
         Tool(EditorTool.Checkpoint, "Checkpoint", "Click to place a respawn point.");
         Tool(EditorTool.Gate, "Gate", "Drag along a row (or a column) of cells to place a gate. The type is chosen below.");
         Tool(EditorTool.ShieldBoxes, "Shielded boxes", "Drag along a row (or a column) to place boxes with a shield: invulnerable boxes that close the way. A click makes one tile. No unit type has to be made first (the map gets one by itself). They stay closed until you say when they open, in the Gates tab (Opens when).");
+        Tool(EditorTool.DestroyableGate, "Destroyable gate", "Click to put one box of a destroyable wall of this dungeon: the players shoot it down. The wall is chosen below. Right button takes it away.");
+        Tool(EditorTool.ShieldedGate, "Shielded gate", "Click to put one box of a wall of this dungeon wearing the enemy shield: it takes no damage. The wall is chosen below. Right button takes it away. It stays until its \"Opens when\" is true (Gates tab).");
         Tool(EditorTool.StorageCarrier, "Storage carrier", "Click to place the storage carrier: a small carrier where the players dock to open their storage, like the one in the room before the boss in the original game. It appears when the dungeon starts. Points tab, Buildings, says when it leaves.");
         Tool(EditorTool.Unit, "Enemy", "Click to place an enemy of the chosen type in the chosen room. Right button removes one.");
         Tool(EditorTool.Door, "Door", "Room mode. Click the outer wall of the room to put a door there, or to take the door that is there away. The generator joins a door to another room or to a corridor.");
@@ -357,6 +361,11 @@ internal sealed class MapEditorTab : UserControl
         types = TypeOption(panel, "Enemy type", "Unit type the Enemy tool places (the types of this map, Units tab). Click to pick it from pictures.", "type");
         rooms = OptionBox(panel, "Room", "Room that receives the enemies placed with the Enemy tool (Rooms tab).", "room");
         gateTypes = TypeOption(panel, "Gate type", "Unit type the gate is made of: the blocks that close the way until the gate opens. Click to pick it from pictures.", "gate");
+        wallBox = OptionBox(panel, "Wall", "The destroyable wall of this dungeon that the Destroyable gate and Shielded gate tools place.", "wall");
+        wallBox.DropDownWidth = 340;
+        wallNote = Ui.Note("");
+        wallNote.Margin = new Padding(3, 0, 3, 3);
+        wallBox.Parent!.Controls.Add(wallNote);
 
         Label groupLabel = Ui.Text(L.T("Group name"));
         group = new ThemedTextBox { Width = 126, Margin = new Padding(3, 0, 3, 3) };
@@ -394,6 +403,11 @@ internal sealed class MapEditorTab : UserControl
         typeBox.TextChanged += (_, _) => { if (!settingChoices) canvas.PlaceType = typeBox.Value; };
         roomBoxLocal.SelectedIndexChanged += (_, _) => { if (!settingChoices) canvas.PlaceRoom = roomBoxLocal.Text; };
         gateBoxLocal.TextChanged += (_, _) => { if (!settingChoices) canvas.GateType = gateBoxLocal.Value; };
+        wallBox.SelectedIndexChanged += (_, _) =>
+        {
+            if (!settingChoices) canvas.WallType = ChosenWall();
+            UpdateWallNote();
+        };
         groupLocal.TextChanged += (_, _) => canvas.PlaceGroup = groupLocal.Text;
         snapLocal.SelectedIndexChanged += (_, _) =>
         {
@@ -451,7 +465,7 @@ internal sealed class MapEditorTab : UserControl
         bool rooms = editor.RoomNames().Any();
         string? Missing(EditorTool tool) => tool switch
         {
-            EditorTool.Walls when !floor => L.T("Needs floor: draw some with the Floor tool first."),
+            EditorTool.Walls or EditorTool.DestroyableGate or EditorTool.ShieldedGate when !floor => L.T("Needs floor: draw some with the Floor tool first."),
             EditorTool.Gate when !types => L.T("Needs a unit type: make one in the Units tab first."),
             EditorTool.Unit when !types => L.T("Needs a unit type: make one in the Units tab first."),
             EditorTool.Unit when !rooms => L.T("Needs a room: make one in the Rooms tab first (that tab needs an area)."),
@@ -460,12 +474,14 @@ internal sealed class MapEditorTab : UserControl
         // A room has no entrance (the middle of the start room is it), no checkpoint, line or sign (the dungeon decides them), and it brings its own unit types:
         // the gate of shielded boxes would need a type it has not. Only the boss room has the exit. Only a room has doors.
         bool room = InRoomMode;
+        bool dungeon = IsDungeonDocument();
         RoomType roomType = RoomTypeNow;
         bool Wanted(EditorTool tool) => tool switch
         {
             EditorTool.Door => room,
             EditorTool.Entrance or EditorTool.Checkpoint or EditorTool.Line or EditorTool.Sign or EditorTool.ShieldBoxes or EditorTool.Collision => !room,
             EditorTool.Exit => !room || roomType == RoomType.Boss,
+            EditorTool.DestroyableGate or EditorTool.ShieldedGate => dungeon,
             _ => true
         };
         foreach (KeyValuePair<EditorTool, ToolButton> pair in toolButtons)
@@ -504,6 +520,7 @@ internal sealed class MapEditorTab : UserControl
             ["type"] = tool == EditorTool.Unit,
             ["room"] = tool == EditorTool.Unit,
             ["gate"] = tool == EditorTool.Gate,
+            ["wall"] = tool is EditorTool.DestroyableGate or EditorTool.ShieldedGate,
             ["group"] = tool == EditorTool.GroupPoint,
             ["snap"] = places,
             ["rectangle"] = tool is EditorTool.Floor or EditorTool.Walls,
@@ -514,6 +531,7 @@ internal sealed class MapEditorTab : UserControl
             foreach (Control control in pair.Value) control.Visible = visible[pair.Key];
         }
         if (optionsHeading != null) optionsHeading.Visible = visible.Values.Any(v => v);
+        UpdateWallNote();
         if (optionControls.Values.FirstOrDefault()?[0].Parent is Control palette) palette.PerformLayout();
     }
 
@@ -526,6 +544,7 @@ internal sealed class MapEditorTab : UserControl
             FillTypeBox(unitTypeBox, editor.TypeNames().ToList(), canvas.PlaceType);
             FillBox(roomBox, editor.RoomNames().ToList(), canvas.PlaceRoom);
             FillTypeBox(gateTypeBox, editor.TypeNames().ToList(), canvas.GateType);
+            FillWalls();
         }
         finally
         {
@@ -534,6 +553,7 @@ internal sealed class MapEditorTab : UserControl
         canvas.PlaceType = unitTypeBox.Value;
         canvas.PlaceRoom = roomBox.Text;
         canvas.GateType = gateTypeBox.Value;
+        canvas.WallType = ChosenWall();
         UpdateToolAvailability();
     }
 
