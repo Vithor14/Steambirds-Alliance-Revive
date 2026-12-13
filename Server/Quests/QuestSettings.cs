@@ -7,6 +7,11 @@ public sealed class QuestSettings
 {
     public bool QuestsEnabled { get; set; } = true;
 
+    // The original opened the Pub's quests and the bounties only after the last tutorial mission (tut_05).
+    // false (default here): they open after the first mission, and missions 2 to 5 are optional. The island mission does not
+    // depend on it on this server.
+    public bool CampaignLocksPub { get; set; }
+
     // Quest files of the configBinary the Pub offers from.
     public List<string> PubQuestFiles { get; set; } = new List<string> { "quests_basic", "quests_bosses", "quests_daily" };
 
@@ -175,6 +180,10 @@ public static class QuestSettingsFile
 {
   ""questsEnabled"": true,
 
+  // The tutorial chain (missions tut_01 to tut_05, docs\tutorial-campaign.md). The original opened the Pub's quests and the
+  // bounties only after the fifth mission. true = like the original; false = they open after the first one.
+  ""campaignLocksPub"": false,
+
   // Quest files of the configBinary the Pub offers from.
   ""pubQuestFiles"": [""quests_basic"", ""quests_bosses"", ""quests_daily""],
 
@@ -287,6 +296,11 @@ public sealed class QuestSave
     public string FirstMission { get; set; } = "";
     // tut_01_start has already been played for this attempt.
     public bool FirstMissionBriefed { get; set; }
+    // The tutorial chain (Quests\TutorialCampaign.cs): number of the last mission finished (1 = tut_01 ... 5 = tut_05, the end).
+    public int Campaign { get; set; }
+    // The quest whose start talk was already played, and whether the campaign talk after the training was.
+    public string CampaignTalk { get; set; } = "";
+    public bool CampaignBriefed { get; set; }
 
     // Drops the quests whose time is over (they go to Expired). Returns how many.
     public int DropExpired(long nowTicks)
@@ -311,6 +325,9 @@ public sealed class QuestSave
             if (a.EndTicks <= 0) a.EndTicks = (a.AcceptedTicks > 0 ? new DateTime(a.AcceptedTicks, DateTimeKind.Utc) : DateTime.UtcNow).AddDays(1).Ticks;
         }
         Expired ??= new List<string>();
+        CampaignTalk ??= "";
+        // Accounts that finished the first mission before the rest of the chain existed go on from there.
+        if (FirstMission == "done" && Campaign < 1) Campaign = 1;
         long old = DateTime.UtcNow.AddDays(-30).Ticks;
         foreach (string key in Done.Where(p => p.Value < old).Select(p => p.Key).ToList()) Done.Remove(key);
     }

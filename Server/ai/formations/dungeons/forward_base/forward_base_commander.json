@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "id": "forward_base_commander",
+  "name": "forward_base_commander",
+  "author": "Steambirds Revive",
+  "description": "The Base Commander and its two fists. The fists fall with the body. Reconstruction: the original AI lived only on the server and is lost.",
+  "bindToUnit": true,
+  "leader": {
+    "unit": "tut_03_gargantua",
+    "ai": "forward_base_commander"
+  },
+  "spacing": 2,
+  "points": [],
+  "members": [
+    {
+      "id": "left",
+      "unit": "tut_03_gargantuafistleft",
+      "ai": "forward_base_fist_left",
+      "role": "fist",
+      "place": {
+        "kind": "follow",
+        "x": -4,
+        "y": 0.5,
+        "radius": 1,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 8
+      }
+    },
+    {
+      "id": "right",
+      "unit": "tut_03_gargantuafistright",
+      "ai": "forward_base_fist_right",
+      "role": "fist",
+      "place": {
+        "kind": "follow",
+        "x": 4,
+        "y": 0.5,
+        "radius": 1,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 8
+      }
+    }
+  ],
+  "links": [
+    {
+      "when": {
+        "died": "leader"
+      },
+      "do": "killAll"
+    }
+  ],
+  "leaderAi": "forward_base_commander"
+}

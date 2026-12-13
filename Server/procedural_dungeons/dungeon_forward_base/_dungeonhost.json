@@ -1,0 +1,67 @@
+{
+  "format": "steambirds-dungeon-host",
+  "version": 1,
+  "note": "The host's side of this procedural dungeon: the AI and formation of every unit type, the gates and the shape of the dungeons it makes. The creator's side is in _dungeonassets.json.",
+  "types": {
+    "tut_03_centipede01": {
+      "formation": "forward_base_catipede"
+    },
+    "tut_03_spotter": {
+      "ai": "forward_base_lobber"
+    },
+    "tut_03_fathunter": {
+      "ai": "forward_base_guard_cat"
+    },
+    "tut_03_giantgate": {
+      "ai": "generic_turret"
+    },
+    "tut_03_portalbarker": {
+      "ai": "generic_idle",
+      "durationSeconds": 10
+    },
+    "tut_03_gargantua": {
+      "formation": "forward_base_commander",
+      "onDeath": "tut_03_gargantuaDEATH"
+    },
+    "tut_03_gargantuaDEATH": {
+      "ai": "generic_turret",
+      "durationSeconds": 4
+    },
+    "tut_03_gargantualaser": {
+      "ai": "forward_base_laser_mine",
+      "durationSeconds": 7
+    }
+  },
+  "doors": {
+    "gates": {
+      "mode": "none"
+    },
+    "lootGate": false
+  },
+  "generator": {
+    "mainPath": {
+      "min": 4,
+      "max": 5
+    },
+    "minibosses": {
+      "min": 0,
+      "max": 0
+    },
+    "lootRooms": {
+      "min": 0,
+      "max": 0
+    },
+    "trophyRooms": {
+      "min": 0,
+      "max": 0
+    },
+    "branches": {
+      "min": 1,
+      "max": 2,
+      "length": {
+        "min": 1,
+        "max": 2
+      }
+    }
+  }
+}

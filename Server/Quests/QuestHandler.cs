@@ -26,6 +26,7 @@ public static class QuestHandler
         QuestSettingsFile.Start(log);
         QuestCatalog.Start(log);
         FirstMission.Start(log);
+        TutorialCampaign.Start(log);
     }
 
     public static bool Handle(NetServer server, NetIncomingMessage msg, ushort msgId, string role)
@@ -126,11 +127,11 @@ public static class QuestHandler
     private static bool RequirementsMet(QuestDef def, int planeLevel, Accounts.AccountData d)
     {
         if (planeLevel < def.PlaneLevelMin || planeLevel > def.PlaneLevelMax) return false;
+        // While the first mission is open, tut_complete is not done yet: the Pub stays closed until the convoys are gone.
+        List<string> tutorialDone = TutorialCampaign.History(d.FinishedDungeons.Count > 0, d.Quests);
         foreach (string required in def.RequiredQuests)
         {
-            bool tutorial = QuestCatalog.TutorialQuests.Contains(required);
-            // While the first mission is open, tut_complete is not done yet: the Pub stays closed until the convoys are gone.
-            if (tutorial && d.FinishedDungeons.Count > 0 && d.Quests.FirstMission != "active") continue;
+            if (tutorialDone.Contains(required)) continue;
             if (d.Quests.Done.Keys.Any(k => QuestCatalog.Parse(k).ConfigId == required)) continue;
             return false;
         }
@@ -511,8 +512,8 @@ public static class QuestHandler
             LootDrops.SpawnBag(server, connection, InventoryStore.NewItem(drops[i]), bx, by, now, "quest " + templateName);
         }
         if (drops.Count > 0) log("QUEST", templateName + " dropped quest item(s) " + string.Join(", ", drops));
-        // The first mission completes itself at 3 (it has no giver). TryComplete sends the quest list when it finishes.
-        bool finishedMission = FirstMission.TryComplete(server, connection);
+        // The tutorial missions complete themselves (they have no giver). TryComplete sends the quest list when one finishes.
+        bool finishedMission = FirstMission.TryComplete(server, connection) || TutorialCampaign.TryComplete(server, connection);
         if (changed && !finishedMission) PlayerQuests.Send(server, connection, null);
     }
 

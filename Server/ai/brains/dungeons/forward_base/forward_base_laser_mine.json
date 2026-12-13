@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "id": "forward_base_laser_mine",
+  "name": "forward_base_laser_mine",
+  "author": "Steambirds Revive",
+  "description": "A laser mine of the Base Commander: it shows up, waits a moment and fires until it vanishes (the map type's duration). Reconstruction: the original AI lived only on the server and is lost.",
+  "units": [
+    "tut_03_gargantualaser"
+  ],
+  "initial": "arm",
+  "states": [
+    {
+      "id": "arm",
+      "move": {
+        "mode": "hold"
+      },
+      "fire": {
+        "enabled": false
+      },
+      "graphX": 40,
+      "graphY": 40,
+      "transitions": [
+        {
+          "to": "burn",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 1.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "burn",
+      "move": {
+        "mode": "hold"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0
+        ]
+      },
+      "graphX": 260,
+      "graphY": 40
+    }
+  ]
+}

@@ -44,6 +44,7 @@ public static class DungeonWalls
     private const string Plain = "Wall";
     private const string Strong = "Strong wall";
     private const string Barricade = "Barricade";
+    private const string TutorialTerrain = "DungeonTutorial";
 
     public static readonly IReadOnlyList<Set> All = new[]
     {
@@ -71,6 +72,15 @@ public static class DungeonWalls
         new Set("DungeonArena1", "The Arena", new Wall("arena2_destructiblewall1", Plain)),
         new Set("DungeonArena2", "The Elder Arena",
             new Wall("arena2_destructiblewall1", Plain), new Wall("arena2_destructiblewall2", "Wall 2"), new Wall("arena2_destructiblewall3", "Wall 3")),
+        // The tutorial's crate and cloud walls. The set of the Training Grounds covers every "DungeonTutorial..." terrain.
+        new Set(TutorialTerrain, "Training Grounds",
+            new Wall("tutorialwall0", "Crate wall"), new Wall("tutorialwall", "Crate gate"), new Wall("tutorialwallboss", "Boss gate"),
+            new Wall("tutorialwallcloud", "Cloud wall"), new Wall("tutorialwallcloud_short", "Short cloud wall")),
+        // The dungeons of the tutorial missions. The game has no wall of its own for them: Forward Base gets the tutorial's crates
+        // (our choice), Catipede Nest the walls of the terrain it shares its look with.
+        new Set("Dungeon_tut_03", "Forward Base", new Wall("tutorialwall0", "Crate wall"), new Wall("tutorialwall", "Crate gate")),
+        new Set("Dungeon_tut_05", "Catipede Nest",
+            new Wall("grindhousedungeondestroyablewall", Plain), new Wall("grindhousedungeondestroyablewallstrong", Strong)),
     };
 
     private static readonly HashSet<string> units =
@@ -80,7 +90,9 @@ public static class DungeonWalls
     public static bool IsWall(string? unit) => unit != null && units.Contains(unit);
 
     // The walls of the dungeon that uses this terrain; null when the terrain is not one of them (the editor then offers all of them).
-    public static Set? OfTerrain(string terrain) => All.FirstOrDefault(set => string.Equals(set.Terrain, terrain, StringComparison.OrdinalIgnoreCase));
+    public static Set? OfTerrain(string terrain) =>
+        All.FirstOrDefault(set => string.Equals(set.Terrain, terrain, StringComparison.OrdinalIgnoreCase)) ??
+        (terrain != null && terrain.StartsWith(TutorialTerrain, StringComparison.OrdinalIgnoreCase) ? All.First(set => set.Terrain == TutorialTerrain) : null);
 
     // What a wall of the list is called where no type of the map names it.
     public static string LabelOf(string unit) =>

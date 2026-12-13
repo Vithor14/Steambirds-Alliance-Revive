@@ -380,6 +380,8 @@ public static partial class DungeonServer
     // Called by the UDP loop of the dungeon server, many times per second.
     public static void Update(NetServer server, double now, Action<string, string> log)
     {
+        // The tutorial's talks look at the accounts after the lock (as in the open world).
+        var due = new List<Action>();
         lock (Game.Lock)
         {
             lastUpdate = now;
@@ -403,6 +405,7 @@ public static partial class DungeonServer
                 if (!s.Members.Any(c => c.Status == NetConnectionStatus.Connected)) continue;
                 try
                 {
+                    if (DungeonCatalog.IsCampaign(s.Entry.Type)) TutorialCampaign.CollectDue(server, s.Members, s.Entry.Type, due);
                     Tick(s, now, log);
                 }
                 catch (Exception e)
@@ -416,6 +419,17 @@ public static partial class DungeonServer
                 }
             }
         }
+        foreach (Action action in due)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception e)
+            {
+                log("DUNGEON", "tutorial mission: " + e.GetType().Name + ": " + e.Message);
+            }
+        }
     }
 
     public static void Disconnected(NetConnection? connection, Action<string, string> log)
@@ -425,6 +439,7 @@ public static partial class DungeonServer
         {
             if (!sessions.TryGetValue(connection.RemoteUniqueIdentifier, out Session? s)) return;
             if (!s.Members.Contains(connection)) return;   // an older connection of the same client (server switch)
+            TutorialCampaign.Forget(connection.RemoteUniqueIdentifier);
             sessions.Remove(connection.RemoteUniqueIdentifier);
             s.Members.Remove(connection);
             s.Synced.Remove(connection.RemoteUniqueIdentifier);

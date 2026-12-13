@@ -1,0 +1,146 @@
+{
+  "format": 1,
+  "id": "catipede_nest_noble",
+  "name": "catipede_nest_noble",
+  "author": "Steambirds Revive",
+  "description": "Noble Crawler, the Noble Commander of the Catipede Nest. It crawls at the pilot spinning its wide gun, calls its brood and now and then throws the great blade across the room; under half health it does both at once. Reconstruction: the original AI lived only on the server and is lost.",
+  "units": [
+    "tut_05_navileader"
+  ],
+  "initial": "crawl",
+  "states": [
+    {
+      "id": "crawl",
+      "move": {
+        "mode": "approach",
+        "builtin": "chase",
+        "deviation": 15,
+        "speed": 1
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0
+        ],
+        "range": 30
+      },
+      "summons": [
+        {
+          "unit": "tut_05_navi",
+          "ai": "catipede_nest_navi",
+          "place": "ring",
+          "distance": 4,
+          "count": 3,
+          "every": 10,
+          "max": 6,
+          "keepTimer": true
+        }
+      ],
+      "graphX": 40,
+      "graphY": 40,
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            }
+          ]
+        },
+        {
+          "to": "blade",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 9,
+              "max": 12
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "blade",
+      "move": {
+        "mode": "approach",
+        "builtin": "chase",
+        "deviation": 15,
+        "speed": 1
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          1
+        ],
+        "range": 40
+      },
+      "summons": [
+        {
+          "unit": "tut_05_navi",
+          "ai": "catipede_nest_navi",
+          "place": "ring",
+          "distance": 4,
+          "count": 3,
+          "every": 10,
+          "max": 6,
+          "keepTimer": true
+        }
+      ],
+      "graphX": 260,
+      "graphY": 40,
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            }
+          ]
+        },
+        {
+          "to": "crawl",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rage",
+      "move": {
+        "mode": "approach",
+        "builtin": "chase",
+        "deviation": 15,
+        "speed": 1
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          1
+        ],
+        "range": 40
+      },
+      "summons": [
+        {
+          "unit": "tut_05_navi",
+          "ai": "catipede_nest_navi",
+          "place": "ring",
+          "distance": 4,
+          "count": 4,
+          "every": 8,
+          "max": 8,
+          "keepTimer": true
+        }
+      ],
+      "graphX": 480,
+      "graphY": 40
+    }
+  ]
+}

@@ -21,6 +21,8 @@ procedural_dungeons\dungeon_bomb\
 The type of a room is the folder it is in; its id is the file name. One start room, a main route of common rooms and minibosses, a boss room at
 the end, loot rooms and trophy rooms in branches. `Server\procedural_dungeons\dungeon_bomb\` holds the 20 pilot rooms of the Bomb Factory (the
 enemies of the rooms of `maps\dungeon_bomb.json` on plain rectangular floors, two sizes each); any community folder works the same way.
+The two tutorial mission dungeons have folders made the same way (`dungeon_forward_base`, 20 rooms; `dungeon_catipede_nest`, 14 rooms;
+`docs\tutorial-campaign.md`): their boss rooms must keep the unit the mission counts.
 
 ## A room (`steambirds-room`)
 

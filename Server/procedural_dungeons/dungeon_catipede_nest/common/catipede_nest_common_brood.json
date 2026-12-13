@@ -1,0 +1,117 @@
+{
+ "format": "steambirds-room",
+ "version": 1,
+ "id": "catipede_nest_common_brood",
+ "weight": 3,
+ "unique": false,
+ "floor": {
+  "drawing": {
+   "siStart": 0,
+   "sjStart": 0,
+   "lines": [
+    "################",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#.....##.......#",
+    "#.....##.......#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "################"
+   ]
+  }
+ },
+ "doors": [
+  {
+   "id": "d1",
+   "side": "-v",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d2",
+   "side": "-v",
+   "tile": 2,
+   "thickness": 1
+  },
+  {
+   "id": "d3",
+   "side": "+v",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d4",
+   "side": "+v",
+   "tile": 2,
+   "thickness": 1
+  },
+  {
+   "id": "d5",
+   "side": "-u",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d6",
+   "side": "+u",
+   "tile": 1,
+   "thickness": 1
+  }
+ ],
+ "points": {
+  "center": {
+   "u": 24.0,
+   "v": 18.0,
+   "rot": 45
+  }
+ },
+ "areas": {
+  "hall": {
+   "minU": 0,
+   "maxU": 48,
+   "minV": 0,
+   "maxV": 36
+  }
+ },
+ "encounters": [
+  {
+   "room": "hall",
+   "area": "hall",
+   "wakes": "onEnter",
+   "enemies": [
+    {
+     "type": "first_guard",
+     "pos": [
+      {
+       "u": 27.0,
+       "v": 26.0,
+       "rot": 135
+      }
+     ]
+    },
+    {
+     "type": "tut_05_trainA01",
+     "pos": [
+      {
+       "u": 6.0,
+       "v": 30.0,
+       "rot": 135
+      },
+      {
+       "u": 42.0,
+       "v": 6.0,
+       "rot": 135
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "name": "Brood",
+ "author": "Steambirds Alliance Revive",
+ "note": "The enemies of the 'brood' room of the fixed map (maps\\dungeon_catipede_nest.json) on a rectangular floor of 4 x 3 tiles."
+}

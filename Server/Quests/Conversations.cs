@@ -97,7 +97,10 @@ public static class Conversations
             fixedTime.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + ", server time " +
             serverTime.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + ")");
         if (msgId == MsgServerReportConversationEnd)
+        {
             FirstMission.ConversationClosed(server, msg.SenderConnection, id);
+            TutorialCampaign.ConversationClosed(server, msg.SenderConnection, id);
+        }
         return true;
     }
 }

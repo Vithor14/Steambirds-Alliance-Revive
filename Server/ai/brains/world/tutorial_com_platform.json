@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "id": "tutorial_com_platform",
+  "name": "tutorial_com_platform",
+  "author": "Steambirds Revive",
+  "description": "The Com Platform of the second tutorial mission: it drifts slowly over its post. It has no guns; its Com Grenadiers defend it. Reconstruction: the original AI lived only on the server and is lost.",
+  "units": [
+    "tut_02_fatblimp"
+  ],
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "move": {
+        "mode": "wander",
+        "distance": 5,
+        "interval": 6,
+        "speed": 0.6
+      },
+      "fire": {
+        "enabled": false
+      },
+      "graphX": 40,
+      "graphY": 40
+    }
+  ]
+}

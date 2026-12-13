@@ -1,0 +1,82 @@
+{
+  "format": "steambirds-dungeon-assets",
+  "version": 1,
+  "name": "Forward Base",
+  "terrain": "Dungeon_tut_03",
+  "territory": 62,
+  "values": {
+    "tier": 2
+  },
+  "floor": {
+    "wallsOnEdges": true,
+    "voidMargin": 4,
+    "voidTerritory": 74,
+    "drawingPieces": [
+      7596,
+      7599,
+      7598,
+      7601,
+      7600,
+      7603,
+      7602,
+      7605,
+      7604
+    ]
+  },
+  "note": "The creator's side of the procedural Forward Base: the look (terrain, territory, floor), the unit types its rooms may name and the limits of the rooms. The host's side (AI of the units, shape of the dungeon) is _dungeonhost.json. Reconstruction: the rooms are the encounters of the fixed map.",
+  "types": {
+    "tut_03_centipede01": {
+      "name": "Catipede Guard",
+      "template": "tut_03_centipede01",
+      "aggroRadius": 34
+    },
+    "tut_03_spotter": {
+      "name": "Nefarious Lobber",
+      "template": "tut_03_spotter",
+      "aggroRadius": 28
+    },
+    "tut_03_fathunter": {
+      "name": "Guard Cat",
+      "template": "tut_03_fathunter",
+      "aggroRadius": 28,
+      "preferredDistance": 8,
+      "barks": {
+        "onWake": "tut_03_fathunter_1"
+      }
+    },
+    "tut_03_giantgate": {
+      "name": "Mini Dicer",
+      "template": "tut_03_giantgate",
+      "aggroRadius": 24,
+      "excludeFromRoomClear": false
+    },
+    "tut_03_portalbarker": {
+      "name": "Sergeant",
+      "template": "tut_03_portalbarker",
+      "invulnerable": true,
+      "excludeFromRoomClear": true,
+      "radio": "sergeant",
+      "barks": {
+        "onWake": "tut_03_portalbarker_1"
+      }
+    },
+    "tut_03_gargantua": {
+      "name": "Base Commander",
+      "template": "tut_03_gargantua",
+      "boss": true,
+      "aggroRadius": 50,
+      "firstShotDelay": 2.0
+    },
+    "tut_03_gargantuaDEATH": {
+      "name": "Base Commander",
+      "template": "tut_03_gargantuaDEATH",
+      "invulnerable": true,
+      "excludeFromRoomClear": true
+    },
+    "tut_03_gargantualaser": {
+      "name": "Laser Mine",
+      "template": "tut_03_gargantualaser",
+      "excludeFromRoomClear": true
+    }
+  }
+}

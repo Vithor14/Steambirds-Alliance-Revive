@@ -223,6 +223,26 @@
       "healthMultiplier": 1.0,
       "opensAt": "",
       "note": "The Combat Sim arena, so the map editor can open it. It is not a carrier mission: the Combat Sim server (port 1115) loads this map. Turn it on here only if you want it in the normal dungeon list too."
+    },
+    {
+      "type": "Dungeon_tut_03",
+      "map": "dungeon_forward_base",
+      "name": "Forward Base",
+      "enabled": true,
+      "inNexus": false,
+      "healthMultiplier": 1.0,
+      "opensAt": "",
+      "note": "Third tutorial mission (docs\\tutorial-campaign.md). The Mission Transport lists it to a pilot on that mission; \"inNexus\" also gives it a carrier in Rebel City. Rebuilt layout. The mission counts the kill of tut_03_gargantua: another map or rooms folder needs that unit too."
+    },
+    {
+      "type": "Dungeon_tut_05",
+      "map": "dungeon_catipede_nest",
+      "name": "Catipede Nest",
+      "enabled": true,
+      "inNexus": false,
+      "healthMultiplier": 1.0,
+      "opensAt": "",
+      "note": "Fifth and last tutorial mission (docs\\tutorial-campaign.md). The Mission Transport lists it to a pilot on that mission; \"inNexus\" also gives it a carrier in Rebel City. Rebuilt layout. The mission counts the kill of tut_05_navileader: another map or rooms folder needs that unit too."
     }
   ]
 }

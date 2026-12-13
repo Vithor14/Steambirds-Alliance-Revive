@@ -292,7 +292,8 @@ ignores the file**: it only decides what can be *picked*; a map or a world list 
 ```
 
 - Keys are game unit names (the `template` of a map type; case does not matter). Dungeon ids are the map file without `dungeon_` (`bomb` = `dungeon_bomb.json`; `tutorial` is the
-  tutorial); world ids are the region keys of `world-enemy-defaults.json`. A unit can have several.
+  tutorial); world ids are the region keys of `world-enemy-defaults.json`, plus `tutorial` for the "Tutorial missions" folder under World (the
+  targets of the tutorial missions played in the open world, which belong to no biome). A unit can have several.
 - Each folder lists exactly the units assigned to it. A unit that a map type (or a biome list) already uses keeps the AI it runs there; any other assigned unit is a plain unit
   (in a biome it runs the open world's default AI). Options: show the *All game units* folder, the *Generic* folder, and an *Unassigned* folder with the units that have no origin
   (all on by default, so no unit is ever out of sight).
@@ -302,6 +303,8 @@ ignores the file**: it only decides what can be *picked*; a map or a world list 
   that (*Fill from maps and world lists*), so nothing vanishes from a picker because one unit was assigned.
 - The release carries it pre-filled in `server\defaults\unit-origins.json` (made from the `types` of the `dungeon_*.json` maps, the tutorial types of `enemies.json` and the
   lists of the world); `SettingsDefaults` copies it only when missing. *Fill from maps and world lists* never removes anything and adds nothing the second time.
+  A host who already has the file gets the units of the tutorial groups (`tutorial`, `forward_base`, `catipede_nest`) added once, for units the file has no
+  entry for (`Shared\Defaults\UnitOriginDefaults.cs`).
 - The *Units* page of Settings is part of CREATE: it exists only after the CREATE button of the header was clicked (the pickers read the file whether or not the page exists).
 - Code: `Launcher\Core\UnitOriginsFile.cs` (load, save, fill), `Launcher\UI\UnitOriginsPage.cs` and `UnitOriginsPickForm.cs` (the page), `Launcher\EnemyAi\AiUnitOrigins.cs` (the pickers).
 - `docs\enemy-ai-checklist.md` is the same grouping as a checklist: each unit under its biome or dungeon, ticked when a non-generic AI is made for it (an AI file that lists it in `units`, a

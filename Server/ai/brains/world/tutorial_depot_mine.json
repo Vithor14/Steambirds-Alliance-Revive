@@ -1,0 +1,85 @@
+{
+  "format": 1,
+  "id": "tutorial_depot_mine",
+  "name": "tutorial_depot_mine",
+  "author": "Steambirds Revive",
+  "description": "A mine of the Depot Guardian: it creeps toward the pilot and, close, bursts. Reconstruction: the original AI lived only on the server and is lost.",
+  "units": [
+    "tut_04_berserkermine"
+  ],
+  "excludeFromRoomClear": true,
+  "initial": "creep",
+  "states": [
+    {
+      "id": "creep",
+      "move": {
+        "mode": "approach",
+        "builtin": "chase",
+        "deviation": 25,
+        "speed": 0.8
+      },
+      "fire": {
+        "enabled": false
+      },
+      "graphX": 40,
+      "graphY": 40,
+      "transitions": [
+        {
+          "to": "burn",
+          "when": [
+            {
+              "type": "playerWithin",
+              "value": 2.5
+            }
+          ]
+        },
+        {
+          "to": "burn",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 14
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "burn",
+      "move": {
+        "mode": "hold"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0
+        ]
+      },
+      "graphX": 260,
+      "graphY": 40,
+      "transitions": [
+        {
+          "to": "gone",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 1.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gone",
+      "move": {
+        "mode": "hold"
+      },
+      "fire": {
+        "enabled": false
+      },
+      "selfDestruct": true,
+      "graphX": 480,
+      "graphY": 40
+    }
+  ]
+}

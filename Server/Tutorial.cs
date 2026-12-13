@@ -3,7 +3,8 @@ using System.Net;
 using Lidgren.Network;
 using Map = MapInfo;
 
-// Walker tutorial (DungeonTutorialWalker, "Training Grounds"), rebuilt in the server.
+// The Training Grounds tutorial, rebuilt in the server: the walker's (DungeonTutorialWalker) and the other three the client asks
+// for (Tutorial.Versions.cs: the second walker training and the two of the planes).
 //
 // Base used (client version 201219.1413 + the 2019 Open Beta video, channel Iczel Gaming):
 //  - the map: a straight corridor that goes up and to the left on the screen. Start room with a pillar in the middle
@@ -54,7 +55,7 @@ public static partial class Tutorial
     // ------------------------------------------------------------------ map
 
     // maps\tutorial_walker.json
-    public const string MapId = "tutorial_walker";
+    public const string MapId = "tutorial_walker";   // the default of dungeons.json "tutorialMap"
 
     // Crate walls: rotation 0, aligned with the grid (the model already comes rotated to the grid).
     private const float CrateRotation = 0f;
@@ -62,8 +63,8 @@ public static partial class Tutorial
     // Without entering the carrier, the server takes the player to the Nexus by itself after this time.
     private const double AutoExitAt = 90.0;
 
-    // Last map that passed the check (Validate). A new file with an error does not take the tutorial down.
-    private static Maps.Map? mapValid;
+    // Last map of each version that passed the check (Validate). A new file with an error does not take the tutorial down.
+    private static readonly Dictionary<string, Maps.Map> mapValid = new Dictionary<string, Maps.Map>(StringComparer.Ordinal);
     private static Action<string, string> mapLog = (_, _) => { };
 
     // ------------------------------------------------------------------ portal destination
@@ -106,6 +107,8 @@ public static partial class Tutorial
     private sealed class Session
     {
         public long Peer;
+        // Terrain of the version this player plays (Tutorial.Versions.cs).
+        public string Version = DungeonName;
         public NetServer Server = null!;
         public NetConnection Connection = null!;
         public Maps.Map Map = null!;
@@ -147,9 +150,9 @@ public static partial class Tutorial
             gameVersion = version;
             nexusTags = tags;
             mapLog = log;
-            map = MapForSession();
+            map = MapForSession(DungeonName);
             RegisterDefaultTypes();
-            MapInfo.RegisterMap(DungeonName, BuildMapInfo);
+            RegisterVersions(log);
         }
         log("TUTORIAL", "tutorial script ready: " + map.Name + " (" + map.FilePath + "; " + map.Gates.Count +
             " crate walls, " + map.Checkpoints.Count + " checkpoints), exit portal to " + nexus);
@@ -179,7 +182,7 @@ public static partial class Tutorial
             }
             else
             {
-                map = MapForSession();
+                using (Accounts.UseFor(connection)) map = MapForSession(Requested());
             }
             Maps.Point point = map.Checkpoints[index].Point;
             point.World(out x, out y);

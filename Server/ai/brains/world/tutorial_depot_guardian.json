@@ -1,0 +1,178 @@
+{
+  "format": 1,
+  "id": "tutorial_depot_guardian",
+  "name": "tutorial_depot_guardian",
+  "author": "Steambirds Revive",
+  "description": "The Depot Guardian of the fourth tutorial mission: it does not move; it sweeps its two lasers, sends claw beams at the pilot and scatters mines. Under half health the long claw joins in. Reconstruction: the original AI lived only on the server and is lost.",
+  "units": [
+    "tut_04_berserker"
+  ],
+  "initial": "watch",
+  "states": [
+    {
+      "id": "watch",
+      "move": {
+        "mode": "hold",
+        "face": true
+      },
+      "fire": {
+        "enabled": false
+      },
+      "graphX": 40,
+      "graphY": 40,
+      "transitions": [
+        {
+          "to": "fight",
+          "when": [
+            {
+              "type": "playerWithin",
+              "value": 24
+            }
+          ]
+        },
+        {
+          "to": "fight",
+          "when": [
+            {
+              "type": "hitInState"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fight",
+      "move": {
+        "mode": "hold",
+        "face": true
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          1
+        ],
+        "range": 30
+      },
+      "summons": [
+        {
+          "unit": "tut_04_berserkerclawshort",
+          "ai": "tutorial_depot_claw",
+          "place": "near",
+          "distance": 1,
+          "count": 1,
+          "every": 3.5,
+          "keepTimer": true
+        },
+        {
+          "unit": "tut_04_berserkerclaw",
+          "ai": "tutorial_depot_claw",
+          "place": "near",
+          "distance": 2,
+          "count": 1,
+          "every": 5,
+          "keepTimer": true
+        },
+        {
+          "unit": "tut_04_berserkermine",
+          "ai": "tutorial_depot_mine",
+          "place": "random",
+          "distance": 10,
+          "count": 2,
+          "every": 8,
+          "max": 6,
+          "keepTimer": true
+        }
+      ],
+      "graphX": 260,
+      "graphY": 40,
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            }
+          ]
+        },
+        {
+          "to": "watch",
+          "when": [
+            {
+              "type": "playerBeyond",
+              "value": 45
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rage",
+      "move": {
+        "mode": "hold",
+        "face": true
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          1
+        ],
+        "range": 30
+      },
+      "summons": [
+        {
+          "unit": "tut_04_berserkerclawlong",
+          "ai": "tutorial_depot_claw",
+          "place": "near",
+          "distance": 2,
+          "count": 1,
+          "every": 4,
+          "keepTimer": true
+        },
+        {
+          "unit": "tut_04_berserkerclawshort",
+          "ai": "tutorial_depot_claw",
+          "place": "near",
+          "distance": 1,
+          "count": 1,
+          "every": 3.5,
+          "keepTimer": true
+        },
+        {
+          "unit": "tut_04_berserkerclaw",
+          "ai": "tutorial_depot_claw",
+          "place": "near",
+          "distance": 2,
+          "count": 1,
+          "every": 5,
+          "keepTimer": true
+        },
+        {
+          "unit": "tut_04_berserkermine",
+          "ai": "tutorial_depot_mine",
+          "place": "random",
+          "distance": 10,
+          "count": 2,
+          "every": 8,
+          "max": 6,
+          "keepTimer": true
+        }
+      ],
+      "graphX": 480,
+      "graphY": 40,
+      "transitions": [
+        {
+          "to": "watch",
+          "when": [
+            {
+              "type": "playerBeyond",
+              "value": 45
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

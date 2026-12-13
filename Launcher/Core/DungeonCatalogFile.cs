@@ -113,6 +113,13 @@ public static class DungeonCatalogFile
                 });
             }
         }
+        // The tutorial missions' dungeons are played with or without an entry: a file from before them lists them here (saving
+        // writes the entry).
+        foreach (SteambirdsShared.CampaignDungeons.Info campaign in SteambirdsShared.CampaignDungeons.All)
+        {
+            if (catalog.Dungeons.Any(d => string.Equals(d.Type, campaign.Type, StringComparison.OrdinalIgnoreCase))) continue;
+            catalog.Dungeons.Add(new Dungeon { Type = campaign.Type, Map = campaign.Map, Name = campaign.Name, InNexus = false });
+        }
         return catalog;
     }
 

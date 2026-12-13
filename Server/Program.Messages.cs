@@ -177,9 +177,11 @@ public static partial class Program
             var acceptances = Accounts.Acceptances();
             var welcome = server.CreateMessage();
             string scenario = role == RoleNexus ? "nexus" : dungeonTerrain ?? "";
+            // The tutorial server plays the version this account was sent to (the walker's, a plane's...).
+            string? tutorialTerrain = role == RoleTutorial ? Tutorial.Requested() : null;
             (int bossesInitial, int bossesRemaining) = role == RoleWorld ? WorldServer.GuardCounts(connection) : (0, 0);
             PlayerData.WriteClientWelcome(welcome, Accounts.AccountId, name, acceptances, role, procId, planes, finished, pilot,
-                dungeonTerrain, scenario, role == RoleWorld ? WorldServer.RadiusFor(connection) : 650f,
+                dungeonTerrain ?? tutorialTerrain, scenario, role == RoleWorld ? WorldServer.RadiusFor(connection) : 650f,
                 role == RoleCombatSim ? CombatSimServer.WelcomePlane(connection) : null, bossesInitial, bossesRemaining);
             int welcomeBytes = welcome.LengthBytes;
             int pilotXp = Accounts.Read(data => PilotProgression.ComputedPilotXp(data));
@@ -247,7 +249,7 @@ public static partial class Program
             }
 
             // ClientMapInfo of the terrain (client events: the original hints of the tutorial and the Nexus).
-            var terrain = role == RoleTutorial ? Tutorial.DungeonName : role == RoleDungeon || role == RoleWorld || role == RoleCombatSim ? dungeonTerrain ?? "" : "Nexus";
+            var terrain = role == RoleTutorial ? Tutorial.Requested() : role == RoleDungeon || role == RoleWorld || role == RoleCombatSim ? dungeonTerrain ?? "" : "Nexus";
             var mapInfo = server.CreateMessage();
             int infoBytes = MapInfo.WriteMessage(mapInfo, terrain, Log);
             if (infoBytes >= 0)
@@ -266,7 +268,7 @@ public static partial class Program
         if (msgId == MsgServerSendMeToTutorial)
         {
             var tutorial = msg.ReadString();
-            if (!string.IsNullOrWhiteSpace(tutorial)) RequestedTutorial = tutorial;
+            Tutorial.Request(tutorial);
             if (MapTest.Active)
             {
                 // There is no tutorial server in the map test mode.
@@ -297,8 +299,7 @@ public static partial class Program
                 Log("TUTORIAL", $"[{RoleName(role)}] SendMarkDungeonFinished outside the tutorial: ignored");
                 return;
             }
-            bool fresh = Accounts.MarkDungeonFinished(Tutorial.DungeonName);
-            if (RequestedTutorial != Tutorial.DungeonName) fresh |= Accounts.MarkDungeonFinished(RequestedTutorial);
+            bool fresh = Accounts.MarkDungeonFinished(Tutorial.Requested());
             Log("TUTORIAL", $"[tutorial] SendMarkDungeonFinished from {PlayerSessions.NameOf(msg.SenderConnection)}: " +
                 $"{(fresh ? "tutorial marked as finished" : "the tutorial was already finished")} " +
                 $"(finished dungeons: {string.Join(", ", Accounts.FinishedDungeons())})");
@@ -310,6 +311,7 @@ public static partial class Program
         {
             int removedCount = Accounts.ClearFinishedDungeons();
             FirstMission.Reset();
+            TutorialCampaign.Reset();
             Log("TUTORIAL", $"[{RoleName(role)}] SendResetDungeonFinished from {PlayerSessions.NameOf(msg.SenderConnection)}: {removedCount} dungeon(s) taken off the finished list");
             return;
         }
@@ -417,7 +419,7 @@ public static partial class Program
             }
 
             // Makes sure the mark is there even if SendMarkDungeonFinished did not arrive before.
-            Accounts.MarkDungeonFinished(Tutorial.DungeonName);
+            Accounts.MarkDungeonFinished(Tutorial.Requested());
             Log("PORTAL", $"[tutorial] ServerSendMeThroughPortal({portal}): exit portal -> ClientPortalResult true");
             LeaveTutorial(server, msg.SenderConnection, "[tutorial] tutorial exit through the portal");
             return;

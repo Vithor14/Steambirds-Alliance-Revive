@@ -1,0 +1,89 @@
+{
+  "format": "steambirds-dungeon-assets",
+  "version": 1,
+  "name": "Catipede Nest",
+  "terrain": "Dungeon_tut_05",
+  "territory": 43,
+  "values": {
+    "tier": 3
+  },
+  "floor": {
+    "wallsOnEdges": true,
+    "voidMargin": 4,
+    "voidTerritory": 74,
+    "drawingPieces": [
+      37616,
+      37615,
+      37614
+    ]
+  },
+  "note": "The creator's side of the procedural Catipede Nest: the look (terrain, territory, floor), the unit types its rooms may name and the limits of the rooms. The host's side (AI of the units, shape of the dungeon) is _dungeonhost.json. Reconstruction: the rooms are the encounters of the fixed map.",
+  "types": {
+    "tut_05_centipede01": {
+      "name": "Catipede Guard",
+      "template": "tut_05_centipede01",
+      "aggroRadius": 32,
+      "barks": {
+        "onWake": "tut_05_centipede01_1"
+      }
+    },
+    "first_guard": {
+      "name": "Catipede Guard",
+      "template": "tut_05_centipede01",
+      "aggroRadius": 32,
+      "barks": {
+        "onWake": "tut_05_centipede01_1_first"
+      }
+    },
+    "tut_05_centipede01_2": {
+      "name": "Catipede Guard",
+      "template": "tut_05_centipede01_2",
+      "aggroRadius": 32,
+      "barks": {
+        "onWake": "tut_05_centipede01_1"
+      }
+    },
+    "tut_05_trainA01": {
+      "name": "Hunter Crawler",
+      "template": "tut_05_trainA01",
+      "aggroRadius": 30
+    },
+    "tut_05_arena2lasereye": {
+      "name": "Firefly",
+      "template": "tut_05_arena2lasereye",
+      "aggroRadius": 28
+    },
+    "tut_05_arenalasereye": {
+      "name": "Laser Turret",
+      "template": "tut_05_arenalasereye",
+      "aggroRadius": 26
+    },
+    "tut_05_lasereye": {
+      "name": "Laser Eye",
+      "template": "tut_05_lasereye",
+      "aggroRadius": 28
+    },
+    "tut_05_navi": {
+      "name": "Noble Crawler",
+      "template": "tut_05_navi",
+      "aggroRadius": 40,
+      "excludeFromRoomClear": true
+    },
+    "tut_05_navileader": {
+      "name": "Noble Crawler",
+      "template": "tut_05_navileader",
+      "boss": true,
+      "aggroRadius": 55,
+      "firstShotDelay": 2.5,
+      "barks": {
+        "onDeath": "tut_05_navileaderDEATH"
+      }
+    },
+    "tut_05_navileaderDEATH": {
+      "name": "Noble Crawler",
+      "template": "tut_05_navileaderDEATH",
+      "invulnerable": true,
+      "excludeFromRoomClear": true
+    }
+  }
+}

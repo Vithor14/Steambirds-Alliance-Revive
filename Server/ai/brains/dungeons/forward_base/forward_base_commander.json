@@ -1,0 +1,116 @@
+{
+  "format": 1,
+  "id": "forward_base_commander",
+  "name": "forward_base_commander",
+  "author": "Steambirds Revive",
+  "description": "Base Commander, the boss of the Forward Base. It turns to the pilot and takes turns between its spinner volley and the slow wheel of its second gun; under half health it fires both and drops laser mines around. Reconstruction: the original AI lived only on the server and is lost.",
+  "units": [
+    "tut_03_gargantua"
+  ],
+  "formation": "forward_base_commander",
+  "initial": "volley",
+  "states": [
+    {
+      "id": "volley",
+      "move": {
+        "mode": "hold",
+        "face": true
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0
+        ],
+        "range": 26
+      },
+      "graphX": 40,
+      "graphY": 40,
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            }
+          ]
+        },
+        {
+          "to": "wheel",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 6,
+              "max": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wheel",
+      "move": {
+        "mode": "hold",
+        "face": true
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          1
+        ],
+        "range": 26
+      },
+      "graphX": 260,
+      "graphY": 40,
+      "transitions": [
+        {
+          "to": "rage",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            }
+          ]
+        },
+        {
+          "to": "volley",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4,
+              "max": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rage",
+      "move": {
+        "mode": "hold",
+        "face": true
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          1
+        ],
+        "range": 26
+      },
+      "summons": [
+        {
+          "unit": "tut_03_gargantualaser",
+          "ai": "forward_base_laser_mine",
+          "place": "random",
+          "distance": 16,
+          "count": 2,
+          "every": 6,
+          "max": 4
+        }
+      ],
+      "graphX": 480,
+      "graphY": 40
+    }
+  ]
+}

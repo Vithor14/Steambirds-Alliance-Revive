@@ -53,7 +53,10 @@ internal static class Territories
         new TerritoryInfo("Dungeon3Brothers", 73, "The Three Brothers", "dungeonboss2", "dungeonboss2"),
         new TerritoryInfo("DungeonFinalBoss2", 73, "The Great Leader's Inner Sanctum", "dungeonboss2", "dungeonboss2"),
         // The Urchin's arena: territory 76 (dungeonorbitroid) has crawlerboss floor and lowlands walls in the game's territoryTiles.
-        new TerritoryInfo("DungeonOrbitroid", 76, "The Urchin's Sea", "crawlerboss", "lowlands")
+        new TerritoryInfo("DungeonOrbitroid", 76, "The Urchin's Sea", "crawlerboss", "lowlands"),
+        // The dungeons of the tutorial missions (maps\dungeon_forward_base.json, dungeon_catipede_nest.json).
+        new TerritoryInfo("Dungeon_tut_03", 62, "Forward Base", "tut03", "tut03"),
+        new TerritoryInfo("Dungeon_tut_05", 43, "Catipede Nest", "dungeongrindhouse", "dungeongrindhouse")
     };
 
     // Territories of the maps that are not dungeons (only for drawing the floor).
@@ -83,7 +86,8 @@ internal static class Territories
         ["dungeonboss"] = new[] { 42135, 42134, 42133, 42132, 42131, 42130, 42129, 42128, 42127, 6451, 6450, 6449 },
         ["dungeonboss2"] = new[] { 58053, 28202, 63887, 10700, 46385, 16534, 52219, 64568, 34717, 22369, 58054, 28203 },
         ["crawlerboss"] = new[] { 50811, 50808, 50809 },
-        ["dungeontutorial"] = new[] { 61856, 61857, 61858, 61851 }
+        ["dungeontutorial"] = new[] { 61856, 61857, 61858, 61851 },
+        ["tut03"] = new[] { 7596, 7599, 7598, 7601, 7600, 7603, 7602, 7605, 7604 }
     };
 
     public static int[] PiecesOf(string groundTag)

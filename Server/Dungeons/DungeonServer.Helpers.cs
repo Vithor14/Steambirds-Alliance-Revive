@@ -47,6 +47,20 @@ public static partial class DungeonServer
             WorldObjects.SendSpeech(s.Server, member, unitId, key, 5f, WorldObjects.SpeechBig, "", pick);
     }
 
+    // The room's invisible controllers that have something to say ("radio" + an "onWake" bark): they are not created, so the line
+    // comes as a dialogue with their portrait.
+    private static void RadioCalls(Session s, RoomState room, Action<string, string> log)
+    {
+        foreach (DungeonMapData.PlacedUnits placed in room.Encounter.Enemies ?? new List<DungeonMapData.PlacedUnits>())
+        {
+            DungeonMapData.UnitExtras extras = s.Data!.ExtrasOf(placed.Type);
+            if (extras.Radio.Length == 0 || extras.Barks == null || !extras.Barks.TryGetValue("onWake", out string? key)) continue;
+            var line = new BatchSpeech.Line { BarkKey = key, Portrait = extras.Radio };
+            int heard = s.Members.ToList().Sum(member => BatchSpeech.Send(s.Server, member, 0, new[] { line }));
+            log("DUNGEON", "[dungeon] radio call '" + key + "' in room '" + room.Name + "': " + heard + " line(s) sent");
+        }
+    }
+
     // Text in the chat of every player of the instance.
     private static void Chat(Session s, string text)
     {
@@ -93,7 +107,7 @@ public static partial class DungeonServer
     // of the map chosen in dungeons.json. Registered again when the catalog gets new dungeons.
     private static void RegisterMapInfos()
     {
-        foreach (DungeonCatalog.Entry entry in DungeonCatalog.All())
+        foreach (DungeonCatalog.Entry entry in DungeonCatalog.AllWithCampaign())
         {
             if (!mapInfoTerrains.Add(entry.Type)) continue;
             string terrain = entry.Type;

@@ -1,0 +1,76 @@
+{
+ "format": "steambirds-room",
+ "version": 1,
+ "id": "catipede_nest_start_mouth",
+ "weight": 3,
+ "unique": true,
+ "floor": {
+  "drawing": {
+   "siStart": 0,
+   "sjStart": 0,
+   "lines": [
+    "########",
+    "#......#",
+    "#......#",
+    "#......#",
+    "#......#",
+    "#......#",
+    "#......#",
+    "########"
+   ]
+  }
+ },
+ "doors": [
+  {
+   "id": "d1",
+   "side": "-v",
+   "tile": 0,
+   "thickness": 1
+  },
+  {
+   "id": "d2",
+   "side": "+v",
+   "tile": 0,
+   "thickness": 1
+  },
+  {
+   "id": "d3",
+   "side": "-u",
+   "tile": 0,
+   "thickness": 1
+  },
+  {
+   "id": "d4",
+   "side": "+u",
+   "tile": 0,
+   "thickness": 1
+  }
+ ],
+ "points": {
+  "center": {
+   "u": 12.0,
+   "v": 12.0,
+   "rot": 45
+  }
+ },
+ "areas": {
+  "hall": {
+   "minU": 0,
+   "maxU": 24,
+   "minV": 0,
+   "maxV": 24
+  }
+ },
+ "signs": [
+  {
+   "key": "dungeon_tut_05_sign1",
+   "u": 12.0,
+   "v": 13.0,
+   "radius": 7,
+   "rot": 0
+  }
+ ],
+ "name": "Mouth",
+ "author": "Steambirds Alliance Revive",
+ "note": "The the 'mouth' room of the fixed map (maps\\dungeon_catipede_nest.json) on a rectangular floor of 2 x 2 tiles."
+}

@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "id": "catipede_nest_catipede_body",
+  "name": "catipede_nest_catipede_body",
+  "author": "Steambirds Revive",
+  "description": "A body piece of a Catipede Guard of the Nest: it follows the head and fires its \"has children\" gun. Reconstruction: the original AI lived only on the server and is lost.",
+  "units": [
+    "tut_05_centipede02"
+  ],
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "move": {
+        "mode": "hold"
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          1
+        ],
+        "range": 14
+      },
+      "graphX": 40,
+      "graphY": 40
+    }
+  ]
+}

@@ -280,6 +280,8 @@ public static partial class DungeonServer
             if (type != null && type.Boss) Chat(s, type.Name + "!");
         }
 
+        RadioCalls(s, room, log);
+
         if (room.HasWaves)
         {
             room.Wave = -1;

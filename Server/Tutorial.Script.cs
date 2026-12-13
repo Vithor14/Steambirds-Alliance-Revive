@@ -65,7 +65,7 @@ public static partial class Tutorial
         string[] tags = nexusTags;
         using (Accounts.Scope scope = Accounts.UseFor(sess.Connection))
         {
-            if (FirstMission.ShouldEnterWorld() && WorldServer.Available(out _))
+            if (IsBasic(sess.Version) && FirstMission.ShouldEnterWorld() && WorldServer.Available(out _))
             {
                 destination = WorldServer.Address;
                 hostId = WorldServer.HostId;

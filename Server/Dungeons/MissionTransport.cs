@@ -9,6 +9,9 @@ using Lidgren.Network;
 // config: "dungeon_bomb", "DQ_KEB_sneezy"...). The client shows the mission name, tier and quest text from its own texts.
 // Picking one answers MissionJoinResult.SWITCH_SERVER and sends the player to the dungeon server, like a dungeon carrier.
 //
+// The list also carries the account's mission of the tutorial campaign (Quests\TutorialCampaign.cs), first and highlighted,
+// in the open world (tut_02, tut_04) or in a dungeon (tut_03, tut_05).
+//
 // The host chooses how players get into dungeons in dungeons.json "entryMode": "both" (carriers outside the city and
 // this list), "portals" (carriers only: the list stays empty) or "missionTransport" (this list only: no carriers).
 //
@@ -24,6 +27,7 @@ public static class MissionTransport
     private const ushort MsgRpcReply = 52428;
 
     // MissionJoinResult of the client.
+    private const byte JoinStayOnServer = 0;
     private const byte JoinSwitchServer = 1;
     private const byte JoinError = 2;
 
@@ -37,6 +41,7 @@ public static class MissionTransport
         public string ConfigId = "";
         public ulong Low;
         public DateTime StartUtc;         // look-ahead entries only: when the dungeon opens
+        public TutorialCampaign.Step? Campaign;   // a mission of the tutorial (the client highlights it)
     }
 
     private static Dictionary<string, string>? configIds;   // dungeon type -> id of its mission in the game's config
@@ -49,12 +54,16 @@ public static class MissionTransport
         NetConnection connection = msg.SenderConnection;
         // The Nexus has the Mission Transport; a player who just finished a run is offered the list where they stand, to pick the next
         // mission without going back to the city (MissionUpdates.PickFollowUp).
-        bool offered = DungeonCatalog.MissionTransportEnabled && (tag == "[nexus]" || MissionUpdates.FollowUpOpen(connection));
+        bool here = tag == "[nexus]" || MissionUpdates.FollowUpOpen(connection);
+        bool offered = here && DungeonCatalog.MissionTransportEnabled;
+        // The tutorial mission is listed whatever the entryMode: it is the only way to it.
+        MissionRef? campaign = here ? CampaignMission() : null;
 
         if (id == MsgServerListMissions)
         {
             ushort rpc = msg.ReadUInt16();
             List<MissionRef> missions = offered ? Available() : new List<MissionRef>();
+            if (campaign != null) missions.Insert(0, campaign);
             List<MissionRef> upcoming = offered ? Upcoming() : new List<MissionRef>();
 
             NetOutgoingMessage r = server.CreateMessage();
@@ -77,16 +86,17 @@ public static class MissionTransport
         msg.ReadUInt64();
         ushort joinRpc = msg.ReadUInt16();
 
+        if (campaign != null && campaign.Low == low)
+        {
+            JoinCampaign(server, connection, campaign.Campaign!, joinRpc, tag, log);
+            return;
+        }
+
         MissionRef? mission = offered ? Available().FirstOrDefault(m => m.Low == low) : null;
         DungeonCatalog.Entry? entry = mission == null ? null : DungeonCatalog.Find(mission.Type);
         if (entry != null && !entry.IsOpen(DateTime.Now, out _)) entry = null;
 
-        NetOutgoingMessage answer = server.CreateMessage();
-        answer.Write(MsgRpcReply);
-        answer.Write(joinRpc);
-        answer.Write(true);
-        answer.Write(entry != null ? JoinSwitchServer : JoinError);
-        server.SendMessage(answer, connection, NetDeliveryMethod.ReliableOrdered, 0);
+        Answer(server, connection, joinRpc, entry != null ? JoinSwitchServer : JoinError);
 
         if (entry == null)
         {
@@ -96,6 +106,47 @@ public static class MissionTransport
         log("MISSION", tag + " ServerMissionJoin(" + mission!.ConfigId + ") -> SWITCH_SERVER: " + entry.Label);
         MissionUpdates.Joined(connection);
         DungeonServer.SwitchToDungeon?.Invoke(server, connection, entry.Type, tag + " Mission Transport (" + entry.Label + ")");
+    }
+
+    private static void Answer(NetServer server, NetConnection connection, ushort rpc, byte result)
+    {
+        NetOutgoingMessage answer = server.CreateMessage();
+        answer.Write(MsgRpcReply);
+        answer.Write(rpc);
+        answer.Write(true);
+        answer.Write(result);
+        server.SendMessage(answer, connection, NetDeliveryMethod.ReliableOrdered, 0);
+    }
+
+    // The account's mission of the tutorial, when its place can be played (the open world on, the dungeon open). Needs the account scope.
+    private static MissionRef? CampaignMission()
+    {
+        TutorialCampaign.Step? step = TutorialCampaign.Next();
+        if (step == null) return null;
+        if (step.InWorld)
+        {
+            if (!WorldServer.Available(out _)) return null;
+        }
+        else
+        {
+            DungeonCatalog.Entry? dungeon = DungeonCatalog.Find(step.Dungeon);
+            if (dungeon == null || !dungeon.IsOpen(DateTime.Now, out _)) return null;
+        }
+        return new MissionRef { Type = step.Dungeon, ConfigId = step.QuestId, Low = Hash("campaign:" + step.QuestId), Campaign = step };
+    }
+
+    private static void JoinCampaign(NetServer server, NetConnection connection, TutorialCampaign.Step step, ushort rpc, string tag,
+        Action<string, string> log)
+    {
+        bool stays = step.InWorld && tag == "[world]";      // already in the open world: only the quest is taken
+        Answer(server, connection, rpc, stays ? JoinStayOnServer : JoinSwitchServer);
+        log("MISSION", tag + " ServerMissionJoin(" + step.QuestId + ") -> " + (stays ? "STAY_ON_SERVER" : "SWITCH_SERVER") + " (tutorial)");
+        MissionUpdates.Joined(connection);
+        TutorialCampaign.Accept(server, connection, step);
+        if (stays) return;
+        string reason = tag + " Mission Transport (tutorial " + step.QuestId + ")";
+        if (step.InWorld) WorldServer.SwitchToWorld?.Invoke(server, connection, reason);
+        else DungeonServer.SwitchToDungeon?.Invoke(server, connection, DungeonCatalog.Find(step.Dungeon)!.Type, reason);
     }
 
     // Open dungeons that have a mission in the game's config.
@@ -154,7 +205,7 @@ public static class MissionTransport
             b.WriteVariableInt32(0);               // PeopleJoined
             b.WriteVariableInt32(0);               // PeopleFromFlockJoined
             b.WriteVariableInt32(0);               // FriendsJoined
-            b.Write(false);                        // IsHighlighted
+            b.Write(m.Campaign != null);           // IsHighlighted
             b.WriteVariableInt32(0);               // ListSortPriority (x1024)
             b.WriteVariableInt32(0);               // Progress (x1024)
         }

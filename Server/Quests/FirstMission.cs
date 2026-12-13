@@ -14,8 +14,9 @@ using Lidgren.Network;
 // completes it, plays tut_01_complete, and then sends the pilot to the Nexus. Until then a visit to the Nexus is sent back
 // to the world, because the client is waiting on a black screen whenever it asked to leave. Accounts that already finished
 // the walker before this mission existed are left as they are: the chain still counts as done, and they are not pulled back.
-// Playing the tutorial again (or /reset_tutorial) starts the mission. The later tutorial quests (tut_02 through tut_complete)
-// are not rebuilt; finishing this one still counts that chain as done, which is what opens the Pub and the island mission.
+// Playing the tutorial again (or /reset_tutorial) starts the mission. The later tutorial missions (tut_02 to tut_05) are in
+// TutorialCampaign.cs; unless the host says otherwise (quests.json "campaignLocksPub"), finishing this one already opens the
+// Pub.
 public static class FirstMission
 {
     public const string QuestId = "tut_01";
@@ -139,6 +140,7 @@ public static class FirstMission
             d.Quests.Done[QuestId] = DateTime.UtcNow.Ticks;
             d.Quests.Completed++;
             d.Quests.FirstMission = Done;
+            d.Quests.Campaign = Math.Max(d.Quests.Campaign, 1);
             return 0;
         });
 

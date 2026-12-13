@@ -21,7 +21,7 @@
 | 5 | Items, inventory and loot | 17 | 0 | 0 |
 | 6 | Rebel City (Nexus) and buildings | 10 | 0 | 2 |
 | 7 | Open world (islands) | 15 | 1 | 1 |
-| 8 | Dungeons and tutorials | 24 | 2 | 2 |
+| 8 | Dungeons and tutorials | 26 | 2 | 1 |
 | 9 | Quests, missions and conversations | 9 | 2 | 1 |
 | 10 | Social: chat, friends, flocks and trade | 9 | 0 | 0 |
 | 11 | Combat Sim | 5 | 0 | 0 |
@@ -32,7 +32,7 @@
 | 16 | Launcher — Server tab | 15 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 9 | 0 | 0 |
 | 18 | Editors: maps, AI and formations | 35 | 1 | 0 |
-| | **Total** | **233** | **10** | **7** |
+| | **Total** | **235** | **10** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -207,7 +207,8 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [x] Armed invisible units: an invisible unit with no gun is not created. Barrel shooters (`bombbarrelboom`, `firebarrelboom`) fire only from the barrel's `onDeath`. The other named traps stay as placed (`docs/dungeons-190828.md`)
 - [x] The Dig drill (`docs/the-dig.md`): straight route; towers stand from the start and turrets appear on them, firing small shootable missiles; mines rocket in and other attackers fly in from an end of the route; the green circle calls a drone, which spends its own health; the drill's death fails the run
 - [ ] Special mechanics: Horus key and altar (The Vaults), altars with curses (Temple of Bast), ambush (Super Secret Base), conveyors (Venom Compound), nurse rails (Home for Special Children), heat vents
-- [ ] Other tutorial terrains (`DungeonTutorial`, `DungeonTutorial2`, `DungeonTutorialWalker2`)
+- [x] The other Training Grounds (`DungeonTutorial`, `DungeonTutorial2`, `DungeonTutorialWalker2`), rebuilt on the walker's course (`docs/tutorial.md`); not played
+- [x] Tutorial missions `tut_02` to `tut_05`: two open-world targets and the Forward Base and Catipede Nest dungeons, listed and editable like any dungeon (optional Nexus carrier and procedural rooms), their units and walls grouped in the editors (`docs/tutorial-campaign.md`); run with a headless client, not played
 - [x] The Urchin's Sea (`DungeonOrbitroid`, Yebin's arena `maps\dungeon_orbitroid_by_yebin.json`): Pain Idol at the Mysterious Spiky Box after The Three Brothers (rebuilt) and a carrier in the Nexus
 - [x] Dungeon modifiers (buffs `dungeonmod_*`, one per run from the loot difficulty; off by default for the Meowza fights, Three Brothers and the Urchin)
 
@@ -220,9 +221,9 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [x] Active quest (`54190`, `54091`): `54090` carries the Pub quests, part-paid recipes and the history (`Quests\PlayerQuests.cs`). The choice is saved per account (`quests.activeQuestId`), carried in the welcome and cleared with `54091` when the quest is handed in, dropped or run out; the open world's pointer follows it (`Quests\ActiveQuests.cs`). The client itself only lets a mission quest or the island mission be active (`onlyMissionQuestsCanBeActive`)
 - [x] Quest rewards (`54197`/`54198`) for the crafting recipes and the Pub quests
 - [ ] 🟡 Quest dialogues and guide arrow (`7334`, `54088`, `12007`): the Sergeant's start and completion lines of a dungeon's mission (`Quests\QuestDialogues.cs`) and the pointer to the mission's boss in the dungeons the game turns it on for (`dungeons.json` `questPointer`). `12007` (where a goal can be done) still answers empty; the open-world hunt missions, which carry most of the other lines, are not in the mission list
-- [x] Carrier missions: the list and the entry (section 8), `ClientMissionsChanged` `12002` when the list changes, the schedule (dungeons with a future `opensAt`) and `ClientMissionsPickFollowUpMission` `12003` when a run is done (`Dungeons\MissionUpdates.cs`). Only dungeon missions are listed
+- [x] Carrier missions: the list and the entry (section 8), `ClientMissionsChanged` `12002` when the list changes, the schedule (dungeons with a future `opensAt`) and `ClientMissionsPickFollowUpMission` `12003` when a run is done (`Dungeons\MissionUpdates.cs`). Besides the dungeons, only the tutorial missions are listed
 - [ ] 🟡 Mission squads (`13500`–`13504`): the open world and each dungeon instance are one squad, so the radar of a dungeon shows the teammates (the plugin already does it in the open world) (`Social\Squads.cs`). `ClientSquadSetPowerLevel` `13505` is not sent
-- [x] Conversations (`27100`–`27103`): a request is answered by starting the conversation, `/conversation ID` starts any of the 62, and the reports go to the log (`Quests\Conversations.cs`). The first mission starts `tut_01_start` and `tut_01_complete`. The ones only the server started (`skydungeonfail`, `mission_already_completed`) belong to content we do not have
+- [x] Conversations (`27100`–`27103`): a request is answered by starting the conversation, `/conversation ID` starts any of the 62, and the reports go to the log (`Quests\Conversations.cs`). The tutorial missions start their own (`tut_01_start` to `tut_05_firstKillGoal0`). The ones only the server started (`skydungeonfail`, `mission_already_completed`) belong to content we do not have
 - [x] Batch barks (`ClientShowBatchSpeech` `7333`): a dungeon map bark written `"keyA|keyB"` is said as one batch (`Quests\BatchSpeech.cs`)
 - [ ] Missions on a repeating schedule (after March 2020 the Meowza fight came once an hour); `opensAt` is one date (`docs/quests.md`)
 
@@ -386,8 +387,7 @@ Pre-release in the game data: bigbird and angler. The client drops them at load;
 
 ## Appendix B — Terrains of the `mapinfo`
 
-- Served: Nexus (Rebel City), DungeonTutorialWalker (Training Grounds), Basic (open world), and the recreated dungeon terrains (Dungeon3Brothers, DungeonFinalBoss, DungeonFinalBoss2 and the other `dungeon_*.json` maps), and DungeonOrbitroid (The Urchin's Sea, Yebin's arena).
-- No map: DungeonTutorial, DungeonTutorial2 and DungeonTutorialWalker2.
+- Served: Nexus (Rebel City), the four Training Grounds terrains, Dungeon_tut_03 and Dungeon_tut_05, Basic (open world), and the recreated dungeon terrains (Dungeon3Brothers, DungeonFinalBoss, DungeonFinalBoss2 and the other `dungeon_*.json` maps), and DungeonOrbitroid (The Urchin's Sea, Yebin's arena).
 
 ## Appendix C — Bosses of `units_config.txt` (44)
 

@@ -297,7 +297,8 @@ public static partial class DungeonServer
             ScreenEffects.BossDeathShake(s.Server, member);
             // The mission's closing line (Quests\QuestDialogues.cs) and the offer to pick the next mission (Dungeons\MissionUpdates.cs).
             QuestDialogues.Closing(s.Server, member, s.Entry.Type, log);
-            MissionUpdates.PickFollowUp(s.Server, member, log);
+            // A kill that finished a tutorial mission may have offered it already.
+            if (!MissionUpdates.FollowUpOpen(member)) MissionUpdates.PickFollowUp(s.Server, member, log);
             // Meowza is down: the island mission is complete (the client ticks its last goal and skips the "failed" banner).
             if (islandEnd) IslandQuestNotice.Send(s.Server, member, IslandQuestNotice.Completed);
         }

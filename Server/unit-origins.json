@@ -2841,12 +2841,272 @@
         "temple"
       ]
     },
+    "tut_02_fatblimp": {
+      "world": [
+        "tutorial"
+      ]
+    },
+    "tut_02_fatblimpDEATH": {
+      "world": [
+        "tutorial"
+      ]
+    },
+    "tut_02_flakblimp": {
+      "world": [
+        "tutorial"
+      ]
+    },
+    "tut_02_flakblimpexploderstrong": {
+      "world": [
+        "tutorial"
+      ]
+    },
+    "tut_02_supplies": {
+      "world": [
+        "tutorial"
+      ]
+    },
+    "tut_03_centipede01": {
+      "dungeons": [
+        "forward_base"
+      ]
+    },
+    "tut_03_centipede02": {
+      "dungeons": [
+        "forward_base"
+      ]
+    },
+    "tut_03_centipede03": {
+      "dungeons": [
+        "forward_base"
+      ]
+    },
+    "tut_03_fathunter": {
+      "dungeons": [
+        "forward_base"
+      ]
+    },
+    "tut_03_gargantua": {
+      "dungeons": [
+        "forward_base"
+      ]
+    },
+    "tut_03_gargantuaDEATH": {
+      "dungeons": [
+        "forward_base"
+      ]
+    },
+    "tut_03_gargantuafistleft": {
+      "dungeons": [
+        "forward_base"
+      ]
+    },
+    "tut_03_gargantuafistright": {
+      "dungeons": [
+        "forward_base"
+      ]
+    },
+    "tut_03_gargantualaser": {
+      "dungeons": [
+        "forward_base"
+      ]
+    },
+    "tut_03_giantgate": {
+      "dungeons": [
+        "forward_base"
+      ]
+    },
+    "tut_03_portalbarker": {
+      "dungeons": [
+        "forward_base"
+      ]
+    },
+    "tut_03_spotter": {
+      "dungeons": [
+        "forward_base"
+      ]
+    },
+    "tut_04_berserker": {
+      "world": [
+        "tutorial"
+      ]
+    },
+    "tut_04_berserkerclaw": {
+      "world": [
+        "tutorial"
+      ]
+    },
+    "tut_04_berserkerclawlong": {
+      "world": [
+        "tutorial"
+      ]
+    },
+    "tut_04_berserkerclawshort": {
+      "world": [
+        "tutorial"
+      ]
+    },
+    "tut_04_berserkerDEATH": {
+      "world": [
+        "tutorial"
+      ]
+    },
+    "tut_04_berserkermine": {
+      "world": [
+        "tutorial"
+      ]
+    },
+    "tut_05_arena2lasereye": {
+      "dungeons": [
+        "catipede_nest"
+      ]
+    },
+    "tut_05_arenalasereye": {
+      "dungeons": [
+        "catipede_nest"
+      ]
+    },
+    "tut_05_centipede01": {
+      "dungeons": [
+        "catipede_nest"
+      ]
+    },
+    "tut_05_centipede01_2": {
+      "dungeons": [
+        "catipede_nest"
+      ]
+    },
+    "tut_05_centipede02": {
+      "dungeons": [
+        "catipede_nest"
+      ]
+    },
+    "tut_05_centipede03": {
+      "dungeons": [
+        "catipede_nest"
+      ]
+    },
+    "tut_05_lasereye": {
+      "dungeons": [
+        "catipede_nest"
+      ]
+    },
+    "tut_05_navi": {
+      "dungeons": [
+        "catipede_nest"
+      ]
+    },
+    "tut_05_navileader": {
+      "dungeons": [
+        "catipede_nest"
+      ]
+    },
+    "tut_05_navileaderDEATH": {
+      "dungeons": [
+        "catipede_nest"
+      ]
+    },
+    "tut_05_trainA01": {
+      "dungeons": [
+        "catipede_nest"
+      ]
+    },
+    "tut_05_trainA02": {
+      "dungeons": [
+        "catipede_nest"
+      ]
+    },
+    "tut_xx_ally": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tut_xx_allyspawner": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutgate": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorial_heatventA": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorial_heatventB": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorial_heatventmaster": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorial_heatventmasterjr": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorial_laserwall": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorial_laserwallmaster": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorial_laserwallmasterjr": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialally": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialally2": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
     "tutorialattacker": {
       "dungeons": [
         "tutorial"
       ]
     },
+    "tutorialattacker2": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialattacker2_walker": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialattacker2minion": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
     "tutorialattacker2minion_walker": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialattacker2spawner": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialattacker2spawner_walker": {
       "dungeons": [
         "tutorial"
       ]
@@ -2866,7 +3126,67 @@
         "tutorial"
       ]
     },
+    "tutorialbackwall": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialbackwallmaster": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialbackwallspawner": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
     "tutorialcannon": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialdungeontreasure": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialdungeontreasure2": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialmarker": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialmarker2": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialmarker2_1": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialmarker2_2": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialmarker2_3": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialportalmaker": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialportalmarkermaker": {
       "dungeons": [
         "tutorial"
       ]
@@ -2876,7 +3196,17 @@
         "tutorial"
       ]
     },
+    "tutorialwalkerally2": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
     "tutorialwalkerdungeontreasure": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialwalkerdungeontreasure2": {
       "dungeons": [
         "tutorial"
       ]
@@ -2892,6 +3222,21 @@
       ]
     },
     "tutorialwallboss": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialwallcloud": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutorialwallcloud_short": {
+      "dungeons": [
+        "tutorial"
+      ]
+    },
+    "tutrefugee": {
       "dungeons": [
         "tutorial"
       ]

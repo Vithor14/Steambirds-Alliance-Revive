@@ -110,8 +110,8 @@ public static partial class WorldServer
 
             string quest = ActiveQuestOf(s, peer);
             // An event boss alive: the pointer shows the nearest one, whatever the active quest (eventBossGuidance).
-            // The first mission keeps the pointer on its convoys.
-            if (!FirstMission.IsQuest(quest) && settings.EventBossGuidance && s.EventBosses.Count > 0)
+            // The first mission keeps the pointer on its convoys, and the next tutorial missions on their targets.
+            if (!FirstMission.IsQuest(quest) && TutorialCampaign.Find(quest) == null && settings.EventBossGuidance && s.EventBosses.Count > 0)
             {
                 (int bossId, float bossDistance) = NearestEventBoss(s, handle, px, py);
                 if (bossId != 0)

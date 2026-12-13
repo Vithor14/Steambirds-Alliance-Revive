@@ -26,6 +26,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Open world: Robot Factory | 18 | 15 | 1 | 1 |
 | Open world: Noble Estates | 15 | 15 | 2 | 0 |
 | Open world: Imperial Palace | 31 | 29 | 8 | 2 |
+| Open world: tutorial | 11 | 6 | 6 | 2 |
 | Dungeon: Iron Lair | 4 | 3 | 1 | 0 |
 | Dungeon: Bomb Factory | 26 | 10 | 2 | 0 |
 | Dungeon: Laser Playground | 28 | 21 | 1 | 0 |
@@ -43,10 +44,12 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Dungeon: The Great Leader's Command Center | 20 | 16 | 1 | 0 |
 | Dungeon: The Three Brothers | 13 | 5 | 3 | 0 |
 | Dungeon: The Great Leader's Inner Sanctum | 16 | 15 | 1 | 0 |
-| Dungeon: Training Grounds (tutorial) | 11 | 4 | 1 | 0 |
+| Dungeon: Forward Base | 12 | 10 | 9 | 4 |
+| Dungeon: Catipede Nest | 12 | 10 | 10 | 3 |
+| Dungeon: Training Grounds (tutorial) | 45 | 7 | 1 | 0 |
 | Open world: event bosses | 7 | 6 | 6 | 0 |
-| Not in any biome or dungeon | 1024 | 416 | 5 | 0 |
-| **Whole game (each unit once)** | **1635** | **860** | **96** | **16** |
+| Not in any biome or dungeon | 955 | 387 | 5 | 0 |
+| **Whole game (each unit once)** | **1635** | **860** | **121** | **25** |
 
 ## Open world: City Ruins
 
@@ -345,6 +348,27 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 - [ ] `hammerplanet` - Crowd Control
 - [ ] `hammerplanet2` - Crowd Control II
+
+## Open world: tutorial
+
+`tutorial` - 11 units, 6 of 6 armed units and bosses have an AI.
+
+**Armed units** (6)
+
+- [x] `tut_02_flakblimpexploderstrong` - Com Platform - AI `tutorial_grenade`
+- [x] `tut_04_berserker` - Depot Guardian - AI `tutorial_depot_guardian`
+- [x] `tut_04_berserkerclaw` - Depot Guardian - AI `tutorial_depot_claw`
+- [x] `tut_04_berserkerclawlong` - Depot Guardian - AI `tutorial_depot_claw`
+- [x] `tut_04_berserkerclawshort` - Depot Guardian - AI `tutorial_depot_claw`
+- [x] `tut_04_berserkermine` - Depot Guardian - AI `tutorial_depot_mine`
+
+**Unarmed units** (5)
+
+- [x] `tut_02_fatblimp` - Com Platform - AI `tutorial_com_platform` - **leads formation** `tutorial_com_platform`
+- [ ] `tut_02_fatblimpDEATH` - Com Platform
+- [x] `tut_02_flakblimp` - Com Grenadier - AI `tutorial_com_grenadier` - **part of formation** `tutorial_com_platform`
+- [ ] `tut_02_supplies` - AI in its formation: `generic_idle` - **part of formation** `tutorial_com_platform`
+- [ ] `tut_04_berserkerDEATH` - Depot Guardian
 
 ## Dungeon: Iron Lair
 
@@ -1039,29 +1063,107 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 - [ ] `meowza2_frost_1` - Godleader Meowza
 
+## Dungeon: Forward Base
+
+`forward_base` - 12 units, 9 of 10 armed units and bosses have an AI.
+
+**Armed units** (10)
+
+- [x] `tut_03_centipede01` - Catipede Guard - AI `forward_base_catipede_head` - **leads formation** `forward_base_catipede`
+- [x] `tut_03_centipede02` - Catipede Guard - AI `forward_base_catipede_body` - **part of formation** `forward_base_catipede`
+- [x] `tut_03_centipede03` - Catipede Guard - AI `forward_base_catipede_tail` - **part of formation** `forward_base_catipede`
+- [x] `tut_03_fathunter` - Guard Cat - AI `forward_base_guard_cat`
+- [x] `tut_03_gargantua` - Base Commander - AI `forward_base_commander` - **leads formation** `forward_base_commander`
+- [x] `tut_03_gargantuafistleft` - Base Commander - AI `forward_base_fist_left` - **part of formation** `forward_base_commander`
+- [x] `tut_03_gargantuafistright` - Base Commander - AI `forward_base_fist_right` - **part of formation** `forward_base_commander`
+- [x] `tut_03_gargantualaser` - Base Commander - AI `forward_base_laser_mine`
+- [ ] `tut_03_giantgate` - Mini Dicer
+- [x] `tut_03_spotter` - Nefarious Lobber - AI `forward_base_lobber`
+
+**Unarmed units** (2)
+
+- [ ] `tut_03_gargantuaDEATH` - Base Commander
+- [ ] `tut_03_portalbarker`
+
+## Dungeon: Catipede Nest
+
+`catipede_nest` - 12 units, 10 of 10 armed units and bosses have an AI.
+
+**Armed units** (10)
+
+- [x] `tut_05_arena2lasereye` - Firefly - AI `catipede_nest_firefly`
+- [x] `tut_05_arenalasereye` - Laser Turret - AI `catipede_nest_laser_turret`
+- [x] `tut_05_centipede01` - Catipede Guard - AI `catipede_nest_catipede_head` - **leads formation** `catipede_nest_catipede`
+- [x] `tut_05_centipede01_2` - Catipede Guard - AI `catipede_nest_catipede_head` - **leads formation** `catipede_nest_catipede_long`
+- [x] `tut_05_centipede02` - Catipede Guard - AI `catipede_nest_catipede_body` - **part of formation** `catipede_nest_catipede`, `catipede_nest_catipede_long`
+- [x] `tut_05_centipede03` - Catipede Guard - AI `catipede_nest_catipede_tail` - **part of formation** `catipede_nest_catipede`, `catipede_nest_catipede_long`
+- [x] `tut_05_lasereye` - Laser Eye - AI `catipede_nest_laser_eye`
+- [x] `tut_05_navi` - Noble Crawler - AI `catipede_nest_navi`
+- [x] `tut_05_navileader` - Noble Crawler - AI `catipede_nest_noble`
+- [x] `tut_05_trainA01` - Hunter Crawler - AI `catipede_nest_crawler_head` - **leads formation** `catipede_nest_crawler`
+
+**Unarmed units** (2)
+
+- [ ] `tut_05_navileaderDEATH` - Noble Crawler
+- [x] `tut_05_trainA02` - Hunter Crawler - AI `catipede_nest_crawler_car` - **part of formation** `catipede_nest_crawler`
+
 ## Dungeon: Training Grounds (tutorial)
 
-`tutorial` - 11 units, 1 of 4 armed units and bosses have an AI.
+`tutorial` - 45 units, 1 of 7 armed units and bosses have an AI.
 
-**Armed units** (4)
+**Armed units** (7)
 
+- [ ] `tutorial_heatventA`
+- [ ] `tutorial_heatventB`
+- [ ] `tutorial_laserwall`
 - [ ] `tutorialattacker` - Training Drone
 - [x] `tutorialattacker4` - Large Training Drone - AI `tutorial_boss`
 - [ ] `tutorialattacker4minion`
 - [ ] `tutorialcannon` - Training Turret
 
-**Walls and scenery** (3)
+**Walls and scenery** (7)
 
+- [ ] `tutgate`
+- [ ] `tutorialbackwall`
 - [ ] `tutorialwall`
 - [ ] `tutorialwall0`
 - [ ] `tutorialwallboss`
+- [ ] `tutorialwallcloud`
+- [ ] `tutorialwallcloud_short`
 
-**Unarmed units** (4)
+**Unarmed units** (31)
 
+- [ ] `tut_xx_ally` - Messenger Ship
+- [ ] `tut_xx_allyspawner`
+- [ ] `tutorial_heatventmaster`
+- [ ] `tutorial_heatventmasterjr`
+- [ ] `tutorial_laserwallmaster`
+- [ ] `tutorial_laserwallmasterjr`
+- [ ] `tutorialally` - Drill Sergeant Davis
+- [ ] `tutorialally2` - Drill Sergeant Davis
+- [ ] `tutorialattacker2`
+- [ ] `tutorialattacker2_walker`
+- [ ] `tutorialattacker2minion`
 - [ ] `tutorialattacker2minion_walker`
+- [ ] `tutorialattacker2spawner`
+- [ ] `tutorialattacker2spawner_walker`
 - [ ] `tutorialattacker4DEATH` - Large Training Drone
+- [ ] `tutorialbackwallmaster`
+- [ ] `tutorialbackwallspawner`
+- [ ] `tutorialdungeontreasure` - Treasure
+- [ ] `tutorialdungeontreasure2` - Treasure
+- [ ] `tutorialmarker`
+- [ ] `tutorialmarker2`
+- [ ] `tutorialmarker2_1`
+- [ ] `tutorialmarker2_2`
+- [ ] `tutorialmarker2_3`
+- [ ] `tutorialportalmaker`
+- [ ] `tutorialportalmarkermaker`
 - [ ] `tutorialwalkerally` - Drill Sergeant Davis
+- [ ] `tutorialwalkerally2` - Drill Sergeant Davis
 - [ ] `tutorialwalkerdungeontreasure` - Treasure
+- [ ] `tutorialwalkerdungeontreasure2` - Treasure
+- [ ] `tutrefugee`
 
 ## Open world: event bosses
 
@@ -1082,7 +1184,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Not in any biome or dungeon
 
-summons, bullets, mines, allied turrets, tests and leftovers; the long lists are folded - 1024 units, 5 of 416 armed units and bosses have an AI.
+summons, bullets, mines, allied turrets, tests and leftovers; the long lists are folded - 955 units, 5 of 387 armed units and bosses have an AI.
 
 **Bosses** (5)
 
@@ -1092,7 +1194,7 @@ summons, bullets, mines, allied turrets, tests and leftovers; the long lists are
 - [ ] `orbitroid_minion` - Urchin Spawn
 - [ ] `orbitroidDEATH`
 
-<details><summary><b>Armed units</b> (411)</summary>
+<details><summary><b>Armed units</b> (382)</summary>
 
 - [ ] `allyanchorminion`
 - [ ] `allymine10_explode`
@@ -1463,35 +1565,6 @@ summons, bullets, mines, allied turrets, tests and leftovers; the long lists are
 - [ ] `thunderminion` - Rei
 - [ ] `thunderminion2` - Rei
 - [ ] `turretleader` - Altar of Death
-- [ ] `tut_02_flakblimpexploderstrong` - Com Platform
-- [ ] `tut_03_centipede01` - Catipede Guard
-- [ ] `tut_03_centipede02` - Catipede Guard
-- [ ] `tut_03_centipede03` - Catipede Guard
-- [ ] `tut_03_fathunter` - Guard Cat
-- [ ] `tut_03_gargantua` - Base Commander
-- [ ] `tut_03_gargantuafistleft` - Base Commander
-- [ ] `tut_03_gargantuafistright` - Base Commander
-- [ ] `tut_03_gargantualaser` - Base Commander
-- [ ] `tut_03_giantgate` - Mini Dicer
-- [ ] `tut_03_spotter` - Nefarious Lobber
-- [ ] `tut_04_berserker` - Depot Guardian
-- [ ] `tut_04_berserkerclaw` - Depot Guardian
-- [ ] `tut_04_berserkerclawlong` - Depot Guardian
-- [ ] `tut_04_berserkerclawshort` - Depot Guardian
-- [ ] `tut_04_berserkermine` - Depot Guardian
-- [ ] `tut_05_arena2lasereye` - Firefly
-- [ ] `tut_05_arenalasereye` - Laser Turret
-- [ ] `tut_05_centipede01` - Catipede Guard
-- [ ] `tut_05_centipede01_2` - Catipede Guard
-- [ ] `tut_05_centipede02` - Catipede Guard
-- [ ] `tut_05_centipede03` - Catipede Guard
-- [ ] `tut_05_lasereye` - Laser Eye
-- [ ] `tut_05_navi` - Noble Crawler
-- [ ] `tut_05_navileader` - Noble Crawler
-- [ ] `tut_05_trainA01` - Hunter Crawler
-- [ ] `tutorial_heatventA`
-- [ ] `tutorial_heatventB`
-- [ ] `tutorial_laserwall`
 - [ ] `wallsnake3` - Containment Barrier
 - [ ] `wasp` - Wasp
 - [ ] `waspbaby` - Baby Wasp
@@ -1508,7 +1581,7 @@ summons, bullets, mines, allied turrets, tests and leftovers; the long lists are
 
 </details>
 
-<details><summary><b>Walls and scenery</b> (18)</summary>
+<details><summary><b>Walls and scenery</b> (14)</summary>
 
 - [ ] `arena2_destructiblewall2`
 - [ ] `bigspiraldestroyablewall`
@@ -1520,10 +1593,6 @@ summons, bullets, mines, allied turrets, tests and leftovers; the long lists are
 - [ ] `DQ_SP_5XHMT_mine_rock_destructiblewall` - Rock
 - [ ] `fairygate`
 - [ ] `sky_destructiblewall`
-- [ ] `tutgate`
-- [ ] `tutorialbackwall`
-- [ ] `tutorialwallcloud`
-- [ ] `tutorialwallcloud_short`
 - [ ] `wallgate`
 - [ ] `wallgate2`
 - [ ] `wallgate_roomclear`
@@ -1531,7 +1600,7 @@ summons, bullets, mines, allied turrets, tests and leftovers; the long lists are
 
 </details>
 
-<details><summary><b>Unarmed units</b> (590)</summary>
+<details><summary><b>Unarmed units</b> (554)</summary>
 
 - [ ] `3brothersmaster` - Three Brothers
 - [ ] `9star1`
@@ -2079,42 +2148,6 @@ summons, bullets, mines, allied turrets, tests and leftovers; the long lists are
 - [ ] `trapmineorbitermaster2`
 - [ ] `treasureshiptreasure`
 - [ ] `triguardmaster`
-- [ ] `tut_02_fatblimp` - Com Platform
-- [ ] `tut_02_fatblimpDEATH` - Com Platform
-- [ ] `tut_02_flakblimp` - Com Grenadier
-- [ ] `tut_02_supplies`
-- [ ] `tut_03_gargantuaDEATH` - Base Commander
-- [ ] `tut_03_portalbarker`
-- [ ] `tut_04_berserkerDEATH` - Depot Guardian
-- [ ] `tut_05_navileaderDEATH` - Noble Crawler
-- [ ] `tut_05_trainA02` - Hunter Crawler
-- [ ] `tut_xx_ally` - Messenger Ship
-- [ ] `tut_xx_allyspawner`
-- [ ] `tutorial_heatventmaster`
-- [ ] `tutorial_heatventmasterjr`
-- [ ] `tutorial_laserwallmaster`
-- [ ] `tutorial_laserwallmasterjr`
-- [ ] `tutorialally` - Drill Sergeant Davis
-- [ ] `tutorialally2` - Drill Sergeant Davis
-- [ ] `tutorialattacker2`
-- [ ] `tutorialattacker2_walker`
-- [ ] `tutorialattacker2minion`
-- [ ] `tutorialattacker2spawner`
-- [ ] `tutorialattacker2spawner_walker`
-- [ ] `tutorialbackwallmaster`
-- [ ] `tutorialbackwallspawner`
-- [ ] `tutorialdungeontreasure` - Treasure
-- [ ] `tutorialdungeontreasure2` - Treasure
-- [ ] `tutorialmarker`
-- [ ] `tutorialmarker2`
-- [ ] `tutorialmarker2_1`
-- [ ] `tutorialmarker2_2`
-- [ ] `tutorialmarker2_3`
-- [ ] `tutorialportalmaker`
-- [ ] `tutorialportalmarkermaker`
-- [ ] `tutorialwalkerally2` - Drill Sergeant Davis
-- [ ] `tutorialwalkerdungeontreasure2` - Treasure
-- [ ] `tutrefugee`
 - [ ] `ufoDEATH` - Ambassador
 - [ ] `ufosaucermanager` - Ambassador
 - [ ] `wallsnakeleader2_noxp` - Venom Barrier

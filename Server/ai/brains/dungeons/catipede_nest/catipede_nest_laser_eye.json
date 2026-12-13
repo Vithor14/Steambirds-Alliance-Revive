@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "id": "catipede_nest_laser_eye",
+  "name": "catipede_nest_laser_eye",
+  "author": "Steambirds Revive",
+  "description": "Laser Eye: it flies at the pilot and fires its short, wide laser when close. Reconstruction: the original AI lived only on the server and is lost.",
+  "units": [
+    "tut_05_lasereye"
+  ],
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "move": {
+        "mode": "approach",
+        "builtin": "chase",
+        "deviation": 30,
+        "speed": 0.9
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0
+        ],
+        "range": 7
+      },
+      "graphX": 40,
+      "graphY": 40
+    }
+  ]
+}

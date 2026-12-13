@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "id": "forward_base_lobber",
+  "name": "forward_base_lobber",
+  "author": "Steambirds Revive",
+  "description": "Nefarious Lobber: barely moves, turns to the pilot and lobs its long burst from far away. Reconstruction: the original AI lived only on the server and is lost.",
+  "units": [
+    "tut_03_spotter"
+  ],
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "move": {
+        "mode": "hold",
+        "face": true
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0
+        ],
+        "range": 18
+      },
+      "graphX": 40,
+      "graphY": 40
+    }
+  ]
+}

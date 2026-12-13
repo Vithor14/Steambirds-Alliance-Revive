@@ -23,7 +23,8 @@ public static class SettingsDefaults
     // (defaults\maps\x.json goes to server\maps\x.json).
     //   - settings (the files in the root of defaults\ and each _dungeonhost.json) come back whenever they are missing;
     //   - the other files are given once (DeliveredFileName); a file a later release adds is created as any new one;
-    //   - a dungeon a later release adds to dungeons.json is added to the host's dungeons.json too, once (DungeonListDefaults).
+    //   - a dungeon a later release adds to dungeons.json is added to the host's dungeons.json too, once (DungeonListDefaults);
+    //   - so are the unit groups it adds to unit-origins.json (UnitOriginDefaults).
     // Returns the names created (with the subfolder). Never throws: a file that cannot be copied (locked, no permission, or another
     // process copied it a moment ago) is skipped and tried again at the next start.
     //
@@ -71,6 +72,8 @@ public static class SettingsDefaults
 
             // A dungeon a release adds reaches a dungeons.json the host already has (DungeonListDefaults.cs).
             copied.AddRange(DungeonListDefaults.AddNew(source, serverFolder, delivered, added));
+            // And the unit groups it adds reach a unit-origins.json the host already has (UnitOriginDefaults.cs).
+            copied.AddRange(UnitOriginDefaults.AddNew(source, serverFolder, delivered, added));
 
             if (added.Count > 0) File.AppendAllLines(record, added);
         }

@@ -92,6 +92,8 @@ public static partial class WorldServer
         // Event bosses alive (WorldServer.EventBosses.cs) and when the chance of the next one is rolled (0 = set on the first look).
         public readonly List<EventBossRun> EventBosses = new List<EventBossRun>();
         public double NextEventBossRollAt;
+        // The targets of the tutorial missions, by quest id (WorldServer.Campaign.cs).
+        public readonly Dictionary<string, CampaignTarget> CampaignTargets = new Dictionary<string, CampaignTarget>(StringComparer.Ordinal);
         // The arenas of event bosses (WorldServer.EventArenas.cs): they stay after the boss goes, until the world is built again.
         public readonly List<EventArena> EventArenas = new List<EventArena>();
     }
@@ -357,6 +359,7 @@ public static partial class WorldServer
                         try
                         {
                             FirstMission.CollectDue(server, s.Members, due);
+                            TutorialCampaign.CollectDue(server, s.Members, null, due);
                             Tick(s, now, log);
                         }
                         catch (Exception e)
@@ -380,7 +383,7 @@ public static partial class WorldServer
             }
             catch (Exception e)
             {
-                log("WORLD", "first mission: " + e.GetType().Name + ": " + e.Message);
+                log("WORLD", "tutorial mission: " + e.GetType().Name + ": " + e.Message);
             }
         }
     }
@@ -400,6 +403,7 @@ public static partial class WorldServer
             s.EdgeWarned.Remove(peer);
             s.JoinedAt.Remove(peer);
             FirstMission.Forget(peer);
+            TutorialCampaign.Forget(peer);
             if (s.Members.Count > 0)
             {
                 log("WORLD", "[world] a player left the open world (" + s.Members.Count + " left)");

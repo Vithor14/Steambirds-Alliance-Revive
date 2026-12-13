@@ -1,0 +1,69 @@
+{
+  "format": 1,
+  "id": "tutorial_com_grenadier",
+  "name": "tutorial_com_grenadier",
+  "author": "Steambirds Revive",
+  "description": "Com Grenadier: holds its place around the platform and, with a pilot close, sends bombs at them. Reconstruction: the original AI lived only on the server and is lost.",
+  "units": [
+    "tut_02_flakblimp"
+  ],
+  "initial": "watch",
+  "states": [
+    {
+      "id": "watch",
+      "move": {
+        "mode": "hold"
+      },
+      "fire": {
+        "enabled": false
+      },
+      "graphX": 40,
+      "graphY": 40,
+      "transitions": [
+        {
+          "to": "lob",
+          "when": [
+            {
+              "type": "playerWithin",
+              "value": 20
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lob",
+      "move": {
+        "mode": "hold"
+      },
+      "fire": {
+        "enabled": false
+      },
+      "summons": [
+        {
+          "unit": "tut_02_flakblimpexploderstrong",
+          "ai": "tutorial_grenade",
+          "place": "near",
+          "distance": 1.5,
+          "count": 1,
+          "every": 7,
+          "max": 2,
+          "keepTimer": true
+        }
+      ],
+      "graphX": 260,
+      "graphY": 40,
+      "transitions": [
+        {
+          "to": "watch",
+          "when": [
+            {
+              "type": "playerBeyond",
+              "value": 30
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

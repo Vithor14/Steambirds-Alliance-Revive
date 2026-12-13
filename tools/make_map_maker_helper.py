@@ -247,7 +247,8 @@ def biome_places(origins):
     known = {place.casefold() for place, _ in ordered}
     extra = {place for entry in origins.values() for place in entry.get("world", [])
              if isinstance(place, str) and place.casefold() not in known}
-    ordered.extend((place, place) for place in sorted(extra, key=str.casefold))
+    # "tutorial" is no biome of the map: the targets of the tutorial missions played in the open world.
+    ordered.extend((place, "Tutorial missions" if place == "tutorial" else place) for place in sorted(extra, key=str.casefold))
     return ordered
 
 
@@ -581,11 +582,11 @@ def make_enemies(normal, bosses, origins, dungeons, biomes):
             ordered_groups.append((key, grouped.pop(key)))
     ordered_groups.extend(sorted(grouped.items(), key=lambda item: (item[0][0], item[0][1].casefold())))
 
-    section_gap = 20.0
+    section_gap = 18.0       # with 40 columns the groups still fit the client's grid
     center_gap = 60.0
     layouts = [(key, group, Grid(len(group["units"]), 10.0, 10.0)) for key, group in ordered_groups]
     for _, group, grid in layouts:
-        grid.cols = min(36, len(group["units"]))
+        grid.cols = min(40, len(group["units"]))
         grid.rows = math.ceil(len(group["units"]) / grid.cols)
         grid.height = grid.rows * grid.row_pitch
     center_after = (len(layouts) + 1) // 2

@@ -1,0 +1,63 @@
+{
+  "format": 1,
+  "id": "forward_base_catipede",
+  "name": "forward_base_catipede",
+  "author": "Steambirds Revive",
+  "description": "The Catipede Guard: a head, four body pieces and a tail on the path the head flew. When a piece dies, the pieces behind it die too (the head takes them all). Reconstruction: the original AI lived only on the server and is lost.",
+  "bindToUnit": true,
+  "leader": {
+    "unit": "tut_03_centipede01",
+    "ai": "forward_base_catipede_head"
+  },
+  "spacing": 1.7,
+  "points": [],
+  "members": [
+    {
+      "id": "2",
+      "unit": "tut_03_centipede02",
+      "ai": "forward_base_catipede_body",
+      "role": "body",
+      "place": {
+        "kind": "chain",
+        "x": 0,
+        "y": -4,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 4,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4,
+        "distance": 1
+      }
+    },
+    {
+      "id": "3",
+      "unit": "tut_03_centipede03",
+      "ai": "forward_base_catipede_tail",
+      "role": "tail",
+      "place": {
+        "kind": "chain",
+        "x": 0,
+        "y": -4,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4,
+        "distance": 1
+      }
+    }
+  ],
+  "links": [
+    {
+      "when": {
+        "died": "any"
+      },
+      "do": "killBehind"
+    }
+  ],
+  "leaderAi": "forward_base_catipede_head"
+}

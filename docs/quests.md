@@ -55,8 +55,9 @@ instance id with the kills per goal, `done` instance ids kept 30 days, `complete
   (`QuestManager.INSTANCE_PREFIX` "Q-"), the offer's window is that day.
 - **Time limit and how many**: a player has at most `maxActive` (6) quests taken, whatever the day. A quest taken ends when its offer ends (the next day change at `dayStartsAtUtcHour`, or the bounty's event end) plus `extraHoursToFinish` (0): the client gets that end as `PlayerQuestData.endTime` and hides the quest after it; the server drops it (`QuestSave.DropExpired`, on the next quest message, accept or hand-in), refuses its hand-in and stops counting kills for it, and tells the client once with `completedOutcomes` false (shown as failed). Quests taken before this rule get one day from when they were taken. The original time limits (`QuestConfig.timeLimit`, `QuestTableConfig.maxDuration`) are empty in the client: same day is a reconstruction.
 - **History** (`PlayerQuests.Send`, the only sender of `ClientReceivePlayerQuests`, which the client replaces whole): the
-  tutorial quests (`tut_01` ... `tut_complete`) count as done once the account finished a tutorial, except while the first
-  mission is still open (below). A quest handed in is kept under its instance id, so the same quest can come back on another day.
+  tutorial quests count as done once the account finished a tutorial, except while the first mission is still open (below):
+  `tut_01`, each later mission once it is finished, `tut_complete` (also from the start unless `campaignLocksPub`) and
+  `tut_campaign` after `tut_05` (`TutorialCampaign.History`). A quest handed in is kept under its instance id, so the same quest can come back on another day.
 
 ## First mission (0.15.0)
 
@@ -69,10 +70,10 @@ talk tells the pilot to teleport to Rebel City.
 the pilot to the open world, tracks the kills (the same path as a Pub kill goal; the pointer uses it too) and, at 3, plays
 `tut_01_complete` and then switches to the Nexus. Until then a Nexus login is sent back to the world. City Ruins already
 keeps two trains and replaces one immediately (`WorldBiomeMinimum`), so the third kill is a convoy that came back; if the
-host set that minimum to 0, the pointer still brings one in on the beach. The later tutorial quests (`tut_02` through
-`tut_complete`) are not rebuilt: finishing `tut_01` still counts that chain as done, which is what opens the Pub and the
-island mission. An account that finished the walker before this mission existed keeps the old history and is not sent back.
-`/reset_tutorial`, or leaving the tutorial again, starts the mission over.
+host set that minimum to 0, the pointer still brings one in on the beach. The later missions, `tut_02` to `tut_05`, are in
+`docs\tutorial-campaign.md` (0.15.2); by default the Pub still opens after `tut_01`. An account that
+finished the walker before this mission existed is not sent back. `/reset_tutorial`, or leaving the tutorial again, starts the
+mission over.
 - **Kills** (`QuestHandler.EnemyKilled`, from `Enemies` for each player that gets the loot): a kill goal counts when the dead
   unit's templateName is one of the goal's units. A collect goal drops its quest item (`quest_ambergris`...) from its units
   with the game's `unitDropChance` (1 = always; `collectDropChanceMultiplier`) until the player owns enough.
@@ -127,7 +128,7 @@ Example on Saturday 28/11/2026: the Pub offered "Special Mission: The Vaults" (f
 1. ~~Pub quests~~ (done above).
 2. ~~Boss bounties and squad bounties~~ (done above).
 3. ~~Daily reward~~ (done above).
-4. ~~Tutorial quests~~ (`tut_01` ... `tut_complete` count as done once a tutorial is finished: `PlayerQuests.Send`).
+4. ~~Tutorial quests~~ (`tut_01` in 0.15.0, `tut_02` to `tut_05` in 0.15.2: `docs\tutorial-campaign.md`).
 5. ~~Guidance arrow in the open world~~ (05/12, 0.12.0): `ServerSetPlayerActiveQuest` (`54190`) is read in the open world, and
    the quest pointer (`ClientChooseGuidanceTarget`, `54088`) shows the nearest unit of the active Pub quest's unfinished kill and
    collect goals, or the nearest guard of Meowza for the island mission (`docs/open-world.md`, "The quest pointer";

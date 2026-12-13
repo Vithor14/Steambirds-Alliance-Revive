@@ -376,6 +376,7 @@ internal sealed partial class MapsPage : UserControl
                 row.Cells["opens"].Value = dungeon.OpensAt;
                 row.Cells["note"].Value = dungeon.Note;
                 BuildKindCells(row);   // the map file or the folder, the seed and Reroll only for a procedural dungeon; red for a map or a folder that is not there
+                BuildCampaignCells(row);
             }
 
             dirty = false;

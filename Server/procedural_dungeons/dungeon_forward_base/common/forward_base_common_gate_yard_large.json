@@ -1,0 +1,148 @@
+{
+ "format": "steambirds-room",
+ "version": 1,
+ "id": "forward_base_common_gate_yard_large",
+ "weight": 2,
+ "unique": false,
+ "floor": {
+  "drawing": {
+   "siStart": 0,
+   "sjStart": 0,
+   "lines": [
+    "################",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "#..............#",
+    "################"
+   ]
+  }
+ },
+ "doors": [
+  {
+   "id": "d1",
+   "side": "-v",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d2",
+   "side": "-v",
+   "tile": 2,
+   "thickness": 1
+  },
+  {
+   "id": "d3",
+   "side": "+v",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d4",
+   "side": "+v",
+   "tile": 2,
+   "thickness": 1
+  },
+  {
+   "id": "d5",
+   "side": "-u",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d6",
+   "side": "-u",
+   "tile": 2,
+   "thickness": 1
+  },
+  {
+   "id": "d7",
+   "side": "+u",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d8",
+   "side": "+u",
+   "tile": 2,
+   "thickness": 1
+  }
+ ],
+ "points": {
+  "center": {
+   "u": 24.0,
+   "v": 24.0,
+   "rot": 45
+  }
+ },
+ "areas": {
+  "hall": {
+   "minU": 0,
+   "maxU": 48,
+   "minV": 0,
+   "maxV": 48
+  }
+ },
+ "encounters": [
+  {
+   "room": "hall",
+   "area": "hall",
+   "wakes": "onEnter",
+   "enemies": [
+    {
+     "type": "tut_03_giantgate",
+     "pos": [
+      {
+       "u": 12.0,
+       "v": 24.0,
+       "rot": 135
+      },
+      {
+       "u": 24.0,
+       "v": 24.0,
+       "rot": 135
+      },
+      {
+       "u": 36.0,
+       "v": 24.0,
+       "rot": 135
+      }
+     ]
+    },
+    {
+     "type": "tut_03_fathunter",
+     "pos": [
+      {
+       "u": 8.0,
+       "v": 40.0,
+       "rot": 135
+      },
+      {
+       "u": 24.0,
+       "v": 42.0,
+       "rot": 135
+      },
+      {
+       "u": 40.0,
+       "v": 40.0,
+       "rot": 135
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "name": "Gate Yard (large)",
+ "author": "Steambirds Alliance Revive",
+ "note": "A larger version of the 'gate_yard' room of the fixed map (maps\\dungeon_forward_base.json), 4 x 4 tiles."
+}

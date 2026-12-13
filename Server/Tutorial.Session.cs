@@ -9,14 +9,17 @@ public static partial class Tutorial
 
     private static Session NewSession(NetServer server, NetConnection connection, double now)
     {
+        string version;
+        using (Accounts.UseFor(connection)) version = Requested();
         var sess = new Session
         {
             Peer = connection.RemoteUniqueIdentifier,
+            Version = version,
             Server = server,
             Connection = connection,
             StartAt = now,
             NextTick = now,
-            Map = MapForSession()
+            Map = MapForSession(version)
         };
         BuildPlan(sess);
         sess.Script = new MapScriptRunner(new Host(sess));

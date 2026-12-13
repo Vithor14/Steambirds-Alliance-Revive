@@ -1,0 +1,142 @@
+{
+ "format": "steambirds-room",
+ "version": 1,
+ "id": "forward_base_common_assembly_large",
+ "weight": 2,
+ "unique": false,
+ "floor": {
+  "drawing": {
+   "siStart": 0,
+   "sjStart": 0,
+   "lines": [
+    "####################",
+    "#..................#",
+    "#..................#",
+    "#..................#",
+    "#..................#",
+    "#.........##.......#",
+    "#.........##.......#",
+    "#..................#",
+    "#..................#",
+    "#..................#",
+    "#..................#",
+    "####################"
+   ]
+  }
+ },
+ "doors": [
+  {
+   "id": "d1",
+   "side": "-v",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d2",
+   "side": "-v",
+   "tile": 3,
+   "thickness": 1
+  },
+  {
+   "id": "d3",
+   "side": "+v",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d4",
+   "side": "+v",
+   "tile": 3,
+   "thickness": 1
+  },
+  {
+   "id": "d5",
+   "side": "-u",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d6",
+   "side": "+u",
+   "tile": 1,
+   "thickness": 1
+  }
+ ],
+ "points": {
+  "center": {
+   "u": 30.0,
+   "v": 18.0,
+   "rot": 45
+  }
+ },
+ "areas": {
+  "hall": {
+   "minU": 0,
+   "maxU": 60,
+   "minV": 0,
+   "maxV": 36
+  }
+ },
+ "encounters": [
+  {
+   "room": "hall",
+   "area": "hall",
+   "wakes": "onEnter",
+   "enemies": [
+    {
+     "type": "tut_03_giantgate",
+     "pos": [
+      {
+       "u": 19.0,
+       "v": 18.0,
+       "rot": 135
+      },
+      {
+       "u": 49.0,
+       "v": 18.0,
+       "rot": 135
+      }
+     ]
+    },
+    {
+     "type": "tut_03_fathunter",
+     "pos": [
+      {
+       "u": 7.5,
+       "v": 6.0,
+       "rot": 135
+      },
+      {
+       "u": 7.5,
+       "v": 30.0,
+       "rot": 135
+      },
+      {
+       "u": 52.5,
+       "v": 30.0,
+       "rot": 135
+      }
+     ]
+    },
+    {
+     "type": "tut_03_spotter",
+     "pos": [
+      {
+       "u": 22.5,
+       "v": 30.0,
+       "rot": 135
+      },
+      {
+       "u": 45.0,
+       "v": 6.0,
+       "rot": 135
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "name": "Assembly (large)",
+ "author": "Steambirds Alliance Revive",
+ "note": "A larger version of the 'assembly' room of the fixed map (maps\\dungeon_forward_base.json), 5 x 3 tiles."
+}

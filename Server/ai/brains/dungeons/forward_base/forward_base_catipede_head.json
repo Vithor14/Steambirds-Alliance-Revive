@@ -1,0 +1,80 @@
+{
+  "format": 1,
+  "id": "forward_base_catipede_head",
+  "name": "forward_base_catipede_head",
+  "author": "Steambirds Revive",
+  "description": "The head of a Catipede Guard of the Forward Base: it slithers around its room and circles a pilot who comes near, the body following its path (formations/dungeons/forward_base/forward_base_catipede). Reconstruction: the original AI lived only on the server and is lost.",
+  "units": [
+    "tut_03_centipede01"
+  ],
+  "formation": "forward_base_catipede",
+  "initial": "patrol",
+  "states": [
+    {
+      "id": "patrol",
+      "move": {
+        "mode": "wander",
+        "distance": 10,
+        "interval": 5,
+        "speed": 0.6,
+        "waveAngle": 35,
+        "wavePeriod": 3.4
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          2
+        ],
+        "range": 16
+      },
+      "graphX": 40,
+      "graphY": 40,
+      "transitions": [
+        {
+          "to": "hunt",
+          "when": [
+            {
+              "type": "playerWithin",
+              "value": 22
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hunt",
+      "move": {
+        "mode": "orbit",
+        "distance": 9,
+        "deviation": 60,
+        "speed": 0.85,
+        "farSpeed": 1,
+        "farFactor": 1.6,
+        "waveAngle": 30,
+        "wavePeriod": 3.4
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          2
+        ],
+        "range": 18
+      },
+      "graphX": 260,
+      "graphY": 40,
+      "transitions": [
+        {
+          "to": "patrol",
+          "when": [
+            {
+              "type": "playerBeyond",
+              "value": 40
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

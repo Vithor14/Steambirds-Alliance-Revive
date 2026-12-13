@@ -1,0 +1,71 @@
+{
+  "format": 1,
+  "id": "forward_base_fist_right",
+  "name": "forward_base_fist_right",
+  "author": "Steambirds Revive",
+  "description": "The right fist of the Base Commander: a wide blast at the pilot, then the burning spin that keeps them away. The invisible gun is the contact damage of the fist. Reconstruction: the original AI lived only on the server and is lost.",
+  "units": [
+    "tut_03_gargantuafistright"
+  ],
+  "initial": "blast",
+  "states": [
+    {
+      "id": "blast",
+      "move": {
+        "mode": "hold",
+        "face": true
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          1
+        ],
+        "range": 22
+      },
+      "graphX": 40,
+      "graphY": 40,
+      "transitions": [
+        {
+          "to": "spin",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 6,
+              "max": 9
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spin",
+      "move": {
+        "mode": "hold",
+        "face": true
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          2,
+          1
+        ],
+        "range": 10
+      },
+      "graphX": 260,
+      "graphY": 40,
+      "transitions": [
+        {
+          "to": "blast",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 3,
+              "max": 4
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

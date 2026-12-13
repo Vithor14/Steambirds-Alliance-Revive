@@ -101,9 +101,10 @@ public static partial class Program
     static void LeaveTutorial(NetServer server, NetConnection connection, string reason)
     {
         using Accounts.Scope accountScope = Accounts.UseFor(connection);
-        Accounts.MarkDungeonFinished(Tutorial.DungeonName);
-        if (RequestedTutorial != Tutorial.DungeonName) Accounts.MarkDungeonFinished(RequestedTutorial);
-        if (FirstMission.ShouldEnterWorld())
+        string version = Tutorial.Requested();
+        Accounts.MarkDungeonFinished(version);
+        // The first mission follows the basic training; a second training goes back to Rebel City.
+        if (Tutorial.IsBasic(version) && FirstMission.ShouldEnterWorld())
         {
             FirstMission.Begin();
             if (WorldServer.Available(out string why))

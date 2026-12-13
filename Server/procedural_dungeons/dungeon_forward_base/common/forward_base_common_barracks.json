@@ -1,0 +1,110 @@
+{
+ "format": "steambirds-room",
+ "version": 1,
+ "id": "forward_base_common_barracks",
+ "weight": 3,
+ "unique": true,
+ "floor": {
+  "drawing": {
+   "siStart": 0,
+   "sjStart": 0,
+   "lines": [
+    "########",
+    "#......#",
+    "#......#",
+    "#......#",
+    "#......#",
+    "#......#",
+    "#......#",
+    "########"
+   ]
+  }
+ },
+ "doors": [
+  {
+   "id": "d1",
+   "side": "-v",
+   "tile": 0,
+   "thickness": 1
+  },
+  {
+   "id": "d2",
+   "side": "+v",
+   "tile": 0,
+   "thickness": 1
+  },
+  {
+   "id": "d3",
+   "side": "-u",
+   "tile": 0,
+   "thickness": 1
+  },
+  {
+   "id": "d4",
+   "side": "+u",
+   "tile": 0,
+   "thickness": 1
+  }
+ ],
+ "points": {
+  "center": {
+   "u": 12.0,
+   "v": 12.0,
+   "rot": 45
+  }
+ },
+ "areas": {
+  "hall": {
+   "minU": 0,
+   "maxU": 24,
+   "minV": 0,
+   "maxV": 24
+  }
+ },
+ "encounters": [
+  {
+   "room": "hall",
+   "area": "hall",
+   "wakes": "onEnter",
+   "enemies": [
+    {
+     "type": "tut_03_fathunter",
+     "pos": [
+      {
+       "u": 6.0,
+       "v": 6.0,
+       "rot": 135
+      },
+      {
+       "u": 18.0,
+       "v": 6.0,
+       "rot": 135
+      },
+      {
+       "u": 6.0,
+       "v": 18.0,
+       "rot": 135
+      },
+      {
+       "u": 18.0,
+       "v": 18.0,
+       "rot": 135
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "signs": [
+  {
+   "key": "dungeon_tut_03_sign2",
+   "u": 12.0,
+   "v": 12.0,
+   "radius": 7,
+   "rot": 0
+  }
+ ],
+ "name": "Barracks",
+ "author": "Steambirds Alliance Revive",
+ "note": "The enemies of the 'barracks' room of the fixed map (maps\\dungeon_forward_base.json) on a rectangular floor of 2 x 2 tiles."
+}

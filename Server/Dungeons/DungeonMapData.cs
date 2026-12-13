@@ -150,6 +150,9 @@ public static class DungeonMapData
         public List<string>? Sequence { get; set; }
         // Bark keys (Texts/bark of the client) by moment: onWake, onDeath...
         public Dictionary<string, string>? Barks { get; set; }
+        // For an invisible controller, which is never created: the portrait ("sergeant"...) that says its "onWake" line when its
+        // room wakes, as a radio call.
+        public string Radio { get; set; } = "";
         // > 0: the unit ends by itself after this time, as if destroyed (eggs of a sequence).
         public float DurationSeconds { get; set; }
         // true: the unit never counts to clear its room, even if it is an armed enemy (the invisible ring-firers

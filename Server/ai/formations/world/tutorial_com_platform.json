@@ -1,0 +1,72 @@
+{
+  "format": 1,
+  "id": "tutorial_com_platform",
+  "name": "tutorial_com_platform",
+  "author": "Steambirds Revive",
+  "description": "The Com Platform with four Com Grenadiers circling it and two supply crates beside it (second tutorial mission). Reconstruction: the original AI lived only on the server and is lost.",
+  "bindToUnit": true,
+  "leader": {
+    "unit": "tut_02_fatblimp",
+    "ai": "tutorial_com_platform"
+  },
+  "spacing": 1.7,
+  "points": [],
+  "members": [
+    {
+      "id": "guard",
+      "unit": "tut_02_flakblimp",
+      "ai": "tutorial_com_grenadier",
+      "role": "guard",
+      "place": {
+        "kind": "ring",
+        "x": 0,
+        "y": 0,
+        "radius": 6,
+        "spin": 12,
+        "angle": 45,
+        "count": 4,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "crate1",
+      "unit": "tut_02_supplies",
+      "ai": "generic_idle",
+      "role": "crate",
+      "place": {
+        "kind": "slot",
+        "x": -10,
+        "y": -6,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "crate2",
+      "unit": "tut_02_supplies",
+      "ai": "generic_idle",
+      "role": "crate",
+      "place": {
+        "kind": "slot",
+        "x": 10,
+        "y": -6,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    }
+  ],
+  "links": [],
+  "leaderAi": "tutorial_com_platform"
+}

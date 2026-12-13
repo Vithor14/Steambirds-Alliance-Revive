@@ -195,7 +195,7 @@ public static class QuestCatalog
                     result[id] = q;
                 }
             }
-            AddFirstMission(result);
+            AddTutorialMissions(result);
             quests = result;
 
             var tutorial = new List<string>();
@@ -229,51 +229,44 @@ public static class QuestCatalog
         return own;
     }
 
-    // tut_01 is a mission quest, so the Pub loop above skips it. The first mission (FirstMission.cs) needs it in the catalog
-    // so kills, the quest box and the pointer use the same goal the client has (3 of trainA01).
-    private static void AddFirstMission(Dictionary<string, QuestDef> result)
+    // The missions of the tutorial chain (tut_01 to tut_05) are mission quests, so the Pub loop above skips them. They are in the
+    // catalog so kills, the quest box and the pointer use the same goals the client has (FirstMission.cs, TutorialCampaign.cs).
+    private static void AddTutorialMissions(Dictionary<string, QuestDef> result)
     {
-        ConfigNode node = ConfigNode.Missing;
-        foreach (ConfigNode n in ConfigBinary.Get(TutorialFile).Items)
+        var found = new HashSet<string>(StringComparer.Ordinal);
+        foreach (ConfigNode node in ConfigBinary.Get(TutorialFile).Items)
         {
-            if (n["id"].AsString("") == FirstMission.QuestId)
+            string id = node["id"].AsString("");
+            if (id.Length == 0 || !string.Equals(node["type"].AsString(""), "mission", StringComparison.OrdinalIgnoreCase)) continue;
+            var quest = new QuestDef
             {
-                node = n;
-                break;
-            }
-        }
-        if (node.IsMissing)
-        {
-            log("QUEST", "no quest " + FirstMission.QuestId + " in " + TutorialFile + " (the first mission is skipped)");
-            return;
-        }
-        var quest = new QuestDef
-        {
-            Id = FirstMission.QuestId,
-            File = "quests_tutorial",
-            Kind = "tutorial",
-            Tier = Math.Max(1, node["tier"].AsInt(1)),
-            AutoComplete = true
-        };
-        foreach (ConfigNode g in node["goals"].Items)
-        {
-            var goal = new QuestGoalDef
-            {
-                Type = g["type"].AsString("").ToLowerInvariant(),
-                Target = Math.Max(1, g["target"].AsInt(1))
+                Id = id,
+                File = "quests_tutorial",
+                Kind = "tutorial",
+                Tier = Math.Max(1, node["tier"].AsInt(1)),
+                AutoComplete = true
             };
-            foreach (ConfigNode u in g["units"].Items)
+            foreach (ConfigNode g in node["goals"].Items)
             {
-                string uid = u["id"].AsString("");
-                if (uid.Length > 0) goal.Units.Add(uid);
+                var goal = new QuestGoalDef
+                {
+                    Type = g["type"].AsString("").ToLowerInvariant(),
+                    Target = Math.Max(1, g["target"].AsInt(1)),
+                    Dungeon = g["dungeon"]["id"].AsString("")
+                };
+                goal.FinishDungeon = goal.Dungeon;
+                foreach (ConfigNode u in g["units"].Items)
+                {
+                    string uid = u["id"].AsString("");
+                    if (uid.Length > 0) goal.Units.Add(uid);
+                }
+                if (goal.Type == "kill" && goal.Units.Count > 0) quest.Goals.Add(goal);
             }
-            if (goal.Type == "kill" && goal.Units.Count > 0) quest.Goals.Add(goal);
+            if (quest.Goals.Count == 0) continue;
+            result[quest.Id] = quest;
+            found.Add(quest.Id);
         }
-        if (quest.Goals.Count == 0)
-        {
-            log("QUEST", FirstMission.QuestId + " has no kill goal (the first mission is skipped)");
-            return;
-        }
-        result[quest.Id] = quest;
+        if (!found.Contains(FirstMission.QuestId))
+            log("QUEST", "no quest " + FirstMission.QuestId + " with a kill goal in " + TutorialFile + " (the first mission is skipped)");
     }
 }

@@ -100,6 +100,7 @@ An update only **creates** what is missing in `server\` (`docs\recomplauncher.md
 | remove or rename a file | the old one stays |
 | change a setting, such as `"nexusMap"` | **nothing**: their `dungeons.json` stays |
 | add a dungeon to `Server\dungeons.json` (a new `type`) | the entry is added to their `dungeons.json`, after the one before it in yours (`Shared\Defaults\DungeonListDefaults.cs`); a later change to that entry does not reach them |
+| add units of a new group to `Server\unit-origins.json` | a unit their file has no entry for is added, once, when its group is one of `NewPlaces` (`Shared\Defaults\UnitOriginDefaults.cs`: add the new group there) |
 
 So the new default Nexus reaches new installs by itself. Players who already have the project get the map file, and have to
 pick it in *Server > Maps and dungeons*: say so in the release notes. To get a corrected version of a map to everyone, ship it

@@ -1,0 +1,63 @@
+{
+  "format": 1,
+  "id": "catipede_nest_catipede_long",
+  "name": "catipede_nest_catipede_long",
+  "author": "Steambirds Revive",
+  "description": "A long Catipede Guard of the Nest: a head, six body pieces and a tail. When a piece dies, the pieces behind it die too. Reconstruction: the original AI lived only on the server and is lost.",
+  "bindToUnit": true,
+  "leader": {
+    "unit": "tut_05_centipede01_2",
+    "ai": "catipede_nest_catipede_head"
+  },
+  "spacing": 1.7,
+  "points": [],
+  "members": [
+    {
+      "id": "2",
+      "unit": "tut_05_centipede02",
+      "ai": "catipede_nest_catipede_body",
+      "role": "body",
+      "place": {
+        "kind": "chain",
+        "x": 0,
+        "y": -4,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 6,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4,
+        "distance": 1
+      }
+    },
+    {
+      "id": "3",
+      "unit": "tut_05_centipede03",
+      "ai": "catipede_nest_catipede_tail",
+      "role": "tail",
+      "place": {
+        "kind": "chain",
+        "x": 0,
+        "y": -4,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4,
+        "distance": 1
+      }
+    }
+  ],
+  "links": [
+    {
+      "when": {
+        "died": "any"
+      },
+      "do": "killBehind"
+    }
+  ],
+  "leaderAi": "catipede_nest_catipede_head"
+}

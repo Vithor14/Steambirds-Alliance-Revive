@@ -62,7 +62,7 @@ They only exist when the Steam build turns the debug commands on; in the current
 
 | Command | What it does |
 | --- | --- |
-| `/reset_tutorial` | Marks the tutorial as not played: the next login at the Nexus sends the player to the tutorial again. The first mission (3 Scavenger Convoys) starts over too |
+| `/reset_tutorial` | Marks the tutorial as not played: the next login at the Nexus sends the player to the tutorial again. The first mission (3 Scavenger Convoys) and the missions after it start over too |
 | `/reset_client_event_once_keys` | Clears the client's "hint already shown" marks |
 
 ## Our server's commands
@@ -139,8 +139,8 @@ Dungeon server (port 1113).
 
 | Command | Where | What it does |
 | --- | --- | --- |
-| `/dungeons` | anywhere | Lists the dungeons of `dungeons.json` and whether they are open |
-| `/dungeon NAME` | anywhere | Goes to the dungeon (`/dungeon bomb`, `/dungeon iron`) |
+| `/dungeons` | anywhere | Lists the dungeons of `dungeons.json` and the two of the tutorial missions, and whether they are open |
+| `/dungeon NAME` | anywhere | Goes to the dungeon (`/dungeon bomb`, `/dungeon iron`; `/dungeon tut_03` and `/dungeon tut_05` are the two of the tutorial missions) |
 | `/dungeonhelp` | anywhere | Help and the state of the current dungeon |
 | `/room` | in the dungeon | Lists the rooms (checkpoints) |
 | `/room N` | in the dungeon | Jumps to room N; what was left behind counts as cleared. In a procedural dungeon the rooms have a number (`0` the start ... the boss) and the rooms of a branch are `3b2` (route room 3, second branch, second room): `/room 3` or `/room 3b2` |

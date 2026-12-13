@@ -1,0 +1,133 @@
+{
+ "format": "steambirds-room",
+ "version": 1,
+ "id": "catipede_nest_common_brood_large",
+ "weight": 2,
+ "unique": false,
+ "floor": {
+  "drawing": {
+   "siStart": 0,
+   "sjStart": 0,
+   "lines": [
+    "####################",
+    "#..................#",
+    "#..................#",
+    "#..................#",
+    "#..................#",
+    "#..................#",
+    "#..................#",
+    "#.......##.........#",
+    "#.......##.........#",
+    "#..................#",
+    "#..................#",
+    "#..................#",
+    "#..................#",
+    "#..................#",
+    "#..................#",
+    "####################"
+   ]
+  }
+ },
+ "doors": [
+  {
+   "id": "d1",
+   "side": "-v",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d2",
+   "side": "-v",
+   "tile": 3,
+   "thickness": 1
+  },
+  {
+   "id": "d3",
+   "side": "+v",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d4",
+   "side": "+v",
+   "tile": 3,
+   "thickness": 1
+  },
+  {
+   "id": "d5",
+   "side": "-u",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d6",
+   "side": "-u",
+   "tile": 2,
+   "thickness": 1
+  },
+  {
+   "id": "d7",
+   "side": "+u",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d8",
+   "side": "+u",
+   "tile": 2,
+   "thickness": 1
+  }
+ ],
+ "points": {
+  "center": {
+   "u": 30.0,
+   "v": 24.0,
+   "rot": 45
+  }
+ },
+ "areas": {
+  "hall": {
+   "minU": 0,
+   "maxU": 60,
+   "minV": 0,
+   "maxV": 48
+  }
+ },
+ "encounters": [
+  {
+   "room": "hall",
+   "area": "hall",
+   "wakes": "onEnter",
+   "enemies": [
+    {
+     "type": "first_guard",
+     "pos": [
+      {
+       "u": 34.0,
+       "v": 34.5,
+       "rot": 135
+      }
+     ]
+    },
+    {
+     "type": "tut_05_trainA01",
+     "pos": [
+      {
+       "u": 7.5,
+       "v": 40.0,
+       "rot": 135
+      },
+      {
+       "u": 52.5,
+       "v": 8.0,
+       "rot": 135
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "name": "Brood (large)",
+ "author": "Steambirds Alliance Revive",
+ "note": "A larger version of the 'brood' room of the fixed map (maps\\dungeon_catipede_nest.json), 5 x 4 tiles."
+}

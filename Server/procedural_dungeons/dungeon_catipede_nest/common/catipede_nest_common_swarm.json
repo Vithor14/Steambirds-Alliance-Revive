@@ -1,0 +1,143 @@
+{
+ "format": "steambirds-room",
+ "version": 1,
+ "id": "catipede_nest_common_swarm",
+ "weight": 3,
+ "unique": false,
+ "floor": {
+  "drawing": {
+   "siStart": 0,
+   "sjStart": 0,
+   "lines": [
+    "########################",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "########################"
+   ]
+  }
+ },
+ "doors": [
+  {
+   "id": "d1",
+   "side": "-v",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d2",
+   "side": "-v",
+   "tile": 4,
+   "thickness": 1
+  },
+  {
+   "id": "d3",
+   "side": "+v",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d4",
+   "side": "+v",
+   "tile": 4,
+   "thickness": 1
+  },
+  {
+   "id": "d5",
+   "side": "-u",
+   "tile": 0,
+   "thickness": 1
+  },
+  {
+   "id": "d6",
+   "side": "+u",
+   "tile": 0,
+   "thickness": 1
+  }
+ ],
+ "points": {
+  "center": {
+   "u": 36.0,
+   "v": 12.0,
+   "rot": 45
+  }
+ },
+ "areas": {
+  "hall": {
+   "minU": 0,
+   "maxU": 72,
+   "minV": 0,
+   "maxV": 24
+  }
+ },
+ "encounters": [
+  {
+   "room": "hall",
+   "area": "hall",
+   "wakes": "onEnter",
+   "enemies": [
+    {
+     "type": "tut_05_arena2lasereye",
+     "pos": [
+      {
+       "u": 12.0,
+       "v": 6.0,
+       "rot": 135
+      },
+      {
+       "u": 24.0,
+       "v": 18.0,
+       "rot": 135
+      },
+      {
+       "u": 54.0,
+       "v": 18.0,
+       "rot": 135
+      },
+      {
+       "u": 66.0,
+       "v": 6.0,
+       "rot": 135
+      }
+     ]
+    },
+    {
+     "type": "tut_05_lasereye",
+     "pos": [
+      {
+       "u": 30.0,
+       "v": 18.0,
+       "rot": 135
+      },
+      {
+       "u": 48.0,
+       "v": 6.0,
+       "rot": 135
+      },
+      {
+       "u": 6.0,
+       "v": 18.0,
+       "rot": 135
+      }
+     ]
+    },
+    {
+     "type": "tut_05_trainA01",
+     "pos": [
+      {
+       "u": 39.0,
+       "v": 18.0,
+       "rot": 135
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "name": "Swarm",
+ "author": "Steambirds Alliance Revive",
+ "note": "The enemies of the 'swarm' room of the fixed map (maps\\dungeon_catipede_nest.json) on a rectangular floor of 6 x 2 tiles."
+}

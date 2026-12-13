@@ -1,0 +1,152 @@
+{
+ "format": "steambirds-room",
+ "version": 1,
+ "id": "catipede_nest_boss_throne_large",
+ "weight": 1,
+ "unique": false,
+ "floor": {
+  "drawing": {
+   "siStart": 0,
+   "sjStart": 0,
+   "lines": [
+    "########################",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#...##............##...#",
+    "#...##............##...#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#...##............##...#",
+    "#...##............##...#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "########################"
+   ]
+  }
+ },
+ "doors": [
+  {
+   "id": "d1",
+   "side": "-v",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d2",
+   "side": "-v",
+   "tile": 4,
+   "thickness": 1
+  },
+  {
+   "id": "d3",
+   "side": "+v",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d4",
+   "side": "+v",
+   "tile": 4,
+   "thickness": 1
+  },
+  {
+   "id": "d5",
+   "side": "-u",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d6",
+   "side": "-u",
+   "tile": 4,
+   "thickness": 1
+  },
+  {
+   "id": "d7",
+   "side": "+u",
+   "tile": 1,
+   "thickness": 1
+  },
+  {
+   "id": "d8",
+   "side": "+u",
+   "tile": 4,
+   "thickness": 1
+  }
+ ],
+ "points": {
+  "center": {
+   "u": 36.0,
+   "v": 36.0,
+   "rot": 45
+  },
+  "exit": {
+   "u": 36.0,
+   "v": 61.0,
+   "rot": 0
+  }
+ },
+ "areas": {
+  "hall": {
+   "minU": 0,
+   "maxU": 72,
+   "minV": 0,
+   "maxV": 72
+  }
+ },
+ "encounters": [
+  {
+   "room": "hall",
+   "area": "hall",
+   "wakes": "onEnter",
+   "boss": true,
+   "closesOnEnter": true,
+   "enemies": [
+    {
+     "type": "tut_05_navileader",
+     "pos": [
+      {
+       "u": 36.0,
+       "v": 43.0,
+       "rot": 135
+      }
+     ]
+    },
+    {
+     "type": "tut_05_arenalasereye",
+     "pos": [
+      {
+       "u": 6.0,
+       "v": 61.0,
+       "rot": 135
+      },
+      {
+       "u": 66.0,
+       "v": 61.0,
+       "rot": 135
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "exit": {
+  "point": "exit",
+  "when": "death:tut_05_navileader"
+ },
+ "name": "Throne (large)",
+ "author": "Steambirds Alliance Revive",
+ "note": "A larger version of the 'throne' room of the fixed map (maps\\dungeon_catipede_nest.json), 6 x 6 tiles."
+}

@@ -38,6 +38,8 @@ internal sealed class UnitOriginsFile
     public const string FormatName = "steambirds-unit-origins";
     public const int FormatVersion = 1;
     public const string TutorialId = "tutorial";
+    // Not a biome of the map: the "world" entry of the targets of the tutorial missions played in the open world (tut_02, tut_04).
+    public const string TutorialMissionsBiome = "tutorial";
 
     public static string FilePath => LauncherPaths.ServerFile(FileName);
 
@@ -211,12 +213,14 @@ internal sealed class UnitOriginsFile
         return ids.Select(id => new UnitPlace(id, names.TryGetValue(id, out string? name) ? name + " (" + id + ")" : id)).ToList();
     }
 
-    // The biomes of the open world, in the order of the map (empty until the server has written world-enemy-defaults.json).
+    // The biomes of the open world, in the order of the map (none until the server has written world-enemy-defaults.json), and the
+    // targets of the tutorial missions.
     public static List<UnitPlace> BiomePlaces()
     {
-        List<WorldEnemyRegion>? regions = WorldEnemyFiles.LoadDefaults(out _);
-        if (regions == null) return new List<UnitPlace>();
-        return regions.Select(r => new UnitPlace(r.Key, (r.Zone.Length > 0 ? r.Zone : r.Key) + " (" + r.Key + ")")).ToList();
+        List<WorldEnemyRegion> regions = WorldEnemyFiles.LoadDefaults(out _) ?? new List<WorldEnemyRegion>();
+        List<UnitPlace> places = regions.Select(r => new UnitPlace(r.Key, (r.Zone.Length > 0 ? r.Zone : r.Key) + " (" + r.Key + ")")).ToList();
+        places.Add(new UnitPlace(TutorialMissionsBiome, L.T("Tutorial missions")));
+        return places;
     }
 
     // "dungeon_bomb" -> "bomb"; a map with another name keeps its name.

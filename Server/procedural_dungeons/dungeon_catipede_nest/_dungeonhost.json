@@ -1,0 +1,71 @@
+{
+  "format": "steambirds-dungeon-host",
+  "version": 1,
+  "note": "The host's side of this procedural dungeon: the AI and formation of every unit type, the gates and the shape of the dungeons it makes. The creator's side is in _dungeonassets.json.",
+  "types": {
+    "tut_05_centipede01": {
+      "formation": "catipede_nest_catipede"
+    },
+    "first_guard": {
+      "formation": "catipede_nest_catipede"
+    },
+    "tut_05_centipede01_2": {
+      "formation": "catipede_nest_catipede_long"
+    },
+    "tut_05_trainA01": {
+      "formation": "catipede_nest_crawler"
+    },
+    "tut_05_arena2lasereye": {
+      "ai": "catipede_nest_firefly"
+    },
+    "tut_05_arenalasereye": {
+      "ai": "catipede_nest_laser_turret"
+    },
+    "tut_05_lasereye": {
+      "ai": "catipede_nest_laser_eye"
+    },
+    "tut_05_navi": {
+      "ai": "catipede_nest_navi"
+    },
+    "tut_05_navileader": {
+      "ai": "catipede_nest_noble",
+      "onDeath": "tut_05_navileaderDEATH"
+    },
+    "tut_05_navileaderDEATH": {
+      "ai": "generic_turret",
+      "durationSeconds": 4
+    }
+  },
+  "doors": {
+    "gates": {
+      "mode": "none"
+    },
+    "lootGate": false
+  },
+  "generator": {
+    "mainPath": {
+      "min": 4,
+      "max": 5
+    },
+    "minibosses": {
+      "min": 0,
+      "max": 0
+    },
+    "lootRooms": {
+      "min": 0,
+      "max": 0
+    },
+    "trophyRooms": {
+      "min": 0,
+      "max": 0
+    },
+    "branches": {
+      "min": 1,
+      "max": 2,
+      "length": {
+        "min": 1,
+        "max": 2
+      }
+    }
+  }
+}

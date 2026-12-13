@@ -1,0 +1,77 @@
+{
+  "format": 1,
+  "id": "catipede_nest_firefly",
+  "name": "catipede_nest_firefly",
+  "author": "Steambirds Revive",
+  "description": "Firefly: it circles the pilot fast, leaving its burning trail behind. Reconstruction: the original AI lived only on the server and is lost.",
+  "units": [
+    "tut_05_arena2lasereye"
+  ],
+  "initial": "drift",
+  "states": [
+    {
+      "id": "drift",
+      "move": {
+        "mode": "wander",
+        "distance": 8,
+        "interval": 5,
+        "speed": 0.5
+      },
+      "fire": {
+        "enabled": false
+      },
+      "graphX": 40,
+      "graphY": 40,
+      "transitions": [
+        {
+          "to": "swarm",
+          "when": [
+            {
+              "type": "playerWithin",
+              "value": 22
+            }
+          ]
+        },
+        {
+          "to": "swarm",
+          "when": [
+            {
+              "type": "hitInState"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "swarm",
+      "move": {
+        "mode": "orbit",
+        "distance": 7,
+        "deviation": 70,
+        "speed": 1,
+        "farSpeed": 1,
+        "farFactor": 1.6
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0
+        ],
+        "range": 30
+      },
+      "graphX": 260,
+      "graphY": 40,
+      "transitions": [
+        {
+          "to": "drift",
+          "when": [
+            {
+              "type": "playerBeyond",
+              "value": 40
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

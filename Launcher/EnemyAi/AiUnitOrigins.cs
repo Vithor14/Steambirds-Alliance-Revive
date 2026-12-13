@@ -21,7 +21,8 @@ internal sealed class AiUnitGroup
 
 // Where the units of the Enemy AI tab come from, the same folders the AI files are sorted in (server\ai\brains):
 //   Dungeons > <dungeon>   the unit types of each dungeon map (and the tutorial, which is a dungeon)
-//   World > <biome>        the enemies of each biome of the open world, with the AI the host picked for each one
+//   World > <biome>        the enemies of each biome of the open world, with the AI the host picked for each one; and
+//                          "Tutorial missions", the targets of the tutorial missions played there
 //   Generic                the unit types of enemies.json that are not part of a dungeon (tests and commands)
 //   All game units         every unit of the game, once (plain: no AI of its own), so none is ever missing from a list
 // A unit that lives in several places is listed in each of them, and each entry runs the AI that place gives it.
@@ -239,8 +240,7 @@ internal static class AiUnitOrigins
     // AI the host picked; an assigned unit that is in no list runs the default AI of the open world). "onlyBiome": one biome only.
     private static AiUnitGroup? BuildWorld(bool armedOnly, UnitOriginsFile? origins, string? onlyBiome)
     {
-        List<WorldEnemyRegion>? defaults = WorldEnemyFiles.LoadDefaults(out _);
-        if (defaults == null || defaults.Count == 0) return null;
+        List<WorldEnemyRegion> defaults = WorldEnemyFiles.LoadDefaults(out _) ?? new List<WorldEnemyRegion>();
         Dictionary<string, WorldEnemyRegion> edits;
         try
         {
@@ -278,6 +278,22 @@ internal static class AiUnitOrigins
                 group.Units.Add(choice);
             }
             if (group.Units.Count > 0) world.Children.Add(group);
+        }
+
+        // The targets of the tutorial missions played in the open world: they belong to no biome, so no biome's list is written
+        // for them (no WorldBiome), and they run the AI the server gives them (their formation, else the AI made for the unit).
+        if (origins != null && onlyBiome == null)
+        {
+            var missions = new AiUnitGroup(L.T("Tutorial missions"));
+            foreach (string unit in origins.UnitsOfBiome(UnitOriginsFile.TutorialMissionsBiome))
+            {
+                if (armedOnly && EditorAssets.Current.Units.TryGetValue(unit, out GameUnit? known) && !known.Armed) continue;
+                var type = new JsonObject { ["name"] = unit, ["template"] = unit, [EnemyAiEditors.AiField] = defaultAi(unit) };
+                AiUnitChoice choice = AiUnits.FromType(unit, type, L.T("tutorial mission"));
+                choice.AiFolder = SteambirdsAi.AiCatalog.WorldFolder;
+                missions.Units.Add(choice);
+            }
+            if (missions.Units.Count > 0) world.Children.Add(missions);
         }
         return world.Children.Count > 0 ? world : null;
     }

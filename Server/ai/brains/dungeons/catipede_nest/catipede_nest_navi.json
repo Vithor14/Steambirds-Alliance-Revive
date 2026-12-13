@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "id": "catipede_nest_navi",
+  "name": "catipede_nest_navi",
+  "author": "Steambirds Revive",
+  "description": "A small crawler of the Noble Crawler's brood: it flies at the pilot with its spread and grenades. Reconstruction: the original AI lived only on the server and is lost.",
+  "units": [
+    "tut_05_navi"
+  ],
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "move": {
+        "mode": "approach",
+        "builtin": "chase",
+        "deviation": 55,
+        "speed": 1,
+        "lead": 0.2
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0,
+          1
+        ],
+        "range": 9
+      },
+      "graphX": 40,
+      "graphY": 40
+    }
+  ]
+}

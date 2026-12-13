@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "id": "catipede_nest_laser_turret",
+  "name": "catipede_nest_laser_turret",
+  "author": "Steambirds Revive",
+  "description": "Laser Turret: it stays where it is, turns to the pilot and fires its tracer beam in long bursts. Reconstruction: the original AI lived only on the server and is lost.",
+  "units": [
+    "tut_05_arenalasereye"
+  ],
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "move": {
+        "mode": "hold",
+        "face": true
+      },
+      "fire": {
+        "enabled": true,
+        "guns": [
+          0
+        ],
+        "range": 20
+      },
+      "graphX": 40,
+      "graphY": 40
+    }
+  ]
+}

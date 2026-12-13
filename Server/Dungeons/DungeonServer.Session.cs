@@ -19,8 +19,9 @@ public static partial class DungeonServer
         {
             case "/dungeons":
             {
-                foreach (DungeonCatalog.Entry d in DungeonCatalog.All())
-                    WorldObjects.SendChat(server, connection, DungeonCatalog.Describe(d));
+                foreach (DungeonCatalog.Entry d in DungeonCatalog.AllWithCampaign())
+                    WorldObjects.SendChat(server, connection, DungeonCatalog.Describe(d) +
+                        (DungeonCatalog.IsCampaign(d.Type) ? " (tutorial mission)" : ""));
                 WorldObjects.SendChat(server, connection, "Use /dungeon NAME (e.g. /dungeon bomb) or enter a dungeon carrier in the Nexus.");
                 log("COMMAND", "[" + role + "] /dungeons");
                 return true;

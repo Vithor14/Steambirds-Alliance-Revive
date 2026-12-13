@@ -4,6 +4,38 @@
 
 Base: 0.15.1 (11/12/2026). Client **201219.1413**. Steambirds Quieter goes from 1.35.0 to **1.36.0** (export of the shot pictures).
 
+## Tutorial missions
+
+**The tutorial now goes on after the First Mission.**
+The missions `tut_02` to `tut_05` of the game are in: destroy the Com Platform (open world), kill the Base Commander in the **Forward Base**, destroy the Depot Guardian (open world) and kill the Noble Crawler in the **Catipede Nest**.
+Each one is taken at the Mission Transport, where it is the first, highlighted entry whatever `entryMode` says; when a mission ends, the next one can be picked from where the player is. The sergeant and the cats speak their own lines, and after the last one the campaign talk plays in Rebel City.
+The Pilot's Pub stays open after the First Mission, as before. The original opened it only after the fifth mission: `quests.json` `"campaignLocksPub": true` brings that back.
+An account that had done the First Mission is offered the second one. `/reset_tutorial` starts the whole chain over.
+Reconstruction: the missions, their goals, talks and units are the game's; the two dungeons (`maps\dungeon_forward_base.json`, `dungeon_catipede_nest.json`), every AI and formation and where the open-world targets appear are ours (`docs\tutorial-campaign.md`).
+Run from start to finish on a test server with a headless client; not played in the game yet.
+
+**The two mission dungeons are in the dungeon list, and their maps can be edited.**
+Server > Maps and dungeons now lists the **Forward Base** and the **Catipede Nest** with the other dungeons, also for a host whose `dungeons.json` is older than them (saving writes their entries). Their map, health multiplier, opening date and on/off switch are set there as for any dungeon, and "Open the selected dungeon in the editor" opens the map with its floor and walls (the editor now knows both terrains, and lists them in New map). `/dungeons` lists them too, marked as tutorial missions.
+They work like the other dungeons: "In the Nexus" gives them a carrier in Rebel City (off by default: the Mission Transport is how the mission reaches them), and switching one off also stops its mission from being offered. Another map or rooms folder for one of them needs the unit the mission counts: `tut_03_gargantua` in the Forward Base, `tut_05_navileader` in the Catipede Nest.
+
+**Both can be procedural.**
+The "Procedural" box of the two dungeons now works, with their rooms in `procedural_dungeons\dungeon_forward_base\` (20 rooms) and `dungeon_catipede_nest\` (14 rooms), editable in the Room editor. Off by default.
+Reconstruction: gameplay videos show the original dungeons were generated, but their rooms are not in the game files; ours are the encounters of the fixed maps on rectangular floors, in two sizes each.
+The Room editor's check finds no problem in either folder (300 of 300 seeds make a layout); both were run to the boss and the exit on a test server with a headless client, not played in the game.
+
+**The tutorial's units, walls and pieces are grouped like a dungeon's.**
+Every unit picker (Enemy AI, Formation, map and room editor, Settings > Units) has the folders **tutorial** (now 45 units, walls and supply crates included), **forward_base**, **catipede_nest** and, under World, **Tutorial missions** (the open-world targets of missions 2 and 4). A host who already has `unit-origins.json` gets those groups once; what they had assigned is not changed.
+The "Destroyable gate" and "Shielded gate" tools offer the tutorial's crate and cloud walls in the Training Grounds, the crates in the Forward Base (our choice: the game has no wall of its own for it) and the walls of the same look as Home for Special Children in the Catipede Nest.
+The floor, wall and decoration pieces of the three terrains are under "Dungeons" in the piece pickers, and the Map Maker enemy catalog (`map_maker_enemies`) was made again with the new groups.
+
+**The other three Training Grounds.**
+The game has four: the walker's, the second walker training, and the basic and second trainings of the planes. Before, every request got the walker's. Now each plays its own floor signs, instructor lines, instructor, drones and supply crate (`maps\tutorial_walker2.json`, `tutorial_air.json`, `tutorial_air2.json`), and the planes' two have wider corridors. Only the walker's basic and the planes' basic lead to the First Mission; a second training goes back to Rebel City.
+Reconstruction: these three layouts were not found anywhere, so they reuse the walker's course.
+Each one run to the exit with the headless client; not played in the game yet.
+
+**Maps: a radio line for an invisible unit.**
+A unit type of a dungeon map can now have `radio` (a portrait, such as `sergeant`): an invisible unit with no gun, which the server does not create, then says its `onWake` bark as a dialogue when its room wakes.
+
 ## Enemy AI
 
 **Wander can circle a place other than home.**

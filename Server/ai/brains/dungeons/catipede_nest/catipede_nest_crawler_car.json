@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "catipede_nest_crawler_car",
+  "name": "catipede_nest_crawler_car",
+  "author": "Steambirds Revive",
+  "description": "A car of a Hunter Crawler: it follows the head. It has no guns. Reconstruction: the original AI lived only on the server and is lost.",
+  "units": [
+    "tut_05_trainA02"
+  ],
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "move": {
+        "mode": "hold"
+      },
+      "fire": {
+        "enabled": false
+      },
+      "graphX": 40,
+      "graphY": 40
+    }
+  ]
+}

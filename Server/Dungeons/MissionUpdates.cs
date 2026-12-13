@@ -15,7 +15,8 @@ using Lidgren.Network;
 //     Nexus does (FollowUpOpen), so the next run can be picked from the dungeon, before the exit carrier takes the player back.
 //
 // What is rebuilt: when they are sent; the game's own server code is not in the client. The `followUps` of the missions config (how many
-// open-world missions follow a dungeon) have no counterpart here: there are no open-world missions in the list.
+// open-world missions follow a dungeon) have no counterpart here: the only open-world missions in the list are the tutorial's
+// (Quests\TutorialCampaign.cs), which also send PickFollowUp from the field.
 public static class MissionUpdates
 {
     public const ushort MsgClientMissionsChanged = 12002;
@@ -64,15 +65,16 @@ public static class MissionUpdates
         return DungeonCatalog.MissionTransportEnabled ? string.Join("|", parts) : "";
     }
 
-    // The player's run is done: the client offers to pick the next mission. Does nothing when the host has no mission list.
-    public static bool PickFollowUp(NetServer server, NetConnection connection, Action<string, string> log)
+    // The player's run is done: the client offers to pick the next mission. Does nothing when the host has no mission list, except
+    // for a mission of the tutorial campaign ("campaign"), which is listed whatever the host's entryMode.
+    public static bool PickFollowUp(NetServer server, NetConnection connection, Action<string, string> log, bool campaign = false)
     {
-        if (!DungeonCatalog.MissionTransportEnabled || connection.Status != NetConnectionStatus.Connected) return false;
+        if ((!campaign && !DungeonCatalog.MissionTransportEnabled) || connection.Status != NetConnectionStatus.Connected) return false;
         followUps.AddOrUpdate(connection, new object());
         NetOutgoingMessage m = server.CreateMessage();
         m.Write(MsgClientMissionsPickFollowUpMission);
         server.SendMessage(m, connection, NetDeliveryMethod.ReliableOrdered, 0);
-        log("MISSION", "[dungeon] " + PlayerSessions.NameOf(connection) + ": follow-up mission offered (ClientMissionsPickFollowUpMission)");
+        log("MISSION", PlayerSessions.NameOf(connection) + ": follow-up mission offered (ClientMissionsPickFollowUpMission)");
         return true;
     }
 

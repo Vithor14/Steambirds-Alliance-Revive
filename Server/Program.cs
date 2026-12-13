@@ -54,9 +54,6 @@ public static partial class Program
     private static IPEndPoint WorldAddress = null!;
     private static IPEndPoint CombatSimAddress = null!;
 
-    // Name of the tutorial the client asked for (PlayerClassConfig.basicTutorial): marked as finished together.
-    private static string RequestedTutorial = "";
-
     // Players who already got the buildings and the welcome message of the Nexus (Rebel City, Nexus). Every Nexus has its own
     // thread (Several Nexus), so the set is only used through the two methods below.
     private static readonly HashSet<long> WelcomedInNexus = new();
@@ -139,7 +136,6 @@ public static partial class Program
         DungeonAddress = new IPEndPoint(IPAddress.Loopback, DungeonPort);
         WorldAddress = new IPEndPoint(IPAddress.Loopback, WorldPort);
         CombatSimAddress = new IPEndPoint(IPAddress.Loopback, CombatSimPort);
-        RequestedTutorial = Tutorial.DungeonName;
 
         // The content root is the program's folder (appsettings.json is next to the exe), not the working folder: with a data folder
         // the working folder holds only the host's files.

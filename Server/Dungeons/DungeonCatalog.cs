@@ -8,6 +8,10 @@ using Lidgren.Network;
 //   - which dungeons are on (and from when: "opensAt"), the health multiplier of each one (difficulty);
 //   - where the entrance portals (dungeon carriers) stand in the Nexus.
 //
+// The dungeons of the tutorial campaign (Quests\TutorialCampaign.cs: "Dungeon_tut_03" and "Dungeon_tut_05") are entries too, so the
+// host picks their map and health, but they are not offered like the others: no carrier, not in the mission list by themselves and
+// not in /dungeons. Only the tutorial mission of a player leads there (and /dungeon NAME, for testing).
+//
 // The entrance is the client's own dungeon portal (Portal prefab 11 with the "dungeon portal" flag and the dungeon type,
 // e.g. "DungeonBomb"): the client shows the name and tier from its Texts/dungeons table and the number of players.
 // Flying into it sends ServerSendMeThroughPortal to the Nexus, which switches the client to the dungeon server.
@@ -70,8 +74,15 @@ public static class DungeonCatalog
     // Dungeon types whose runs roll no modifier unless their entry says "modifiers": true (the boss fights).
     public static readonly HashSet<string> NoModifierByDefault = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
-        "DungeonFinalBoss", "Dungeon3Brothers", "DungeonFinalBoss2", "DungeonOrbitroid"
+        "DungeonFinalBoss", "Dungeon3Brothers", "DungeonFinalBoss2", "DungeonOrbitroid", "Dungeon_tut_03", "Dungeon_tut_05"
     };
+
+    // The dungeons of the tutorial missions, and what each one uses when dungeons.json has no entry for it.
+    private static readonly Entry[] campaignDefaults = SteambirdsShared.CampaignDungeons.All
+        .Select(c => new Entry { Type = c.Type, Map = c.Map, Name = c.Name, InNexus = false })
+        .ToArray();
+
+    public static bool IsCampaign(string type) => SteambirdsShared.CampaignDungeons.IsCampaign(type);
 
     public const string EnemyViewRoom = "room";
     public const string EnemyViewAll = "all";
@@ -270,9 +281,21 @@ public static class DungeonCatalog
         }
     }
 
+    // The dungeons the host offers (carriers, mission list...): every entry but the tutorial campaign's.
     public static IReadOnlyList<Entry> All()
     {
-        return Reload().Dungeons;
+        return Reload().Dungeons.Where(d => !IsCampaign(d.Type)).ToList();
+    }
+
+    // Every dungeon that can be played, the tutorial campaign's included (from dungeons.json, else the built-in entry).
+    public static IReadOnlyList<Entry> AllWithCampaign()
+    {
+        List<Entry> list = Reload().Dungeons.ToList();
+        foreach (Entry d in campaignDefaults)
+        {
+            if (!list.Any(x => x.Type.Equals(d.Type, StringComparison.OrdinalIgnoreCase))) list.Add(d);
+        }
+        return list;
     }
 
     public static int MaxPlayers => Math.Max(1, Reload().MaxPlayers);
@@ -328,7 +351,7 @@ public static class DungeonCatalog
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
         string t = text.Trim();
-        List<Entry> list = Reload().Dungeons;
+        IReadOnlyList<Entry> list = AllWithCampaign();
         Entry? exact = list.FirstOrDefault(d =>
             string.Equals(d.Type, t, StringComparison.OrdinalIgnoreCase) ||
             string.Equals(d.Map, t, StringComparison.OrdinalIgnoreCase) ||
@@ -343,7 +366,7 @@ public static class DungeonCatalog
     public static Entry? FirstOpen()
     {
         DateTime now = DateTime.Now;
-        return Reload().Dungeons.FirstOrDefault(d => d.IsOpen(now, out _));
+        return All().FirstOrDefault(d => d.IsOpen(now, out _));
     }
 
     // ================================================================== Nexus portals
@@ -436,6 +459,8 @@ public static class DungeonCatalog
             case "dungeonfinalboss2": return "dungeon_finalboss2";
             case "dungeon3brothers": return "dungeon_3brothers";
             case "dungeonorbitroid": return "dungeon_orbitroid_by_yebin";
+            case "dungeon_tut_03": return "dungeon_forward_base";
+            case "dungeon_tut_05": return "dungeon_catipede_nest";
             default: return type.ToLowerInvariant();
         }
     }

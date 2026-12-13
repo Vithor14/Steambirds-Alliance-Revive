@@ -42,30 +42,31 @@ public static partial class Tutorial
         return val.ToString("0.##", Inv);
     }
 
-    // ClientMapInfo of the tutorial: the client's original one (opening conversation, inventory hints,
+    // ClientMapInfo of one version of the tutorial: the client's original one (opening conversation, inventory hints,
     // "Basic training: COMPLETE!" when the portal appears) plus one event per floor sign of the map
     // (Maps.AddSigns: the client creates each text when the plane gets close).
-    private static Map.MapInfoData BuildMapInfo(Map.MapInfoData? original)
+    private static Map.MapInfoData BuildMapInfo(string dungeon, Map.MapInfoData? original)
     {
-        Map.MapInfoData info = original ?? OriginalTutorialInfo();
-        lock (Game.Lock) Maps.AddSigns(info, MapForSession());
+        Map.MapInfoData info = original ?? OriginalTutorialInfo(dungeon);
+        lock (Game.Lock) Maps.AddSigns(info, MapForSession(dungeon));
         return info;
     }
 
-    // Current map of the file, if it has everything the script uses; otherwise, the last one it had.
-    private static Maps.Map MapForSession()
+    // Current map of the version's file, if it has everything the script uses; otherwise, the last one it had.
+    private static Maps.Map MapForSession(string dungeon)
     {
-        Maps.Map map = Maps.Get(MapId, mapLog);
-        if (ReferenceEquals(map, mapValid)) return map;
+        Maps.Map map = Maps.Get(MapIdOf(dungeon), mapLog);
+        mapValid.TryGetValue(dungeon, out Maps.Map? last);
+        if (ReferenceEquals(map, last)) return map;
         string? error = Validate(map);
         if (error == null)
         {
-            mapValid = map;
+            mapValid[dungeon] = map;
             return map;
         }
         mapLog("MAP", "ERROR in the tutorial map (" + map.FilePath + "): " + error +
-            (mapValid != null ? " (the previous version stays)" : ""));
-        if (mapValid != null) return mapValid;
+            (last != null ? " (the previous version stays)" : ""));
+        if (last != null) return last;
         throw new InvalidOperationException("invalid tutorial map (" + map.FilePath + "): " + error);
     }
 
@@ -81,11 +82,11 @@ public static partial class Tutorial
 
     // The ClientMapInfo of the client 201219.1413's DungeonTutorialWalker (mapinfo_config.txt), for when the
     // file is not in the data folder.
-    private static Map.MapInfoData OriginalTutorialInfo()
+    private static Map.MapInfoData OriginalTutorialInfo(string dungeon)
     {
         var info = new Map.MapInfoData
         {
-            RespawnWithClass = "walker",
+            RespawnWithClass = dungeon.Contains("Walker", StringComparison.Ordinal) ? "walker" : "olfaithful",
             StartsAtKeyScreen = true,
             HomeTeleportOff = true,
             LocalTeleportOff = false
@@ -168,6 +169,21 @@ public static partial class Tutorial
         {
             Name = "Drill Sergeant Davis", Template = "tutorialwalkerally", Ai = "generic_escort", Team = 1, FreeRoam = true,
             Invulnerable = true, PreferredDistance = 5f
+        });
+        // The planes' trainings: their own instructor, gas drones and supply crate.
+        Enemies.RegisterDefaultType("tutorial_ally_air", new Enemies.EnemyType
+        {
+            Name = "Drill Sergeant Davis", Template = "tutorialally", Ai = "generic_escort", Team = 1, FreeRoam = true,
+            Invulnerable = true, PreferredDistance = 5f
+        });
+        Enemies.RegisterDefaultType("tutorial_drone_air", new Enemies.EnemyType
+        {
+            Name = "Gas Drone", Template = "tutorialattacker2minion", Ai = "generic_charge",
+            PreferredDistance = 6f, AggroRadius = 40f, HealthMultiplier = 0.34f
+        });
+        Enemies.RegisterDefaultType("tutorial_chest_air", new Enemies.EnemyType
+        {
+            Name = "Supply Crate", Template = "tutorialdungeontreasure", Ai = "generic_idle", OpensAfterHitSeconds = 1.5f
         });
     }
 }

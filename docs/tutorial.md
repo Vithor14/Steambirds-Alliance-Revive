@@ -81,6 +81,18 @@ Technical reference of the rebuilt tutorial (client 201219.1413). Written on 14/
 - Supply crate.
 - Boss: created at "Prepare yourself!".
 
+## The other versions (0.15.2)
+The client asks for a training by its terrain (`ServerSendMeToTutorial`): the basic one of the plane's class, and, from Rebel City, the second one of a class flown for the first time (`doesSpawnAdditionalTutorials`). `Server\Tutorial.Versions.cs` plays the one that was asked for:
+
+| Terrain | Who | Map | Signs, lines |
+|---|---|---|---|
+| `DungeonTutorialWalker` | walker-type classes, basic | `tutorial_walker.json` (or `dungeons.json` `tutorialMap`) | `newtutorialwalkergroundsign*`, `newtutorialally*` |
+| `DungeonTutorialWalker2` | walker-type, second | `tutorial_walker2.json` | `newtutorialwalker2groundsign*`, `newtutorialwalker2ally3` |
+| `DungeonTutorial` | planes, basic | `tutorial_air.json` | `newtutorialgroundsign*` |
+| `DungeonTutorial2` | planes, second | `tutorial_air2.json` | `newtutorial2groundsign*`, `newtutorial2ally*` |
+
+Reconstruction: no layout of the last three was found, so they reuse the walker's course and script with their own texts and units; the planes' corridors are one sub-cell (3 units) wider on each side, because a plane does not stop. Only the two basic ones lead to the First Mission. Run with a headless client on 13/12/2026, not played in the game.
+
 ## Exit
 - Exit portal (flags 2|4) → `SendMarkDungeonFinished` + `ServerSendMeThroughPortal` → `ClientPortalResult` + `ClientSwitchToServerWithPlane`.
 - **First mission (0.15.0).** The game's quest `tut_01` ("First Mission", `Quests/quests_tutorial`) is kill 3 of `trainA01` (the texts call it Scavenger Convoy) in the open world, and the talk `tut_01_complete` then sends the pilot to Rebel City. Leaving the tutorial with that mission still open goes to the open world (`LeaveTutorial` in `Program.Transfers.cs`), not the Nexus. The carrier is aimed at the world. An account that already finished the mission, or a world that cannot be built, still goes to the Nexus. Accounts that finished the walker before this mission existed are not pulled back; `/reset_tutorial` or playing the tutorial again starts it. See `docs/quests.md`.
