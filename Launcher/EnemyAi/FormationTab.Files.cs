@@ -165,10 +165,10 @@ internal sealed partial class FormationTab
     private static bool SamePath(string a, string b) =>
         string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
 
+    // Reads the folder; a formation with unsaved changes stays as it is.
     private void LoadFiles(string? selectId)
     {
         store.Reload();
-        dirtyIds.Clear();
         RefreshList(selectId);
     }
 
@@ -366,10 +366,42 @@ internal sealed partial class FormationTab
         }
     }
 
+    // The formations with unsaved changes, for the window that asks when the launcher closes.
+    public IReadOnlyList<FormationFile> Unsaved()
+    {
+        // The open one takes in what its fields hold first, a state id still being typed included.
+        Pull();
+        return store.Files.Where(f => dirtyIds.Contains(f.Id)).OrderBy(f => f.Id, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    // Writes them all. False = one could not be written (a message says which), so the launcher stays open.
+    public bool SaveUnsaved()
+    {
+        bool saved = true;
+        foreach (FormationFile file in Unsaved())
+        {
+            try
+            {
+                store.Save(file);
+                dirtyIds.Remove(file.Id);
+            }
+            catch (Exception e)
+            {
+                Ui.ShowError(FindForm(), L.F("Could not save the file: {0}", file.Id + ": " + e.Message));
+                saved = false;
+                break;
+            }
+        }
+        // The list and the bar follow: the launcher can still be kept open (the question about the running server).
+        RefreshList(current?.Id);
+        return saved;
+    }
+
     private void ReloadFromDisk()
     {
         if (dirtyIds.Count > 0 && !Ui.Confirm(FindForm(), L.T("Reload the folder and drop changes that were not saved?"))) return;
         string? id = current?.Id;
+        dirtyIds.Clear();
         LoadFiles(id);
     }
 

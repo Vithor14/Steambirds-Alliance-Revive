@@ -182,7 +182,7 @@ internal sealed partial class AiTab
                 if (CanSave) SaveCurrent();
                 return true;
             case Keys.Control | Keys.Shift | Keys.S:
-                if (store.AnyDirty) SaveAll();
+                SaveAll();
                 return true;
             case Keys.Control | Keys.N:
                 NewDoc(AiKind.Brain);

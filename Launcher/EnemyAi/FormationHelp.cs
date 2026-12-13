@@ -36,6 +36,7 @@ internal static class FormationHelp
             "- Delete moves the file to the backup folder. It asks first.",
             "- Save writes the formation (Ctrl+S) and moves the file when the leader unit belongs in another folder. Nothing reaches the game until Save.",
             "- Reload reads the folder again and drops changes that were not saved.",
+            "- Closing the launcher with unsaved formations lists them in a window, with the unsaved AI files, and asks whether to save them.",
             "## Problems",
             "The panel at the bottom (Ctrl+J, or a click on the problems in the bar) lists what is wrong: a leader with no unit, an AI that is not in the ai folder, two members with the same id, a member with no unit or with points that do not exist, and the files of the folder that could not be read. Click one to go to its place; F8 goes to the next one.",
             "## What changes in the game",

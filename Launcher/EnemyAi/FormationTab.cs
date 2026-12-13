@@ -18,16 +18,16 @@ internal sealed partial class FormationTab : UserControl
     private readonly FormationCanvas canvas;
     private readonly SplitContainer outer;
     private readonly SplitContainer inner;
-    private readonly HashSet<string> dirtyIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private FormationFile? current;
     private bool filling;
     private bool splitsBound;
 
-    public FormationTab(LauncherContext context, AiStore aiStore)
+    // store: owned by the window, like the AI store, so the unsaved formations outlive this tab.
+    public FormationTab(LauncherContext context, AiStore aiStore, FormationStore store)
     {
         this.context = context;
         this.aiStore = aiStore;
-        store = new FormationStore(LauncherPaths.AiFolder);
+        this.store = store;
         if (EditorAssets.Current.Folder.Length == 0) EditorAssets.Load(context.GameFolder);
         canvas = new FormationCanvas { Dock = DockStyle.Fill };
         Dock = DockStyle.Fill;
@@ -150,6 +150,12 @@ internal sealed partial class FormationTab : UserControl
         UpdateHeader();
         ShowProblems();
     }
+
+    // The ids of the formations changed and not saved.
+    private HashSet<string> dirtyIds => store.Dirty;
+
+    // Before this tab is built again: what its fields still hold goes into the open formation, which the store keeps.
+    public void TakeFields() => Pull();
 
     // What the fields hold goes into the formation before it is written.
     private void Pull()

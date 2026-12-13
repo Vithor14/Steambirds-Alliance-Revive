@@ -203,12 +203,15 @@ internal sealed class AiStore
     private static bool SamePath(string a, string b) =>
         string.Equals(System.IO.Path.GetFullPath(a), System.IO.Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase);
 
+    // What SaveAll writes, in the order the list of the Save all window shows it: the AIs, then the behavior files, each by id.
+    // A file that could not be read is never written.
+    public IReadOnlyList<AiDoc> Unsaved() =>
+        docs.Where(d => (d.Dirty || d.IsNew) && d.LoadError == null)
+            .OrderBy(d => d.Kind).ThenBy(d => d.Id, StringComparer.OrdinalIgnoreCase).ToList();
+
     public void SaveAll()
     {
-        foreach (AiDoc doc in docs.Where(d => d.Dirty || d.IsNew).ToList())
-        {
-            if (doc.LoadError == null) Save(doc);
-        }
+        foreach (AiDoc doc in Unsaved()) Save(doc);
     }
 
     // ------------------------------------------------------------------ generic AIs are never overwritten

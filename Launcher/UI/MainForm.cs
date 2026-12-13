@@ -41,6 +41,9 @@ internal sealed class MainForm : Form
     private FormationTab? formationTab;
     private bool aiStoreLoaded;
 
+    // And the formations: building the Formation tab again (another language) keeps the ones that are not saved.
+    private readonly FormationStore formationStore = new FormationStore(LauncherPaths.AiFolder);
+
     // Every control accepts a file drop. A drop only reaches the control under the cursor, so each new control is added here.
     private readonly HashSet<Control> dropWatched = new HashSet<Control>();
 
@@ -246,12 +249,11 @@ internal sealed class MainForm : Form
         });
     }
 
-    // The update already asked about maps and AI that are not saved. Closing then must not ask again.
+    // The update already asked about maps, AI and formations that are not saved. Closing then must not ask again.
     public bool ConfirmSavedForUpdate()
     {
         if (editorTab != null && !editorTab.ConfirmDiscard()) return false;
-        if (aiTab != null && !aiTab.ConfirmDiscard()) return false;
-        return true;
+        return UnsavedFilesForm.ConfirmClose(this, aiTab, formationTab);
     }
 
     public void CloseForUpdate()
@@ -387,7 +389,7 @@ internal sealed class MainForm : Form
                 aiStore.Reload();
                 aiStoreLoaded = true;
             }
-            formationTab = new FormationTab(context, aiStore) { Dock = DockStyle.Fill };
+            formationTab = new FormationTab(context, aiStore, formationStore) { Dock = DockStyle.Fill };
             context.OpenFormationTab = OpenFormation;
             return formationTab;
         }
@@ -498,6 +500,8 @@ internal sealed class MainForm : Form
             L.SaveMissing();
             L.Load(context.Settings.Language, out string? error);
             if (error != null) Ui.ShowError(this, error);
+            // What the fields of the open formation still hold goes into it before its tab is built again.
+            formationTab?.TakeFields();
             BuildTabs(nav?.SelectedKey ?? "settings");
             padHints?.Rebuild();
             context.ClientNotice(L.F("launcher language: {0}", L.Code));
@@ -703,8 +707,8 @@ internal sealed class MainForm : Form
                 return;
             }
 
-            // AI files that were not saved.
-            if (aiTab != null && !aiTab.ConfirmDiscard())
+            // AI files and formations that were not saved, in one window.
+            if (!UnsavedFilesForm.ConfirmClose(this, aiTab, formationTab))
             {
                 e.Cancel = true;
                 return;

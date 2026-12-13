@@ -288,8 +288,13 @@ internal sealed partial class AiTab
         }
     }
 
+    // "Save all": the window lists the files first, and nothing is written when it is cancelled.
     private void SaveAll()
     {
+        // A value still being typed counts too: a menu or a shortcut leaves the focus in its field, so it is committed here.
+        FindForm()?.Validate();
+        IReadOnlyList<AiDoc> files = Unsaved();
+        if (files.Count == 0 || !UnsavedFilesForm.ConfirmSaveAll(FindForm(), files)) return;
         TrySaveAll();
         UpdateHeader();
     }
@@ -301,7 +306,7 @@ internal sealed partial class AiTab
             store.SaveAll();
             return true;
         }
-        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException)
         {
             Ui.ShowError(this, L.F("Could not save the file: {0}", e.Message));
             return false;

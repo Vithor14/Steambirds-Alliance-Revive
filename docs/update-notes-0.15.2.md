@@ -56,5 +56,11 @@ When the window is not maximized (or the screen is small) the list of pages on t
 The list now scrolls: the mouse wheel while the pointer is over it, a thin bar at its right edge (drag it, or click the track), and the arrow keys, Home and End, which keep the selected page in view.
 The bar only shows when the list does not fit, and a maximized window looks as before.
 
+**Save all shows what it saves.**
+In the Enemy AI tab, *Save all* (menu and Ctrl+Shift+S) now opens a window that lists the files it will write: name, AI or behavior, folder, and whether the file is new or changed. Nothing is written until you confirm. A value still being typed in a field counts: it is taken in before the files are listed.
+Closing the launcher (or updating it) with unsaved AI files shows the same window, asks whether to save them, and offers **Save**, **Don't save** and **Cancel**, in place of the old message that did not say which files.
+Unsaved **formations** are in that list too: closing used to drop them without a word.
+Changing the launcher language no longer drops unsaved formations: they stay, still marked, as unsaved AI files already did.
+
 **Formation tab.**
 New **States** tab (add, delete, move, rename with F2), **Starts in state** on the Leader and settings tab, **Turns and faces with the leader** on a ring member, the link rule **Change the state** and the link field **Only in states**. The preview shows the current state, the problems panel reports states that do not exist, and F1 has a States topic.

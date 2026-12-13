@@ -206,17 +206,15 @@ internal sealed partial class AiTab : Panel
         brainEditor.ShowState(state, section);
     }
 
-    // True when nothing is lost: nothing is unsaved, or the user chose to save / discard.
-    public bool ConfirmDiscard()
+    // The files with unsaved changes, and saving them all: for Save all and the window that asks when the launcher closes.
+    public IReadOnlyList<AiDoc> Unsaved()
     {
-        if (!store.AnyDirty) return true;
-        DialogResult answer = MessageBox.Show(this,
-            L.T("Some AI files were changed and not saved.\n\nSave them before closing?"), LauncherInfo.Title,
-            MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-        if (answer == DialogResult.Cancel) return false;
-        if (answer == DialogResult.Yes) return TrySaveAll();
-        return true;
+        // An edit of a generic AI that still waits to become a copy (the value was in its field until now) is moved first.
+        if (diverting) DivertToCopy();
+        return store.Unsaved();
     }
+
+    public bool SaveUnsaved() => TrySaveAll();
 
     protected override void Dispose(bool disposing)
     {

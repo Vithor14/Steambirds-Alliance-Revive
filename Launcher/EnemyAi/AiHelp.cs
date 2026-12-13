@@ -271,7 +271,7 @@ internal static class AiHelp
         new HelpTopic("Menus and shortcuts",
             "## File",
             "- New AI and New behavior file...: ask for a name and make the file (it is saved at once, so its id exists for the maps).",
-            "- Save, Save all and Revert: Save writes the file shown in the editor; Save all writes every changed file; Revert throws away the changes of the file shown and reads it from the disk. Save stays enabled while that file has changes.",
+            "- Save, Save all and Revert: Save writes the file shown in the editor; Save all lists every changed file in a window and writes them once you confirm (closing the launcher with unsaved files shows the same list); Revert throws away the changes of the file shown and reads it from the disk. Save stays enabled while that file has changes.",
             "- Import, Export, Open folder and Reload: see Sharing files.",
             "## Edit",
             "- Copy id, Duplicate, Rename..., Move to folder... and Delete act on the open file. A right click on the file name in the bar at the top has them too.",

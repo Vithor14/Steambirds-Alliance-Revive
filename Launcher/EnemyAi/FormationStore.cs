@@ -23,13 +23,25 @@ internal sealed class FormationStore
     public List<FormationFile> Files { get; } = new List<FormationFile>();
     public List<string> Problems { get; } = new List<string>();
 
+    // The ids of the formations changed and not saved (the tab marks them).
+    public HashSet<string> Dirty { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    // Reads the folder again. The formations of Dirty are kept as they are in memory.
     public void Reload()
     {
+        List<FormationFile> keep = Files.Where(f => Dirty.Contains(f.Id)).ToList();
         Files.Clear();
         Problems.Clear();
         FormationLibrary library = FormationLibrary.Load(Path.GetDirectoryName(Folder) ?? Folder);
         Problems.AddRange(library.Problems);
         Files.AddRange(library.ById.Values.OrderBy(f => f.Id, StringComparer.OrdinalIgnoreCase));
+        foreach (FormationFile file in keep)
+        {
+            Files.RemoveAll(f => f.Id.Equals(file.Id, StringComparison.OrdinalIgnoreCase));
+            Files.Add(file);
+        }
+        // Still by id: the tab opens the first one of the list.
+        Files.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Id, b.Id));
     }
 
     public FormationFile Add(string wantedId)
