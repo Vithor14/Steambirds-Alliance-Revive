@@ -18,13 +18,13 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Open world: Mecha Hunting Grounds | 7 | 6 | 6 | 0 |
 | Open world: Local Guard Post | 8 | 8 | 8 | 2 |
 | Open world: Poison Farms | 8 | 7 | 5 | 2 |
-| Open world: Dog Base | 9 | 8 | 2 | 0 |
-| Open world: Graveyard | 27 | 26 | 19 | 16 |
+| Open world: Dog Base | 9 | 8 | 8 | 2 |
+| Open world: Graveyard | 27 | 26 | 25 | 17 |
 | Open world: Fishing Zone | 8 | 8 | 7 | 0 |
 | Open world: Hospital Area | 7 | 7 | 1 | 1 |
 | Open world: Egyptian Dig | 13 | 12 | 2 | 0 |
-| Open world: Robot Factory | 18 | 15 | 1 | 1 |
-| Open world: Noble Estates | 15 | 15 | 4 | 0 |
+| Open world: Robot Factory | 18 | 15 | 4 | 3 |
+| Open world: Noble Estates | 15 | 15 | 6 | 0 |
 | Open world: Imperial Palace | 31 | 29 | 8 | 2 |
 | Open world: tutorial | 11 | 6 | 6 | 2 |
 | Dungeon: Iron Lair | 4 | 3 | 1 | 0 |
@@ -42,14 +42,14 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Dungeon: The Elder Arena | 22 | 16 | 1 | 0 |
 | Dungeon: The Dig | 30 | 11 | 3 | 0 |
 | Dungeon: The Great Leader's Command Center | 20 | 16 | 1 | 0 |
-| Dungeon: The Three Brothers | 13 | 5 | 3 | 0 |
+| Dungeon: The Three Brothers | 13 | 5 | 4 | 0 |
 | Dungeon: The Great Leader's Inner Sanctum | 16 | 15 | 1 | 0 |
 | Dungeon: Forward Base | 12 | 10 | 9 | 4 |
 | Dungeon: Catipede Nest | 12 | 10 | 10 | 3 |
 | Dungeon: Training Grounds (tutorial) | 45 | 7 | 1 | 0 |
 | Open world: event bosses | 7 | 6 | 6 | 0 |
-| Not in any biome or dungeon | 955 | 387 | 5 | 0 |
-| **Whole game (each unit once)** | **1635** | **860** | **138** | **40** |
+| Not in any biome or dungeon | 955 | 387 | 7 | 0 |
+| **Whole game (each unit once)** | **1635** | **860** | **158** | **45** |
 
 ## Open world: City Ruins
 
@@ -128,7 +128,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Open world: Dog Base
 
-`midlands`, tier 3 - 9 units, 2 of 8 armed units and bosses have an AI.
+`midlands`, tier 3 - 9 units, 8 of 8 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -136,13 +136,13 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 **Armed units** (7)
 
-- [ ] `advancer` - Terrier Carrier
+- [x] `advancer` - Terrier Carrier - AI `advancer_ai` - **leads formation** `advancer_terrier_carrier`
 - [x] `drone` - Mutt - AI `new_drone_ai`
-- [ ] `hopper` - Mini-Terrier
-- [ ] `hopperleader` - Max-Terrier
-- [ ] `stardog` - Beta Dog
-- [ ] `stardogleader` - Alpha Dog
-- [ ] `steamjet` - Greyhound
+- [x] `hopper` - Mini-Terrier - AI `hopper_ai`, `world_formation_turret` - **part of formation** `advancer_terrier_carrier`
+- [x] `hopperleader` - Max-Terrier - AI `hopperleader_ai`
+- [x] `stardog` - Beta Dog - AI `stardog_ai` - **part of formation** `stardogleader_alpha_dog`
+- [x] `stardogleader` - Alpha Dog - AI `stardogleader_ai` - **leads formation** `stardogleader_alpha_dog`
+- [x] `steamjet` - Greyhound - AI `steamjet_ai`
 
 **Unarmed units** (1)
 
@@ -150,7 +150,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Open world: Graveyard
 
-`midlands2`, tier 3 - 27 units, 19 of 26 armed units and bosses have an AI.
+`midlands2`, tier 3 - 27 units, 25 of 26 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -173,16 +173,16 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [x] `clockbossnumber11` - Time Ghost - AI `time_ghost_number_ai` - **part of formation** `time_ghost`
 - [x] `clockbossnumber12` - Time Ghost - AI `time_ghost_number_ai` - **part of formation** `time_ghost`
 - [x] `ghostship` - Ghost Ship - AI `ghostship_ai` - **leads formation** `ghostship`
-- [x] `skull` - Skull - AI `charger`, `formation_ghostship_m8` - **part of formation** `ghostship`
+- [x] `skull` - Skull - AI `skull_ai` - **part of formation** `ghostship`, `wraith`
 - [x] `spirit` - Spirit - AI `spirit_ai` - **part of formation** `spirit_leader`
 - [x] `spiritleader` - Spirit Lord - AI `spiritleader_ai` - **leads formation** `spirit_leader`
-- [ ] `trainB01` - Ghost Train
-- [ ] `trainB02` - Ghost Train
-- [ ] `wraith` - Wraith
-- [ ] `zombie28days` - Zombie
-- [ ] `zombieherder` - Zombie Herder
+- [x] `trainB01` - Ghost Train - AI `trainb01_ai` - **leads formation** `trainb01_ghost_train`
+- [x] `trainB02` - Ghost Train - AI `world_formation_turret` - **part of formation** `trainb01_ghost_train`
+- [x] `wraith` - Wraith - AI `wraith_ai` - **leads formation** `wraith`
+- [x] `zombie28days` - Zombie - AI `zombie28days_ai`
+- [x] `zombieherder` - Zombie Herder - AI `zombieherder_ai`
 - [ ] `zombiequeen` - Zombie Queen
-- [ ] `zombieromero` - Zombie
+- [x] `zombieromero` - Zombie - AI `zombieromero_ai`
 
 **Unarmed units** (1)
 
@@ -221,7 +221,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `pulser` - Plague Reactor
 - [ ] `pulserminion` - Fever Virus
 - [ ] `sweeper` - Disinfector - **leads formation** `sweeper`
-- [x] `sweeperminion` - Disinfector - AI `world_formation_turret` - **part of formation** `sweeper`
+- [x] `sweeperminion` - Disinfector - AI `sweeperminion_ai`, `world_formation_turret` - **part of formation** `sweeper`
 
 ## Open world: Egyptian Dig
 
@@ -251,7 +251,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Open world: Robot Factory
 
-`highlands`, tier 5 - 18 units, 1 of 15 armed units and bosses have an AI.
+`highlands`, tier 5 - 18 units, 4 of 15 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -260,9 +260,9 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 **Armed units** (14)
 
 - [ ] `angel2` - Mecha-Angel
-- [ ] `bonesnake01` - Robot Snake
-- [ ] `bonesnake02` - Robot Snake
-- [ ] `bonesnake03` - Robot Snake
+- [x] `bonesnake01` - Robot Snake - AI `bonesnake01_ai` - **leads formation** `bonesnake01_robot_snake`
+- [x] `bonesnake02` - Robot Snake - AI `new_bonesnake02_ai`, `world_formation_turret` - **part of formation** `bonesnake01_robot_snake`
+- [x] `bonesnake03` - Robot Snake - AI `world_formation_turret` - **part of formation** `bonesnake01_robot_snake`
 - [ ] `broadside` - Side Guard
 - [ ] `flakleader` - Sister Bomber
 - [ ] `gargantuafistleft` - Gargantua Left Fist
@@ -282,7 +282,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Open world: Noble Estates
 
-`mountains`, tier 6 - 15 units, 4 of 15 armed units and bosses have an AI.
+`mountains`, tier 6 - 15 units, 6 of 15 armed units and bosses have an AI.
 
 **Bosses** (3)
 
@@ -300,10 +300,10 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `dragonmama` - Guard Lion
 - [ ] `hypnotistMinion` - Spin Doctor
 - [ ] `hypnotistPet` - Mechanical Shill
-- [ ] `lightcycle` - Bureaucat
+- [x] `lightcycle` - Bureaucat - AI `lightcycle_ai`
 - [x] `tuna` - Slave Worker - AI `tuna_ai`
 - [x] `tunaleader` - Slave Driver - AI `tunaleader_ai`
-- [ ] `vampire` - Estate Guard
+- [x] `vampire` - Estate Guard - AI `vampire_ai`
 
 ## Open world: Imperial Palace
 
@@ -1007,7 +1007,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Dungeon: The Three Brothers
 
-`3brothers` - 13 units, 3 of 5 armed units and bosses have an AI.
+`3brothers` - 13 units, 4 of 5 armed units and bosses have an AI.
 
 **Bosses** (3)
 
@@ -1018,7 +1018,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 **Armed units** (2)
 
 - [ ] `duelist_3Bclone` - Duelist Protector
-- [ ] `hallwayturretS` - Laser Cannon
+- [x] `hallwayturretS` - Laser Cannon - AI `new_hallwayturrets_ai`
 
 **Walls and scenery** (2)
 
@@ -1184,7 +1184,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Not in any biome or dungeon
 
-summons, bullets, mines, allied turrets, tests and leftovers; the long lists are folded - 955 units, 5 of 387 armed units and bosses have an AI.
+summons, bullets, mines, allied turrets, tests and leftovers; the long lists are folded - 955 units, 7 of 387 armed units and bosses have an AI.
 
 **Bosses** (5)
 
@@ -1317,8 +1317,8 @@ summons, bullets, mines, allied turrets, tests and leftovers; the long lists are
 - [ ] `DQ_KS_23MID_whaleshark` - Jumbo Whale Shark
 - [ ] `DQ_KS_31HGH_flakboss` - Fire Bomber
 - [ ] `DQ_KS_31HGH_flakbossexploder` - Fire Bomber Bomb
-- [ ] `DQ_KS_32HGH_berserker` - Hyena
-- [ ] `DQ_KS_33HGH_sniper` - Disciple of Bast
+- [x] `DQ_KS_32HGH_berserker` - Hyena - AI `dq_ks_32hgh_berserker_ai`
+- [x] `DQ_KS_33HGH_sniper` - Disciple of Bast - AI `dq_ks_33hgh_sniper_ai`
 - [ ] `DQ_KS_33HGH_sniper2` - Enlightened Disciple of Bast
 - [ ] `DQ_KS_41MTN_bosstrain01` - Octo Pup
 - [ ] `DQ_KS_41MTN_bosstrain01grenade` - Octo Pup

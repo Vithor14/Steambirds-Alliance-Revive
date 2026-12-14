@@ -9,20 +9,21 @@
     {
       "id": "main",
       "move": {"mode": "hold", "builtin": "chase", "face": false, "spinRate": 60},
-      "fire": {"enabled": true, "range": 10},
+      "fire": {"enabled": true, "range": 22},
       "summon": "gridbosssaucer",
       "summonAi": "gridbosssaucer_ai",
       "summonMax": 3,
       "summonOn": "timer",
-      "summonPlace": "front",
+      "summonPlace": "ring",
       "summonRole": "helper",
-      "summonEvery": 2,
-      "summonAngle": 63,
+      "summonEvery": 30,
+      "summonAngle": 60,
       "summonDistance": 3.5,
-      "summonFacing": "same"
+      "summonFacing": "away",
+      "summonCount": 3
     }
   ],
   "units": ["gridboss"],
   "killSummonsOnDeath": true,
-  "killSummonsAfter": 1
+  "killSummonsAfter": 2
 }

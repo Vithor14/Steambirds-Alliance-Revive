@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "id": "wraith_ai",
+  "name": "wraith_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "move": {"mode": "approach", "builtin": "chase", "lead": 0.15, "waveAngle": 15},
+      "fire": {"enabled": true},
+      "summons": [
+        {
+          "unit": "skull",
+          "ai": "skull_ai",
+          "role": "m1",
+          "place": "behind",
+          "count": 3,
+          "every": 30,
+          "max": 3,
+          "distance": 5,
+          "angle": 0,
+          "facing": "same",
+          "turn": 0
+        }
+      ]
+    }
+  ],
+  "units": ["wraith"]
+}

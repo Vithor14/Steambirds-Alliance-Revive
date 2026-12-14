@@ -9,6 +9,6 @@ thunderboss3B). Each one goes through the gun groups its unit data names, one st
 end of the boss's health. They are reconstructions (the original AI is not in the game files), so a host can choose another AI for any of
 those bosses in Server > Open world. An AI whose `units` list names a unit is the open world's default for that unit (when exactly one does).
 
-The Time Ghost (`clockboss`) has a fight made for it since 0.15.2 and left the list above: `time_ghost_ai` with the
+The Time Ghost (`clockboss`) has a fight made for it since 0.16.0 and left the list above: `time_ghost_ai` with the
 `time_ghost` formation (`..\..\formations\world\time_ghost.json`), `time_ghost_number_ai` for its twelve numbers and
 `time_ghost_hour_ai` / `time_ghost_minute_ai` for its hands.

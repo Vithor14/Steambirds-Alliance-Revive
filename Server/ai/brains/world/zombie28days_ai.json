@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "id": "zombie28days_ai",
+  "name": "zombie28days_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "follows player",
+  "states": [
+    {
+      "id": "follows player",
+      "move": {"mode": "approach", "builtin": "chase", "distance": 3, "around": "player", "waveAngle": 20, "lead": 0.1, "wavePeriod": 2, "speed": 1},
+      "fire": {"enabled": true, "always": true},
+      "transitions": [
+        {"to": "goes away", "when": [{"type": "playerWithin", "value": 1.5}, {"type": "facingTarget", "value": 80, "not": true}]}
+      ]
+    },
+    {
+      "id": "goes away",
+      "move": {"mode": "flee", "distance": 14, "speed": 1, "waveAngle": 20},
+      "fire": {"enabled": true},
+      "transitions": [
+        {"to": "follows player", "when": [{"type": "timeInState", "value": 3, "max": 5}]}
+      ]
+    }
+  ],
+  "units": ["zombie28days"]
+}

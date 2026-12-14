@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "id": "stardog_ai",
+  "name": "stardog_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "move": {
+        "mode": "wander",
+        "builtin": "chase",
+        "around": "summoner",
+        "interval": 1.5,
+        "speed": 1,
+        "turnMult": 4,
+        "waveAngle": 20,
+        "topSpeed": -0,
+        "distance": 5,
+        "absolute": true
+      },
+      "fire": {"enabled": true}
+    }
+  ],
+  "units": ["stardog"]
+}

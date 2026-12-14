@@ -3,7 +3,7 @@
   "id": "gridleader",
   "name": "gridleader",
   "author": "Steambirds Revive",
-  "description": "Zookeeper (gridleader), of the lowlands city. It walks a square in straight steps and turns 90 degrees at each corner, and it does not follow the player. At each corner it leaves a Laser Fence (grid), which stays put and shoots four ways. At most four fences of its own are alive; a dead one is replaced at the next corner. Reconstruction: the original AI lived only on the server and is lost.",
+  "description": "Zookeeper (gridleader), of the lowlands city. It walks in straight steps, turns 90 degrees to the left or the right, picked at random, after each one, and does not follow the player. At each corner it leaves a Laser Fence (grid), which stays put and shoots four ways. At most ten fences of its own are alive; a dead one is replaced at the next corner. Reconstruction: the original AI lived only on the server and is lost.",
   "units": ["gridleader"],
   "initial": "square",
   "states": [
@@ -11,20 +11,14 @@
       "id": "square",
       "graphX": 40,
       "graphY": 40,
-      "move": {
-        "mode": "steps",
-        "shape": "square",
-        "distance": 8,
-        "speed": 1,
-        "spin": 1
-      },
-      "fire": { "enabled": false },
+      "move": {"mode": "steps", "shape": "grid", "distance": 8, "speed": 1, "spin": 1},
+      "fire": {"enabled": false},
       "summon": "grid",
       "summonAi": "grid",
       "summonCount": 1,
       "summonOn": "corner",
       "summonPlace": "here",
-      "summonMax": 4
+      "summonMax": 10
     }
   ]
 }

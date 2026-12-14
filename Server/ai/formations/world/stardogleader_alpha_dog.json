@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "id": "stardogleader_alpha_dog",
+  "name": "stardogleader_alpha_dog",
+  "author": "",
+  "description": "",
+  "bindToUnit": true,
+  "leader": {
+    "unit": "stardogleader",
+    "ai": "stardogleader_ai"
+  },
+  "spacing": 1.7,
+  "points": [],
+  "members": [
+    {
+      "id": "m1",
+      "unit": "stardog",
+      "ai": "stardog_ai",
+      "role": "m1",
+      "place": {
+        "kind": "free",
+        "x": 0,
+        "y": -4,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 8,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    }
+  ],
+  "links": [
+    {
+      "shield": [
+        "leader"
+      ],
+      "whileAnyAlive": [
+        "m1"
+      ],
+      "effect": ""
+    }
+  ],
+  "leaderAi": "stardogleader_ai"
+}

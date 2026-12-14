@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "id": "hopper_ai",
+  "name": "hopper_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "Wander",
+  "states": [
+    {
+      "id": "Wander",
+      "move": {"mode": "wander", "builtin": "chase", "speed": 1, "distance": 5, "interval": 2.5},
+      "fire": {"enabled": true},
+      "transitions": [
+        {"to": "Shoot close", "when": [{"type": "playerWithin", "value": 5}]},
+        {"to": "Stop and shoot", "when": [{"type": "playerWithin", "value": 12.5}, {"type": "playerBeyond", "value": 5}]}
+      ]
+    },
+    {
+      "id": "Stop and shoot",
+      "move": {"mode": "hold", "distance": 14, "speed": 0.7},
+      "fire": {"enabled": true, "guns": [0]},
+      "transitions": [
+        {"to": "Wander", "when": [{"type": "timeInState", "value": 3, "max": 5}]}
+      ]
+    },
+    {
+      "id": "Shoot close",
+      "move": {"mode": "approach", "builtin": "chase", "speed": 1, "distance": 5, "interval": 2.5},
+      "fire": {"enabled": true, "guns": [1], "always": true},
+      "transitions": [
+        {"to": "Wander", "when": [{"type": "timeInState", "value": 2, "max": 5}, {"type": "playerBeyond", "value": 5}]}
+      ],
+      "graphX": 286,
+      "graphY": 155
+    }
+  ],
+  "units": ["hopper"]
+}

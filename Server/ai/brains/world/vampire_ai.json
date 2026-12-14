@@ -1,0 +1,78 @@
+{
+  "format": 1,
+  "id": "vampire_ai",
+  "name": "vampire_ai",
+  "author": "Steambirds Revive",
+  "description": "The Estate Guard (vampire). It roams slowly near where it was born. A player within 40 units: it flies at them at its own top speed (3) and fires its double shot once the player is in the reach of the gun (about 8 units). Within 5 units it does what the Rhino does: it points at the player, dashes straight ahead for 0.4 seconds leaving its fire trail (guns 1 and 2) and the purple engine plume (darkSmoke) behind, stops, fires the double shot (where the Rhino fires its fan) and drifts for 3 to 5 seconds without shooting. Then it chases again. Reconstruction from a description of the fight: the original AI lived only on the server and is lost.",
+  "units": ["vampire"],
+  "initial": "roam",
+  "states": [
+    {
+      "id": "roam",
+      "graphX": 40,
+      "graphY": 40,
+      "move": { "mode": "wander", "distance": 45, "interval": 7, "speed": 0.2, "turnMult": 0.5 },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "chase", "when": [ { "type": "playerWithin", "value": 40 } ] }
+      ]
+    },
+    {
+      // Gun 0: the double shot. No "range": it shoots only when the gun can reach the player.
+      "id": "chase",
+      "graphX": 260,
+      "graphY": 40,
+      "move": { "mode": "approach", "speed": 1 },
+      "fire": { "enabled": true, "guns": [0] },
+      "transitions": [
+        { "to": "roam", "when": [ { "type": "playerBeyond", "value": 55 } ] },
+        { "to": "aim", "when": [ { "type": "playerWithin", "value": 5 } ] }
+      ]
+    },
+    {
+      // Turns as fast as the Rhino does in its own aim (144 degrees a second). Pointing at the player: dash.
+      "id": "aim",
+      "graphX": 480,
+      "graphY": 40,
+      "move": { "mode": "approach", "speed": 1, "turnMult": 1.6 },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "chase", "when": [ { "type": "playerBeyond", "value": 5 } ] },
+        { "to": "dash", "when": [ { "type": "facingTarget", "value": 8 } ] }
+      ]
+    },
+    {
+      // The Rhino's dash: straight ahead on the heading it had. Guns 1 and 2 are the fire trail.
+      "id": "dash",
+      "trail": "darkSmoke",
+      "graphX": 700,
+      "graphY": 40,
+      "move": { "mode": "straight", "speed": 1, "topSpeed": 16, "turnMult": 0.05 },
+      "fire": { "enabled": true, "always": true, "guns": [1, 2], "rateMult": 2 },
+      "transitions": [
+        { "to": "volley", "when": [ { "type": "timeInState", "value": 0.4 } ] }
+      ]
+    },
+    {
+      // One double shot where the Rhino fires its fan: at the player, or straight ahead when they are behind.
+      "id": "volley",
+      "graphX": 920,
+      "graphY": 40,
+      "move": { "mode": "hold", "face": false, "topSpeed": 100 },
+      "fire": { "enabled": true, "always": true, "guns": [0] },
+      "transitions": [
+        { "to": "recover", "when": [ { "type": "timeInState", "value": 0.6 } ] }
+      ]
+    },
+    {
+      "id": "recover",
+      "graphX": 1140,
+      "graphY": 40,
+      "move": { "mode": "wander", "face": false, "speed": 0.4 },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "chase", "when": [ { "type": "timeInState", "value": 3, "max": 5 } ] }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "format": 1,
+  "id": "bonesnake01_robot_snake",
+  "name": "bonesnake01_robot_snake",
+  "author": "",
+  "description": "",
+  "bindToUnit": true,
+  "leader": {
+    "unit": "bonesnake01",
+    "ai": "bonesnake01_ai"
+  },
+  "spacing": 1.7,
+  "points": [],
+  "members": [
+    {
+      "id": "m1",
+      "unit": "bonesnake02",
+      "ai": "world_formation_turret",
+      "role": "m1",
+      "place": {
+        "kind": "chain",
+        "x": 0,
+        "y": -4,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 9,
+        "distance": 0.6,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "m2",
+      "unit": "bonesnake03",
+      "ai": "world_formation_turret",
+      "role": "m2",
+      "place": {
+        "kind": "chain",
+        "x": 0,
+        "y": -4,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "distance": 0.6,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    }
+  ],
+  "links": [
+    {
+      "shield": [
+        "m1#1",
+        "m1#2",
+        "m1#3",
+        "m1#4",
+        "m1#5",
+        "m1#6",
+        "m1#7",
+        "m1#8",
+        "m1#9"
+      ],
+      "effect": ""
+    },
+    {
+      "when": {
+        "died": "leader,m2"
+      },
+      "do": "killAll"
+    }
+  ],
+  "leaderAi": "bonesnake01_ai"
+}

@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "bonesnake01_ai",
+  "name": "bonesnake01_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "main",
+  "states": [{"id": "main", "move": {"mode": "wander", "builtin": "chase", "distance": 12, "waveAngle": 20}, "fire": {"enabled": true}}],
+  "units": ["bonesnake01"]
+}

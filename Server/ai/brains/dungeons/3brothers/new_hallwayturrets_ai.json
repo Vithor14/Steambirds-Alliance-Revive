@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "new_hallwayturrets_ai",
+  "name": "new_hallwayturrets_ai",
+  "author": "",
+  "description": "Does not move; turns to look at the player and shoots (the built-in \"turret\" flight).",
+  "initial": "main",
+  "states": [{"id": "main", "move": {"mode": "builtin", "builtin": "turret"}, "fire": {"enabled": true, "always": true}}],
+  "units": ["hallwayturretS"]
+}

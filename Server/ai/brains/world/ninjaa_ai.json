@@ -46,12 +46,11 @@
       "id": "turn",
       "graphX": 582,
       "graphY": 179,
-      "move": {"mode": "hold", "facing": "player"},
+      "move": {"mode": "hold", "facing": "player", "turnMult": 0.4},
       "fire": {"enabled": false},
       "transitions": [
         {"to": "roam", "when": [{"type": "playerBeyond", "value": 50}]},
-        {"to": "shoot", "when": [{"type": "facingTarget", "value": 8}]},
-        {"to": "shoot", "when": [{"type": "timeInState", "value": 1.5}]}
+        {"to": "shoot", "when": [{"type": "facingTarget", "value": 8}, {"type": "timeInState", "value": 2}]}
       ]
     },
     {

@@ -15,7 +15,7 @@
     {
       "id": "first",
       "unit": "skull",
-      "ai": "charger",
+      "ai": "skull_ai",
       "role": "first",
       "place": {
         "kind": "ring",
@@ -31,7 +31,7 @@
     {
       "id": "second",
       "unit": "skull",
-      "ai": "charger",
+      "ai": "skull_ai",
       "role": "second",
       "summoned": true,
       "place": {

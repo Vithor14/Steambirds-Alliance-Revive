@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "id": "dq_ks_33hgh_sniper_ai",
+  "name": "dq_ks_33hgh_sniper_ai",
+  "author": "",
+  "description": "Circles the player like a chaser. Under 40% health it gets angry: it dives and passes again and again and shoots 60% faster. Example of states with their own values (no behavior file).",
+  "initial": "wander",
+  "states": [
+    {
+      "id": "wander",
+      "move": {"mode": "wander", "distance": 8, "speed": 0.7, "around": "summoner", "interval": 2.5, "turnMult": 1},
+      "fire": {"enabled": false, "always": false},
+      "transitions": [
+        {"to": "Shoot", "when": [{"type": "timeInState", "value": 1, "max": 2}]}
+      ]
+    },
+    {
+      "id": "Shoot",
+      "move": {"mode": "approach", "distance": 14, "speed": 0.7},
+      "fire": {"enabled": true, "always": false},
+      "transitions": [
+        {"to": "wander", "when": [{"type": "timeInState", "value": 1, "max": 2}]}
+      ]
+    }
+  ],
+  "units": ["DQ_KS_33HGH_sniper"]
+}

@@ -45,7 +45,7 @@
       "graphX": 298,
       "graphY": 137,
       "move": {"mode": "hold", "face": false, "spinRate": 60},
-      "fire": {"enabled": true, "always": true, "guns": [0]},
+      "fire": {"enabled": true, "always": false, "guns": [0]},
       "transitions": [
         {"to": "walk", "when": [{"type": "timeInState", "value": 6}]}
       ]

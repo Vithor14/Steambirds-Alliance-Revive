@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "id": "hopperleader_ai",
+  "name": "hopperleader_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "move": {"mode": "orbit", "builtin": "chase", "distance": 8},
+      "fire": {"enabled": true},
+      "transitions": [
+        {"to": "Summon", "when": [{"type": "summonsAtMost", "value": 2, "not": false}, {"type": "playerWithin", "value": 15}]}
+      ]
+    },
+    {
+      "id": "Summon",
+      "move": {"mode": "wander", "builtin": "chase", "distance": 8},
+      "fire": {"enabled": true},
+      "transitions": [
+        {"to": "main", "when": [{"type": "summonsAtMost", "value": 2, "not": true}]}
+      ],
+      "summon": "hopper",
+      "summonAi": "hopper_ai",
+      "summonDistance": 4,
+      "summonPlace": "behind",
+      "summonFacing": "away",
+      "summonOn": "timer",
+      "summonEvery": 0.5,
+      "summonMax": 3
+    }
+  ],
+  "units": ["hopperleader"]
+}

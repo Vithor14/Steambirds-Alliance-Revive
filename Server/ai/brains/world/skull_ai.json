@@ -1,0 +1,27 @@
+{
+  "name": "skull_ai",
+  "author": "",
+  "description": "",
+  "initial": "wait",
+  "states": [
+    {
+      "id": "wait",
+      "move": {"mode": "wander", "distance": 10, "interval": 5, "speed": 0.45},
+      "fire": {"enabled": false},
+      "transitions": [
+        {"to": "attack", "when": [{"type": "playerWithin", "value": 60}]}
+      ]
+    },
+    {
+      "id": "attack",
+      "move": {"mode": "approach", "distance": 14, "deviation": 30, "speed": 0.7, "farSpeed": 1, "lead": 0.25},
+      "fire": {"enabled": true, "range": 5},
+      "transitions": [
+        {"to": "wait", "when": [{"type": "hasTarget", "not": true}]}
+      ]
+    }
+  ],
+  "units": ["skull"],
+  "format": 1,
+  "id": "skull_ai"
+}

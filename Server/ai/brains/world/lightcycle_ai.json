@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "lightcycle_ai",
+  "name": "lightcycle_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "move": {"mode": "steps", "builtin": "chase", "topSpeed": 10, "shape": "grid", "pause": 0.7, "speed": 0.5, "turnMult": 0.3, "distance": 10},
+      "fire": {"enabled": true, "always": true}
+    }
+  ],
+  "units": ["lightcycle"]
+}

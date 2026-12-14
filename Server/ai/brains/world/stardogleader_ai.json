@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "stardogleader_ai",
+  "name": "stardogleader_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "everyone alive",
+  "states": [
+    {
+      "id": "everyone alive",
+      "move": {"mode": "wander", "builtin": "chase", "distance": 15, "speed": 0.6, "around": "player", "interval": 4},
+      "fire": {"enabled": false},
+      "shield": true,
+      "transitions": [
+        {"to": "everyone dead", "when": [{"type": "summonsAtMost", "value": -0, "not": false}]}
+      ]
+    },
+    {
+      "id": "everyone dead",
+      "move": {"mode": "approach", "builtin": "chase", "distance": 40, "lead": 0.2, "speed": 0.9, "waveAngle": 10},
+      "fire": {"enabled": true}
+    }
+  ],
+  "units": ["stardogleader"]
+}

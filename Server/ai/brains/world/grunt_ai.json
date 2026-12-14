@@ -9,7 +9,7 @@
     {
       "id": "Not has player",
       "move": {"mode": "orbitLeader", "builtin": "charge", "distance": 2},
-      "fire": {"enabled": true},
+      "fire": {"enabled": true, "always": false},
       "transitions": [
         {"to": "has player", "when": [{"type": "hasTarget", "value": 3}]}
       ]

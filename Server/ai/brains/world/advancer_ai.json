@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "advancer_ai",
+  "name": "advancer_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "move": {"mode": "wander", "builtin": "chase", "around": "home", "distance": 20, "interval": 10},
+      "fire": {"enabled": true, "range": 20},
+      "summon": "hopper",
+      "summonCount": 0
+    }
+  ],
+  "units": ["advancer"]
+}

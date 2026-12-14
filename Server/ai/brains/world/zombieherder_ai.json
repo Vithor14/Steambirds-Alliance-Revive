@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "id": "zombieherder_ai",
+  "name": "zombieherder_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "main",
+  "states": [
+    {
+      "id": "main",
+      "move": {"mode": "wander", "builtin": "chase", "around": "home", "speed": 0.75, "distance": 30, "waveAngle": 25},
+      "fire": {"enabled": false},
+      "transitions": [
+        {"to": "Player Nearby spawn unit", "when": [{"type": "playerWithin", "value": 10}]}
+      ],
+      "graphX": 2,
+      "graphY": -37
+    },
+    {
+      "id": "Player Nearby spawn unit",
+      "move": {"mode": "wander", "distance": 15, "speed": 0.7, "waveAngle": 25, "around": "player"},
+      "fire": {"enabled": true},
+      "summon": "zombieromero",
+      "summonFacing": "same",
+      "summonOn": "timer",
+      "summonEvery": 1,
+      "summonMax": 12,
+      "summonPlace": "front",
+      "transitions": [
+        {"to": "Player nearby all spawned", "when": [{"type": "timeInState", "value": 13}]}
+      ],
+      "graphX": 343,
+      "graphY": 72,
+      "summonAi": "zombieromero_ai",
+      "summonDistance": 0.5
+    },
+    {
+      "id": "Player nearby all spawned",
+      "move": {"mode": "wander", "distance": 15, "speed": 0.7, "waveAngle": 25, "around": "player"},
+      "fire": {"enabled": true},
+      "transitions": [
+        {"to": "main", "when": [{"type": "playerBeyond", "value": 30}]}
+      ],
+      "graphX": 613,
+      "graphY": -54
+    }
+  ],
+  "units": ["zombieherder"]
+}

@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "trainb01_ai",
+  "name": "trainb01_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "regular time",
+  "states": [
+    {
+      "id": "regular time",
+      "move": {"mode": "wander", "builtin": "chase", "turnMult": 1, "distance": 15, "farFactor": 2, "around": "player", "faceForward": true},
+      "fire": {"enabled": true, "always": true, "guns": [0]},
+      "transitions": [
+        {"to": "no children", "when": [{"type": "summonsAtMost", "value": -0}]}
+      ]
+    },
+    {
+      "id": "no children",
+      "move": {"mode": "wander", "builtin": "chase", "turnMult": 1, "distance": 15, "farFactor": 2, "around": "player", "faceForward": true},
+      "fire": {"enabled": true, "always": true}
+    }
+  ],
+  "units": ["trainB01"]
+}

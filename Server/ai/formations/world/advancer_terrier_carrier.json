@@ -1,0 +1,126 @@
+{
+  "format": 1,
+  "id": "advancer_terrier_carrier",
+  "name": "advancer_terrier_carrier",
+  "author": "",
+  "description": "",
+  "bindToUnit": true,
+  "leader": {
+    "unit": "advancer",
+    "ai": "advancer_ai"
+  },
+  "spacing": 1.7,
+  "points": [],
+  "members": [
+    {
+      "id": "m1",
+      "unit": "hopper",
+      "ai": "world_formation_turret",
+      "role": "m1",
+      "place": {
+        "kind": "follow",
+        "x": -1,
+        "y": -2.5,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "m2",
+      "unit": "hopper",
+      "ai": "world_formation_turret",
+      "role": "m2",
+      "place": {
+        "kind": "follow",
+        "x": 0,
+        "y": -2.5,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "m3",
+      "unit": "hopper",
+      "ai": "world_formation_turret",
+      "role": "m3",
+      "place": {
+        "kind": "follow",
+        "x": 1,
+        "y": -2.5,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "m4",
+      "unit": "hopper",
+      "ai": "world_formation_turret",
+      "role": "m4",
+      "place": {
+        "kind": "follow",
+        "x": -1,
+        "y": -3.5,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "m5",
+      "unit": "hopper",
+      "ai": "world_formation_turret",
+      "role": "m5",
+      "place": {
+        "kind": "follow",
+        "x": 0,
+        "y": -3.5,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    },
+    {
+      "id": "m6",
+      "unit": "hopper",
+      "ai": "world_formation_turret",
+      "role": "m6",
+      "place": {
+        "kind": "follow",
+        "x": 1,
+        "y": -3.5,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    }
+  ],
+  "links": [],
+  "leaderAi": "advancer_ai"
+}

@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "id": "steamjet_ai",
+  "name": "steamjet_ai",
+  "author": "",
+  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
+  "initial": "dash",
+  "states": [
+    {
+      "id": "dash",
+      "move": {"mode": "approach", "builtin": "chase", "speed": 1},
+      "fire": {"enabled": true},
+      "transitions": [
+        {"to": "escape", "when": [{"type": "facingTarget", "value": 130, "not": true}]}
+      ],
+      "trail": "darkSmoke"
+    },
+    {
+      "id": "escape",
+      "move": {"mode": "flee", "distance": 14, "speed": 1},
+      "fire": {"enabled": true},
+      "trail": "darkSmoke",
+      "transitions": [
+        {"to": "recover", "when": [{"type": "timeInState", "value": 1, "max": 2}]}
+      ]
+    },
+    {
+      "id": "recover",
+      "move": {"mode": "approach", "distance": 14, "speed": 0.1},
+      "fire": {"enabled": true},
+      "transitions": [
+        {"to": "dash", "when": [{"type": "facingTarget", "value": 15}]}
+      ]
+    }
+  ],
+  "units": ["steamjet"]
+}
