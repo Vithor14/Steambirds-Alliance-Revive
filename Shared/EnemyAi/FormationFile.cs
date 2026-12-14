@@ -203,7 +203,11 @@ public sealed class FormationStateDef
     // Degrees each glued piece turns on itself during the state, on top of the way it faces. 360 is a full turn and leaves it facing as before.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public float Spin { get; set; }
-    // false: Turn and Spin go at a constant rate. true: they start and stop gently (the rate follows a smooth curve).
+    // Map units the ring pieces move away from the leader during the state (negative: closer), by role. "*" is every ring piece.
+    // Kept when the state ends, like Turn: the Ghost Ship's first skulls move out and a second ring grows from the middle of it.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, float>? Push { get; set; }
+    // false: Turn, Spin and Push go at a constant rate. true: they start and stop gently (the rate follows a smooth curve).
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Ease { get; set; }
 }
@@ -234,6 +238,10 @@ public sealed class FormationWhen
     // 33 means 33 percent. A value from 0 to 1 is a fraction.
     public float? HealthBelow { get; set; }
     public string? Member { get; set; }
+    // The leader's AI is in the state of this id (a state of the AI, not of the formation). The leader's AI decides when the
+    // formation changes, with any condition of the AI (time, distance to the player, health).
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LeaderState { get; set; }
 }
 
 public sealed class FormationDo
@@ -244,6 +252,10 @@ public sealed class FormationDo
     // A member id, "leader", "next" (the next living piece of the same role), or "role:<name>". For "state": the id of a state.
     public string Target { get; set; } = "";
     public float Amount { get; set; }
+    // killAll and killBehind: seconds before each of those pieces dies. With DelayMax larger than Delay every piece rolls its own time
+    // between the two, so they go one by one in no order (the Ghost Ship's skulls). 0: at once.
+    public float Delay { get; set; }
+    public float DelayMax { get; set; }
 }
 
 public sealed class FormationDoConverter : JsonConverter<FormationDo>
@@ -260,6 +272,19 @@ public sealed class FormationDoConverter : JsonConverter<FormationDo>
             reader.Read();
             switch (name.ToLowerInvariant())
             {
+                case "kind":
+                {
+                    string kind = reader.TokenType == JsonTokenType.String ? (reader.GetString() ?? "").Trim() : "";
+                    result.Kind = kind.Equals("killall", StringComparison.OrdinalIgnoreCase) ? "killAll"
+                        : kind.Equals("killbehind", StringComparison.OrdinalIgnoreCase) ? "killBehind" : kind.ToLowerInvariant();
+                    break;
+                }
+                case "delay":
+                    result.Delay = reader.TokenType == JsonTokenType.Number ? (float)reader.GetDouble() : 0f;
+                    break;
+                case "delaymax":
+                    result.DelayMax = reader.TokenType == JsonTokenType.Number ? (float)reader.GetDouble() : 0f;
+                    break;
                 case "unshield":
                     result.Kind = "unshield";
                     result.Target = reader.TokenType == JsonTokenType.String ? reader.GetString() ?? "" : "";
@@ -295,7 +320,7 @@ public sealed class FormationDoConverter : JsonConverter<FormationDo>
 
     public override void Write(Utf8JsonWriter writer, FormationDo value, JsonSerializerOptions options)
     {
-        if (value.Target.Length == 0 && value.Amount == 0f)
+        if (value.Target.Length == 0 && value.Amount == 0f && value.Delay <= 0f && value.DelayMax <= 0f)
         {
             writer.WriteStringValue(value.Kind);
             return;
@@ -307,6 +332,8 @@ public sealed class FormationDoConverter : JsonConverter<FormationDo>
         else writer.WriteString("kind", value.Kind.Length == 0 ? "killAll" : value.Kind);
         if (value.Kind == "heal" && value.Amount > 0f) writer.WriteNumber("amount", value.Amount);
         if (value.Kind != "unshield" && value.Kind != "heal" && value.Kind != "state" && value.Target.Length > 0) writer.WriteString("target", value.Target);
+        if (value.Delay > 0f) writer.WriteNumber("delay", value.Delay);
+        if (value.DelayMax > 0f) writer.WriteNumber("delayMax", value.DelayMax);
         writer.WriteEndObject();
     }
 }

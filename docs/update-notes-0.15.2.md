@@ -122,6 +122,18 @@ Bombs and missiles are the game's own units and guns, and can be shot down.
 Reconstruction from a description of the fight and screenshots of the hosted game: the spacing of the line, the flight times, the range of the brothers and their 3 seconds are ours.
 Checked in a headless run of the simulator and in the launcher window (Enemy AI and Formation tabs); not played in the game yet.
 
+**Ghost Ship.**
+The Ghost Ship (midlands of the open world) has its own AI (`ghostship_ai`) and its ring of Skulls works as in the videos of the hosted game.
+It is born with eight Skulls around it. About fifteen seconds after it wakes, the first time a player is within 20 units, that ring moves out (3 to 4.7 units) and eight more Skulls come out of the middle of the ship into the gaps, also when some of the first ones are already gone.
+When the Ghost Ship dies, each Skull left blows up on its own, half a second to a second and a half later.
+The Skulls now keep a perfect ring that turns with the ship, instead of flying loosely to their places.
+An install that already has `ai\formations\world\ghostship.json` keeps it (updates do not replace files); delete it to get the two rings. A host who picked another AI for the Ghost Ship (Server > Open world > Enemies) has to clear that pick.
+Reconstruction: the radii and the times are ours.
+Checked in a headless run of the simulator; not played in the game yet.
+
+**Formations: rings that move out, the leader's AI as a trigger, deaths one by one.**
+A state can move ring pieces away from the leader (**Move ring out**, by role). A link can change the state when the leader's AI enters one of its states (**Leader AI state**). *Kill everyone* and *Kill the pieces behind* have **Delay** and **Delay up to**, so the pieces can die one after another in no order. The server, the simulator and the Formation tab run the same code.
+
 **`/enemy` brings the formation.**
 A unit created with the chat command `/enemy` now comes with the formation bound to it, as it does in the open world: `/enemy flakboss` is the Robo Bomber with its two Brother Bombers, and the trains, the Sergeant Pup and the Five Star arrive whole too.
 

@@ -39,7 +39,15 @@ internal sealed partial class FormationTab
             return L.T("Shield") + " " + string.Join(", ", link.Shield) + (whileWhat.Length > 0 ? " / " + whileWhat : "");
         }
         if (link.When != null && link.Do != null)
-            return (link.When.Died ?? link.When.Member ?? link.When.Role ?? "") + " -> " + link.Do.Kind + " " + link.Do.Target;
+        {
+            string when = !string.IsNullOrWhiteSpace(link.When.LeaderState)
+                ? L.F("AI state {0}", link.When.LeaderState!)
+                : link.When.Died ?? link.When.Member ?? link.When.Role ?? "";
+            string wait = link.Do.DelayMax > link.Do.Delay
+                ? "  " + link.Do.Delay.ToString("0.##") + "-" + link.Do.DelayMax.ToString("0.##") + " s"
+                : link.Do.Delay > 0f ? "  " + link.Do.Delay.ToString("0.##") + " s" : "";
+            return when + " -> " + link.Do.Kind + " " + link.Do.Target + wait;
+        }
         return L.T("Link");
     }
 
@@ -52,6 +60,7 @@ internal sealed partial class FormationTab
         string text = state.Id + "   " + (state.Duration > 0f ? state.Duration.ToString("0.##") + " s" : L.T("no time limit"));
         if (state.Turn != 0f) text += "   " + L.F("turns {0}°", state.Turn.ToString("0"));
         if (state.Spin != 0f) text += "   " + L.F("spins {0}°", state.Spin.ToString("0"));
+        if (state.Push is { Count: > 0 }) text += "   " + L.F("moves out {0}", StateEditor.PushText(state.Push));
         if (!string.IsNullOrWhiteSpace(state.Next)) text += "   -> " + state.Next;
         return text;
     }

@@ -19,7 +19,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Open world: Local Guard Post | 8 | 8 | 8 | 2 |
 | Open world: Poison Farms | 8 | 7 | 5 | 2 |
 | Open world: Dog Base | 9 | 8 | 2 | 0 |
-| Open world: Graveyard | 27 | 26 | 4 | 2 |
+| Open world: Graveyard | 27 | 26 | 5 | 2 |
 | Open world: Fishing Zone | 8 | 8 | 7 | 0 |
 | Open world: Hospital Area | 7 | 7 | 1 | 1 |
 | Open world: Egyptian Dig | 13 | 12 | 2 | 0 |
@@ -49,7 +49,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Dungeon: Training Grounds (tutorial) | 45 | 7 | 1 | 0 |
 | Open world: event bosses | 7 | 6 | 6 | 0 |
 | Not in any biome or dungeon | 955 | 387 | 5 | 0 |
-| **Whole game (each unit once)** | **1635** | **860** | **121** | **26** |
+| **Whole game (each unit once)** | **1635** | **860** | **122** | **26** |
 
 ## Open world: City Ruins
 
@@ -150,7 +150,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Open world: Graveyard
 
-`midlands2`, tier 3 - 27 units, 4 of 26 armed units and bosses have an AI.
+`midlands2`, tier 3 - 27 units, 5 of 26 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -172,7 +172,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `clockbossnumber10` - Time Ghost
 - [ ] `clockbossnumber11` - Time Ghost
 - [ ] `clockbossnumber12` - Time Ghost
-- [ ] `ghostship` - Ghost Ship - **leads formation** `ghostship`
+- [x] `ghostship` - Ghost Ship - AI `ghostship_ai` - **leads formation** `ghostship`
 - [x] `skull` - Skull - AI `charger`, `formation_ghostship_m8` - **part of formation** `ghostship`
 - [x] `spirit` - Spirit - AI `spirit_ai` - **part of formation** `spirit_leader`
 - [x] `spiritleader` - Spirit Lord - AI `spiritleader_ai` - **leads formation** `spirit_leader`

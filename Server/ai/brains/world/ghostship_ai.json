@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "id": "ghostship_ai",
+  "name": "ghostship_ai",
+  "author": "Steambirds Revive",
+  "description": "The Ghost Ship flies at the player and shoots inside its ring of Skulls. About fifteen seconds after it wakes, the first time a player is within 20 units, the ring moves out and eight more Skulls come out of the middle of the ship into the gaps (formation \"ghostship\"). Reconstruction: the original AI is lost; the timing comes from videos of the hosted game.",
+  "units": ["ghostship"],
+  "formation": "ghostship",
+  "initial": "cruise",
+  "states": [
+    {
+      "id": "cruise",
+      "move": {"mode": "builtin", "builtin": "chase"},
+      "fire": {"enabled": true},
+      "transitions": [
+        {"to": "spread", "when": [{"type": "timeInState", "value": 15}, {"type": "playerWithin", "value": 20}]}
+      ]
+    },
+    {
+      "id": "spread",
+      "move": {"mode": "builtin", "builtin": "chase"},
+      "fire": {"enabled": true},
+      "summons": [
+        {"count": 8, "place": "member:second"}
+      ]
+    }
+  ]
+}

@@ -51,6 +51,7 @@ internal static class FormationChecks
             if (states[i].Id.Trim().Length > 0) known.Add(states[i].Id.Trim());
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         bool ring = file.Members.Any(m => string.Equals(m.Place?.Kind, "ring", StringComparison.OrdinalIgnoreCase));
+        var ringRoles = new HashSet<string>(file.Expand().Where(s => s.Kind == "ring").Select(s => s.Role), StringComparer.OrdinalIgnoreCase);
         for (int i = 0; i < states.Count; i++)
         {
             FormationStateDef state = states[i];
@@ -62,6 +63,11 @@ internal static class FormationChecks
                 found.Add(new Finding(where, L.F("Then names the state \"{0}\", which this formation does not have.", next), "states", i));
             if (state.Turn != 0f && !ring)
                 found.Add(new Finding(where, L.T("It turns the ring, but no member has place ring."), "states", i));
+            foreach (string role in state.Push?.Keys ?? Enumerable.Empty<string>())
+                if (role != "*" && !ringRoles.Contains(role))
+                    found.Add(new Finding(where, L.F("It moves the role \"{0}\" out, but no ring piece has that role.", role), "states", i));
+            if (state.Push is { Count: > 0 } && !ring)
+                found.Add(new Finding(where, L.T("It moves the ring, but no member has place ring."), "states", i));
         }
         string start = (file.Start ?? "").Trim();
         if (start.Length > 0 && !known.Contains(start))

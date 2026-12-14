@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
 | 16 | Launcher — Server tab | 15 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 9 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 36 | 2 | 0 |
-| | **Total** | **237** | **11** | **6** |
+| 18 | Editors: maps, AI and formations | 37 | 2 | 0 |
+| | **Total** | **238** | **11** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -353,6 +353,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Enemy AI: Whole AI page (0.14.0, first the Life and death tab): first shot delay, lifetime, room clear and units left where the unit dies, in the AI file; checked in the launcher window, not played
 - [x] Formation editor (Formation tab): members (also summoned ones), links, points, open the AI of the leader and of the members
 - [x] Formation states (0.15.2): States tab, ring held to the leader, link rule that changes the state; the Disinfector is made with them; checked in the simulator and the launcher window, not played
+- [x] Formation: ring pieces that move out, the leader's AI state as a trigger and delayed deaths (0.15.2); the Ghost Ship's two rings of Skulls are made with them; checked in the simulator and the launcher window, not played
 - [x] Enemy AI simulator: shots drawn with the game's bullet sprites, element particles, muzzle flash and hit sparks (0.15.2, export with plugin 1.36.0), leaving from the gun mounts; checked in the launcher window, not compared with a fight
 - [x] Enemy AI and Formation tabs redesigned (0.14.0): context bar, folding panels, sections, one simulator toolbar, problems panel, layout remembered, several summon lines per state; checked in the launcher window
 - [x] Enemy AI and Formation: new generic options (0.14.1): arc move, hold facing, sway, unit swap (`becomes`, also at birth), `turned` and `summonerInState` conditions, formation `killBehind`; the Rhino, Bomb Kitten, Catipede and Pufferfish are made with them (`docs\enemy-ai.md`); checked in the simulator and the launcher window, not played in the game

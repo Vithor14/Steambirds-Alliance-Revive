@@ -86,23 +86,29 @@ public static class FormationMotion
     private static Pose HeldRing(float leaderX, float leaderY, float leaderRot, float leaderSpeed, FormationSlot slot, float time,
         FormationDial dial)
     {
-        Pose pose = RingAt(leaderX, leaderY, leaderRot, leaderSpeed, slot.Radius,
-            leaderRot + slot.Angle + slot.Spin * time + dial.Turn, slot.Spin + dial.TurnRate + dial.LeaderTurnRate);
+        Pose pose = RingAt(leaderX, leaderY, leaderRot, leaderSpeed, RingRadius(slot, dial),
+            leaderRot + slot.Angle + slot.Spin * time + dial.Turn, slot.Spin + dial.TurnRate + dial.LeaderTurnRate,
+            dial.PushRateOf(slot.Role));
         pose.Course = pose.Rot;
         pose.Rot = AiMath.NormalizeAngle(leaderRot);
         return pose;
     }
 
-    // The place on a circle at "angle" (degrees on the map) that is advancing "rate" degrees per second.
-    private static Pose RingAt(float leaderX, float leaderY, float leaderRot, float leaderSpeed, float radius, float angle, float rate)
+    // How far from the leader a ring piece is now: the radius of its place plus what the states have pushed its role out.
+    private static float RingRadius(FormationSlot slot, FormationDial dial) => Math.Max(0.05f, slot.Radius + dial.PushOf(slot.Role));
+
+    // The place on a circle at "angle" (degrees on the map) that is advancing "rate" degrees per second and moving away from
+    // the center "outRate" units per second.
+    private static Pose RingAt(float leaderX, float leaderY, float leaderRot, float leaderSpeed, float radius, float angle, float rate,
+        float outRate = 0f)
     {
         float a = angle * AiMath.Rad;
         float x = leaderX + MathF.Sin(a) * radius;
         float y = leaderY + MathF.Cos(a) * radius;
         float omega = rate * AiMath.Rad;
         float lrad = leaderRot * AiMath.Rad;
-        float vx = MathF.Sin(lrad) * leaderSpeed + MathF.Cos(a) * omega * radius;
-        float vy = MathF.Cos(lrad) * leaderSpeed - MathF.Sin(a) * omega * radius;
+        float vx = MathF.Sin(lrad) * leaderSpeed + MathF.Cos(a) * omega * radius + MathF.Sin(a) * outRate;
+        float vy = MathF.Cos(lrad) * leaderSpeed - MathF.Sin(a) * omega * radius + MathF.Cos(a) * outRate;
         float speed = MathF.Sqrt(vx * vx + vy * vy);
         float rot = speed > 0.05f ? AiMath.Heading(0f, 0f, vx, vy) : AiMath.Heading(leaderX, leaderY, x, y);
         return new Pose { X = x, Y = y, Rot = rot, Speed = speed };
@@ -205,8 +211,8 @@ public static class FormationMotion
         if (slot.Kind == "ring")
         {
             if (slot.Relative) return HeldRing(leaderX, leaderY, leaderRot, leaderSpeed, slot, time, dial);
-            return RingAt(leaderX, leaderY, leaderRot, leaderSpeed, slot.Radius,
-                slot.Angle + slot.Spin * time + dial.Turn, slot.Spin + dial.TurnRate);
+            return RingAt(leaderX, leaderY, leaderRot, leaderSpeed, RingRadius(slot, dial),
+                slot.Angle + slot.Spin * time + dial.Turn, slot.Spin + dial.TurnRate, dial.PushRateOf(slot.Role));
         }
         if (slot.Kind == "points")
             return OnPoints(leaderX, leaderY, slot.FaceLocked ? leaderRot : 0f, slot, points, time);
@@ -437,6 +443,8 @@ public sealed class FormationActor
     public float HealthFraction = 1f;
     // Set by a previous "unshield": a shield link no longer covers this piece.
     public bool ShieldSuppressed;
+    // The leader only: the id of the state its AI is in (the leaderState condition of a link).
+    public string AiState = "";
     // Place in the chain behind the leader (0 = the piece right behind it, 1 = the next...). -1 = not a chain piece (the leader too:
     // it is the head of the chain). The killBehind action reads it.
     public int ChainIndex = -1;
@@ -451,6 +459,11 @@ public sealed class FormationOrder
     public bool ClearShield;
     public bool Kill;
     public float HealFraction;
+    // With Kill: seconds to wait before it, and the most when the piece rolls its own time (FormationDo.Delay, DelayMax).
+    public float Delay, DelayMax;
+
+    // The wait this order asks for, "roll" being a number from 0 to 1.
+    public float Wait(double roll) => DelayMax > Delay ? Delay + (DelayMax - Delay) * (float)roll : Delay;
     // Not for one piece: the formation goes to this state (FormationClock.GoTo). Empty otherwise.
     public string State = "";
 }
@@ -517,6 +530,13 @@ public static class FormationRules
     // The pieces that make a link fire this tick (one for a named piece or a health line, any number for "any").
     private static IEnumerable<FormationActor> Causes(FormationWhen when, IReadOnlyList<FormationActor> actors, HashSet<string> seenAlive)
     {
+        if (!string.IsNullOrWhiteSpace(when.LeaderState))
+        {
+            string wanted = when.LeaderState!.Trim();
+            FormationActor? boss = actors.FirstOrDefault(a => a.IsLeader && a.Alive && a.AiState.Equals(wanted, StringComparison.OrdinalIgnoreCase));
+            if (boss != null) yield return boss;
+            yield break;
+        }
         if (!string.IsNullOrWhiteSpace(when.Died))
         {
             if (when.Died!.Trim().Equals(FormationWhen.AnyPiece, StringComparison.OrdinalIgnoreCase))
@@ -553,7 +573,7 @@ public static class FormationRules
             foreach (FormationActor actor in actors)
             {
                 if (!actor.Alive || actor.Id.Equals(cause.Id, StringComparison.OrdinalIgnoreCase)) continue;
-                into.Add(new FormationOrder { ActorId = actor.Id, Kill = true, ClearShield = true });
+                into.Add(Death(actor, action));
             }
             return;
         }
@@ -565,7 +585,7 @@ public static class FormationRules
             foreach (FormationActor actor in actors)
             {
                 if (!actor.Alive || actor.ChainIndex <= cause.ChainIndex) continue;
-                into.Add(new FormationOrder { ActorId = actor.Id, Kill = true, ClearShield = true });
+                into.Add(Death(actor, action));
             }
             return;
         }
@@ -579,6 +599,11 @@ public static class FormationRules
             }
         }
     }
+
+    private static FormationOrder Death(FormationActor actor, FormationDo action) => new FormationOrder
+    {
+        ActorId = actor.Id, Kill = true, ClearShield = true, Delay = Math.Max(0f, action.Delay), DelayMax = Math.Max(0f, action.DelayMax)
+    };
 
     // "leader", an id, "next" (needs the piece that triggered the link), or "role:<name>".
     private static IEnumerable<FormationActor> Targets(IEnumerable<string> names, IReadOnlyList<FormationActor> actors, FormationActor? cause)

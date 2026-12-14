@@ -272,11 +272,16 @@ The leader's own flight is its AI. A chain will look like whatever that AI does:
 | `next` | the state that follows. Empty = the next in the list, and the first one after the last |
 | `turn` | degrees every `ring` piece advances around the leader during the state, clockwise. The advance is kept, so 420 leaves the ring 60 degrees further round |
 | `spin` | degrees every glued piece turns on itself during the state. 360 ends facing as before |
-| `ease` | true = the turn and the spin start and stop gently |
+| `push` | map units the `ring` pieces move away from the leader during the state (negative = closer), by role: `{"first": 1.7, "second": 2.9}`, `"*"` = every ring piece. Kept when the state ends. A ring piece born with a tiny `radius` (0.1) appears on the leader and a push brings it out |
+| `ease` | true = the turn, the spin and the push start and stop gently |
 
 `start` is the state the formation is born in (empty = the first). A ring with `"relative": true` in its `place` counts `angle` from the leader's nose, turns when the leader turns and keeps the pieces facing the way the leader faces; without it the angle is on the map. The states run on the formation's age; the server, the simulator and the Formation tab share `FormationClock.cs`.
 
 A link takes `"inState": ["turn"]` to count only in those states. Outside them a health line waits, while a death is not heard later. `"do": {"state": "turn"}` sends the formation to a state when the piece in `when.died` dies (`any` = each piece that dies), or when the piece in `when.member` (else the first living one of `when.role`) is down to `when.healthBelow`. The pieces that are left carry on after the leader dies, but the Formation tab does not offer the leader's death as this trigger.
+
+`"when": {"leaderState": "spread"}` fires (once) when the leader's AI is in its state `spread`. Use it with `"do": {"state": "<formation state>"}`: the AI holds the conditions (time, distance to the player, health), the formation holds the movement. The same AI state can carry the `member:<id>` summon line of the pieces that join at that moment.
+
+`killAll` and `killBehind` take `delay` and `delayMax`: `"do": {"kind": "killAll", "delay": 0.5, "delayMax": 1.5}` makes every piece blow up on its own, between half a second and a second and a half later.
 
 ## Examples to copy from
 
@@ -293,6 +298,7 @@ A link takes `"inState": ["turn"]` to count only in those states. Outside them a
 | Pods that fly to a slot and may stop | `formations\world\sergeant_pup.json`, place `follow`. |
 | Followers that keep up with a leader but aim and shoot on their own | `formations\world\laser_setter.json` with `brains\world\lasershipleader_ai.json` and `lasership_ai.json`: place `follow`, `leavePlace` on the aiming states, `killSummonsOnDeath`. The followers' range is a little longer than the leader's because they fly behind it. |
 | A ring that holds, then turns, and opens one shield at a time | `formations\world\sweeper.json`: states, a `relative` ring and shields that wait for the piece before. |
+| A ring that opens and a second one that comes out of the middle; pieces that die one by one after the leader | `formations\world\ghostship.json` with `brains\world\ghostship_ai.json`: two `ring` members (the second `summoned`, `radius` 0.1), a state with `push`, a `leaderState` link and a `killAll` with `delay` and `delayMax`. |
 | Phases, summons on a ring, a shield that waits for siblings | `brains\world\ambassador.json`. Not `formations\world\ambassador_body.json`. |
 
 ## The Great Pooper, as a worked case

@@ -11,6 +11,8 @@ public sealed class FormationClock
     // Degrees left by the states that already ended (the ring keeps its place from one state to the next).
     private float turned;
     private float spun;
+    // Map units each role of ring pieces has been moved out by the states that already ended (FormationStateDef.Push).
+    private readonly Dictionary<string, float> pushed = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
 
     public static FormationStateDef? Find(FormationFile file, string? id)
     {
@@ -24,6 +26,7 @@ public sealed class FormationClock
     {
         turned = 0f;
         spun = 0f;
+        pushed.Clear();
         entered = age;
         FormationStateDef? first = Find(file, file.Start)
             ?? file.States?.FirstOrDefault(s => s != null && !string.IsNullOrWhiteSpace(s.Id));
@@ -39,6 +42,7 @@ public sealed class FormationClock
             StateId = "";
             turned = 0f;
             spun = 0f;
+            pushed.Clear();
             return had;
         }
         FormationStateDef? current = Find(file, StateId);
@@ -84,7 +88,20 @@ public sealed class FormationClock
         float rate = 0f;
         if (current.Duration > 0f && progress < 1f)
             rate = current.Turn * (current.Ease ? 6f * progress * (1f - progress) : 1f) / current.Duration;
-        return new FormationDial(turned + current.Turn * done, spun + current.Spin * done, rate);
+        Dictionary<string, float>? push = null;
+        Dictionary<string, float>? pushRate = null;
+        if (pushed.Count > 0 || current.Push is { Count: > 0 })
+        {
+            push = new Dictionary<string, float>(pushed, StringComparer.OrdinalIgnoreCase);
+            foreach (KeyValuePair<string, float> pair in current.Push ?? new Dictionary<string, float>())
+            {
+                push[pair.Key] = push.GetValueOrDefault(pair.Key) + pair.Value * done;
+                if (current.Duration <= 0f || progress >= 1f) continue;
+                pushRate ??= new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+                pushRate[pair.Key] = pair.Value * (current.Ease ? 6f * progress * (1f - progress) : 1f) / current.Duration;
+            }
+        }
+        return new FormationDial(turned + current.Turn * done, spun + current.Spin * done, rate, 0f, push, pushRate);
     }
 
     private void Keep(FormationStateDef state, float progress)
@@ -92,6 +109,9 @@ public sealed class FormationClock
         float done = Curve(state, progress);
         turned = AiMath.NormalizeAngle(turned + state.Turn * done);
         spun = AiMath.NormalizeAngle(spun + state.Spin * done);
+        if (state.Push == null) return;
+        foreach (KeyValuePair<string, float> pair in state.Push)
+            pushed[pair.Key] = pushed.GetValueOrDefault(pair.Key) + pair.Value * done;
     }
 
     private float Progress(FormationStateDef state, double age) =>
@@ -114,16 +134,34 @@ public sealed class FormationClock
 // What the states have turned: added to the places of the glued pieces (FormationMotion.Place).
 public readonly struct FormationDial
 {
-    public FormationDial(float turn, float spin, float turnRate, float leaderTurnRate = 0f)
+    public FormationDial(float turn, float spin, float turnRate, float leaderTurnRate = 0f,
+        IReadOnlyDictionary<string, float>? push = null, IReadOnlyDictionary<string, float>? pushRate = null)
     {
         Turn = turn;
         Spin = spin;
         TurnRate = turnRate;
         LeaderTurnRate = leaderTurnRate;
+        this.push = push;
+        this.pushRate = pushRate;
+    }
+
+    private readonly IReadOnlyDictionary<string, float>? push;
+    private readonly IReadOnlyDictionary<string, float>? pushRate;
+
+    // Map units the ring pieces of this role have been moved out, and how fast they are moving now.
+    public float PushOf(string role) => Of(push, role);
+    public float PushRateOf(string role) => Of(pushRate, role);
+
+    private static float Of(IReadOnlyDictionary<string, float>? values, string role)
+    {
+        if (values == null) return 0f;
+        float sum = values.TryGetValue("*", out float all) ? all : 0f;
+        if (role.Length > 0 && role != "*" && values.TryGetValue(role, out float own)) sum += own;
+        return sum;
     }
 
     // The same, for a leader turning "rate" degrees per second: a ring held to it goes round with it.
-    public FormationDial WithLeaderTurning(float rate) => new FormationDial(Turn, Spin, TurnRate, rate);
+    public FormationDial WithLeaderTurning(float rate) => new FormationDial(Turn, Spin, TurnRate, rate, push, pushRate);
 
     // Degrees every ring piece has advanced around the leader.
     public readonly float Turn;

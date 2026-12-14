@@ -552,6 +552,8 @@ internal sealed class FormationCanvas : Control
         var summonedIds = new HashSet<string>(file.Expand().Where(s => s.Summoned).Select(s => s.Id), StringComparer.OrdinalIgnoreCase);
         foreach (KeyValuePair<string, (float X, float Y, float Rot)> pair in poses)
         {
+            // A summoned piece whose place is on the leader itself (born there, pushed out later by a state) would only pile up on it.
+            if (summonedIds.Contains(pair.Key) && AiMath.Distance(pair.Value.X, pair.Value.Y, lx, ly) < 0.5f) continue;
             Point p = ToScreen(pair.Value.X, pair.Value.Y);
             bool dead = health.TryGetValue(pair.Key, out float hp) && hp <= 0f;
             DrawShip(g, palette, p, pair.Value.Rot, units.TryGetValue(pair.Key, out string? unit) ? unit : "", dead, pair.Key == "leader");

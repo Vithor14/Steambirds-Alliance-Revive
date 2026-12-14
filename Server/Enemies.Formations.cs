@@ -13,6 +13,8 @@ public static partial class Enemies
         public readonly List<(float X, float Y)> Trail = new List<(float X, float Y)>();
         public readonly HashSet<string> SeenAlive = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public readonly HashSet<string> Fired = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // Pieces a link condemned to die later (FormationDo.Delay), and when.
+        public readonly Dictionary<Enemy, double> Dying = new Dictionary<Enemy, double>();
         // Which state of the formation file it is in and how far its states have turned the pieces.
         public readonly FormationClock Clock = new FormationClock();
         public double BornAt;
@@ -246,7 +248,8 @@ public static partial class Enemies
             {
                 Id = "leader", IsLeader = true, Alive = leaderAlive,
                 HealthFraction = f.Leader.MaxHp > 0f ? f.Leader.Health / f.Leader.MaxHp : 1f,
-                ShieldSuppressed = f.Leader.ShieldSuppressed
+                ShieldSuppressed = f.Leader.ShieldSuppressed,
+                AiState = f.Leader.Ai is { Brain.States.Length: > 0 } brain ? brain.State.Id : ""
             }
         };
         var byId = new Dictionary<string, Enemy>(StringComparer.OrdinalIgnoreCase) { ["leader"] = f.Leader };
@@ -287,10 +290,20 @@ public static partial class Enemies
                 who.Health = Math.Min(who.MaxHp, who.Health + who.MaxHp * order.HealFraction);
                 who.HealthChanged = true;
             }
-            if (order.Kill) kill.Add(who);
+            if (order.Kill)
+            {
+                float wait = order.Wait(Random.Shared.NextDouble());
+                if (wait > 0f) f.Dying.TryAdd(who, now + wait);
+                else kill.Add(who);
+            }
             if (order.Shield) ShieldLook(who, now, order.Effect);
         }
         PlaceParts(f, inst, now);
+        foreach (KeyValuePair<Enemy, double> pair in f.Dying.Where(p => now >= p.Value).ToList())
+        {
+            f.Dying.Remove(pair.Key);
+            if (inst.Enemies.TryGetValue(pair.Key.ShortId, out Enemy? still) && ReferenceEquals(still, pair.Key)) kill.Add(still);
+        }
         if (kill.Count == 0) return;
         foreach (Enemy who in kill)
         {

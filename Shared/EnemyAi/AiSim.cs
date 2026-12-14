@@ -173,6 +173,8 @@ public sealed class AiSim
     private readonly HashSet<string> formationSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> formationFired = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly FormationClock formationClock = new FormationClock();
+    // Pieces a link condemned to die later (FormationDo.Delay), and when.
+    private readonly Dictionary<AiSimUnit, double> formationDying = new Dictionary<AiSimUnit, double>();
 
     // The state the formation is in ("" when it has none).
     public string FormationStateId => formationClock.StateId;
@@ -312,6 +314,7 @@ public sealed class AiSim
         formationTrail.Clear();
         formationSeen.Clear();
         formationFired.Clear();
+        formationDying.Clear();
         SpawnFormation();
     }
 
@@ -322,6 +325,7 @@ public sealed class AiSim
         formationTrail.Clear();
         formationSeen.Clear();
         formationFired.Clear();
+        formationDying.Clear();
         formationClock.Start(file, Time);
         foreach (FormationSlot slot in file.Expand())
         {
@@ -683,7 +687,8 @@ public sealed class AiSim
         {
             Id = "leader", IsLeader = true, Alive = !Main.Dead,
             HealthFraction = Main.MaxHealth > 0f ? Main.Health / Main.MaxHealth : 1f,
-            ShieldSuppressed = Main.ShieldSuppressed
+            ShieldSuppressed = Main.ShieldSuppressed,
+            AiState = Main.StateId
         });
         var roleCount = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (AiSimUnit part in parts)
@@ -712,7 +717,17 @@ public sealed class AiSim
             if (!byId.TryGetValue(order.ActorId, out AiSimUnit? who) || who.Dead) continue;
             if (order.ClearShield) { who.ShieldSuppressed = true; who.SetShield(false); }
             if (order.HealFraction > 0f) who.Damage(-order.HealFraction);
-            if (order.Kill) { who.ShieldSuppressed = true; who.SetShield(false); who.Damage(2f); }
+            if (order.Kill)
+            {
+                float wait = order.Wait(Rng.NextDouble());
+                if (wait > 0f) formationDying.TryAdd(who, Time + wait);
+                else who.Damage(2f);
+            }
+        }
+        foreach (KeyValuePair<AiSimUnit, double> pair in formationDying.Where(p => Time >= p.Value).ToList())
+        {
+            formationDying.Remove(pair.Key);
+            pair.Key.Damage(2f);
         }
         ApplyShieldFlags(Main, "leader", orders);
         foreach (AiSimUnit part in parts) ApplyShieldFlags(part, part.SlotId, orders);
