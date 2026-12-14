@@ -2,9 +2,92 @@
   "format": 1,
   "id": "lasershipleader_ai",
   "name": "lasershipleader_ai",
-  "author": "",
-  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
-  "initial": "main",
-  "states": [{"id": "main", "move": {"mode": "builtin", "builtin": "charge"}, "fire": {"enabled": true}}],
-  "units": ["lasershipleader"]
+  "author": "Steambirds Revive",
+  "description": "The Setter Master (lasershipleader) with its three Irish Setters. It drifts slowly near where it was born. A player within 30 units is seen and it flies at them (past 45 it goes back to drifting). Its main gun, a fan of three shots 90 degrees apart aimed at the player, fires as soon as the player is in its reach (11 units). With the player within 7.5 units it stops and turns to them, and once they are inside its front cone (25 degrees to each side) the tip of the ship glows (the lockon gun) for 2 seconds. A player who leaves the cone during that time cancels the charge: it stays put 0.5 seconds and goes on following. Otherwise it fires its laser (main2) straight ahead and does not turn at all while it does; then it follows for 8 seconds, the time the laser needs to reload, before it can charge again. The main fan never stops. Its three Irish Setters die 1 second after it. Reconstruction from a description of the fight: the original AI lived only on the server and is lost.",
+  "units": ["lasershipleader"],
+  "killSummonsOnDeath": true,
+  "killSummonsAfter": 1,
+  "initial": "drift",
+  "states": [
+    {
+      "id": "drift",
+      "graphX": 40,
+      "graphY": 100,
+      "move": {"mode": "wander", "distance": 25, "interval": 8, "speed": 0.4},
+      "fire": {"enabled": true, "guns": [0]},
+      "transitions": [
+        {"to": "chase", "when": [{"type": "playerWithin", "value": 30}]}
+      ]
+    },
+    {
+      "id": "chase",
+      "graphX": 250,
+      "graphY": 100,
+      "move": {"mode": "approach", "speed": 0.8},
+      "fire": {"enabled": true, "guns": [0]},
+      "transitions": [
+        {"to": "drift", "when": [{"type": "hasTarget", "not": true}]},
+        {"to": "drift", "when": [{"type": "playerBeyond", "value": 45}]},
+        // The second keeps a cancelled charge visible: it flies again before it can stop for the next one.
+        {"to": "aim", "when": [{"type": "timeInState", "value": 1}, {"type": "playerWithin", "value": 7.5}]}
+      ]
+    },
+    {
+      "id": "aim",
+      "graphX": 460,
+      "graphY": 100,
+      "move": {"mode": "hold", "facing": "player"},
+      "fire": {"enabled": true, "guns": [0]},
+      "transitions": [
+        {"to": "charge", "when": [{"type": "facingTarget", "value": 25}]},
+        {"to": "chase", "when": [{"type": "hasTarget", "not": true}]},
+        {"to": "chase", "when": [{"type": "playerBeyond", "value": 10}]}
+      ]
+    },
+    {
+      "id": "charge",
+      "graphX": 670,
+      "graphY": 100,
+      "move": {"mode": "hold", "facing": "player"},
+      "fire": {"enabled": true, "guns": [0, 2]},
+      "transitions": [
+        {"to": "cancel", "when": [{"type": "facingTarget", "value": 25, "not": true}]},
+        {"to": "laser", "when": [{"type": "timeInState", "value": 2}]}
+      ]
+    },
+    {
+      "id": "cancel",
+      "graphX": 670,
+      "graphY": 260,
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": true, "guns": [0]},
+      "transitions": [
+        {"to": "chase", "when": [{"type": "timeInState", "value": 0.5}]}
+      ]
+    },
+    {
+      // Does not turn: the laser goes where the nose pointed when the charge ended. "always" so a player who moved out of
+      // its reach does not stop the shot (only leaving the cone during the charge does).
+      "id": "laser",
+      "graphX": 880,
+      "graphY": 100,
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": true, "guns": [0, 1], "always": true},
+      "transitions": [
+        {"to": "reload", "when": [{"type": "timeInState", "value": 1.5}]}
+      ]
+    },
+    {
+      "id": "reload",
+      "graphX": 460,
+      "graphY": 260,
+      "move": {"mode": "approach", "speed": 0.8},
+      "fire": {"enabled": true, "guns": [0]},
+      "transitions": [
+        {"to": "drift", "when": [{"type": "hasTarget", "not": true}]},
+        {"to": "drift", "when": [{"type": "playerBeyond", "value": 45}]},
+        {"to": "chase", "when": [{"type": "timeInState", "value": 8}]}
+      ]
+    }
+  ]
 }

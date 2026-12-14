@@ -125,6 +125,8 @@ public sealed class AiOutput
     public string ShieldEffect = "";
     // Engine plume of the state that is running now ("" = none). Stays for the whole state.
     public string Trail = "";
+    // The move of the state says a formation piece in a follow place flies it itself (AiMove.LeavePlace).
+    public bool LeavePlace;
 
     // Units to summon this tick (empty most of the time).
     public readonly List<AiSummonOrder> Summons = new List<AiSummonOrder>();
@@ -262,6 +264,7 @@ public sealed class AiRuntime
             o.TopSpeed = 0f;
             o.ShieldOn = false;
             o.Trail = "";
+            o.LeavePlace = false;
             return o;
         }
 
@@ -792,6 +795,7 @@ public sealed class AiRuntime
 
         o.State = state;
         o.Hold = false;
+        o.LeavePlace = m.LeavePlace;
         o.Thrown = false;
         o.UseBuiltin = false;
         o.Builtin = "";

@@ -16,7 +16,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 |---|---:|---:|---:|---:|
 | Open world: City Ruins | 15 | 12 | 12 | 7 |
 | Open world: Mecha Hunting Grounds | 7 | 6 | 6 | 0 |
-| Open world: Local Guard Post | 8 | 8 | 8 | 1 |
+| Open world: Local Guard Post | 8 | 8 | 8 | 2 |
 | Open world: Poison Farms | 8 | 7 | 5 | 2 |
 | Open world: Dog Base | 9 | 8 | 2 | 0 |
 | Open world: Graveyard | 27 | 26 | 4 | 2 |
@@ -49,7 +49,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Dungeon: Training Grounds (tutorial) | 45 | 7 | 1 | 0 |
 | Open world: event bosses | 7 | 6 | 6 | 0 |
 | Not in any biome or dungeon | 955 | 387 | 5 | 0 |
-| **Whole game (each unit once)** | **1635** | **860** | **121** | **25** |
+| **Whole game (each unit once)** | **1635** | **860** | **121** | **26** |
 
 ## Open world: City Ruins
 
@@ -101,8 +101,8 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 - [x] `gridboss` - Guard Turret - AI `gridboss_ai`
 - [x] `gridbosssaucer` - Cation Beam - AI `gridbosssaucer_ai`
-- [x] `lasership` - Irish Setter - AI `lasership_ai`
-- [x] `lasershipleader` - Setter Master - AI `lasershipleader_ai`
+- [x] `lasership` - Irish Setter - AI `lasership_ai` - **part of formation** `laser_setter`
+- [x] `lasershipleader` - Setter Master - AI `lasershipleader_ai` - **leads formation** `laser_setter`
 - [x] `ninjaA` - Bomb Kitten - AI `ninjaa_ai`
 - [x] `pod` - Riflepup - AI `formation_sergeant_pup_pod1`, `world_formation_turret` - **part of formation** `sergeant_pup`
 - [x] `podleader` - Pug Sergeant - AI `world_podleader` - **leads formation** `sergeant_pup`

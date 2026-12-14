@@ -124,6 +124,10 @@ internal static class AiFields
             note: _ => AiUnitBase.UnitSpeed());
         yield return Number("move.turnMult", "Turn multiplier", 1, 0.1, 20, 0.1, "Multiplies how fast the unit may turn and how fast it spins (Spin degrees/s). 1 = as the unit says.",
             note: MoveNote("turnMult", 1, (_, factor) => AiUnitBase.OfUnitTurn(factor)));
+        yield return new FieldSpec("move.leavePlace", "Leaves its formation place", FieldKind.Bool)
+        {
+            Help = "A piece of a formation in a follow place flies this move by itself while the state lasts, instead of flying to its place; it goes back when a state without this begins (the Irish Setters stop to aim their lasers). Chain, slot, ring and point places are bolted on and ignore it, as does a unit in no formation."
+        };
         yield return Number("move.jitter", "Dash angle random", 0, 0, 90, 1, "zigzag: the dash angle varies by up to this many degrees.", UsedBy("zigzag"));
         yield return Number("move.pause", "Pause between dashes (s)", 0, 0, 5, 0.1,
             "zigzag: it stops and faces the player between dashes. steps: extra seconds stopped at each corner after the turn. 0 means only the time the turn itself takes.",

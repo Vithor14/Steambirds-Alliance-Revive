@@ -225,7 +225,7 @@ A summoned unit joins the summoner's group and room. In the open world it stays 
 
 ## Formations
 
-A formation is not an AI. It says who is born with the leader, where they sit, and which links tie them together. Each piece still has its own AI. Glued pieces (`chain`, `slot`, `ring`, `points`) do not fly their AI's move; the formation places them, and the AI only shoots. `free` flies its own AI. `follow` flies toward its offset and may stop there (the Sergeant Pup's pods). `chain` rides the path the leader has already flown, `distance` behind the piece in front (0 uses the file's `spacing`).
+A formation is not an AI. It says who is born with the leader, where they sit, and which links tie them together. Each piece still has its own AI. Glued pieces (`chain`, `slot`, `ring`, `points`) do not fly their AI's move; the formation places them, and the AI only shoots. `free` flies its own AI. `follow` flies toward its offset and may stop there (the Sergeant Pup's pods); a state of its AI with `move.leavePlace` makes that piece fly the state's move by itself until a state without it begins (the Irish Setters). `chain` rides the path the leader has already flown, `distance` behind the piece in front (0 uses the file's `spacing`).
 
 ```json
 {
@@ -291,6 +291,7 @@ A link takes `"inState": ["turn"]` to count only in those states. Outside them a
 | Born as another unit, then swell back | `puffer_small.json` and `pufferfish_ai.json`. `becomes` on a state. As the *first* state it is a swap at birth. |
 | A chain that follows the head, and dies from the break backward | `formations\world\centipede.json` plus `centipede_ai.json` (`waveAngle` on the head). |
 | Pods that fly to a slot and may stop | `formations\world\sergeant_pup.json`, place `follow`. |
+| Followers that keep up with a leader but aim and shoot on their own | `formations\world\laser_setter.json` with `brains\world\lasershipleader_ai.json` and `lasership_ai.json`: place `follow`, `leavePlace` on the aiming states, `killSummonsOnDeath`. The followers' range is a little longer than the leader's because they fly behind it. |
 | A ring that holds, then turns, and opens one shield at a time | `formations\world\sweeper.json`: states, a `relative` ring and shields that wait for the piece before. |
 | Phases, summons on a ring, a shield that waits for siblings | `brains\world\ambassador.json`. Not `formations\world\ambassador_body.json`. |
 

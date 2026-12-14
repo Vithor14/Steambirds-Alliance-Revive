@@ -331,12 +331,17 @@ public static partial class Enemies
         else if (!enemy.Aggro && (enemy.Type.AggroRadius <= 0f || dist <= enemy.Type.AggroRadius)) enemy.Aggro = true;
 
         // Glued to a leader (a train car, a pod, a ring piece): UpdateFormations places it. The AI still runs so it can shoot.
+        // A follower whose state flies on its own (AiMove.LeavePlace) goes on below, like a unit in no formation.
+        AiOutput? stepped = null;
         if (enemy.Formation != null && enemy.PartIndex >= 0)
         {
             if (enemy.Ai != null)
-                BrainStep(inst, enemy, now, dt, Math.Min(enemy.VelMin, enemy.VelMax), enemy.VelMax, validTarget, log);
-            enemy.Vel = enemy.Formation.Leader.Vel;
-            return;
+                stepped = BrainStep(inst, enemy, now, dt, Math.Min(enemy.VelMin, enemy.VelMax), enemy.VelMax, validTarget, log);
+            if (!LeftFormationPlace(enemy))
+            {
+                enemy.Vel = enemy.Formation.Leader.Vel;
+                return;
+            }
         }
 
         // Fixed cannon: does not move or turn; it fires straight where it points (see Fire). A mine does not move either.
@@ -360,7 +365,8 @@ public static partial class Enemies
         if (enemy.Ai != null)
         {
             // The AI picks the destination itself ("brain"), or hands the flight to one of the built-in ones below.
-            AiOutput brain = BrainStep(inst, enemy, now, dt, velMin, velMax, validTarget, log);
+            // A follower that left its place has already stepped its AI this tick (above).
+            AiOutput brain = stepped ?? BrainStep(inst, enemy, now, dt, velMin, velMax, validTarget, log);
             if (brain.TurnMult > 0f) turnRate *= brain.TurnMult;
             if (brain.TopSpeed > 0f)
             {
@@ -537,8 +543,9 @@ public static partial class Enemies
             }
         }
 
-        // Separation: enemies do not stack. A unit that slides (a locked guard, a dash) keeps the place its AI gives it.
-        if (!slide && mode != "drill")
+        // Separation: enemies do not stack. A unit that slides (a locked guard, a dash) keeps the place its AI gives it, and one
+        // that holds does not move anyway: the push would only swing its nose off where its state points it.
+        if (!slide && !brainHold && mode != "drill")
         {
             foreach (Enemy outro in inst.Enemies.Values)
             {
@@ -614,6 +621,13 @@ public static partial class Enemies
 
         // The walls inside the room (pillars, narrowings, the sides of a corridor): the unit stops at them and slides along.
         if (mode != "drill") KeepOutOfWalls(inst, enemy, prevX, prevY);
+    }
+
+    // A follower of a formation flies on its own while the state of its AI says so (AiMove.LeavePlace). Only the "follow" place
+    // can be left: the others are bolted to the leader.
+    private static bool LeftFormationPlace(Enemy enemy)
+    {
+        return enemy.Formation != null && enemy.Ai != null && enemy.Ai.Out.LeavePlace && enemy.FormationSlot?.Kind == "follow";
     }
 
     // Degrees per second the body of the unit turns by itself in the state it is in (0 = it does not). The turn multipliers

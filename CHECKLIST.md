@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
 | 16 | Launcher — Server tab | 15 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 9 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 35 | 2 | 0 |
-| | **Total** | **236** | **11** | **6** |
+| 18 | Editors: maps, AI and formations | 36 | 2 | 0 |
+| | **Total** | **237** | **11** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -358,6 +358,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Enemy AI and Formation: new generic options (0.14.1): arc move, hold facing, sway, unit swap (`becomes`, also at birth), `turned` and `summonerInState` conditions, formation `killBehind`; the Rhino, Bomb Kitten, Catipede and Pufferfish are made with them (`docs\enemy-ai.md`); checked in the simulator and the launcher window, not played in the game
 - [x] Enemy AI: a summon line can keep its timer when the state is left and entered again (0.15.0, `keepTimer`); off still summons at once on every entry
 - [x] Enemy AI: thrown units (0.15.2): the `toss` move and a landing point on the summon line; the Robo Bomber and its Brother Bombers are made with them; checked in the simulator and the launcher window, not played
+- [x] Enemy AI: a follower can leave its formation place (0.15.2, `leavePlace`); the Setter Master and its Irish Setters are made with it; checked in a headless simulator run and in the launcher window, not played
 - [x] Enemy AI: dash on a locked heading and `hitInState` (0.15.0); the Great Pooper wanders and drops Waste Bombs when hit (`minelayer_ai`, `minelayergrenade_ai`); guide `docs/writing-enemy-ai.md`
 - [x] Enemy AI: a state can play an engine plume while it lasts (0.15.0, `trail`: `darkSmoke` or `darkSmokeSlow`; the Rhino's dash); needs plugin 1.35.0; checked in the launcher window, not played
 - [x] Enemy AI checklist of every unit by biome and dungeon (`docs/enemy-ai-checklist.md`, written by `tools\make_ai_checklist.py`): which units have an AI, which are formation pieces

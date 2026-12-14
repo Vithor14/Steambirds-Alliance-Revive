@@ -86,6 +86,8 @@ public sealed class AiSimUnit
     // The slot of a ring summon this unit holds, -1 when it was not placed on a ring.
     public int RingSlot = -1;
     public FormationSlot? Slot;
+    // A follower whose state flies on its own (AiMove.LeavePlace), as on the server: only the "follow" place can be left.
+    public bool LeftPlace => Glued && Slot?.Kind == "follow" && Last?.LeavePlace == true;
     public bool ShieldSuppressed;
 
     // Where the unit starts, and where it comes back when it dies.
@@ -446,13 +448,14 @@ public sealed class AiSimUnit
             }
         }
 
-        if (o != null && !Glued && o.Thrown && Control == AiSimControl.Ai)
+        bool placed = Glued && !LeftPlace;
+        if (o != null && !placed && o.Thrown && Control == AiSimControl.Ai)
         {
             // Thrown (the toss move), as the server applies it.
             Thrown = true;
             AiMotion.Thrown(ref X, ref Y, ref Rot, ref Vel, o, AiMotion.ScaledSpin(o.SpinRate, o.TurnMult, Tuning.TurnMult), dt);
         }
-        else if (o != null && !Glued)
+        else if (o != null && !placed)
         {
             if (Thrown)
             {

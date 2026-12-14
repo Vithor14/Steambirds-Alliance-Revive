@@ -81,6 +81,11 @@ unit's own speed (1.2 = a fifth faster). The launcher's simulator only approxima
 `speed` is a fraction of the unit's top speed (1 = top speed; the unit type's `speedMultiplier` applies).
 `spin`: 1 clockwise, -1 counter-clockwise, 0 random per unit. `lead` and `interval` are seconds, `distance` is in units.
 
+`leavePlace` (true or false, any mode): for a piece of a formation in a `follow` place. While the state lasts it flies this move
+by itself instead of flying to its place, and it goes back to the place when a state without it begins. The other places (`chain`,
+`slot`, `ring`, `points`) are bolted on and ignore it, as does a unit in no formation. The Irish Setters use it to stop and
+charge their lasers on their own.
+
 ### `fire`
 
 `enabled` (shoots or not), `guns` (gun mounts that shoot, empty = the unit type's), `rateMult` (fire rate multiplier),

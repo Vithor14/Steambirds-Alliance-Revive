@@ -180,6 +180,9 @@ public static partial class Enemies
                 part.PartIndex = slot.Glued ? glued++ : -1;
                 part.Summoner = leader;
                 part.Leader = leader;
+                // As free as its leader, whatever its type says: a follower that leaves its place (AiMove.LeavePlace) flies by
+                // itself and must not be pulled into the arena square of a room the open world does not have.
+                part.FreeRoam |= leader.FreeRoam;
                 part.SummonUnit = slot.Unit;
                 part.SummonRole = slot.Role;
                 part.FormationMemberId = slot.Id;
@@ -325,6 +328,8 @@ public static partial class Enemies
         foreach (Enemy part in f.Parts)
         {
             if (!inst.Enemies.ContainsKey(part.ShortId) || part.FormationSlot == null || !part.FormationSlot.Glued) continue;
+            // A follower flying a move of its own (AiMove.LeavePlace) is moved by Think, not placed.
+            if (LeftFormationPlace(part)) continue;
             FormationSlot slot = part.FormationSlot;
             FormationMotion.Pose pose = FormationMotion.Place(slot, f.AnchorX, f.AnchorY, f.AnchorRot, leader.Vel, def.Spacing,
                 f.Trail, def.Points, (float)age, dial);
@@ -411,6 +416,7 @@ public static partial class Enemies
             fresh.Rot = pose.Rot;
             fresh.Group = leader.Group;
             fresh.Area = leader.Area;
+            fresh.FreeRoam |= leader.FreeRoam;
             fresh.Summoner = leader;
             fresh.Leader = leader;
             fresh.SummonUnit = slot.Unit;

@@ -65,6 +65,20 @@ In the Enemy AI tab the field is **Around (orbit, wander)** and the movement is 
 Together with the new `around` it makes the guards of a boss: a state that wanders around `summoner`, and a transition on `summonerDead` to a state that goes for the player. The server and the simulator both feed it (`AiSense.SummonerDied`).
 Documented in `Server\ai\README.md` and `docs\writing-enemy-ai.md`, with a recipe in the examples table. Checked with the real `AiRuntime` outside the game; not flown in the game yet.
 
+**Setter Master and Irish Setters.**
+The Setter Master (`lasershipleader`, lowlands of the open world) now comes with three Irish Setters (`formations\world\laser_setter.json`) and both have their own fight (`lasershipleader_ai`, `lasership_ai`).
+It drifts slowly; a player within 30 units is chased. Its main gun (three shots in a fan, aimed at the player) fires as soon as the player is in reach and never stops. Closer than 7.5 units it stops, turns to the player and, with them inside 25 degrees of its nose, the tip glows for 2 seconds; then it fires its laser straight ahead without turning at all. A player who leaves that cone during the glow cancels it: the ship waits 0.5 seconds and follows again.
+The Irish Setters follow it, and charge the same laser by their own distance and their own cone: one leaving the leader's cone may still be inside theirs, and then only they fire. They start at 9 units, not 7.5: they fly behind the leader, and this way all four stop together.
+The laser needs 10 seconds to reload (the game's value), so none of them charges again for 8 seconds. The three die 1 second after the leader (no XP or loot, as for any unit that goes with its summoner).
+Reconstruction from a description of the fight: the distances are ours, the guns are the game's.
+Checked in a headless run of the simulator with these files and in the launcher window; not played in the game yet.
+
+**A follower can leave its place in a formation.**
+New switch **Leaves its formation place** (`move.leavePlace`): while the state lasts, a piece in a `follow` place flies that move by itself (it can stop and aim on its own) and goes back to its place when a state without the switch begins. The other places ignore it. The server and the simulator run it.
+
+**Fix: a unit that stands still keeps the heading its state gives it.**
+Other units near a `hold` state pushed its nose aside (the push that keeps enemies from stacking changed where it turned to, without moving it). It no longer does.
+
 **Formation states.**
 A formation can now have states: phases of the whole formation, each with an id, a duration, the state that follows it, how far the ring pieces turn around the leader (`turn`), how far the glued pieces turn on themselves (`spin`) and whether that starts and stops gently (`ease`).
 The turn adds up and is kept, so a turn of 420 degrees leaves a ring 60 degrees further round. The formation is born in `start` (or in its first state); a state of 0 seconds has no end of its own.

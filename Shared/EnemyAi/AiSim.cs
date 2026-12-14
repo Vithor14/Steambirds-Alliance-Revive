@@ -720,7 +720,8 @@ public sealed class AiSim
         FormationDial dial = formationClock.At(file, Time);
         foreach (AiSimUnit part in parts)
         {
-            if (part.Dead || part.Slot == null || !part.Glued) continue;
+            // A follower flying a move of its own (AiMove.LeavePlace) was moved by its own step.
+            if (part.Dead || part.Slot == null || !part.Glued || part.LeftPlace) continue;
             FormationSlot slot = part.Slot;
             FormationMotion.Pose pose = FormationMotion.Place(slot, Main.X, Main.Y, Main.Rot, Main.Vel, file.Spacing,
                 formationTrail, file.Points, (float)Time, dial);

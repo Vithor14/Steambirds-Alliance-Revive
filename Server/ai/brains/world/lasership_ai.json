@@ -2,9 +2,88 @@
   "format": 1,
   "id": "lasership_ai",
   "name": "lasership_ai",
-  "author": "",
-  "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
-  "initial": "main",
-  "states": [{"id": "main", "move": {"mode": "builtin", "builtin": "charge"}, "fire": {"enabled": true, "always": true}}],
-  "units": ["lasership"]
+  "author": "Steambirds Revive",
+  "description": "The Irish Setter (lasership). Beside the Setter Master (the laser_setter formation) it keeps its place and follows the leader, shooting nothing. It charges its laser on its own, by distance and not by what the leader is doing: with a player within 9 units of itself (the leader's 7.5 and the little it flies behind it, so they stop together) it leaves its place, stops and turns to them, and once they are inside its front cone (25 degrees to each side) the tip glows (the lockon gun) for 2 seconds. A player who leaves its cone cancels the charge (it stays put 0.5 seconds and returns to its place), even if the leader and the others still have them in theirs. Otherwise it fires its laser straight ahead without turning, returns to its place and cannot charge again for 8 seconds, the time the laser needs to reload. A lone one (no formation) drifts, flies at a player it sees within 30 units and fights the same way. Reconstruction from a description of the fight: the original AI lived only on the server and is lost.",
+  "units": ["lasership"],
+  "initial": "drift",
+  "states": [
+    {
+      // The moves of "drift", "follow" and "reload" are only seen on a lone Irish Setter: in the formation it flies to its place.
+      "id": "drift",
+      "graphX": 40,
+      "graphY": 100,
+      "move": {"mode": "wander", "distance": 25, "interval": 8, "speed": 0.4},
+      "fire": {"enabled": false},
+      "transitions": [
+        {"to": "follow", "when": [{"type": "playerWithin", "value": 30}]}
+      ]
+    },
+    {
+      "id": "follow",
+      "graphX": 250,
+      "graphY": 100,
+      "move": {"mode": "approach", "speed": 0.8},
+      "fire": {"enabled": false},
+      "transitions": [
+        {"to": "drift", "when": [{"type": "hasTarget", "not": true}]},
+        {"to": "drift", "when": [{"type": "playerBeyond", "value": 45}]},
+        {"to": "aim", "when": [{"type": "timeInState", "value": 1}, {"type": "playerWithin", "value": 9}]}
+      ]
+    },
+    {
+      "id": "aim",
+      "graphX": 460,
+      "graphY": 100,
+      "move": {"mode": "hold", "facing": "player", "leavePlace": true},
+      "fire": {"enabled": false},
+      "transitions": [
+        {"to": "charge", "when": [{"type": "facingTarget", "value": 25}]},
+        {"to": "follow", "when": [{"type": "hasTarget", "not": true}]},
+        {"to": "follow", "when": [{"type": "playerBeyond", "value": 11}]}
+      ]
+    },
+    {
+      "id": "charge",
+      "graphX": 670,
+      "graphY": 100,
+      "move": {"mode": "hold", "facing": "player", "leavePlace": true},
+      "fire": {"enabled": true, "guns": [1]},
+      "transitions": [
+        {"to": "cancel", "when": [{"type": "facingTarget", "value": 25, "not": true}]},
+        {"to": "laser", "when": [{"type": "timeInState", "value": 2}]}
+      ]
+    },
+    {
+      "id": "cancel",
+      "graphX": 670,
+      "graphY": 260,
+      "move": {"mode": "hold", "face": false, "leavePlace": true},
+      "fire": {"enabled": false},
+      "transitions": [
+        {"to": "follow", "when": [{"type": "timeInState", "value": 0.5}]}
+      ]
+    },
+    {
+      "id": "laser",
+      "graphX": 880,
+      "graphY": 100,
+      "move": {"mode": "hold", "face": false, "leavePlace": true},
+      "fire": {"enabled": true, "guns": [0], "always": true},
+      "transitions": [
+        {"to": "reload", "when": [{"type": "timeInState", "value": 1.5}]}
+      ]
+    },
+    {
+      "id": "reload",
+      "graphX": 460,
+      "graphY": 260,
+      "move": {"mode": "approach", "speed": 0.8},
+      "fire": {"enabled": false},
+      "transitions": [
+        {"to": "drift", "when": [{"type": "hasTarget", "not": true}]},
+        {"to": "drift", "when": [{"type": "playerBeyond", "value": 45}]},
+        {"to": "follow", "when": [{"type": "timeInState", "value": 8}]}
+      ]
+    }
+  ]
 }

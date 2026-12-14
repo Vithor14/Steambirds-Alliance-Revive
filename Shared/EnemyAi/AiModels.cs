@@ -71,6 +71,10 @@ public sealed class AiMove
     public float TopSpeed { get; set; }
     // Multiplies how fast the unit may turn in this state (1 = as the unit says).
     public float TurnMult { get; set; } = 1f;
+    // A piece of a formation in a "follow" place flies this move by itself while the state lasts, instead of flying to its
+    // place, and goes back to the place when a state without this begins (the Irish Setters stop to aim their lasers). The other
+    // places (chain, slot, ring, points) are bolted on and ignore it, as does a unit that is in no formation.
+    public bool LeavePlace { get; set; }
     // Random shove of the destination, in units. 0 = none.
     public float Jitter { get; set; }
     // Seconds of coasting between dashes (zigzag and any other mode). 0 = never.
