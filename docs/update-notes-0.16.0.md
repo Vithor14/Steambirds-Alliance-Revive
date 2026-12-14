@@ -1,6 +1,6 @@
-# Steambirds Alliance Revive 0.15.2
+# Steambirds Alliance Revive 0.16.0
 
-**Status: not released.** Changes for 0.15.2 go here until the release.
+**Status: released (14/12/2026).** English notes for GitHub: `release-notes-0.16.0.md`. Later changes go to `update-notes-0.16.1.md`.
 
 Base: 0.15.1 (11/12/2026). Client **201219.1413**. Steambirds Quieter goes from 1.35.0 to **1.36.0** (export of the shot pictures).
 
@@ -172,6 +172,68 @@ New box of the whole AI, **Comes alone in the open world** (`comesAlone`): the u
 
 **Fix: `turned` right as a turn away starts.**
 A state that turns its back on the player (`hold` facing `away`) counted a unit still facing the player as already turned on its first tick.
+
+**Estate Guard.**
+The open-world unit `vampire` of Noble Estates has its own AI (`brains\world\vampire_ai.json`). It flies at a player who comes within 40 units, at its own top speed, and fires its double shot once the gun can reach (about 8 units). Within 5 units it fights like the Rhino: it points at the player, dashes straight ahead with its fire trail and the purple engine plume, stops, fires one double shot where the Rhino fires its fan, and drifts for 3 to 5 seconds before chasing again.
+Reconstruction: the original AI lived only on the server and is lost.
+Run in the simulator's code; not played in the game yet.
+
+## Units made or changed
+
+Every unit below has an AI or a formation that is new in 0.16.0, or that fights differently than in 0.15.1. The original AI lived only on the server and is lost, so all of them are reconstructions.
+
+### New
+
+**Dog Base**
+- **Terrier Carrier:** wanders near where it was born and shoots players within 20 units; six Mini-Terriers follow behind it, shooting.
+- **Mini-Terrier:** wanders; between 5 and 12.5 units it stops and shoots, closer than that it closes in with its second gun.
+- **Max-Terrier:** orbits the player and, when one is within 15 units, calls up to three Mini-Terriers.
+- **Greyhound:** dashes at the player with engine smoke, flies off for a moment after passing, turns back and dashes again.
+- **Alpha Dog:** leads eight Beta Dogs and is shielded until all of them are dead.
+- **Beta Dog:** swarms around the Alpha Dog and shoots.
+
+**Graveyard**
+- **Ghost Train:** a train of six that circles the player; a car that dies takes the ones behind it.
+- **Wraith:** weaves at the player and calls three Skulls that fly beside it, again every 30 seconds.
+- **Zombie Herder:** wanders until a player is within 10 units, then raises up to twelve Zombies, one a second.
+- **Zombie:** weaves at the player firing, and backs off for a few seconds after passing.
+
+**Noble Estates**
+- **Bureaucat:** moves in straight steps on a grid, stopping between them, and shoots all the time.
+- **Estate Guard**, **Slave Driver** and **Slave Worker** (see Enemy AI).
+
+**Robot Factory**
+- **Robot Snake:** a swaying snake of eleven pieces; only the head and the tail can be damaged, and killing either destroys all of it.
+- **Robo Bomber** and **Brother Bomber** (see Enemy AI).
+
+**Hospital Area**
+- **Disinfector** (see Enemy AI).
+
+**Tutorial missions** (see Tutorial missions)
+- Open world: **Com Platform**, **Com Grenadier**, **Depot Guardian**.
+- Forward Base: **Base Commander**, **Catipede Guard**, **Guard Cat**, **Nefarious Lobber**.
+- Catipede Nest: **Catipede Guard**, **Hunter Crawler**, **Noble Crawler**, **Laser Eye**, **Laser Turret**, **Firefly**.
+
+**Others**
+- **Laser Cannon** (The Three Brothers): stays put and shoots.
+- **Hyena:** circles the player; below 40% health it dives and passes again and again, firing 60% faster.
+- **Disciple of Bast:** drifts near its summoner and comes in to shoot, in turns.
+
+### Changed
+- **Guard Turret:** shoots from 22 units (was 10) and launches its three Cation Beams together, in a ring, every 30 seconds.
+- **Zookeeper:** turns left or right at random after each step instead of walking a square, and keeps up to ten Laser Fences (was four).
+- **Bomb Kitten:** turns more slowly after its run and shoots only once it faces the player, two seconds later at the soonest.
+- **Dark Squid:** flies much faster (top speed 9 instead of 2).
+- **Pufferfish:** after its first blast, it fires its ring only while a player is in reach.
+- **Skull:** has its own AI: it hunts a player it sees from 60 units and shoots up close, in the open world, in the Ghost Ship's rings and beside the Wraith. The unused `formation_ghostship_m8` AI, which claimed the same unit, was removed.
+- **Ghost Ship**, **Time Ghost**, **Setter Master** and **Irish Setter** (see Enemy AI).
+
+### For players who update
+An update never replaces a file you already have, so these units keep their old AI until you delete the file and `server\defaults-delivered.txt` and start the launcher again (that also brings back any other data file you had deleted):
+- `server\ai\brains\world\`: `gridboss_ai.json`, `gridleader.json`, `ninjaa_ai.json`, `pufferfish_ai.json`, `squid_ai.json`, `lasership_ai.json`, `lasershipleader_ai.json`, `world_formation_turret.json`.
+- `server\ai\formations\world\ghostship.json` (the two rings of Skulls).
+
+For lone Skulls to use their new AI, also delete `server\ai\brains\world\formation_ghostship_m8.json`.
 
 ## Map and room editors
 

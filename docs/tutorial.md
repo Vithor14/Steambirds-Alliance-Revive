@@ -81,7 +81,7 @@ Technical reference of the rebuilt tutorial (client 201219.1413). Written on 14/
 - Supply crate.
 - Boss: created at "Prepare yourself!".
 
-## The other versions (0.15.2)
+## The other versions (0.16.0)
 The client asks for a training by its terrain (`ServerSendMeToTutorial`): the basic one of the plane's class, and, from Rebel City, the second one of a class flown for the first time (`doesSpawnAdditionalTutorials`). `Server\Tutorial.Versions.cs` plays the one that was asked for:
 
 | Terrain | Who | Map | Signs, lines |

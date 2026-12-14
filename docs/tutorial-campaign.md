@@ -1,6 +1,6 @@
 # The tutorial missions (tut_02 to tut_05)
 
-Added in 0.15.2. The missions after the First Mission (`tut_01`, `docs\quests.md`). The other versions of the Training Grounds
+Added in 0.16.0. The missions after the First Mission (`tut_01`, `docs\quests.md`). The other versions of the Training Grounds
 are in `docs\tutorial.md`.
 
 **Status:** built, and run from start to finish on 13/12/2026 on a test server with a headless client (every mission taken,
@@ -41,7 +41,7 @@ formation, and where the open-world targets appear. No layout or video of the tw
   offered `tut_02`. `/reset_tutorial` starts the whole chain over.
 
 **The Pilot's Pub.** The original opened it after `tut_05` (its quests require `tut_complete`). Here it stays open after the First
-Mission, as before 0.15.2; `quests.json` `"campaignLocksPub": true` brings the original rule back.
+Mission, as before 0.16.0; `quests.json` `"campaignLocksPub": true` brings the original rule back.
 
 ## Open-world targets
 

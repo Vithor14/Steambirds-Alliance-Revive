@@ -7,7 +7,7 @@ namespace SteambirdsShared;
 
 // The unit groups a release adds reach a host's unit-origins.json (called by SettingsDefaults.CopyMissing).
 //
-// unit-origins.json is a host setting: it is only created when it is missing, so the groups of new units (0.15.2: the units of the
+// unit-origins.json is a host setting: it is only created when it is missing, so the groups of new units (0.16.0: the units of the
 // tutorial missions) would never show in the unit pickers of a host who already has one. A unit that defaults\unit-origins.json puts
 // in one of NewPlaces and that the host's file has no entry for gets the release's entry. Each of those units is written down once in
 // defaults-delivered.txt ("unit-origins.json#tut_03_fathunter"), so a host who takes it out again (Settings > Units) keeps it out.

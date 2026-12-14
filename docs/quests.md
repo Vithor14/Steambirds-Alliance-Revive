@@ -71,7 +71,7 @@ the pilot to the open world, tracks the kills (the same path as a Pub kill goal;
 `tut_01_complete` and then switches to the Nexus. Until then a Nexus login is sent back to the world. City Ruins already
 keeps two trains and replaces one immediately (`WorldBiomeMinimum`), so the third kill is a convoy that came back; if the
 host set that minimum to 0, the pointer still brings one in on the beach. The later missions, `tut_02` to `tut_05`, are in
-`docs\tutorial-campaign.md` (0.15.2); by default the Pub still opens after `tut_01`. An account that
+`docs\tutorial-campaign.md` (0.16.0); by default the Pub still opens after `tut_01`. An account that
 finished the walker before this mission existed is not sent back. `/reset_tutorial`, or leaving the tutorial again, starts the
 mission over.
 - **Kills** (`QuestHandler.EnemyKilled`, from `Enemies` for each player that gets the loot): a kill goal counts when the dead
@@ -128,7 +128,7 @@ Example on Saturday 28/11/2026: the Pub offered "Special Mission: The Vaults" (f
 1. ~~Pub quests~~ (done above).
 2. ~~Boss bounties and squad bounties~~ (done above).
 3. ~~Daily reward~~ (done above).
-4. ~~Tutorial quests~~ (`tut_01` in 0.15.0, `tut_02` to `tut_05` in 0.15.2: `docs\tutorial-campaign.md`).
+4. ~~Tutorial quests~~ (`tut_01` in 0.15.0, `tut_02` to `tut_05` in 0.16.0: `docs\tutorial-campaign.md`).
 5. ~~Guidance arrow in the open world~~ (05/12, 0.12.0): `ServerSetPlayerActiveQuest` (`54190`) is read in the open world, and
    the quest pointer (`ClientChooseGuidanceTarget`, `54088`) shows the nearest unit of the active Pub quest's unfinished kill and
    collect goals, or the nearest guard of Meowza for the island mission (`docs/open-world.md`, "The quest pointer";
