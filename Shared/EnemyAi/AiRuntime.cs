@@ -339,6 +339,10 @@ public sealed class AiRuntime
         // hold facing "random": a new heading each time the state starts.
         if (entering.Mode == "hold" && string.Equals(entering.Facing, "random", StringComparison.OrdinalIgnoreCase))
             wantedHeading = AiMath.NormalizeAngle((float)(rng.NextDouble() * 360.0 - 180.0));
+        // hold facing "away": the heading is known at once, so "turned" waits for that turn on the tick the state starts too,
+        // instead of seeing a unit that still faces the player as already turned.
+        if (entering.Mode == "hold" && string.Equals(entering.Facing, "away", StringComparison.OrdinalIgnoreCase) && s.HasTarget)
+            wantedHeading = AiMath.Heading(s.TargetX, s.TargetY, s.X, s.Y);
         // dash: lock the heading now. A later transition back into this state locks it again.
         // wantedHeading is what the "turned" condition waits for, the same field a hold state uses.
         if (entering.Mode == "dash")

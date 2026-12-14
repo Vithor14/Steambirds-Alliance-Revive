@@ -27,6 +27,9 @@ public sealed class AiCompiledState
     public AiFire Fire = new AiFire();
     public AiContact Contact = new AiContact();
     public bool SelfDestruct;
+    // AiStateFile.DespawnSummons / Heal (the fraction, 0 to 1), applied when the state starts.
+    public bool DespawnSummons;
+    public float Heal;
     public string Message = "";
     public string Bark = "";
     // Quick chat id shown over the unit's head when the state starts (AiStateFile.Emote), in the game's spelling. Empty = none.
@@ -70,6 +73,13 @@ public sealed class AiBrain
     // When the unit dies, what it summoned dies KillSummonsAfter seconds later (AiBrainFile.KillSummonsOnDeath).
     public bool KillSummonsOnDeath;
     public float KillSummonsAfter;
+    public float KillSummonsAfterMax;
+    // Seconds from the death of the summoner to the death of one summon. roll is 0 to 1, drawn once for each summon.
+    public float KillSummonsWait(double roll) => KillSummonsAfterMax > KillSummonsAfter
+        ? KillSummonsAfter + (KillSummonsAfterMax - KillSummonsAfter) * (float)roll
+        : KillSummonsAfter;
+    // AiBrainFile.ComesAlone: the open world places the unit without the rest of its group.
+    public bool ComesAlone;
     // Units left where the unit dies (AiBrainFile.DeathSummons): each line already has a unit, a count above 0 and a place.
     public AiSummonEntry[] DeathSummons = Array.Empty<AiSummonEntry>();
     // Seconds before the first shot after the unit wakes up. Null = the unit type's own.
@@ -511,12 +521,16 @@ public sealed class AiLibrary
             Formation = (file.Formation ?? "").Trim(),
             KillSummonsOnDeath = file.KillSummonsOnDeath,
             KillSummonsAfter = Math.Max(0f, file.KillSummonsAfter),
+            KillSummonsAfterMax = Math.Max(0f, file.KillSummonsAfterMax),
+            ComesAlone = file.ComesAlone,
             DeathSummons = CompileDeathSummons(file, problems, where),
             FirstShotDelay = file.FirstShotDelay.HasValue ? Math.Max(0f, file.FirstShotDelay.Value) : null,
             DurationSeconds = Math.Max(0f, file.DurationSeconds),
             ExcludeFromRoomClear = file.ExcludeFromRoomClear
         };
         if (file.KillSummonsAfter < 0f) problems.Add(new AiProblem(false, where, "killSummonsAfter is negative: 0 (at once) is used"));
+        if (file.KillSummonsAfterMax != 0f && file.KillSummonsAfterMax < Math.Max(0f, file.KillSummonsAfter))
+            problems.Add(new AiProblem(false, where, "killSummonsAfterMax is under killSummonsAfter: every summon dies after killSummonsAfter"));
         if (file.FirstShotDelay < 0f) problems.Add(new AiProblem(false, where, "firstShotDelay is negative: 0 (at once) is used"));
         if (file.DurationSeconds < 0f) problems.Add(new AiProblem(false, where, "durationSeconds is negative: 0 (the unit lives on) is used"));
         brain.States = new AiCompiledState[states.Count];
@@ -529,6 +543,8 @@ public sealed class AiLibrary
                 Id = s.Id ?? "",
                 BehaviorId = s.Behavior ?? "",
                 SelfDestruct = s.SelfDestruct,
+                DespawnSummons = s.DespawnSummons,
+                Heal = Math.Clamp(s.Heal, 0f, 1f),
                 Message = s.Message ?? "",
                 Bark = s.Bark ?? "",
                 Emote = AiCatalog.EmoteId(s.Emote),
@@ -548,6 +564,8 @@ public sealed class AiLibrary
                 Homing = string.Equals(s.Homing?.Trim(), "on", StringComparison.OrdinalIgnoreCase) ? true
                     : string.Equals(s.Homing?.Trim(), "off", StringComparison.OrdinalIgnoreCase) ? false : null
             };
+            if (s.Heal < 0f || s.Heal > 1f)
+                problems.Add(new AiProblem(false, stateWhere, "heal is a fraction of the maximum health, from 0 to 1: " + run.Heal.ToString(System.Globalization.CultureInfo.InvariantCulture) + " is used"));
             if ((s.Trail ?? "").Trim().Length > 0 && run.Trail.Length == 0)
                 problems.Add(new AiProblem(false, stateWhere, "trail \"" + (s.Trail ?? "").Trim() + "\" is not an engine plume (darkSmoke or darkSmokeSlow): nothing is played"));
             if (run.Emote.Length > 0 && AiCatalog.Emote(run.Emote) == null)

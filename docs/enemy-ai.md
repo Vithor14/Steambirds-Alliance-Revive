@@ -63,12 +63,21 @@ They are fields of a **state** (`Server\ai\README.md` has the table), done by `B
   square around the origin. A count of 0, or an empty unit, summons nothing. `summonEvery` repeats it while the state lasts. `keepTimer` on the line (`summonKeepTimer` on a state's single line) remembers that clock when the state is left: coming back before it is up does not summon, time spent outside the state still counts, and the line summons once when the time runs out. The first time the state starts, the line still summons at once. With `every` at 0, it summons only that first time. Missing or false keeps the old behavior (every entry summons at once and the clock starts over). `summonMax` limits how many
   of its own are alive; the `summonsAtMost` condition counts them (`AiSense.SummonsAlive`, only computed when a state summons or
   a condition asks: `AiBrain.NeedsSummonCount`). In a dungeon map the type is looked up as `<map>/<name>` first, then as `<name>`.
-- **Summons die with the leader (07/12/2026):** the AI's top-level `killSummonsOnDeath` + `killSummonsAfter`. Every tick
+- **Summons die with the leader (07/12/2026):** the AI's top-level `killSummonsOnDeath` + `killSummonsAfter` (+ `killSummonsAfterMax`,
+  14/12/2026: each summon draws its own time between the two). Every tick
   `Enemies.KillOrphanedSummons` looks at each unit whose `Summoner` runs such an AI: once the summoner is gone from the room (by
-  reference, so a reused short id does not count) or is a death wreck, `Enemy.SummonerLostAt` starts, and after `killSummonsAfter`
-  seconds the summon is removed like a self-destruct (`SelfDestructed`, no XP, no loot). The simulator does the same
+  reference, so a reused short id does not count) or is a death wreck, `Enemy.OrphanDiesAt` is set
+  (`AiBrain.KillSummonsWait`), and at that time the summon is removed like a self-destruct (`SelfDestructed`, no XP, no loot). The simulator does the same
   (`AiSim.KillOrphanedSummons`). In the editor it is in *Whole AI > When it dies* (it was at the bottom of the Summons tab until
   the next item moved it), a form bound to the AI itself.
+- **Sending summons away, healing, coming alone (13/12/2026):** state fields `despawnSummons` (`Enemies.DespawnSummons`:
+  `ReasonVanished`, so no explosion, XP or death summons; `AiSim.DespawnSummons`) and `heal` (a fraction of the maximum health),
+  applied for every state entered, before that tick's summons. AI field `comesAlone`: `WorldServer.SpawnSite` places the leader
+  without the rest of its group (not when the host set `counts`). Sites do not track summons, so
+  `Enemies.RemoveStrandedSummons` takes away a summon whose summoner is gone once no player is within `despawnRadius`.
+  A `hold` facing `away` now knows its heading on entry, so `turned` waits for the turn. Made for `tunaleader_ai` + `tuna_ai`.
+  A slow unit that leaves a fast state coasts (the flight slows by 1.5 times the state's top speed a second): the Slave Driver
+  stops with a `hold` at `topSpeed` 100.
 - **Life and death of the unit (07/12/2026):** top-level fields of the AI, so a map no longer has to set them on its unit type.
   `firstShotDelay` (`AiBrain.FirstShotDelay`, null keeps the type's `FirstShotDelay`, read by `Enemies.FirstShotDelay` in `Fire`
   and `ThreatenDrill`, and by `AiSimUnit`). `durationSeconds` (`Enemies.LifetimeOver`: the clock is `Enemy.LifeStartedAt`, the

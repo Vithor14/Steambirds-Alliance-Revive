@@ -67,6 +67,8 @@ The client has the data structures (`WorldLayout`, `GroundAssetContainer`, `Terr
   group (a leader and followers, or one solo) of the region's pool, asleep: it wakes when a player is within `wakeRadius`, or on a hit.
   Farther than `despawnRadius` from every player the group is taken away. After the group dies the site rests
   `secondsPerStandardEnemyIn10x10 x enemies x respawnScale`.
+- A leader whose AI has `comesAlone` (the Slave Driver) is placed without the rest of its group, unless the host set the amounts.
+  A site does not track what its units summon: a summon whose summoner is gone vanishes once no player is within `despawnRadius`.
 - No site is placed within `spawn.safeZoneRadius` of the spawn point (30 units; it was 70 until 0.14.0, which covered the whole starting beach,
   about 68 units wide in the `rings` layout, and left City Ruins with no enemy). A biome that ends up with no site has no enemies and cannot
   keep its `minimum`; the Map tab's *Spawn sites* layer counts the sites per biome and warns about a biome with none.

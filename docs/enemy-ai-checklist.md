@@ -24,7 +24,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Open world: Hospital Area | 7 | 7 | 1 | 1 |
 | Open world: Egyptian Dig | 13 | 12 | 2 | 0 |
 | Open world: Robot Factory | 18 | 15 | 1 | 1 |
-| Open world: Noble Estates | 15 | 15 | 2 | 0 |
+| Open world: Noble Estates | 15 | 15 | 4 | 0 |
 | Open world: Imperial Palace | 31 | 29 | 8 | 2 |
 | Open world: tutorial | 11 | 6 | 6 | 2 |
 | Dungeon: Iron Lair | 4 | 3 | 1 | 0 |
@@ -49,7 +49,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Dungeon: Training Grounds (tutorial) | 45 | 7 | 1 | 0 |
 | Open world: event bosses | 7 | 6 | 6 | 0 |
 | Not in any biome or dungeon | 955 | 387 | 5 | 0 |
-| **Whole game (each unit once)** | **1635** | **860** | **136** | **40** |
+| **Whole game (each unit once)** | **1635** | **860** | **138** | **40** |
 
 ## Open world: City Ruins
 
@@ -282,7 +282,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Open world: Noble Estates
 
-`mountains`, tier 6 - 15 units, 2 of 15 armed units and bosses have an AI.
+`mountains`, tier 6 - 15 units, 4 of 15 armed units and bosses have an AI.
 
 **Bosses** (3)
 
@@ -301,8 +301,8 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `hypnotistMinion` - Spin Doctor
 - [ ] `hypnotistPet` - Mechanical Shill
 - [ ] `lightcycle` - Bureaucat
-- [ ] `tuna` - Slave Worker
-- [ ] `tunaleader` - Slave Driver
+- [x] `tuna` - Slave Worker - AI `tuna_ai`
+- [x] `tunaleader` - Slave Driver - AI `tunaleader_ai`
 - [ ] `vampire` - Estate Guard
 
 ## Open world: Imperial Palace

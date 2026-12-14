@@ -166,6 +166,9 @@ public static partial class WorldServer
             }
         }
 
+        // Summons left without their summoner, far from everybody (the sites do not track them).
+        Enemies.RemoveStrandedSummons(handle, players.Select(p => (p.X, p.Y)).ToList(), settings.DespawnRadius, now);
+
         int playerCount = Math.Max(1, players.Count);
         int perPlayer = SteambirdsShared.WorldEnemyDensity.PerPlayer(settings.MaxAlive, settings.Density);
         int worldCap = SteambirdsShared.WorldEnemyDensity.WorldCap(settings.MaxAlive, settings.Density, playerCount);
@@ -528,6 +531,10 @@ public static partial class WorldServer
             formationOwns = leadFormation.Length > 0
                 || (host != null ? Formations.ForAi(host) != null : Formations.For(lead) != null);
             if (formationOwns) templates = new List<(string Template, bool Leader)> { (lead, true) };
+            // An AI that summons its own escorts ("comesAlone", the Slave Driver and its workers) is placed without the rest of
+            // the group, unless the host set how many of each the group has.
+            else if (family.Counts == null && Enemies.AiComesAlone(WorldAiOf(site.Region.Name, lead)))
+                templates = new List<(string Template, bool Leader)> { (lead, true) };
         }
 
         return PlaceSiteUnits(s, handle, site, templates, formationOwns, settings, now, log, "", leadFormation);
@@ -618,14 +625,22 @@ public static partial class WorldServer
         return created;
     }
 
+    // The AI a unit runs in a biome: the one the host picked (world-enemies.json), else the one of the formation bound to
+    // it, else the AI made for it, else the default.
+    private static string WorldAiOf(string regionName, string template)
+    {
+        string ai = WorldEnemyLists.AiFor(regionName, template);
+        if (ai.Equals(WorldEnemyLists.DefaultAi, StringComparison.OrdinalIgnoreCase))
+            ai = Formations.DefaultAi(template) ?? Enemies.WorldAiMadeFor(template) ?? ai;
+        return ai;
+    }
+
     // The enemy type of a template in the world: the game's unit with the default AI (generic_chase), free to roam. A type with the same
     // key in enemies.json ("world/<template>") replaces it, so the host or the Enemy AI tab can give it its own AI.
     private static string EnsureType(string template, WorldSettings.EnemySettings settings, string regionName, string formation)
     {
-        // The AI the host picked for this unit in this biome (world-enemies.json). A unit with its own AI is a type of its own.
-        string ai = WorldEnemyLists.AiFor(regionName, template);
-        if (ai.Equals(WorldEnemyLists.DefaultAi, StringComparison.OrdinalIgnoreCase))
-            ai = Formations.DefaultAi(template) ?? Enemies.WorldAiMadeFor(template) ?? ai;
+        // A unit with its own AI is a type of its own.
+        string ai = WorldAiOf(regionName, template);
         formation = (formation ?? "").Trim();
         string key = "world/" + template
             + (ai.Equals(WorldEnemyLists.DefaultAi, StringComparison.OrdinalIgnoreCase) ? "" : "~" + ai)

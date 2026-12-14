@@ -137,9 +137,21 @@ reports two such states as an error (`AiCatalog.StateIdComparer`). The launcher 
 A transition's `to` and `initial` must match a state's `id` exactly.
 
 `killSummonsOnDeath` (top level of the AI, default `false`): when the unit that runs this AI dies, every unit it summoned (from
-any state, formation pieces it summoned with `member:` too) dies `killSummonsAfter` seconds later (0 = at once). They blow up
+any state, formation pieces it summoned with `member:` too) dies `killSummonsAfter` seconds later (0 = at once). With
+`killSummonsAfterMax` larger than it, each summon dies at its own random time between the two. They blow up
 like a self-destruct: no XP and no loot. The clock of each summon starts the first tick its summoner is seen dead (gone, or a
 death wreck).
+
+A state may also act on the unit when it starts, before the state's own summons are made:
+
+| field | what it does |
+|---|---|
+| `despawnSummons` | `true`: every unit this one summoned and that is still alive vanishes. No explosion, no XP, no loot, no `deathSummons` of theirs |
+| `heal` | health given back, as a fraction of the maximum (`1` = all of it). 0 or missing = none |
+
+`comesAlone` (top level of the AI, default `false`): the open world places the unit's group as this unit only, because the AI
+summons its own escorts. A group whose amounts the host set (`counts` of `world-enemies.json`) keeps them. The Slave Driver
+(`world\tunaleader_ai.json`) uses the three: it summons 16 workers, sends them away at half health, runs, heals and calls 16 more.
 
 Other top-level fields of the whole AI (every state, every map; the launcher's **Life and death** tab):
 

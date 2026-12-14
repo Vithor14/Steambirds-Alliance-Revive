@@ -113,8 +113,8 @@ public sealed class AiSimUnit
     public bool Exploded;
     public float HealthDrainPerSecond;
     public double DiedAt = -1;
-    // When the unit that summoned this one was first seen dead (-1 = it is alive): AiSim.KillOrphanedSummons.
-    public double SummonerLostAt = -1;
+    // When this summon dies after the unit that summoned it (-1 = that unit is alive): AiSim.KillOrphanedSummons.
+    public double OrphanDiesAt = -1;
     public int ShotsFired;
 
     public bool Shielded { get; private set; }
@@ -331,6 +331,14 @@ public sealed class AiSimUnit
         if (Health <= 0f) Die(false);
     }
 
+    // Taken away by its summoner: gone without a death (no death summons, nothing to show).
+    internal void Vanish()
+    {
+        Dead = true;
+        Vel = 0f;
+        DiedAt = world.Time;
+    }
+
     internal void Die(bool exploded)
     {
         Dead = true;
@@ -413,6 +421,16 @@ public sealed class AiSimUnit
                     if (entered.Effect.Length > 0) VisualEffect = entered.Effect;
                     if (entered.Trail.Length > 0) Log("engine trail: " + entered.Trail);
                     if (entered.Homing.HasValue) Homing = entered.Homing.Value;
+                    if (entered.DespawnSummons)
+                    {
+                        int gone = world.DespawnSummons(this);
+                        if (gone > 0) Log(gone + " summon(s) vanish");
+                    }
+                    if (entered.Heal > 0f)
+                    {
+                        Damage(-entered.Heal);
+                        Log("heals " + (entered.Heal * 100f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "% of its health");
+                    }
                 }
             }
             // A state that turns the unit into another unit: the new body and AI start next tick.

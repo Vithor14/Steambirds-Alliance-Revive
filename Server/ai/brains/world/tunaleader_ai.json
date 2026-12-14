@@ -1,0 +1,103 @@
+{
+  "format": 1,
+  "id": "tunaleader_ai",
+  "name": "tunaleader_ai",
+  "author": "Steambirds Revive",
+  "description": "The Slave Driver (tunaleader). It comes with 16 Slave Workers (tuna) that fly around it, and it drifts over a wide area at its own very low speed, shooting its long bursts. At half health every worker vanishes. A second later it turns its back on the player and runs away in a straight line at the speed of the Rhino's dash. About 25 units from the player it heals to full health and calls 16 new workers. After running once it cannot run again for 30 seconds. It does not shoot from the moment the workers vanish until it has healed. When it dies, every worker still alive dies too, each one 0.5 to 1.5 seconds later. Reconstruction from a description of the fight: the original AI lived only on the server and is lost.",
+  "units": ["tunaleader"],
+  "initial": "muster",
+  // In the open world its group is this unit only: the workers it summons are its escort.
+  "comesAlone": true,
+  // Its workers die with it, each one at its own time, 0.5 to 1.5 s later.
+  "killSummonsOnDeath": true,
+  "killSummonsAfter": 0.5,
+  "killSummonsAfterMax": 1.5,
+  "states": [
+    {
+      // The first workers. Leaves at once.
+      "id": "muster",
+      "graphX": 40,
+      "graphY": 40,
+      "move": { "mode": "wander", "distance": 30, "interval": 150, "speed": 1 },
+      "fire": { "enabled": false },
+      "summons": [ { "unit": "tuna", "ai": "tuna_ai", "count": 16, "place": "random", "distance": 9 } ],
+      "transitions": [
+        { "to": "drive" }
+      ]
+    },
+    {
+      // Drifting at its own speed (0.2 units a second), with points up to 30 units from where it was born.
+      "id": "drive",
+      "graphX": 260,
+      "graphY": 40,
+      "move": { "mode": "wander", "distance": 30, "interval": 150, "speed": 1 },
+      "fire": { "enabled": true },
+      "transitions": [
+        { "to": "recall", "when": [ { "type": "healthBelow", "value": 0.5 } ] }
+      ]
+    },
+    {
+      // The workers vanish. One second before it moves.
+      "id": "recall",
+      "graphX": 480,
+      "graphY": 40,
+      "despawnSummons": true,
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "turn", "when": [ { "type": "timeInState", "value": 1 } ] }
+      ]
+    },
+    {
+      // Turns its back on the player: the unit turns 10 degrees a second, 36 times that is half a second for a half turn.
+      "id": "turn",
+      "graphX": 700,
+      "graphY": 40,
+      "move": { "mode": "hold", "facing": "away", "turnMult": 36 },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "escape", "when": [ { "type": "turned", "value": 8 } ] },
+        { "to": "escape", "when": [ { "type": "timeInState", "value": 2 } ] }
+      ]
+    },
+    {
+      // Straight line, away from the player, at the top speed of the Rhino's dash (unicorn_ai, state dash).
+      // Ends 25 units from the player. The 6 seconds are for a player who keeps up, or a room's wall.
+      "id": "escape",
+      "graphX": 920,
+      "graphY": 40,
+      "move": { "mode": "dash", "facing": "away", "speed": 1, "topSpeed": 16, "turnMult": 36 },
+      "fire": { "enabled": false },
+      "transitions": [
+        { "to": "rally", "when": [ { "type": "playerBeyond", "value": 25 }, { "type": "timeInState", "value": 0.5 } ] },
+        { "to": "rally", "when": [ { "type": "hasTarget", "not": true }, { "type": "timeInState", "value": 0.5 } ] },
+        { "to": "rally", "when": [ { "type": "timeInState", "value": 6 } ] }
+      ]
+    },
+    {
+      // Stops dead, full health and 16 new workers. The high top speed is only the brake: the flight slows down at 1.5 times
+      // the top speed a second, so at its own 0.2 it would slide some 40 units more after the run.
+      "id": "rally",
+      "graphX": 920,
+      "graphY": 240,
+      "heal": 1,
+      "move": { "mode": "hold", "face": false, "topSpeed": 100 },
+      "fire": { "enabled": false },
+      "summons": [ { "unit": "tuna", "ai": "tuna_ai", "count": 16, "place": "random", "distance": 9 } ],
+      "transitions": [
+        { "to": "rest", "when": [ { "type": "timeInState", "value": 0.3 } ] }
+      ]
+    },
+    {
+      // Back to drifting and shooting. No way out of here but the clock, so it cannot run again for 30 seconds.
+      "id": "rest",
+      "graphX": 700,
+      "graphY": 240,
+      "move": { "mode": "wander", "distance": 30, "interval": 150, "speed": 1 },
+      "fire": { "enabled": true },
+      "transitions": [
+        { "to": "drive", "when": [ { "type": "timeInState", "value": 30 } ] }
+      ]
+    }
+  ]
+}

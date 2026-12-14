@@ -375,6 +375,13 @@ public sealed class AiStateFile
     public AiContact? Contact { get; set; }
     // The unit blows up when it enters the state (a fuse).
     public bool SelfDestruct { get; set; }
+    // The units this one summoned, and that are still alive, vanish when the state starts: no explosion, no XP, no loot and no
+    // death summons (the Slave Driver's workers before it runs away). Summons of the same state come after.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool DespawnSummons { get; set; }
+    // Health the unit gets back when the state starts, as a fraction of its maximum (1 = all of it). 0 = none.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float Heal { get; set; }
     // Chat message shown when the state starts.
     public string? Message { get; set; }
     // Speech bubble (a bark key of the client) when the state starts.
@@ -448,6 +455,13 @@ public sealed class AiBrainFile
     // KillSummonsAfter seconds later (0 = at once). They blow up: no XP and no loot.
     public bool KillSummonsOnDeath { get; set; }
     public float KillSummonsAfter { get; set; }
+    // Larger than KillSummonsAfter = every summon draws its own time between the two, so they do not all die at once.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float KillSummonsAfterMax { get; set; }
+    // Open world: the unit's group is placed as this unit alone, because the AI summons its own escorts (the Slave Driver and
+    // its workers). A group whose amounts the host set exactly (world-enemies.json "counts") keeps them.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ComesAlone { get; set; }
     // Units created where the unit dies (shot down, blown up, killed with its summoner, or at the end of DurationSeconds), never
     // when it only vanishes (a room reset, a restart, a unit taken away). The Bomb Factory's ring of bullets is a death summon: an
     // invisible shooter (bombbarrelboom) left on the spot.

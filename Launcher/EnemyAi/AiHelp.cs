@@ -72,6 +72,8 @@ internal static class AiHelp
             "## State section",
             "- State name: the name transitions and \"First state\" use. Renaming it renames those references. Two states never share a name, whatever the case of the letters: a name already used is refused.",
             "- Blows up when it starts: the unit explodes as soon as it enters the state, like a fuse. In the game the explosion gives no XP and no loot.",
+            "- Its summons vanish: when the state starts, every unit this one summoned and that is still alive disappears, with no explosion, no XP and no loot. Summons of this same state come after.",
+            "- Health given back (0-1): the health the unit gets back when the state starts, as a fraction of its maximum (1 is all of it).",
             "- Chat message: text shown in the game chat to the players when the state starts.",
             "- Speech (bark key): key of a speech line of the client, said by the unit when the state starts.",
             "- Becomes: when the state starts, the unit is swapped for another unit in place, with a new body, art, guns and stats, and runs the AI named in AI of the new unit, from the state named in Starts in state (empty = the first one). Health fraction, place, heading, id, summons and formation stay. The swap is quick, but the client draws it as the old unit vanishing and the new one appearing. Used as the first state it is a swap at birth: the unit is born as the other one (the open-world Pufferfish is born as the small pufferfishpre, rushes at the player and swells back into the Pufferfish). The simulator swaps the unit too.",
@@ -145,6 +147,8 @@ internal static class AiHelp
             "- The units left behind have no summoner: Own summons alive at most and Kill all summons when the leader dies do not count them.",
             "- If the map's unit type also has When it dies > Leaves, both appear.",
             "- Kill all summons when the leader dies: when the unit dies, every unit it summoned blows up Summons die after seconds later (0 is at once), with no XP and no loot. It counts every state of the AI.",
+            "- Summons die up to (s): when it is larger than Summons die after, each summon dies at its own random time between the two.",
+            "- Comes alone in the open world: the unit's group is placed as this unit only, because its AI summons its own escorts (the Slave Driver). A group whose amounts you set on Server > World map keeps them.",
             "## Example: a bomb that releases a ring of bullets",
             "The bomb's AI leaves one bombbarrelboom (an invisible unit whose gun fires a ring) here, with an AI of its own: Delay of the first shot 0, Lives only 1.5, Does not count to clear the room on, and one state that stays still with Always shoots on. In the simulator, destroy the bomb or let it blow up: the ring comes out where it died."),
 

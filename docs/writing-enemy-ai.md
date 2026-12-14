@@ -38,7 +38,7 @@ The original enemy AI lived only on the servers and is empty in every client bui
 
 7. **Read the unit before inventing numbers.** `Server\data\units_config.txt` (the header says what each column is): health, `minSpeed`, `maxSpeed`, `turn` in degrees per second, radius, and one `gun` line per mount. A gun line is `unit`, `index`, `name`, then `fireMode`, `mountAngle`, `firingArc`, `slewRate`, `rof`, `burst`, `cooldown`, `damage`, `speed`, `duration`, `range`, `multiBullets`, then `offsetX`, `offsetY`, `group`, `curve`. A newer export goes on with the gun type, its pattern (`AiGunPattern.cs`) and how its shot is drawn (`Shared\Bullets\BulletArt.cs`); the header of your file lists the columns it has. The file is exported from the player's own game and is not in git. Fire mode 7 is JustShootDammit (shoots where the mount points; a 360 degree arc fires without facing the player). The spread, the sprinkler turning and the mount sync are read from the game's `configBinary` (`AiGunConfig.cs`), with the export as the fallback. With neither, several bullets on a 360 degree arc are a ring with a gap of `360 / bullets` (`GunPattern.Spread`). Use the unit's own gun. Do not summon an invisible shooter when the unit already has the ring.
 
-8. **Speed is a fraction of the unit's top speed.** `move.speed` 1 is `maxSpeed`. `move.topSpeed` replaces that top speed for the state (a unit whose game speed is 0, or a bolt that has to be faster than the airframe). `move.turnMult` multiplies `turn`. The body still accelerates. `AiMotion.Steer` slows a sharp turn and turns at `turn` degrees per second, so a unit that must *face* somewhere before it *moves* can spend the whole state turning. `dash` slides along the locked heading while the body catches up, which is why a distance you care about belongs on `dash` (or on `arc`, which also slides) and not on `flee` plus a hope.
+8. **Speed is a fraction of the unit's top speed.** `move.speed` 1 is `maxSpeed`. `move.topSpeed` replaces that top speed for the state (a unit whose game speed is 0, or a bolt that has to be faster than the airframe). `move.turnMult` multiplies `turn`. The body still accelerates. `AiMotion.Steer` slows a sharp turn and turns at `turn` degrees per second, so a unit that must *face* somewhere before it *moves* can spend the whole state turning. `dash` slides along the locked heading while the body catches up, which is why a distance you care about belongs on `dash` (or on `arc`, which also slides) and not on `flee` plus a hope. A slow unit that leaves a fast state coasts, because the flight slows by 1.5 times the *new* state's top speed a second: to stop it, give the next state a `hold` with `topSpeed` 100 (the Slave Driver after its run).
 
 9. **Say it is a reconstruction.** The `description` says what the unit does, in the order a reader would watch it, and that the original AI is lost. Numbers you were given (a second, 10 units, 4 units, 3 seconds) go in the file as those numbers, not as a nearby round value you liked better, unless the airframe cannot hit them and the description says what you used instead. Stay as close to the original game as you can: use the unit's own guns, art, effects, emotes and barks from the game data, and what is known of the hosted game (the request, `docs\original-game-history.md`, gameplay videos).
 
@@ -117,7 +117,8 @@ Whole-AI fields, all optional:
 | `firstShotDelay` | The first shot must not wait the default 1.5 s. `0` shoots on the first tick firing is on. |
 | `durationSeconds` | The unit blows up this long after it first wakes. A death, so `deathSummons` runs. |
 | `excludeFromRoomClear` | A bomb, a ring shooter, a trail. A dungeon room must not wait for it. |
-| `killSummonsOnDeath`, `killSummonsAfter` | Its summons die with it (the Bomb Kitten's bombs). Not for a mine that should still go off. |
+| `killSummonsOnDeath`, `killSummonsAfter`, `killSummonsAfterMax` | Its summons die with it (the Bomb Kitten's bombs). With the max, each one at its own time between the two (the Slave Driver's workers, 0.5 to 1.5 s). Not for a mine that should still go off. |
+| `comesAlone` | Its summons are its escort: the open world places the group as this unit only (the Slave Driver). |
 | `deathSummons` | Something is left where it dies. One line: `unit`, `ai`, `place`, `count`, `distance`, `angle`, `facing`, `turn`. They are not its summons. |
 | `formation` | This AI brings that formation when the unit is the leader. |
 
@@ -131,6 +132,8 @@ The other fields of a state:
 | `effect` | A `statefulEffects` look from this state on. |
 | `homing` | `"on"` / `"off"`: homing bullets from this state on. |
 | `message`, `bark`, `emote` | A chat line, a speech key of the client, an icon over the head (`AiCatalog.Emotes`; `Enemy_Exclamation` is the red "!" of the original enemies). |
+| `despawnSummons` | Its live summons vanish (no explosion, XP or loot) when the state starts, before the state's own summons. |
+| `heal` | Health given back when the state starts, as a fraction of the maximum. A state entered again heals again. |
 | `becomes`, `becomesAi`, `becomesState` | The unit turns into another game unit. |
 
 A behavior only this AI uses can be written inside the file, in `"behaviors": [ ... ]`.
@@ -301,6 +304,7 @@ A link takes `"inState": ["turn"]` to count only in those states. Outside them a
 | Sit still, blow up when a player is close, leave a ring shooter | `bombbarrel_ai.json` and `dungeons\bomb\new_bombbarrelboom_ai.json`. The ring unit has `firstShotDelay` 0, `durationSeconds` 1.5, `excludeFromRoomClear`, `always` fire. |
 | Grenades thrown from an arm into a line, and missiles that stop and burst | `brains\world\flakboss_ai.json` with `formations\world\robo_bomber.json` (the arm and the landing points), `flakbossexploder_ai.json`, `flakblimp2_ai.json` and `flakblimp2exploder_ai.json`. `toss`, a wait, one `always` shot, `selfDestruct`. |
 | A hit starts a straight bolt and each new hit extends it | `brains\world\minelayer_ai.json` and `minelayergrenade_ai.json`. `dash` plus `hitInState`, described below. |
+| An escort that is sent away at half health, a run, a full heal and a new escort, once every 30 s | `brains\world\tunaleader_ai.json` with `tuna_ai.json`: `despawnSummons`, `heal`, `comesAlone`. The 30 s is a state with no `healthBelow` transition. |
 | Walk a shape and leave something at each corner | `gridleader.json` (`steps`, summon `on` `corner`) and `beequeen.json` (a hexagon, summons that walk a smaller one). |
 | Born as another unit, then swell back | `puffer_small.json` and `pufferfish_ai.json`. `becomes` on a state. As the *first* state it is a swap at birth. |
 | A chain that follows the head, and dies from the break backward | `formations\world\centipede.json` plus `centipede_ai.json` (`waveAngle` on the head). |

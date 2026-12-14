@@ -436,26 +436,42 @@ public sealed class AiSim
     // The edited unit loses (or, negative, gets back) a fraction of its health.
     public void Damage(float fraction) => Main.Damage(fraction);
 
-    // An AI with killSummonsOnDeath: once the summoner is dead, what it summoned blows up killSummonsAfter seconds later. Same rule as
-    // the server (Enemies.KillOrphanedSummons). The clock starts when the summoner dies, so a summoner that comes back in time keeps them.
+    // An AI with killSummonsOnDeath: once the summoner is dead, what it summoned blows up killSummonsAfter seconds later (or at a time
+    // of its own up to killSummonsAfterMax). Same rule as the server (Enemies.KillOrphanedSummons). The clock starts when the
+    // summoner dies, so a summoner that comes back in time keeps them.
     private void KillOrphanedSummons()
     {
         foreach (AiSimUnit u in units)
         {
             if (u.Dead || u.Summoner == null || u.Summoner.Brain is not { KillSummonsOnDeath: true } brain)
             {
-                u.SummonerLostAt = -1;
+                u.OrphanDiesAt = -1;
                 continue;
             }
             if (!u.Summoner.Dead)
             {
-                u.SummonerLostAt = -1;
+                u.OrphanDiesAt = -1;
                 continue;
             }
-            if (u.SummonerLostAt < 0) u.SummonerLostAt = u.Summoner.DiedAt >= 0 ? u.Summoner.DiedAt : Time;
-            if (Time < u.SummonerLostAt + brain.KillSummonsAfter) continue;
+            if (u.OrphanDiesAt < 0)
+                u.OrphanDiesAt = (u.Summoner.DiedAt >= 0 ? u.Summoner.DiedAt : Time) + brain.KillSummonsWait(Rng.NextDouble());
+            if (Time < u.OrphanDiesAt) continue;
             u.Die(true);
         }
+    }
+
+    // A state with despawnSummons: what the unit summoned and is still alive vanishes, with no death and nothing left behind.
+    // Same rule as the server (Enemies.DespawnSummons). Returns how many went.
+    internal int DespawnSummons(AiSimUnit by)
+    {
+        List<AiSimUnit> gone = units.Where(u => !u.Dead && !u.IsMain && ReferenceEquals(u.Summoner, by)).ToList();
+        foreach (AiSimUnit u in gone)
+        {
+            u.Vanish();
+            // A formation piece keeps its place in the list, dead, so the formation sees it as gone.
+            if (u.Role == AiSimUnit.RoleSummon) units.Remove(u);
+        }
+        return gone.Count;
     }
 
     // Called when the edited unit comes back: what it summoned before is gone.

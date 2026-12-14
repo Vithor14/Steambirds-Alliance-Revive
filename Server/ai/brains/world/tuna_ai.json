@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "tuna_ai",
+  "name": "tuna_ai",
+  "author": "Steambirds Revive",
+  "description": "The Slave Worker (tuna). It flies around the Slave Driver that called it, changing place every couple of seconds, and shoots any player in range. Without a driver (it was destroyed, or nobody called this worker) it keeps to the place where it appeared. The driver takes its workers away when it runs. Reconstruction from a description of the fight: the original AI lived only on the server and is lost.",
+  "units": ["tuna"],
+  "initial": "guard",
+  "states": [
+    {
+      "id": "guard",
+      "graphX": 40,
+      "graphY": 40,
+      // Half of its top speed (3 units a second), turning 3 times as fast as the game data says so it stays close.
+      "move": { "mode": "wander", "around": "summoner", "distance": 11, "interval": 2, "speed": 0.5, "turnMult": 3 },
+      "fire": { "enabled": true }
+    }
+  ]
+}

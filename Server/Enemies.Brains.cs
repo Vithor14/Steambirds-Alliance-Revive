@@ -1,3 +1,4 @@
+using Lidgren.Network;
 using SteambirdsAi;
 
 // Enemy AI files: the folder ai\ (behaviors\*.json and brains\*.json), made in the launcher's "Enemy AI" tab.
@@ -145,6 +146,13 @@ public static partial class Enemies
                 if (entered.Bark.Length > 0) Speak(inst, enemy, entered.Bark);
                 if (entered.Emote.Length > 0) ShowEmote(inst, enemy, entered.Emote);
                 if (entered.Homing.HasValue) enemy.Homing = entered.Homing.Value;
+                // Before the summons of this tick are made (below), so a state can send its old escort away and call a new one.
+                if (entered.DespawnSummons) DespawnSummons(inst, enemy, now, log);
+                if (entered.Heal > 0f && enemy.MaxHp > 0f)
+                {
+                    enemy.Health = Math.Min(enemy.MaxHp, enemy.Health + enemy.MaxHp * entered.Heal);
+                    enemy.HealthChanged = true;
+                }
                 if (entered.Effect.Length > 0)
                 {
                     // A new look from this state on (it stays until another state changes it; a shield shows its own meanwhile).
@@ -253,6 +261,9 @@ public static partial class Enemies
     // The one AI in ai\brains\world whose units list names this template (the Ambassador for ufo, the Inquisitor for
     // highmountainhunter). Null when none do, or when more than one does: the host picks among those in the launcher.
     public static string? WorldAiMadeFor(string template) => aiLibrary.WorldAiMadeFor(template);
+
+    // The AI summons its own escorts, so the open world places the unit without the rest of its group ("comesAlone").
+    public static bool AiComesAlone(string? aiId) => aiLibrary.Get(aiId)?.ComesAlone ?? false;
 
     // Game units an AI summons by itself. A boss that runs this AI does not also spawn those as parts.
     public static HashSet<string> TemplatesSummonedBy(string? aiId)
@@ -531,8 +542,9 @@ public static partial class Enemies
     }
 
     // An AI with "killSummonsOnDeath": once its unit is dead (gone from the room, or a wreck playing its death), every unit it summoned
-    // blows up "killSummonsAfter" seconds later, with no XP and no loot (like a self-destruct). The clock of each summon starts the
-    // first tick its summoner is seen dead. Formation pieces it summoned (member:<id>) are its summons too.
+    // blows up "killSummonsAfter" seconds later, with no XP and no loot (like a self-destruct), or at a time of its own up to
+    // "killSummonsAfterMax". The clock of each summon starts the first tick its summoner is seen dead. Formation pieces it summoned
+    // (member:<id>) are its summons too.
     private static void KillOrphanedSummons(Instance inst, double now, Action<string, string> log)
     {
         List<Enemy>? doomed = null;
@@ -541,23 +553,48 @@ public static partial class Enemies
             Enemy? summoner = enemy.Summoner;
             if (summoner?.Ai == null || !summoner.Ai.Brain.KillSummonsOnDeath || enemy.Wreck)
             {
-                enemy.SummonerLostAt = -1;
+                enemy.OrphanDiesAt = -1;
                 continue;
             }
             bool summonerAlive = inst.Enemies.TryGetValue(summoner.ShortId, out Enemy? found) && ReferenceEquals(found, summoner) && !summoner.Wreck;
             if (summonerAlive)
             {
-                enemy.SummonerLostAt = -1;
+                enemy.OrphanDiesAt = -1;
                 continue;
             }
-            if (enemy.SummonerLostAt < 0) enemy.SummonerLostAt = now;
-            if (now >= enemy.SummonerLostAt + summoner.Ai.Brain.KillSummonsAfter) (doomed ??= new List<Enemy>()).Add(enemy);
+            if (enemy.OrphanDiesAt < 0) enemy.OrphanDiesAt = now + summoner.Ai.Brain.KillSummonsWait(Random.Shared.NextDouble());
+            if (now >= enemy.OrphanDiesAt) (doomed ??= new List<Enemy>()).Add(enemy);
         }
         if (doomed == null) return;
         if (inst.SelfDestructed.Count > 500) inst.SelfDestructed.Clear();
         foreach (Enemy enemy in doomed) inst.SelfDestructed.Add(enemy.ShortId);
         Remove(inst, doomed, ReasonDestroyedByDamage, ResultDamage, now);
         log("ENEMY", inst.Role + " " + doomed.Count + " summon(s) of " + Describe(doomed[0].Summoner!) + " died with their summoner");
+    }
+
+    // A state with "despawnSummons": what the unit summoned and is still in the room vanishes (no explosion, no XP, no loot,
+    // and no death summons of theirs).
+    private static void DespawnSummons(Instance inst, Enemy enemy, double now, Action<string, string>? log)
+    {
+        List<Enemy> mine = inst.Enemies.Values.Where(e => ReferenceEquals(e.Summoner, enemy) && !e.Wreck).ToList();
+        if (mine.Count == 0) return;
+        Remove(inst, mine, ReasonVanished, ResultNone, now);
+        log?.Invoke("ENEMY", inst.Role + " " + mine.Count + " summon(s) of " + Describe(enemy) + " vanished");
+    }
+
+    // Open world: what a unit summoned stays behind when it dies or is unloaded, and no site keeps track of it. Once its
+    // summoner is gone and no player is within "radius", it vanishes, so the world does not fill with them.
+    public static int RemoveStrandedSummons(NetConnection connection, IReadOnlyList<(float X, float Y)> players, float radius, double now)
+    {
+        lock (Game.Lock)
+        {
+            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return 0;
+            float radius2 = radius * radius;
+            List<Enemy> stranded = inst.Enemies.Values.Where(e => SummonerIsGone(inst, e) &&
+                players.All(p => (p.X - e.X) * (p.X - e.X) + (p.Y - e.Y) * (p.Y - e.Y) > radius2)).ToList();
+            Remove(inst, stranded, ReasonVanished, ResultNone, now);
+            return stranded.Count;
+        }
     }
 
     // A place "point:id" or "point:formation/id" sits on that formation point, in front of and beside the summoner.

@@ -384,6 +384,13 @@ internal static class AiFields
         yield return Number("killSummonsAfter", "Summons die after (s)", 0, 0, 600, 0.5,
             "Seconds between the leader's death and the death of its summons. 0 = at once. Gray while Kill all summons when the leader dies is off.",
             data => Json.Bool(data, "killSummonsOnDeath"));
+        yield return Number("killSummonsAfterMax", "Summons die up to (s)", 0, 0, 600, 0.5,
+            "Larger than Summons die after = each summon dies at its own random time between the two, so they do not all go at once (the Slave Driver's workers: 0.5 to 1.5). 0 = all of them after the same time.",
+            data => Json.Bool(data, "killSummonsOnDeath"));
+        yield return new FieldSpec("comesAlone", "Comes alone in the open world", FieldKind.Bool)
+        {
+            Help = "On = the open world places this unit without the rest of its group, because the AI summons its own escorts (the Slave Driver and its 16 workers). A group whose amounts you set on Server > World map keeps them."
+        };
     }
 
     // The unit as a whole (the file's top level, every state): when it starts shooting, how long it lives and whether a dungeon room
@@ -499,6 +506,12 @@ internal static class AiFields
         {
             Help = "The unit explodes (no XP, no loot) as soon as it enters this state: a fuse."
         };
+        yield return new FieldSpec("despawnSummons", "Its summons vanish", FieldKind.Bool)
+        {
+            Help = "When the state starts, every unit this one summoned and that is still alive disappears: no explosion, no XP, no loot. Summons of this same state come after. The Slave Driver sends its workers away this way before it runs."
+        };
+        yield return Number("heal", "Health given back (0-1)", 0, 0, 1, 0.05,
+            "Health the unit gets back when the state starts, as a fraction of its maximum: 1 is all of it, 0 none.");
         yield return FieldSpec.Header("Becomes another unit");
         yield return new FieldSpec("becomes", "Becomes", FieldKind.UnitTree)
         {
@@ -898,6 +911,8 @@ internal static class AiFields
         if (Json.Str(state, "bark").Length > 0) parts.Add(L.T("speech"));
         if (Json.Str(state, "emote").Length > 0) parts.Add(L.F("icon {0}", Json.Str(state, "emote")));
         if (Json.Bool(state, "selfDestruct")) parts.Add(L.T("blows up"));
+        if (Json.Bool(state, "despawnSummons")) parts.Add(L.T("summons vanish"));
+        if (Json.Num(state, "heal") > 0) parts.Add(L.F("heals {0}", Json.Num(state, "heal").ToString("0.##", CultureInfo.InvariantCulture)));
         return string.Join(" · ", parts);
     }
 

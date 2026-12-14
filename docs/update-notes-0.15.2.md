@@ -47,6 +47,9 @@ Walls never drop a carrier, and units another unit summoned do not either unless
 Reconstruction: how the hosted game decided where dungeons came from is not in the client.
 Checked with the server's own drop code on a generated world (thousands of simulated kills) and in the launcher window; not played in the game yet.
 
+**Summoned units do not stay behind for ever.**
+A unit another unit summoned, whose summoner is gone, now disappears once no player is within the despawn radius. The spawn sites do not track summons, so they piled up in the world.
+
 **A dungeon never has two carriers in the open world.**
 The timer used to open a second carrier of a dungeon once every open dungeon had one; it now waits. `/carrier NAME` and the launcher's map also refuse a dungeon that already has a carrier.
 
@@ -153,6 +156,22 @@ A state can move ring pieces away from the leader (**Move ring out**, by role). 
 
 **`/enemy` brings the formation.**
 A unit created with the chat command `/enemy` now comes with the formation bound to it, as it does in the open world: `/enemy flakboss` is the Robo Bomber with its two Brother Bombers, and the trains, the Sergeant Pup and the Five Star arrive whole too.
+
+**Slave Driver and Slave Workers.**
+The Slave Driver (`tunaleader`, mountains of the open world) and its Slave Workers (`tuna`) have their own fight (`brains\world\tunaleader_ai.json`, `tuna_ai.json`).
+When the Slave Driver dies, every worker still alive blows up with it, each one 0.5 to 1.5 seconds later (no XP, no loot). The whole AI has a new field for this, **Summons die up to (s)** (`killSummonsAfterMax`): larger than *Summons die after*, each summon draws its own time between the two.
+The Driver comes with sixteen Workers that fly around it and shoot, and drifts over a wide area at its own speed (0.2 units a second), firing its long bursts. At half health every Worker vanishes; a second later the Driver turns its back on the player and runs in a straight line at the speed of the Rhino's dash (16). About 25 units from the player it stops, heals to full and calls sixteen new Workers. It cannot run again for 30 seconds, and it does not shoot from the moment the Workers vanish until it has healed.
+Reconstruction from a description of the fight.
+Checked in a headless run of the simulator and in the launcher window; not played in the game yet.
+
+**A state can send its summons away and heal.**
+Two new fields in the "When it starts" part of a state: **Its summons vanish** (`despawnSummons`: every summoned unit still alive disappears, with no explosion, XP or loot) and **Health given back (0-1)** (`heal`).
+
+**An AI can come alone.**
+New box of the whole AI, **Comes alone in the open world** (`comesAlone`): the unit's group is placed as that unit only, because its AI summons its own escorts. A group whose amounts the host set keeps them. Only the Slave Driver uses it.
+
+**Fix: `turned` right as a turn away starts.**
+A state that turns its back on the player (`hold` facing `away`) counted a unit still facing the player as already turned on its first tick.
 
 ## Map and room editors
 
