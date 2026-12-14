@@ -42,6 +42,7 @@ public sealed class AiSimUnit
     private readonly List<SimGun> guns = new List<SimGun>();
     private MountSyncPlan? syncPlan;
     private bool mountsSynced;
+    private readonly AiGunTurns turns = new AiGunTurns();
     private AiRuntime? runtime;
     public int LegsDone => runtime?.LegsDone ?? 0;
     private double respawnAt = -1;
@@ -242,6 +243,7 @@ public sealed class AiSimUnit
         // The mounts that follow another one (the game's syncTo): their clocks start when the unit wakes (TickMounts).
         mountsSynced = false;
         syncPlan = null;
+        turns.Reset();
         if (Tuning.SyncMounts)
         {
             MountSyncPlan plan = MountSyncPlan.Build(Unit.Guns.Select(g => g.Name).ToList(), Unit.Guns.Select(g => g.Pattern).ToList());
@@ -560,8 +562,11 @@ public sealed class AiSimUnit
         double now = world.Time;
         // The AI's own delay wins over the unit type's when it sets one (the server's Enemies.FirstShotDelay).
         if (now < bornAt + 0.3 + Math.Max(0f, Brain?.FirstShotDelay ?? Tuning.FirstShotDelay)) return;
-        // The mounts' own clocks run whether or not the unit shoots now (the client ticks every mount every frame).
-        TickMounts(now);
+        // Guns that take turns (fire.oneAtATime), the same rule as the server. It takes two guns to take turns.
+        bool oneAtATime = o != null && o.OneAtATime && ActiveGuns().Take(2).Count() > 1;
+        // The mounts' own clocks run whether or not the unit shoots now (the client ticks every mount every frame). Guns that take
+        // turns follow no clock but their own.
+        if (!oneAtATime) TickMounts(now);
         if (o == null || !o.FireEnabled) return;
         // Always fire: no player needed and the range is not read. Same rule as the server (Enemies.Fire).
         bool always = o.AlwaysFire;
@@ -571,18 +576,25 @@ public sealed class AiSimUnit
         rateMult *= o.RateMult > 0f ? o.RateMult : 0.0001f;
         float lead = o.AimLead >= 0f ? o.AimLead : Tuning.AimLead;
 
-        foreach (SimGun gun in guns)
+        if (oneAtATime && !turns.Ready(now)) return;
+        for (int step = 0; step < guns.Count; step++)
         {
+            // Every gun in order, or (one at a time) from the gun that holds the turn until one takes it.
+            int at = oneAtATime ? turns.Gun(step, guns.Count) : step;
+            SimGun gun = guns[at];
             AiGunStats m = gun.Model;
             if (o.Guns.Length > 0 && Array.IndexOf(o.Guns, m.Index) < 0) continue;
             if (m.Damage <= 0f) continue;
 
-            if (gun.Ammo <= 0)
+            if (gun.Ammo <= 0 && now >= gun.ReloadUntil) gun.Ammo = Math.Max(1, m.Burst);
+            if (gun.Ammo <= 0) continue;    // cooling down (with turns: the next gun may have it)
+            // Between two shots of its burst: with turns, the others wait for it.
+            if (now < gun.NextShot)
             {
-                if (now < gun.ReloadUntil) continue;
-                gun.Ammo = Math.Max(1, m.Burst);
+                if (!oneAtATime) continue;
+                turns.Hold(at);
+                return;
             }
-            if (now < gun.NextShot) continue;
 
             float tx = world.PlayerX;
             float ty = world.PlayerY;
@@ -652,6 +664,10 @@ public sealed class AiSimUnit
             gun.NextShot = now + between;
             double reload = Math.Max(0f, m.Reload) / Math.Max(0.05f, rateMult);
             gun.ReloadUntil = now + Math.Max(reload, between);
+            if (!oneAtATime) continue;
+            turns.Hold(at);
+            if (turns.Fired(m.Burst, gun.Ammo, fireRate, o.TurnSeconds, gun.NextShot)) gun.Ammo = 0;
+            return;
         }
     }
 }

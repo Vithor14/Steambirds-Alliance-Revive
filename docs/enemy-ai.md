@@ -222,6 +222,14 @@ and in the simulator. Only when neither source is available the old estimates ap
 `AiSimUnit.TickMounts` in the simulator; the host switch is `mountSync` in `enemies.json`, the simulator's is `AiSimTuning.SyncMounts`). A master mount with no damage is not
 simulated as a hidden cycle (its followers only get the first offset), allies are not synced, and spare mounts parked at an offset of 10000 or more never fire. Every gun of the unit has a color (HUD list, dimmed when the current state does not let it fire) and its bullets are drawn in
 that color, so it is clear which gun fired what (`AiSimBullet.Gun`).
+
+**One gun at a time (0.15.2):** *Weapons > One gun at a time* (`fire.oneAtATime`) makes the guns of the state take turns in mount order
+instead of shooting together: one fires its burst and the next starts only while that one is cooling down, one shot interval after its
+last shot. A gun that cannot shoot (cooling down, not ticked, no damage, the player out of its arc or range) passes the turn; when none
+can, the unit waits. A gun that never cools down (a burst of 1000 or more: 155 units with several guns have one) keeps the turn 3 s;
+*Longest turn of a gun* (`fire.turnSeconds`) changes that and also cuts a long burst short, putting the gun into its cooldown. Mount sync
+is off while it lasts, and it takes two guns that can fire. The rule is `AiGunTurns`, used by `Enemies.Fire` and `AiSimUnit.Fire`; the
+dungeon bullet cap counts such a unit as its strongest gun, not the sum. The drill's turrets (The Dig) keep firing every gun.
 Editing does **not** restart the simulation (24/11/2026): the new version takes over and the unit goes on from where it is (`AiSim.ReplaceBrain` → `AiRuntime.Rebind`: it keeps the state it is in, and the time spent there, when the new version still has a state with that id; otherwise it starts from the initial state). An edit that does not compile leaves the last good version running. Only the Restart button, or picking another AI or unit, starts it again; a behavior alone is simulated as a one-state AI.
 
 **An AI's name is its id (29/11/2026).** `AiDoc.DisplayName` is the id, the editor has no *Name* field, and `AiStore.Save`, `Add` and `Rename` write `name` = `id` into the file.

@@ -140,6 +140,7 @@ public static partial class Enemies
             enemy.Guns.Add(new GunState { Model = gun, Ammo = Math.Max(1, gun.Burst) });
         enemy.ActiveGuns = new List<int>(type.Guns ?? new List<int>());
         enemy.MountsSynced = false;
+        enemy.GunTurns.Reset();
 
         enemy.BaseEffect = MonoHash.StatefulEffectId(type.VisualEffect);
         enemy.EffectId = enemy.BaseEffect;

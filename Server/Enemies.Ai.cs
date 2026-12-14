@@ -851,13 +851,17 @@ public static partial class Enemies
         if (string.Equals(enemy.Type.DrillThreat, "blast", StringComparison.OrdinalIgnoreCase)) return;
         if (enemy.Type.Missile.Length > 0) return;
         if (now < enemy.ActiveAt + FirstShotDelay(enemy)) return;
-        // The mounts' own clocks run whether or not the unit shoots now (the client ticks every mount every frame).
-        TickMounts(enemy, now);
+        // An AI file decides, state by state, whether the unit shoots, with which guns, how fast, how far and how it aims.
+        AiOutput? brain = enemy.Ai?.Out;
+        // Guns that take turns (fire.oneAtATime, AiGunTurns). It takes two guns to take turns.
+        bool oneAtATime = brain != null && brain.OneAtATime &&
+            enemy.Guns.Count(g => g.Model.Damage > 0f && GunAllowed(enemy, g.Model.Index)) > 1;
+        // The mounts' own clocks run whether or not the unit shoots now (the client ticks every mount every frame). Guns that take
+        // turns follow no clock but their own.
+        if (!oneAtATime) TickMounts(enemy, now);
         bool canAim = enemy.Aggro && inst.HasPlayer && inst.PlayerAlive;
         float fireRateMult = Positive(enemy.Type.FireRateMultiplier);
 
-        // An AI file decides, state by state, whether the unit shoots, with which guns, how fast, how far and how it aims.
-        AiOutput? brain = enemy.Ai?.Out;
         float aimLead = enemy.Type.AimLead;
         float rangeOverride = 0f;
         // fire.always: shoots with or without a player and ignores the range. A unit that is asleep (waiting for the script or
@@ -871,20 +875,27 @@ public static partial class Enemies
             if (brain.AimLead >= 0f) aimLead = brain.AimLead;
             always = brain.AlwaysFire && !enemy.Asleep;
         }
-        fireRateMult *= DungeonFireScale(inst, enemy, fireRateMult);
+        fireRateMult *= DungeonFireScale(inst, enemy, fireRateMult, oneAtATime);
 
-        foreach (GunState gun in enemy.Guns)
+        if (oneAtATime && !enemy.GunTurns.Ready(now)) return;
+        for (int step = 0; step < enemy.Guns.Count; step++)
         {
+            // Every gun in order, or (one at a time) from the gun that holds the turn until one takes it.
+            int at = oneAtATime ? enemy.GunTurns.Gun(step, enemy.Guns.Count) : step;
+            GunState gun = enemy.Guns[at];
             GameGun m = gun.Model;
             if (!GunAllowed(enemy, m.Index)) continue;
             if (m.Damage <= 0f) continue;
 
-            if (gun.Ammo <= 0)
+            if (gun.Ammo <= 0 && now >= gun.ReloadUntil) gun.Ammo = Math.Max(1, m.Burst);
+            if (gun.Ammo <= 0) continue;    // cooling down (with turns: the next gun may have it)
+            // Between two shots of its burst, or nobody to shoot at: with turns, the others wait for it.
+            if ((!canAim && !always) || now < gun.NextShot)
             {
-                if (now < gun.ReloadUntil) continue;
-                gun.Ammo = Math.Max(1, m.Burst);
+                if (!oneAtATime) continue;
+                enemy.GunTurns.Hold(at);
+                return;
             }
-            if ((!canAim && !always) || now < gun.NextShot) continue;
 
             float tx = inst.PlayerX;
             float ty = inst.PlayerY;
@@ -930,6 +941,10 @@ public static partial class Enemies
             gun.NextShot = now + betweenShots;
             double reload = Math.Max(0f, m.Reload) / Math.Max(0.05f, fireRateMult);
             gun.ReloadUntil = now + Math.Max(reload, betweenShots);
+            if (!oneAtATime) continue;
+            enemy.GunTurns.Hold(at);
+            if (enemy.GunTurns.Fired(m.Burst, gun.Ammo, fireRate, brain!.TurnSeconds, gun.NextShot)) gun.Ammo = 0;
+            return;
         }
     }
 
@@ -987,7 +1002,7 @@ public static partial class Enemies
     // build, while this server fires every gun of the template together (the Slicer has four guns and put out ~70 bullets
     // per second). Host settings (dungeons.json): "fireRateScale" multiplies every fire rate and "maxBulletsPerSecond" limits
     // what one unit puts out (the fire rate of all its active guns goes down together until it fits; 0 = no limit).
-    private static float DungeonFireScale(Instance inst, Enemy enemy, float fireRateMult)
+    private static float DungeonFireScale(Instance inst, Enemy enemy, float fireRateMult, bool oneAtATime = false)
     {
         if (!string.Equals(inst.Role.Trim('[', ']'), DungeonServer.Role, StringComparison.Ordinal)) return 1f;
 
@@ -1010,7 +1025,8 @@ public static partial class Enemies
                 float reload = m.Reload / Math.Max(0.05f, fireRateMult * scale);
                 bullets *= charge / (charge + reload);
             }
-            perSecond += bullets;
+            // Guns that take turns never put out more than one of them does.
+            perSecond = oneAtATime ? Math.Max(perSecond, bullets) : perSecond + bullets;
         }
         return perSecond > cap ? scale * cap / perSecond : scale;
     }

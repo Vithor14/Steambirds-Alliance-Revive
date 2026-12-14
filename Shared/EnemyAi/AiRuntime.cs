@@ -88,6 +88,9 @@ public sealed class AiOutput
     public bool AlwaysFire;
     // Negative = use the aim lead of the unit type.
     public float AimLead = -1f;
+    // The guns take turns (AiFire.OneAtATime, AiGunTurns); TurnSeconds is the longest turn, 0 = the whole burst.
+    public bool OneAtATime;
+    public float TurnSeconds;
 
     // The unit must blow up now (contact with the player, or a state with selfDestruct).
     public bool Explode;
@@ -257,6 +260,7 @@ public sealed class AiRuntime
             o.Hold = true;
             o.FireEnabled = false;
             o.Guns = Array.Empty<int>();
+            o.OneAtATime = false;
             o.Explode = false;
             o.UseBuiltin = false;
             o.Slide = false;
@@ -1204,6 +1208,8 @@ public sealed class AiRuntime
         o.Range = Math.Max(0f, f.Range);
         o.AlwaysFire = f.Always;
         o.AimLead = f.AimLead ?? -1f;
+        o.OneAtATime = f.OneAtATime;
+        o.TurnSeconds = Math.Max(0f, f.TurnSeconds);
 
         float radiusExplode = state.Contact.ExplodeRadius;
         o.Explode = state.SelfDestruct && o.Entered ||

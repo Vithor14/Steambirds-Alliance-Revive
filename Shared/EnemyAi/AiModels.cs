@@ -154,6 +154,13 @@ public sealed class AiFire
     public bool Always { get; set; }
     // How far ahead of a moving player it aims. Empty = the value of the unit type.
     public float? AimLead { get; set; }
+    // The guns take turns instead of shooting together (AiGunTurns): one fires its burst, and the next one starts only while
+    // that one is cooling down.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool OneAtATime { get; set; }
+    // With OneAtATime: the longest a gun keeps the turn, in seconds. 0 = its whole burst (a gun that never cools down: 3 s).
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float TurnSeconds { get; set; }
 }
 
 public sealed class AiContact

@@ -91,7 +91,11 @@ charge their lasers on their own.
 `enabled` (shoots or not), `guns` (gun mounts that shoot, empty = the unit type's), `rateMult` (fire rate multiplier),
 `range` (0 = the gun's own range), `aimLead` (empty = the unit type's value), `always` (`true` = shoots all the time, with or
 without a player in range or in the room; `range` is not read. With a player it still aims at them; with none, or with the
-player outside a gun's arc, the shot leaves along the mount. A unit that is asleep still does not shoot).
+player outside a gun's arc, the shot leaves along the mount. A unit that is asleep still does not shoot), `oneAtATime` (`true` =
+the guns take turns in mount order instead of shooting together: one fires its burst and the next starts only while that one is
+cooling down; a gun that cannot shoot passes its turn; nothing changes with a single gun), `turnSeconds` (with `oneAtATime`, the
+longest a gun keeps the turn; `0` = its whole burst, or 3 seconds for an endless stream, a burst of 1000 or more; a gun cut short
+goes into its cooldown).
 
 ### `contact`
 

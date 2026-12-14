@@ -314,6 +314,8 @@ public static partial class Enemies
         public readonly List<GunState> Guns = new List<GunState>();
         // The mount clocks were started (the unit woke up): see TickMounts.
         public bool MountsSynced;
+        // Which gun has the turn, for an AI state with fire.oneAtATime (see Fire).
+        public readonly SteambirdsAi.AiGunTurns GunTurns = new SteambirdsAi.AiGunTurns();
         public bool Homing;
         // The unit that summoned this one (an AI state with "summon"): counted by the "summonsAtMost" condition.
         public Enemy? Summoner;

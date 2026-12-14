@@ -210,6 +210,8 @@ internal static class AiHelp
             "## Weapons (mounts)",
             "The list is made from the guns of the unit in the simulator. Checked guns shoot in this state; all checked means every gun the unit has. Each gun is a section: click its name (or the arrow) to open its data under it: pattern, position, fire rate, burst, damage, speed, reach and bullet steering. Several can be open at once. At least one gun stays checked: turn Shoots off to have none.",
             "In the game this is how a boss uses different guns in different moments. The guns are the real ones of the unit, so the list changes when you choose another unit.",
+            "## One gun at a time",
+            "The checked guns take turns instead of shooting together, in the order of the list: one fires its burst, and the next starts only while that one is cooling down. A gun still cooling down when its turn comes passes it to the next one, and so does a gun whose arc or range the player is out of; when no gun can shoot, the unit waits. A gun that never cools down keeps the turn 3 seconds, or the Longest turn of a gun, which also cuts a long burst short. With one gun at a time the guns ignore each other's start offsets.",
             "## Fire rate multiplier",
             "Multiplies how often the guns shoot in this state (2 is twice as often).",
             "## Always shoots",

@@ -63,7 +63,8 @@ internal static class AiProblemLocator
         return MoveOrFire(text);
     }
 
-    private static string MoveOrFire(string text) => text.Contains("fire rate", StringComparison.Ordinal) ? "weapons" : "movement";
+    private static string MoveOrFire(string text) =>
+        text.Contains("fire rate", StringComparison.Ordinal) || text.Contains("of the weapons", StringComparison.Ordinal) ? "weapons" : "movement";
 
     // The first "..." of the text.
     private static string Quoted(string text)

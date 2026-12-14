@@ -468,6 +468,7 @@ public sealed class AiLibrary
     {
         if (fire == null) return;
         if (fire.RateMult < 0f) problems.Add(new AiProblem(false, where, "negative fire rate multiplier"));
+        if (fire.TurnSeconds < 0f) problems.Add(new AiProblem(false, where, "negative turnSeconds of the weapons: 0 (the whole burst) is used"));
     }
 
     // Checks a brain and turns it into something that runs. Returns null when it cannot work (no states, no valid first state).

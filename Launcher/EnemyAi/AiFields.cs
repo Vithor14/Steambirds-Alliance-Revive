@@ -161,6 +161,14 @@ internal static class AiFields
             Help = "The gun mounts of the unit in the simulator. Checked = shoots in this state. All checked = every mount of the unit. Click a name to see its data.",
             EnabledWhen = FireOn
         };
+        yield return new FieldSpec("fire.oneAtATime", "One gun at a time", FieldKind.Bool)
+        {
+            Help = "On = the guns take turns instead of shooting together, in the order of the list: one gun fires its burst, and the next one starts only while that one is cooling down. Never two at once. A gun still cooling down, or whose arc or range the player is out of, passes its turn. With a single gun it changes nothing.",
+            EnabledWhen = FireOn
+        };
+        yield return Number("fire.turnSeconds", "Longest turn of a gun (s)", 0, 0, 600, 0.5,
+            "With One gun at a time. 0 = a gun keeps the turn for its whole burst; a gun that never cools down (an endless stream) keeps it 3 seconds. Another number also cuts a longer burst short: that gun goes into its cooldown and the next one starts.",
+            TurnsOn);
         yield return Number("fire.rateMult", "Fire rate multiplier", 1, 0, 20, 0.1, "2 = twice as often.", FireOn);
         yield return Number("fire.range", "Shooting range", 0, 0, 500, 1,
             "Distance at which the unit starts to shoot. 0 = the range of the gun. Gray while Always shoots is on (it shoots at any distance) and while Shoots is off.",
@@ -621,6 +629,9 @@ internal static class AiFields
     // Always shoots ignores the range: the field that sets when a shot starts goes gray.
     private static bool RangeUsed(JsonObject data) => FireOn(data) && !Json.Bool(Json.ObjOrNull(data, "fire"), "always");
 
+    // The length of a turn is only read while the guns take turns.
+    private static bool TurnsOn(JsonObject data) => FireOn(data) && Json.Bool(Json.ObjOrNull(data, "fire"), "oneAtATime");
+
     // A summon line does nothing without a unit, or with amount 0 (the runtime skips that line).
     private static bool SummonLive(JsonObject data)
     {
@@ -898,6 +909,7 @@ internal static class AiFields
         var parts = new List<string> { Json.Bool(fire, "always") ? L.T("always shoots") : L.T("shoots") };
         List<int> guns = Json.Ints(fire?["guns"]).ToList();
         parts.Add(guns.Count == 0 ? L.T("all guns") : L.F("guns {0}", string.Join(" ", guns.Select(g => "#" + g))));
+        if (Json.Bool(fire, "oneAtATime")) parts.Add(L.T("one at a time"));
         if (fire != null && fire["rateMult"] != null && Math.Abs(Json.Num(fire, "rateMult", 1) - 1) > 1e-6)
             parts.Add(L.F("rate x{0}", Json.Num(fire, "rateMult", 1).ToString("0.##", CultureInfo.InvariantCulture)));
         if (Json.Num(Json.ObjOrNull(values, "contact"), "explodeRadius") > 0) parts.Add(L.T("explodes on contact"));

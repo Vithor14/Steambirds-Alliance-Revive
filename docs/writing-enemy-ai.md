@@ -199,6 +199,12 @@ The trap: a state entered *because* of `recentlyHit` still sees `recentlyHit` on
 
 `enabled` false means this state does not shoot. `guns` empty means every mount; a list is the mount indexes from `units_config.txt`. `always` true shoots with no player and ignores `range`; the shot still aims at a player who is there, and along the mount otherwise. A unit that is asleep still does not shoot. `rateMult` multiplies the fire rate, `range` 0 is the gun's own, and `aimLead` (how far ahead of a moving player it aims) missing is the unit type's.
 
+`oneAtATime` true: the guns take turns instead of shooting together, in mount order. One fires its burst and the next starts only while that one is cooling down, so two never fire at once. A gun that is cooling down, or whose arc or range the player is out of, passes its turn. A gun with an endless stream (a burst of 1000 or more in `units_config.txt`) keeps the turn 3 seconds; `turnSeconds` sets that time and also cuts a longer burst short (a `burst` of 100 at `rof` 2 is 50 seconds of one gun). It changes nothing with a single gun, so check that the unit has two that do damage.
+
+```json
+"fire": { "enabled": true, "oneAtATime": true, "turnSeconds": 4 }
+```
+
 `firstShotDelay` is from the moment the unit wakes, not from the moment a state turns firing on. A bomb that waits 3 seconds and then shoots is fine with the default 1.5. A bomb a player can touch in the first second needs `firstShotDelay` 0, or the ring is late.
 
 Match the firing state to the gun. Burst 1 and a rate of 20 is one shot if the state lasts about 0.12 s and ends before the reload (the Waste Bomb, the Bomb Kitten's grenade). A state that stays on `always` keeps firing.

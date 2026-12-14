@@ -52,6 +52,11 @@ The timer used to open a second carrier of a dungeon once every open dungeon had
 
 ## Enemy AI
 
+**One gun at a time.**
+The Weapons section of a state (and of a behavior) has a new box, **One gun at a time** (`fire.oneAtATime`), off by default. With it on, the guns of the unit take turns instead of all shooting together: one fires its burst and the next starts only while that one is cooling down, so two never fire at once. A gun still cooling down, or whose arc or range the player is out of, passes its turn.
+**Longest turn of a gun** (`fire.turnSeconds`) limits how long one gun keeps the turn and puts it into its cooldown; 0 means the whole burst. A gun that never cools down (an endless stream) keeps the turn 3 seconds, or the others would never fire.
+No shipped AI turns it on. Checked in a headless run of the simulator with three units (no two guns ever fired at once) and in the launcher window; not played in the game yet.
+
 **Wander can circle a place other than home.**
 The `wander` move picks random points around where the unit was born. It now has an `around` field (the same one `orbit` already had): empty or `home`, `player`, `summoner` (the unit that summoned this one) or `leader` (the group leader).
 The points are kept as an offset from that place, so a unit that wanders around its summoner follows it when it moves, and stays within `distance` of it.
