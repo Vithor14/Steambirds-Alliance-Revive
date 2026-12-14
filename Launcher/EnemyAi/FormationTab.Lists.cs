@@ -82,7 +82,8 @@ internal sealed partial class FormationTab
     private void OnCanvasChanged()
     {
         if (current == null || filling) return;
-        int keep = pointList.SelectedIndex;
+        // A point added or dragged with the mouse is the chosen one.
+        int keep = simView.SelectedPoint >= 0 ? simView.SelectedPoint : pointList.SelectedIndex;
         filling = true;
         pointList.Items.Clear();
         foreach (FormationPoint point in current.Points) pointList.Items.Add(PointText(point));
@@ -296,7 +297,12 @@ internal sealed partial class FormationTab
         current?.States != null && stateList.SelectedIndex >= 0 && stateList.SelectedIndex < current.States.Count
             ? current.States[stateList.SelectedIndex] : null;
 
-    private void ShowState() => stateEditor.Show(SelectedState(), StateIds());
+    private void ShowState()
+    {
+        stateEditor.Show(SelectedState(), StateIds());
+        stateGraph.Bind(current);
+        stateGraph.Select(SelectedState()?.Id ?? "");
+    }
 
     private void FillStates()
     {
@@ -317,7 +323,7 @@ internal sealed partial class FormationTab
         ShowLink();
         UpdateListButtons();
         Touch();
-        canvas.Restart();
+        simView.RestartFormationStates();
     }
 
     private void AddState()

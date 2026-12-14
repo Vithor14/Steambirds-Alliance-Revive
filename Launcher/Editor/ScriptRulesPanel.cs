@@ -96,6 +96,8 @@ internal sealed class ScriptRulesPanel : Panel
 
         List = new CollectionPanel(context.Session, source, Fields(), "rule", listHeight: 130, extra: body, formHeight: 74) { SizeKey = "script rules" };
         List.ItemSelected += item => body.Bind(item?.Data);
+        List.UseRows(MapRows.Rule);
+        List.EmptyText = L.T("No rules yet. A rule has a condition and the actions it runs when it is true. Add makes one.");
         List.FieldChanged += (spec, item) =>
         {
             // a rule renamed: the drop-downs of the rules below show the new id

@@ -22,7 +22,7 @@ internal sealed class ChipList : Control
     }
 
     private readonly List<Chip> chips = new List<Chip>();
-    private readonly ToolTip tip = new ToolTip { ShowAlways = true };
+    private readonly ToolTip tip = Ui.StyledTip(new ToolTip { ShowAlways = true });
     private int hot = -1;
     private int focusIndex = -1;
 

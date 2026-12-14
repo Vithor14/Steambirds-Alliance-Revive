@@ -15,7 +15,9 @@ public enum AiSimControl
 {
     Ai,
     Goal,
-    Still
+    Still,
+    // Somebody else moves it (the formation preview flies the leader): the AI still runs its states and shoots.
+    Driven
 }
 
 // One flying unit of the simulator: the edited unit, the leader of its group, or a unit the AI summoned. It runs its own AI and guns
@@ -125,6 +127,8 @@ public sealed class AiSimUnit
     private bool aiWantsShield;
     private bool formationWantsShield;
     private string shieldEffect = "";
+    // The bubble of the shield that is up ("" = none).
+    public string ShieldEffect => shieldEffect;
 
     // The formation's wish for this tick (on, with the bubble name, or off). A suppressed shield stays down.
     public void SetShield(bool on, string effect = "")
@@ -471,7 +475,7 @@ public sealed class AiSimUnit
             }
         }
 
-        bool placed = Glued && !LeftPlace;
+        bool placed = (Glued && !LeftPlace) || Control == AiSimControl.Driven;
         if (o != null && !placed && o.Thrown && Control == AiSimControl.Ai)
         {
             // Thrown (the toss move), as the server applies it.

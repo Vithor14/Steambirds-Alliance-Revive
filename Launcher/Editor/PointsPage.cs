@@ -145,6 +145,30 @@ internal sealed class PointsPage : EditorPage
         Add("Buildings", buildingsPanel);
         Add("Floor pieces", piecesPanel);
 
+        pointsPanel.UseRows(MapRows.Point);
+        groupsPanel.UseRows(MapRows.Places);
+        areasPanel.UseRows(MapRows.Box);
+        collisionsPanel.UseRows(MapRows.Box);
+        linesPanel.UseRows(MapRows.Line);
+        valuesPanel.UseRows(MapRows.Value);
+        routesPanel.UseRows(MapRows.Route);
+        checkpointsPanel.UseRows(MapRows.Point);
+        signsPanel.UseRows(MapRows.Sign);
+        buildingsPanel.UseRows(MapRows.Building);
+
+        pointsPanel.EmptyText = L.T("No points yet. Use the Point tool, or press Add.");
+        groupsPanel.EmptyText = L.T("No groups yet. Use the Group point tool, or press Add.");
+        areasPanel.EmptyText = L.T("No areas yet. Drag one with the Area tool, or press Add.");
+        collisionsPanel.EmptyText = L.T("No invisible walls. Use the Invisible walls tool, or press Add.");
+        linesPanel.EmptyText = L.T("No lines. Use the Line tool, or press Add.");
+        valuesPanel.EmptyText = L.T("No values. Add makes one: type the name the script reads.");
+        routesPanel.EmptyText = L.T("No routes. Use the Route tool, or press Add.");
+        checkpointsPanel.EmptyText = L.T("No checkpoints. Use the Checkpoint tool, or press Add.");
+        signsPanel.EmptyText = L.T("No signs. Use the Sign tool, or press Add.");
+        decorPanel.EmptyText = L.T("No decoration. Add places one.");
+        buildingsPanel.EmptyText = L.T("No buildings. In a dungeon the Storage carrier tool places one; Add makes one by hand.");
+        piecesPanel.EmptyText = L.T("No single floor pieces. Add places one.");
+
         picker = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220, Margin = new Padding(3, 3, 3, 6) };
         foreach (Section section in sections) picker.Items.Add(section.Title);
         picker.SelectedIndexChanged += (_, _) => ShowSection(picker.SelectedItem as string);

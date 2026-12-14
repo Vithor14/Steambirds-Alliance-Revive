@@ -199,7 +199,7 @@ internal sealed partial class AiTab : Panel
         LoadPicked();
     }
 
-    // The Formation tab's Phase summons: the AI opens on that state, with one of its sections open.
+    // The Formation tab's Summons tab: the AI opens on that state, with one of its sections open.
     public void OpenState(string id, string state, string section)
     {
         if (!OpenBrain(id) || current?.Kind != AiKind.Brain || !brainEditor.Visible) return;

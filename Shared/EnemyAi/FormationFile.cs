@@ -46,6 +46,9 @@ public sealed class FormationFile
 
     public string LeaderAi => (Leader?.Ai ?? "").Trim();
 
+    // The AI a piece runs when its member names none: the server and the simulator give it this one.
+    public const string DefaultMemberAi = "world_formation_turret";
+
     [JsonIgnore]
     public bool HasStates => States != null && States.Any(s => s != null && !string.IsNullOrWhiteSpace(s.Id));
 

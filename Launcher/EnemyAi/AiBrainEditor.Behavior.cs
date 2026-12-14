@@ -236,6 +236,7 @@ internal sealed partial class AiBrainEditor
         }
         movementSection.Summary = AiFields.SummaryOfMovement(values);
         weaponsSection.Summary = AiFields.SummaryOfWeapons(values);
+        UpdateOverview();
     }
 
     private void ShowBehaviorInfo()

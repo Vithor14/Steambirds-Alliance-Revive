@@ -122,7 +122,7 @@ public static partial class Enemies
 
     private static string EnsureMemberType(Enemy leader, FormationSlot slot, bool freeRoam, float healthMult)
     {
-        string wantedAi = slot.Ai.Length > 0 ? slot.Ai : "world_formation_turret";
+        string wantedAi = slot.Ai.Length > 0 ? slot.Ai : FormationFile.DefaultMemberAi;
         int slash = leader.TypeKey.LastIndexOf('/');
         if (slash >= 0)
         {

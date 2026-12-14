@@ -16,7 +16,7 @@ internal sealed class FloorPieceList : Control
     private int hot = -1;
     private int selected = -1;
     private int dragging = -1;
-    private readonly ToolTip tip = new ToolTip { AutoPopDelay = 12000 };
+    private readonly ToolTip tip = Ui.StyledTip(new ToolTip { AutoPopDelay = 12000 });
     private int tipRow = -1;
 
     public FloorPieceList()

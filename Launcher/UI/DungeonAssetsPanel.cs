@@ -118,6 +118,8 @@ internal sealed class DungeonAssetsPanel : UserControl
     private JsonForm MakeForm(IEnumerable<FieldSpec> fields)
     {
         var form = new JsonForm(fields, () => { }, _ => MarkDirty());
+        // the fields read as a form, not as lines across a wide window
+        form.MaximumSize = new Size(form.LogicalToDeviceUnits(820), 0);
         form.Bind(root!);
         return form;
     }

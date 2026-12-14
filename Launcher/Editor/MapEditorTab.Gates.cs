@@ -3,7 +3,7 @@ using SteambirdsShared;
 
 namespace SteambirdsLauncher.Editor;
 
-// The "Wall" option of the "Destroyable gate" and "Shielded gate" tools: the destroyable walls of the dungeon of the map or room (Shared\Maps\DungeonWalls.cs).
+// The "Wall" option of the "Destroyable box" and "Shielded box" tools: the destroyable walls of the dungeon of the map or room (Shared\Maps\DungeonWalls.cs).
 internal sealed partial class MapEditorTab
 {
     // One entry of the list: the wall unit and what the list says.
@@ -49,11 +49,11 @@ internal sealed partial class MapEditorTab
 
     private string ChosenWall() => (wallBox.SelectedItem as WallChoice)?.Unit ?? "";
 
-    // The line under the list: the health of the chosen wall, which a shielded gate never loses.
+    // The line under the list: the health of the chosen wall, which a shielded box never loses.
     private void UpdateWallNote()
     {
         double health = EditorAssets.Current.Units.GetValueOrDefault(ChosenWall())?.MaxHealth ?? 0;
-        wallNote.Text = canvas.Tool == EditorTool.ShieldedGate ? L.T("Takes no damage") : health > 0 ? L.F("{0} HP", health.ToString("0")) : "";
+        wallNote.Text = canvas.Tool == EditorTool.ShieldedBox ? L.T("Takes no damage") : health > 0 ? L.F("{0} HP", health.ToString("0")) : "";
     }
 
     // The Nexus and the tutorial are not dungeons: the server builds no gates of these tools there.

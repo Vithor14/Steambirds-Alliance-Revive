@@ -10,6 +10,9 @@ internal sealed class DungeonCheckPanel : UserControl
     private readonly Label status;
     private readonly ThemedTextBox output;
     private readonly ThemedButton run;
+    private readonly ThemedButton runFirst;
+    private readonly Control report;
+    private readonly Control empty;
     private bool running;
 
     public DungeonCheckPanel()
@@ -32,9 +35,23 @@ internal sealed class DungeonCheckPanel : UserControl
             Dock = DockStyle.Fill,
             Font = new Font("Consolas", 10f)
         };
-        Controls.Add(Ui.Framed(output));
+        // before the first check the page says what it does, instead of an empty box
+        runFirst = Ui.Button(L.T("Check"), (_, _) => Start());
+        empty = new EmptyState("\uE73E", L.T("Check the whole dungeon"),
+            L.T("Runs the server's own check on every room, then makes a layout from each seed and checks its map. Problems, and rooms that never appear in a layout, are listed here."),
+            runFirst) { Dock = DockStyle.Fill };
+        report = Ui.Framed(output);
+        report.Visible = false;
+        Controls.Add(report);
+        Controls.Add(empty);
         Controls.Add(top);
-        run.Enabled = false;
+        run.Enabled = runFirst.Enabled = false;
+    }
+
+    private void ShowReport(bool show)
+    {
+        report.Visible = show;
+        empty.Visible = !show;
     }
 
     // The dungeon to check; the report of the last one is cleared. The check starts when the host asks (Check) or when the page is opened with `runNow`.
@@ -42,7 +59,8 @@ internal sealed class DungeonCheckPanel : UserControl
     {
         folder = folderName;
         output.Text = "";
-        run.Enabled = folder.Length > 0 && !running;
+        ShowReport(false);
+        run.Enabled = runFirst.Enabled = folder.Length > 0 && !running;
         Ui.SetStatus(status, folder.Length > 0 ? L.T("Not checked yet.") : "", TextRole.Muted);
         if (runNow && folder.Length > 0) Start();
     }
@@ -51,7 +69,8 @@ internal sealed class DungeonCheckPanel : UserControl
     {
         if (running || folder.Length == 0) return;
         running = true;
-        run.Enabled = false;
+        run.Enabled = runFirst.Enabled = false;
+        ShowReport(true);
         string checking = folder;
         int seeds = (int)seedsBox.Value;
         output.Text = "";
@@ -70,12 +89,12 @@ internal sealed class DungeonCheckPanel : UserControl
             Ui.SetStatus(status, e.Message, TextRole.Bad);
             output.Text = e.ToString();
             running = false;
-            run.Enabled = folder.Length > 0;
+            run.Enabled = runFirst.Enabled = folder.Length > 0;
             return;
         }
         if (IsDisposed) return;
         running = false;
-        run.Enabled = folder.Length > 0;
+        run.Enabled = runFirst.Enabled = folder.Length > 0;
         if (!string.Equals(checking, folder, StringComparison.OrdinalIgnoreCase)) return;     // another dungeon was picked meanwhile
         output.Text = report.Text().Replace("\r\n", "\n").Replace("\n", "\r\n");
         Ui.SetStatus(status, report.Clean ? L.T("No problem found.") : L.F("{0} problem(s) found.", Math.Max(1, report.Problems.Count)), report.Clean ? TextRole.Good : TextRole.Bad);

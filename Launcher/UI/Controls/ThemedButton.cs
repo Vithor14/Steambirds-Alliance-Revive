@@ -102,7 +102,7 @@ internal sealed class ThemedButton : Button
     }
 
     // The tooltip of the button (one shared tooltip for every button: the icon buttons name their action and its key there).
-    internal static readonly ToolTip SharedTip = new ToolTip { AutoPopDelay = 12000, InitialDelay = 400 };
+    internal static readonly ToolTip SharedTip = Ui.StyledTip(new ToolTip { AutoPopDelay = 12000, InitialDelay = 400 });
     private string tip = "";
 
     public string Tip

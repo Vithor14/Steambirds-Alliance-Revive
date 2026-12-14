@@ -73,6 +73,8 @@ internal sealed class ScriptSpawnsPanel : Panel
 
         List = new CollectionPanel(context.Session, source, Fields(), "spawn", listHeight: 130) { SizeKey = "script spawns" };
         List.ListChanged += listChanged;
+        List.UseRows(MapRows.Spawn);
+        List.EmptyText = L.T("No spawns. A spawn makes a unit appear in the map, awake or asleep. Add makes one.");
         Controls.Add(List);
     }
 

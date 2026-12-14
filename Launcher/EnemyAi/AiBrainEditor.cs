@@ -93,7 +93,8 @@ internal sealed partial class AiBrainEditor : Panel
         if (id == runningId) return;
         runningId = id;
         graph.SetRunningState(id);
-        statesList.RefreshText();
+        statesList.List.Invalidate();
+        overview.SetRunning(runningId.Length > 0 && stateId == runningId);
     }
 
     public AiDoc? Doc => doc;
@@ -149,9 +150,10 @@ internal sealed partial class AiBrainEditor : Panel
         return form;
     }
 
-    private static CollapsibleSection Section(SectionStack stack, string title, string memoryKey)
+    // "open" is how the section starts when the person never opened or closed it.
+    private static CollapsibleSection Section(SectionStack stack, string title, string memoryKey, bool open = true)
     {
-        var section = new CollapsibleSection(title) { MemoryKey = memoryKey };
+        var section = new CollapsibleSection(title) { Expanded = open, MemoryKey = memoryKey };
         stack.Add(section);
         return section;
     }
@@ -222,6 +224,8 @@ internal sealed partial class AiBrainEditor : Panel
     private void Changed()
     {
         graph.RedrawFromFile();
+        UpdateOverview();
+        statesList.List.Invalidate();
         Edited?.Invoke();
     }
 }

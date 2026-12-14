@@ -38,7 +38,7 @@ internal sealed partial class AiTab
         gameName.Margin = new Padding(0, gameName.Margin.Top, 6, 3);
         originLabel = ContextBar.Item("", false, true);
         tip.SetToolTip(originLabel, L.T("Where the unit is listed on the left (a unit can be in several places)."));
-        smokeLabel = ContextBar.Item("");
+        smokeLabel = ContextBar.Item("", false, true);
         smokeLabel.Margin = new Padding(8, smokeLabel.Margin.Top, 0, 3);
         tip.SetToolTip(smokeLabel, L.T("The engine plume the game hangs on this unit (darkSmoke or darkSmokeSlow). A state plays one of them with Engine trail, on this unit or on any other."));
 

@@ -61,7 +61,7 @@ internal sealed class RoomsPage : EditorPage
                     ["enemies"] = new JsonArray()
                 },
                 orderMatters: true),
-            RoomFields(), "room", listHeight: 84,
+            RoomFields(), "room", listHeight: 112,
             fieldRenamed: (oldName, newName) => MapRefactor.Rename(Document, NameKind.Room, oldName, newName),
             extra: inner, formHeight: 215) { SizeKey = "rooms" };
 
@@ -75,6 +75,20 @@ internal sealed class RoomsPage : EditorPage
         groups.ListChanged += () => Canvas.Invalidate();
         waveGroups.ListChanged += () => Canvas.Invalidate();
         waves.ListChanged += () => Canvas.Invalidate();
+
+        rooms.UseRows(MapRows.Room);
+        waves.UseRows(MapRows.Wave);
+        // the rows of rooms and waves count their enemies
+        foreach (CollectionPanel panel in new[] { groups, waveGroups })
+        {
+            panel.ListChanged += () => { rooms.Repaint(); waves.Repaint(); };
+            panel.FieldChanged += (_, _) => { rooms.Repaint(); waves.Repaint(); };
+        }
+        waves.ListChanged += () => rooms.Repaint();
+        rooms.EmptyText = L.T("No rooms yet. Add makes one, on an area you drew.");
+        groups.EmptyText = L.T("No enemies in this room yet. Add one here, or place them with the Enemy tool.");
+        waves.EmptyText = L.T("No waves. A wave sends more enemies into the room after a delay: add one for an arena or an ambush.");
+        waveGroups.EmptyText = L.T("No enemies in this wave yet. Add one here.");
 
         Controls.Add(rooms);
         Reload();

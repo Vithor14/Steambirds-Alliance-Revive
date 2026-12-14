@@ -111,6 +111,13 @@ internal static class Ui
     // Round "?" that opens a longer explanation.
     public static HelpButton Help(string text, string? title = null) => new HelpButton(text, title);
 
+    // A tooltip drawn in the theme that wraps long texts (the system one shows them on a single line across the screen).
+    public static ToolTip StyledTip(ToolTip tip)
+    {
+        Theme.StyleToolTip(tip);
+        return tip;
+    }
+
     // Label of a section inside a screen (bigger than a note, smaller than a card title).
     public static Label Heading(string text)
     {

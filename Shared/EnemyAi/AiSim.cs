@@ -123,7 +123,7 @@ public sealed class AiSimFx
 // A small flight arena where an AI runs against a scripted player plane. Headless: the launcher only draws it.
 // The movement and the AI are the server's code (AiMotion, AiRuntime); the guns repeat Enemies.Fire (burst, reload, arcs).
 // The arena holds the edited unit ("Main"), optionally the leader of its group, and the units the AI summons; each one is an AiSimUnit.
-public sealed class AiSim
+public sealed partial class AiSim
 {
     // The most summoned units alive at once (a summon loop would otherwise fill the arena).
     public const int MaxSummons = 40;
@@ -332,26 +332,32 @@ public sealed class AiSim
         {
             // A summoned piece is born later, when a summon line of the leader's AI puts a unit in its place (SummonIntoFormation).
             if (slot.Summoned) continue;
-            AiSimSetup? setup = SummonResolver?.Invoke(slot.Unit);
-            var unit = new AiSimUnit(this, AiSimUnit.RolePart, slot.Id)
-            {
-                Unit = setup?.Unit ?? new AiUnitStats { Name = slot.Unit, MaxHealth = 40f, VelMin = 0f, VelMax = 8f, Radius = 1.2f },
-                Tuning = setup?.Tuning ?? new AiSimTuning(),
-                Brain = BrainFor(setup, slot.Ai),
-                Summoner = Main,
-                Leader = Main,
-                Glued = slot.Glued,
-                SlotId = slot.Id,
-                SummonRole = slot.Role,
-                SummonUnit = slot.Unit,
-                Slot = slot
-            };
-            units.Add(unit);
-            FormationMotion.Pose pose = FormationMotion.Place(slot, Main.X, Main.Y, Main.Rot, 0f, file.Spacing,
-                Array.Empty<(float, float)>(), file.Points, 0f);
-            unit.Spawn(pose.X, pose.Y);
-            unit.Rot = pose.Rot;
+            SpawnPart(file, slot);
         }
+    }
+
+    // A piece born with the leader, at its place.
+    private void SpawnPart(FormationFile file, FormationSlot slot)
+    {
+        AiSimSetup? setup = SummonResolver?.Invoke(slot.Unit);
+        var unit = new AiSimUnit(this, AiSimUnit.RolePart, slot.Id)
+        {
+            Unit = setup?.Unit ?? new AiUnitStats { Name = slot.Unit, MaxHealth = 40f, VelMin = 0f, VelMax = 8f, Radius = 1.2f },
+            Tuning = setup?.Tuning ?? new AiSimTuning(),
+            Brain = BrainFor(setup, slot.Ai.Length > 0 ? slot.Ai : FormationFile.DefaultMemberAi),
+            Summoner = Main,
+            Leader = Main,
+            Glued = slot.Glued,
+            SlotId = slot.Id,
+            SummonRole = slot.Role,
+            SummonUnit = slot.Unit,
+            Slot = slot
+        };
+        units.Add(unit);
+        FormationMotion.Pose pose = FormationMotion.Place(slot, Main.X, Main.Y, Main.Rot, 0f, file.Spacing,
+            Array.Empty<(float, float)>(), file.Points, (float)Time);
+        unit.Spawn(pose.X, pose.Y);
+        unit.Rot = pose.Rot;
     }
 
     private void AddLeader()

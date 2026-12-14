@@ -2,7 +2,8 @@
 
 **Status: built (Phase 2, 08/12/2026), in launcher 0.14.0. Sections 3 to 9 are the proposal as approved; section 2 has the
 screens before and after, section 10 the controls and files as they were built, and section 11 the decisions and the one
-change of design made while building. `docs/enemy-ai.md` and `Launcher\README.md` describe the tabs as they are now.**
+change of design made while building. Section 13 is the revision of 14/12/2026 (0.16.1), after the features added since.
+`docs/enemy-ai.md` and `Launcher\README.md` describe the tabs as they are now.**
 
 The Enemy AI tab and its sister tab Formation grew one feature at a time. Everything works; this redesign only changes
 organization, usability and look. Hard limits:
@@ -941,8 +942,8 @@ and the simulator's panels open inline under the bar (section 11).
 | `FormationTab.cs` | fields, constructor, layout, `ShowId` |
 | `FormationTab.Header.cs`, `FormationTab.Files.cs`, `FormationTab.Keys.cs` | the context bar; the formation list and the file actions; menus and shortcuts |
 | `FormationTab.Pages.cs`, `FormationTab.Lists.cs`, `MemberEditor.cs` | the five tabs; the members, links and points lists; the four sections of a member |
-| `FormationTab.Summons.cs` | *Phase summons*: the summon lines of the leader's AI, read-only, with *Edit in Enemy AI* |
-| `FormationTab.Simulator.cs` | the formation simulator under the shared `SimToolbar` |
+| `FormationTab.Summons.cs` | *Summons* (*Phase summons* until 0.16.1): the summon lines of the leader's AI, read-only, with *Edit in Enemy AI* |
+| `FormationTab.Simulator.cs` | what the formation simulator shows: since 0.16.1 it is `AiSimView` in formation mode (section 13) |
 | `FormationTab.Problems.cs`, `FormationChecks.cs` | the bottom panel's *Problems* and the checks of a formation |
 
 Removed: `AiBehaviorWindow.cs`, `EnemyTypesForm.cs`. `JsonForm` (shared with the map editor) gained an opt-in to hide the fields
@@ -1010,3 +1011,46 @@ with no errors and no new warnings.
 All five stages were done on 08/12/2026. The baseline edits, made again in the new editors, saved byte-identical files
 (baseline A: a new AI built state by state, with a chat message, transitions and behavior values; baseline B: a summon line
 added to `world_podleader`), and the headless `AiSim` harness gave the same line for every shipped AI before and after.
+
+---
+
+## 13. Revision of 14/12/2026 (0.16.1)
+
+The tabs kept growing after the redesign. What the update notes added to them:
+
+| Release | Added to the Enemy AI and Formation tabs |
+|---|---|
+| 0.14.1 | *Facing* and *Turn* on summon lines; *Turns to*, *Curve*, *Sway*; *Becomes another unit*; the conditions *Pointing where it wanted* and *Summoner is in state*; *Kill the pieces behind*; the facing cone of *Ways out*; the unit's speed beside the fields; the Formation preview zooms and moves |
+| 0.15.0 | F1 help; *Engine trail*; *Dash on a locked heading* and *Hit since this state started*; *Keep the timer* |
+| 0.16.0 | Formation *States* (tab, *Starts in state*, *Change the state*, *Only in states*); *Tell pieces a signal* and *Formation signals*; *Sweep*, *One gun at a time*, *Longest turn of a gun*; *Thrown to a spot* and *Lands at*; *Leaves its formation place* for every place; *Summoner died*; shots drawn as in the game |
+
+The review of 14/12 found:
+
+1. Nothing showed at a glance what a state does: the list was names with a text summary, and the sections were one long page.
+2. The Formation tab still had its own preview, which only moved the pieces: a formation could not be tested there, and the
+   Time Ghost's lasers, signals and states did not show at all.
+3. The rows of members, links and states were plain text, hard to read in a formation of 14 pieces, 28 links and 32 states.
+4. Long tab names (*Leader and settings*, *Phase summons*), tabs that did not say how much they hold, and blank empty tabs.
+
+The limits of the redesign hold (no function disappears, no file format changes). One was relaxed: `Shared\EnemyAi\` gained
+what the formation preview needs from the simulator (`AiSim.Formation.cs`) and the AI of a piece that names none
+(`FormationFile.DefaultMemberAi`, now read by the server too); the game plays the same.
+
+What changed:
+
+- **A state at a glance** (`AiStateStyle.cs`, `AiStateOverview.cs`, `AiStateRows.cs`): one icon and color for each thing a state
+  does, in the list rows, the card over the sections and the graph. The card's chips and ways out open their sections; it
+  holds *Rename* and *Set as first*. Sections in the order of use: Behavior, Movement, Weapons, Transitions, Summons, then
+  Shield, Look and *Name and events* (the old *State*), closed until opened.
+- **One simulator for both tabs**: the Formation tab uses `AiSimView` in formation mode (`AiSimView.Formation.cs`), with
+  *Follow*, *Edit points*, piece selection, unborn pieces, the formation state and a *Leader and pieces* panel.
+  `FormationCanvas.cs` is gone.
+- **Formation lists and states** (`FormationRows.cs`, `FormationStateGraph.cs`, `FormationTab.Rows.cs`,
+  `UI\Controls\RowPaint.cs`, `UI\Controls\EmptyState.cs`): rows with chips and words (a link is a sentence), the states as a
+  list or a graph (Ctrl+G), a count in each tab title, empty tabs that say what to do, the leader's real AI in the header.
+- **Names**: *Leader* and *Summons*.
+
+Done in the same round, outside these two tabs: the map editor's grouped palette, option bar, sections and drawn lists, and the
+Room editor's header over the selected room (`Launcher\Editor\README.md`, `docs/update-notes-0.16.1.md`).
+
+Checked in the launcher window on a scratch copy, dark and light themes, English and Portuguese.

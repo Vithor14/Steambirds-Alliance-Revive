@@ -874,7 +874,7 @@ internal static class AiFields
         return line;
     }
 
-    // The summon lines of a state, to read them (the Formation tab's Phase summons overview): its list, or its single line as a
+    // The summon lines of a state, to read them (the Formation tab's Summons tab): its list, or its single line as a
     // copy. The state is not changed.
     public static IEnumerable<JsonObject> SummonLinesOf(JsonObject state)
     {
@@ -907,12 +907,22 @@ internal static class AiFields
     {
         var parts = new List<string> { Json.Str(state, "id", "?") };
         if (first) parts.Add(L.T("first state"));
+        string events = SummaryOfEvents(state);
+        if (events.Length > 0) parts.Add(events);
+        return string.Join(" · ", parts);
+    }
+
+    // What happens when the state starts ("chat message · heals 0.5"), "" = nothing.
+    public static string SummaryOfEvents(JsonObject state)
+    {
+        var parts = new List<string>();
         if (Json.Str(state, "message").Length > 0) parts.Add(L.T("chat message"));
         if (Json.Str(state, "bark").Length > 0) parts.Add(L.T("speech"));
         if (Json.Str(state, "emote").Length > 0) parts.Add(L.F("icon {0}", Json.Str(state, "emote")));
         if (Json.Bool(state, "selfDestruct")) parts.Add(L.T("blows up"));
         if (Json.Bool(state, "despawnSummons")) parts.Add(L.T("summons vanish"));
         if (Json.Num(state, "heal") > 0) parts.Add(L.F("heals {0}", Json.Num(state, "heal").ToString("0.##", CultureInfo.InvariantCulture)));
+        if (Json.Str(state, "becomes").Length > 0) parts.Add(L.F("becomes {0}", Json.Str(state, "becomes")));
         return string.Join(" · ", parts);
     }
 
@@ -1016,9 +1026,14 @@ internal static class AiFields
     public static string DescribeTransition(JsonObject transition)
     {
         string to = Json.Str(transition, "to", "?");
+        return "→ " + to + "   " + L.T("when") + " " + DescribeWhen(transition);
+    }
+
+    // The conditions of a transition in words ("player within 12 and time in the state 3"), "always" for none.
+    public static string DescribeWhen(JsonObject transition)
+    {
         List<JsonObject> conditions = Json.Objects(Json.ArrOrNull(transition, "when")).ToList();
-        string when = conditions.Count == 0 ? L.T("always") : string.Join(" " + L.T("and") + " ", conditions.Select(DescribeCondition));
-        return "→ " + to + "   " + L.T("when") + " " + when;
+        return conditions.Count == 0 ? L.T("always") : string.Join(" " + L.T("and") + " ", conditions.Select(DescribeCondition));
     }
 
     public static string DescribeCondition(JsonObject condition)

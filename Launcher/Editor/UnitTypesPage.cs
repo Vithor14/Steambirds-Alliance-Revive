@@ -69,6 +69,8 @@ internal sealed class UnitTypesPage : EditorPage
             UpdateAiState();
         };
         types.ListChanged += () => Canvas.Invalidate();
+        types.UseRows(MapRows.UnitType);
+        types.EmptyText = L.T("No unit types yet. A type is a unit of the game plus what this map changes. Add makes one.");
 
         Controls.Add(types);
         Reload();

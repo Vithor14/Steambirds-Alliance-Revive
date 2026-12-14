@@ -9,8 +9,11 @@ namespace SteambirdsLauncher.EnemyAi;
 
 // The simulator: runs an AI (the same code the server runs, Shared\EnemyAi) against a scripted player plane and draws
 // it with the art of the game unit, its guns and bullets. The player flies where you click, in a circle, or stands still.
-internal sealed class AiSimView : Panel
+// The Formation tab uses the same view in formation mode (AiSimView.Formation.cs): the edited unit is the leader of the
+// formation being edited, born with its pieces, and the points can be drawn with the mouse.
+internal sealed partial class AiSimView : Panel
 {
+    private readonly bool forFormation;
     private readonly LauncherContext context;
     private readonly AiSim sim = new AiSim();
     private readonly SimCanvas canvas;
@@ -54,13 +57,15 @@ internal sealed class AiSimView : Panel
     // Player modes, in the order of the box.
     private static readonly AiPlayerMode[] PlayerModes = { AiPlayerMode.Circle, AiPlayerMode.Goal, AiPlayerMode.Still };
 
-    public AiSimView(LauncherContext context)
+    public AiSimView(LauncherContext context, bool forFormation = false)
     {
         this.context = context;
+        this.forFormation = forFormation;
         Dock = DockStyle.Fill;
         sim.EventAdded += AddLog;
 
         canvas = new SimCanvas(this) { Dock = DockStyle.Fill };
+        if (forFormation) canvas.DefaultZoom = FormationZoom;
         toolbar = new SimToolbar { Dock = DockStyle.Top };
         toolbar.PlayingChanged += () => lastTick = clock.Elapsed.TotalSeconds;
         toolbar.RestartClicked += Restart;
@@ -115,8 +120,10 @@ internal sealed class AiSimView : Panel
         tip.SetToolTip(aimLead, L.T("\"aimLead\" of the unit type (a behavior's own value wins)."));
         tip.SetToolTip(freeAim, L.T("\"freeAim\" of the unit type: the guns turn to the player by themselves."));
 
-        toolbar.AddAction("-25%", L.T("Hit: the tested unit loses a quarter of its health."), () => sim.Damage(0.25f), L.T("Hit the tested unit (-25%)"));
-        toolbar.AddAction(L.T("Heal"), L.T("The tested unit gets all its health back."), () => sim.Damage(-1f));
+        string hit = forFormation ? L.T("Hit: the leader loses a quarter of its health.") : L.T("Hit: the tested unit loses a quarter of its health.");
+        toolbar.AddAction("-25%", hit, () => sim.Damage(0.25f), forFormation ? L.T("Hit the leader (-25%)") : L.T("Hit the tested unit (-25%)"));
+        if (forFormation) toolbar.AddAction(L.T("Heal"), L.T("Puts the leader and every piece back to full health and lets the links run again."), () => sim.HealAll());
+        else toolbar.AddAction(L.T("Heal"), L.T("The tested unit gets all its health back."), () => sim.Damage(-1f));
         toolbar.AddAction(L.T("Summons"), L.T("Destroys the units the AI summoned. They are real units here: they fly, shoot and can be hit with a right click."), () => sim.KillMinions(), L.T("Destroy the summons"))
             .Glyph = "";
         toolbar.AddLayer(L.T("Ways out"), L.T("Draws what makes the AI leave the current state: a circle for a distance, a mark on the health bar, a clock for a time, a cone for facing the player. Each transition has its own color, and a list at the bottom has all of them (a condition that is true now is marked)."),
@@ -125,14 +132,20 @@ internal sealed class AiSimView : Panel
             false, on => { showRanges = on; canvas.Invalidate(); });
         toolbar.AddLayer(L.T("Game art"), L.T("Draws the shots as the game does: the bullet of each gun, the particles of its element, the flash at the gun and the sparks of a hit. Off: plain dots, one color per gun. The pictures come from your own game files."),
             true, on => { showArt = on; canvas.Invalidate(); });
+        if (forFormation) AddFormationTools();
+        ThemedButton resetView = toolbar.AddAction("", L.T("Reset view: the zoom and the position of the grid go back to the first view. The wheel zooms and a right or middle drag moves the view."),
+            () => canvas.ResetCamera(), L.T("Reset view"));
+        resetView.Glyph = "";
 
         toolbar.AddPanel(PlayerCaption, L.T("How the player's plane moves and looks in the test."),
             SimToolbar.Fields(SimToolbar.Pair(L.T("Moves"), playerBox), SimToolbar.Pair(L.T("Speed"), playerSpeed), SimToolbar.Pair(L.T("Circle"), playerRadius),
                 SimToolbar.Pair(L.T("Plane"), playerSpriteBox), playerVisible));
         leaderPair = SimToolbar.Pair(L.T("Group leader"), leaderBox);
         leaderPair.Visible = false;
-        toolbar.AddPanel(() => L.T("Tested unit"), L.T("What happens to the tested unit in the test: health it loses, what a right click takes, whether it comes back, and its group leader."),
-            SimToolbar.Fields(SimToolbar.Pair(L.T("Health lost %/s"), drain), SimToolbar.Pair(L.T("Right click takes %"), clickDamage), respawn, leaderPair));
+        if (forFormation) AddFormationPanel();
+        else
+            toolbar.AddPanel(() => L.T("Tested unit"), L.T("What happens to the tested unit in the test: health it loses, what a right click takes, whether it comes back, and its group leader."),
+                SimToolbar.Fields(SimToolbar.Pair(L.T("Health lost %/s"), drain), SimToolbar.Pair(L.T("Right click takes %"), clickDamage), respawn, leaderPair));
         Label typeNote = Ui.Text(L.T("Values of the unit type (map or enemies.json), used only in this test; the AI file does not store them."));
         Ui.SetRole(typeNote, TextRole.Muted);
         typeNote.Margin = new Padding(3, 0, 3, 4);
@@ -143,7 +156,9 @@ internal sealed class AiSimView : Panel
         typeNote.Anchor = typeFields.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
         toolbar.AddPanel(() => L.T("Unit type values"), L.T("The values the unit type gives the AI (speed, turn, fire rate, aim). The test starts with the ones of the selected unit."),
             new StackPanel { Controls = { typeNote, typeFields } });
-        toolbar.MouseHelp = L.T("Left click: send the player there.\nCtrl+click: send the group leader there.\nRight click on a unit: hit it (the Tested unit panel says how much).\nRight drag: move the view.\nWheel: zoom.");
+        toolbar.MouseHelp = forFormation
+            ? L.T("Left click: send the player there. Click a piece: select its member.\nCtrl+click: send the leader there.\nEdit points on: a click adds a point, a drag moves it, a right click removes it.\nRight click on a unit: hit it (the Leader and pieces panel says how much).\nRight drag or middle drag: move the view.\nWheel: zoom. Reset view puts it back.")
+            : L.T("Left click: send the player there.\nCtrl+click: send the group leader there.\nRight click on a unit: hit it (the Tested unit panel says how much).\nRight drag or middle drag: move the view.\nWheel: zoom. Reset view puts it back.");
 
         status = new Label { Dock = DockStyle.Bottom, AutoSize = false, Height = 20, TextAlign = ContentAlignment.MiddleLeft };
         log = new ThemedTextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Font = new Font(FontFamily.GenericMonospace, 8.5f) };
@@ -209,6 +224,8 @@ internal sealed class AiSimView : Panel
 
     private void BindFormation(AiBrain? next)
     {
+        // In formation mode the formation is the one being edited (ShowFormation).
+        if (forFormation) return;
         sim.Formation = null;
         if (next == null) return;
         try
@@ -406,6 +423,7 @@ internal sealed class AiSimView : Panel
     {
         sim.Reset();
         ApplyLeaderMode();
+        if (forFormation) ApplyLeaderMotion();
         trail.Clear();
         log.Clear();
     }
@@ -442,6 +460,7 @@ internal sealed class AiSimView : Panel
             while (remaining > 1e-6)
             {
                 float step = (float)Math.Min(0.05, remaining);
+                if (forFormation) DriveLeader(step);
                 sim.Step(step);
                 remaining -= step;
             }
@@ -455,6 +474,7 @@ internal sealed class AiSimView : Panel
             if (sim.Time < lastTrail) lastTrail = 0;
         }
         UpdateStatus();
+        if (forFormation) ReportFormationState();
         canvas.Invalidate();
     }
 
@@ -478,24 +498,43 @@ internal sealed class AiSimView : Panel
         toolbar.Running = brain != null;
         if (brain == null)
         {
-            status.Text = L.T("Select an AI or a behavior to see it act.");
+            status.Text = forFormation ? "" : L.T("Select an AI or a behavior to see it act.");
             return;
         }
         float distance = AiMath.Distance(sim.X, sim.Y, sim.PlayerX, sim.PlayerY);
         status.Text = L.F("State: {0} ({1:0.0}s)   health {2:0}%   shots {3}   hits on the player {4}   distance {5:0.0}",
             sim.StateId, sim.StateTime, sim.MaxHealth > 0 ? sim.Health / sim.MaxHealth * 100f : 0f, sim.ShotsFired, sim.PlayerHits, distance) +
+            (forFormation && sim.FormationStateId.Length > 0 ? "   " + L.F("formation: {0}", sim.FormationStateId) : "") +
             (sim.TotalSummoned > 0 ? "   " + L.F("summons alive {0}/{1}", sim.MinionsAlive, sim.TotalSummoned) : "") +
             (sim.Shielded ? "   " + L.T("SHIELD") : "");
     }
 
     // ------------------------------------------------------------------ canvas
 
-    private sealed class SimCanvas : Control
+    private sealed partial class SimCanvas : Control
     {
+        private const float UnitZoom = 7f;
         private readonly AiSimView view;
-        private float zoom = 7f;
+        private float zoom = UnitZoom;
+        private float defaultZoom = UnitZoom;
         private float panX;
         private float panY;
+        // The world point in the middle of the view: the origin, or the leader when the view follows it (formation mode).
+        private float camX;
+        private float camY;
+
+        public float DefaultZoom
+        {
+            set => zoom = defaultZoom = value;
+        }
+
+        public void ResetCamera()
+        {
+            zoom = defaultZoom;
+            panX = 0f;
+            panY = 0f;
+            Invalidate();
+        }
         private bool panning;
         private bool aiming;
         private bool aimingLeader;
@@ -510,14 +549,19 @@ internal sealed class AiSimView : Panel
             MinimumSize = new Size(120, 120);
         }
 
-        private PointF ToScreen(float x, float y) => new PointF(Width / 2f + panX + x * zoom, Height / 2f + panY - y * zoom);
+        private PointF ToScreen(float x, float y) => new PointF(Width / 2f + panX + (x - camX) * zoom, Height / 2f + panY - (y - camY) * zoom);
 
-        private PointF ToWorld(float px, float py) => new PointF((px - Width / 2f - panX) / zoom, -(py - Height / 2f - panY) / zoom);
+        private PointF ToWorld(float px, float py) => new PointF((px - Width / 2f - panX) / zoom + camX, -(py - Height / 2f - panY) / zoom + camY);
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
             Focus();
             lastMouse = e.Location;
+            if (view.forFormation && FormationMouseDown(e))
+            {
+                base.OnMouseDown(e);
+                return;
+            }
             if (e.Button == MouseButtons.Left && (ModifierKeys & Keys.Control) != 0 && view.sim.Leader != null)
             {
                 aimingLeader = true;
@@ -557,16 +601,22 @@ internal sealed class AiSimView : Panel
             {
                 SetGoal(e.Location);
             }
+            else if (view.forFormation)
+            {
+                FormationMouseMove(e);
+            }
             lastMouse = e.Location;
             base.OnMouseMove(e);
         }
 
         protected override void OnMouseUp(MouseEventArgs e)
         {
-            if (panning && e.Button != MouseButtons.Left && !rightMoved) HitUnitAt(e.Location);
+            if (panning && e.Button == MouseButtons.Right && !rightMoved && !(view.forFormation && RemovePointAt(e.Location))) HitUnitAt(e.Location);
             aiming = false;
             aimingLeader = false;
             panning = false;
+            draggedPoint = -1;
+            aimingFormationLeader = false;
             base.OnMouseUp(e);
         }
 
@@ -597,21 +647,7 @@ internal sealed class AiSimView : Panel
         // Right click on a unit of the arena: it loses the percent of the box (a shield ignores it, like the server's).
         private void HitUnitAt(Point at)
         {
-            AiSim sim = view.sim;
-            PointF world = ToWorld(at.X, at.Y);
-            AiSimUnit? best = null;
-            float bestDistance = float.MaxValue;
-            foreach (AiSimUnit u in sim.Units)
-            {
-                if (u.Dead) continue;
-                float reach = Math.Max(1.2f, u.Unit.Radius) + 4f / zoom;
-                float d = AiMath.Distance(u.X, u.Y, world.X, world.Y);
-                if (d <= reach && d < bestDistance)
-                {
-                    best = u;
-                    bestDistance = d;
-                }
-            }
+            AiSimUnit? best = UnitAt(at);
             if (best == null) return;
             best.Damage((float)view.clickDamage.Value / 100f);
             Invalidate();
@@ -633,7 +669,13 @@ internal sealed class AiSimView : Panel
             g.Clear(p.Input);
             AiSim sim = view.sim;
 
+            if (view.forFormation) FollowLeader();
             DrawGrid(g, p);
+            if (view.forFormation && view.brain == null)
+            {
+                DrawFormationEmpty(g, p);
+                return;
+            }
 
             // Where the player circles, and the home of the unit.
             if (sim.PlayerMode == AiPlayerMode.Circle)
@@ -660,9 +702,11 @@ internal sealed class AiSimView : Panel
 
             DrawTrail(g);
             DrawTarget(g, p);
+            if (view.forFormation) DrawPoints(g, p);
             if (view.showArt) view.shots.DrawTrails(g, sim, ToScreen, zoom);
             DrawBullets(g);
             DrawPlayer(g);
+            if (view.forFormation) DrawUnbornPieces(g, p);
             DrawUnits(g, p);
             // Flashes and sparks are light: the game draws them over the planes.
             if (view.showArt) view.shots.DrawFlashes(g, sim, ToScreen, zoom);
@@ -677,6 +721,7 @@ internal sealed class AiSimView : Panel
                 int bottom = Height - 6;
                 if (view.showExits) AiSimOverlay.DrawLegend(g, sim, Font, p, Size, bottom);
             }
+            if (view.forFormation) DrawCameraNote(g, p);
         }
 
         private void DrawGrid(Graphics g, Theme.Palette p)
@@ -685,8 +730,9 @@ internal sealed class AiSimView : Panel
             if (step < 12f) step *= 2f;
             Color line = Color.FromArgb(50, p.Muted);
             using var pen = new Pen(line, 1f);
-            float ox = Width / 2f + panX;
-            float oy = Height / 2f + panY;
+            PointF origin = ToScreen(0f, 0f);
+            float ox = origin.X;
+            float oy = origin.Y;
             for (float x = ox - (float)Math.Ceiling(ox / step) * step; x < Width; x += step) g.DrawLine(pen, x, 0, x, Height);
             for (float y = oy - (float)Math.Ceiling(oy / step) * step; y < Height; y += step) g.DrawLine(pen, 0, y, Width, y);
             using var axis = new Pen(Color.FromArgb(110, p.Muted), 1f);
@@ -780,12 +826,14 @@ internal sealed class AiSimView : Panel
         {
             foreach (AiSimUnit u in view.sim.Units.Where(x => !x.IsMain).ToList()) DrawUnit(g, p, u);
             DrawUnit(g, p, view.sim.Main);
+            if (view.forFormation) DrawNames(g);
         }
 
         private void DrawUnit(Graphics g, Theme.Palette p, AiSimUnit u)
         {
             PointF at = ToScreen(u.X, u.Y);
             float r = Math.Max(6f, u.Unit.Radius * zoom);
+            if (view.forFormation) DrawSelection(g, p, u, at, r);
 
             if (u.Dead)
             {
@@ -815,20 +863,25 @@ internal sealed class AiSimView : Panel
 
             if (u.Shielded)
             {
-                using var ring = new Pen(Color.FromArgb(200, 90, 200, 255), 2.5f);
-                using var glow = new SolidBrush(Color.FromArgb(45, 90, 200, 255));
+                // The player tank's bubble is gold in the game, the others blue.
+                Color bubble = u.ShieldEffect.Equals("tankShield", StringComparison.OrdinalIgnoreCase) ? Color.FromArgb(232, 180, 50) : Color.FromArgb(90, 200, 255);
+                using var ring = new Pen(Color.FromArgb(200, bubble), 2.5f);
+                using var glow = new SolidBrush(Color.FromArgb(45, bubble));
                 g.FillEllipse(glow, at.X - r * 1.7f, at.Y - r * 1.7f, r * 3.4f, r * 3.4f);
                 g.DrawEllipse(ring, at.X - r * 1.7f, at.Y - r * 1.7f, r * 3.4f, r * 3.4f);
             }
 
-            // Health bar.
+            // Health bar. In a formation the pieces show it only once hurt, or many of them would cover each other.
             bool detailed = u.IsMain && view.showExits;
             float width = Math.Max(detailed ? 64f : 26f, r * 2f);
             float fraction = u.MaxHealth > 0f ? Math.Clamp(u.Health / u.MaxHealth, 0f, 1f) : 0f;
             RectangleF bar = new RectangleF(at.X - width / 2f, at.Y - r - 12f, width, 4f);
-            using (var back = new SolidBrush(Color.FromArgb(160, 20, 20, 20))) g.FillRectangle(back, bar);
-            using (var fill = new SolidBrush(fraction > 0.5f ? Color.LimeGreen : fraction > 0.25f ? Color.Gold : Color.OrangeRed))
+            if (!view.forFormation || u.Role != AiSimUnit.RolePart || fraction < 1f)
+            {
+                using (var back = new SolidBrush(Color.FromArgb(160, 20, 20, 20))) g.FillRectangle(back, bar);
+                using var fill = new SolidBrush(fraction > 0.5f ? Color.LimeGreen : fraction > 0.25f ? Color.Gold : Color.OrangeRed);
                 g.FillRectangle(fill, bar.X, bar.Y, bar.Width * fraction, bar.Height);
+            }
             if (detailed && view.brain != null) AiSimOverlay.DrawHealthMarks(g, view.sim, bar, Font);
 
             // Icon over the head (an AI state's emote) while the game would show it: the game's own picture when the game files were
@@ -852,7 +905,17 @@ internal sealed class AiSimView : Panel
                 TextRenderer.DrawText(g, mark, font, spot, exclamation ? Color.FromArgb(235, 40, 40) : p.Warn);
             }
 
-            // The others say who they are: the leader and the summoned units.
+            // The others say who they are: the leader and the summoned units. In formation mode the leader says it too, the names
+            // are drawn together at the end, and the signals the links tell each piece show under it.
+            if (view.forFormation)
+            {
+                bool chosen = Chosen(u);
+                AddName(u.IsMain ? L.T("leader") : u.Label, new PointF(at.X, bar.Y - 1), chosen || u.IsMain ? p.Text : p.Muted, chosen,
+                    chosen ? 0 : u.IsMain ? 1 : 2);
+                if (u.Signals.Count > 0)
+                    AddName(string.Join(", ", u.Signals), new PointF(at.X, at.Y + r + 16), p.AccentText, true, 1);
+                return;
+            }
             if (!u.IsMain)
             {
                 string name = u.Role == AiSimUnit.RoleLeader ? L.T("leader") + " " + u.Label : u.Label;
@@ -872,8 +935,9 @@ internal sealed class AiSimView : Panel
             }
             using var big = new Font(Font.FontFamily, 10f, FontStyle.Bold);
             int y = 8;
-            TextRenderer.DrawText(g, L.T("State") + ": " + sim.StateId + "  (" + sim.StateTime.ToString("0.0") + "s)", big, new Point(10, y), p.Good);
+            TextRenderer.DrawText(g, (view.forFormation ? L.T("Leader state") : L.T("State")) + ": " + sim.StateId + "  (" + sim.StateTime.ToString("0.0") + "s)", big, new Point(10, y), p.Good);
             y += 22;
+            if (view.forFormation) y = DrawFormationHud(g, p, big, y);
             if (sim.Last != null && sim.Last.State.BehaviorId.Length > 0)
             {
                 TextRenderer.DrawText(g, L.T("behavior") + ": " + sim.Last.State.BehaviorId, Font, new Point(10, y), p.Muted);

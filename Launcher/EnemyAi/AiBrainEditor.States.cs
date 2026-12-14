@@ -17,6 +17,7 @@ internal sealed partial class AiBrainEditor
     private CollapsibleSection stateSection = null!;
     private CollapsibleSection lookSection = null!;
     private CollapsibleSection shieldSection = null!;
+    private AiStateOverview overview = null!;
     private JsonForm stateForm = null!;
     private JsonForm lookForm = null!;
     private JsonForm shieldForm = null!;
@@ -27,7 +28,7 @@ internal sealed partial class AiBrainEditor
         // Two states never share a name: a new state and a copy get a free one, and a rename to a used name is refused.
         statesList = new ListEditor(() => AiFields.NewState(StateIds()), DescribeState, 120, copyItem: source => AiFields.CopyState(source, StateIds()),
             addText: "Add state");
-        statesList.SetTabStops(96, 150, 210);
+        statesList.DrawRows(PaintStateRow, 28);
         statesList.SelectionChanged += OnStateSelected;
         // A state added, copied, moved or deleted: the lists of state names (first state, "goes to") follow, and the file is edited.
         statesList.Edited += () =>
@@ -47,24 +48,35 @@ internal sealed partial class AiBrainEditor
         sections = new SectionStack();
         noState = Hint(L.T("This AI has no states yet. Add the first state with \"Add state\" above."));
         sections.Add(noState);
+        overview = new AiStateOverview { Visible = false };
+        overview.SectionRequested += name => SectionNamed(name)?.Reveal();
+        overview.WayRequested += index =>
+        {
+            transitionsSection.Reveal();
+            transitions.SelectIndex(index);
+        };
+        overview.RenameRequested += RenameSelectedState;
+        overview.SetFirstRequested += SetFirstState;
+        sections.Add(overview);
 
-        stateSection = Section(sections, L.T("State"), "ai.section.state");
-        stateForm = SectionForm(AiFields.State(() => Json.Str(state, "becomes"), () => Json.Str(state, "becomesAi")), OnStateField);
-        stateSection.Add(stateForm);
-
+        // The sections go from what is changed most (movement, weapons, ways out) to what is rarely set; the card above
+        // says what each one holds. Look, shield and the events of the start open closed.
         BuildBehaviorSections();
+        BuildTransitionsSection();
         BuildSummonsSection();
 
-        lookSection = Section(sections, L.T("Look"), "ai.section.look");
-        lookForm = SectionForm(AiFields.Look(), _ => StatePartEdited());
-        lookSection.Add(lookForm);
-
-        shieldSection = Section(sections, L.T("Shield"), "ai.section.shield");
+        shieldSection = Section(sections, L.T("Shield"), "ai.section.shield", open: false);
         shieldSection.Add(Hint(L.T("The shield of this state. Shield look is the same list as the Formation tab: empty means no bubble, and the unit still takes no damage. tankShield is the player tank.")));
         shieldForm = SectionForm(AiFields.Shield(), _ => StatePartEdited());
         shieldSection.Add(shieldForm);
 
-        BuildTransitionsSection();
+        lookSection = Section(sections, L.T("Look"), "ai.section.look", open: false);
+        lookForm = SectionForm(AiFields.Look(), _ => StatePartEdited());
+        lookSection.Add(lookForm);
+
+        stateSection = Section(sections, L.T("Name and events"), "ai.section.state", open: false);
+        stateForm = SectionForm(AiFields.State(() => Json.Str(state, "becomes"), () => Json.Str(state, "becomesAi")), OnStateField);
+        stateSection.Add(stateForm);
 
         var top = new Panel { Dock = DockStyle.Fill };
         top.Controls.Add(statesList);
@@ -125,6 +137,27 @@ internal sealed partial class AiBrainEditor
         return AiFields.DescribeState(item, first, runningId.Length > 0 && id == runningId, prefix);
     }
 
+    // The values that run in a state: its own, the behavior of this AI it acts like, or the behavior file.
+    private JsonObject? ValuesOf(JsonObject item)
+    {
+        string behavior = Json.Str(item, "behavior");
+        if (behavior.Length == 0) return item;
+        JsonObject? embedded = EmbeddedOf(behavior);
+        if (embedded != null) return embedded;
+        AiDoc? file = store.Find(AiKind.Behavior, behavior);
+        return file is { LoadError: null } ? file.Root : null;
+    }
+
+    private void PaintStateRow(Graphics g, Rectangle bounds, JsonObject item, bool selected)
+    {
+        string id = Json.Str(item, "id");
+        string behavior = Json.Str(item, "behavior");
+        JsonObject? values = ValuesOf(item);
+        string what = behavior.Length > 0 ? (EmbeddedOf(behavior) != null ? WithoutPrefix(behavior) : behavior) : Json.Str(Json.ObjOrNull(item, "move"), "mode", "orbit");
+        AiStateRows.Paint(g, bounds, item, values, doc != null && id.Length > 0 && id == Json.Str(doc.Root, "initial"),
+            runningId.Length > 0 && id == runningId, selected, what, statesList.List.Font);
+    }
+
     private ContextMenuStrip StateMenu()
     {
         var menu = new ContextMenuStrip { Renderer = new EditorRenderer() };
@@ -178,6 +211,7 @@ internal sealed partial class AiBrainEditor
         noState.Text = doc != null && statesList.Count == 0
             ? L.T("This AI has no states yet. Add the first state with \"Add state\" above.")
             : L.T("Pick a state in the list above to edit it here.");
+        overview.Visible = any;
         foreach (CollapsibleSection section in new[] { stateSection, behaviorSection, movementSection, weaponsSection, summonsSection, lookSection, shieldSection, transitionsSection })
             section.Visible = any;
         sections.EndUpdate();
@@ -193,6 +227,35 @@ internal sealed partial class AiBrainEditor
         transitionsSection.Summary = AiFields.SummaryOfTransitions(state);
         summonsSection.Summary = AiFields.SummaryOfSummons(state);
         UpdateBehaviorSummaries();
+        UpdateOverview();
+    }
+
+    // The card over the sections: what the state does, at a glance.
+    private void UpdateOverview()
+    {
+        if (state == null || doc == null) return;
+        string id = Json.Str(state, "id");
+        var chips = new List<AiStateOverview.Chip>();
+        string behavior = Json.Str(state, "behavior");
+        if (behavior.Length > 0)
+        {
+            string name = EmbeddedOf(behavior) != null ? WithoutPrefix(behavior) : behavior;
+            chips.Add(new AiStateOverview.Chip("behavior", AiStateStyle.BehaviorGlyph, L.T("Acts like"), name, AiStateStyle.Behavior, true));
+        }
+        chips.Add(new AiStateOverview.Chip("movement", AiStateStyle.MoveGlyph, L.T("Moves"), AiFields.SummaryOfMovement(values), AiStateStyle.Move, values != null));
+        chips.Add(new AiStateOverview.Chip("weapons", AiStateStyle.WeaponGlyph, L.T("Weapons"), AiFields.SummaryOfWeapons(values), AiStateStyle.Weapon,
+            values != null && AiStateStyle.Shoots(values)));
+        if (AiStateStyle.HasSummons(state))
+            chips.Add(new AiStateOverview.Chip("summons", AiStateStyle.SummonGlyph, L.T("Summons"), AiFields.SummaryOfSummons(state), AiStateStyle.Summon, true));
+        if (Json.Bool(state, "shield"))
+            chips.Add(new AiStateOverview.Chip("shield", AiStateStyle.ShieldGlyph, L.T("Shield"), AiFields.SummaryOfShield(state), AiStateStyle.Shield, true));
+        if (AiStateStyle.HasLook(state))
+            chips.Add(new AiStateOverview.Chip("look", AiStateStyle.LookGlyph, L.T("Look"), AiFields.SummaryOfLook(state), AiStateStyle.Look, true));
+        if (AiStateStyle.HasEvents(state))
+            chips.Add(new AiStateOverview.Chip("state", AiStateStyle.EventGlyph, L.T("On start"), AiFields.SummaryOfEvents(state), AiStateStyle.Event, true));
+        List<AiStateOverview.Way> ways = Json.Objects(Json.ArrOrNull(state, "transitions"))
+            .Select(t => new AiStateOverview.Way(Json.Str(t, "to", "?"), AiFields.DescribeWhen(t))).ToList();
+        overview.Show(id, id == Json.Str(doc.Root, "initial"), runningId.Length > 0 && id == runningId, chips, ways);
     }
 
     // Look, shield and the like: the list row and the summaries follow.
@@ -310,20 +373,21 @@ internal sealed partial class AiBrainEditor
     {
         ShowStatesPage();
         if (id.Length > 0) statesList.SelectById(id);
-        CollapsibleSection? target = section switch
-        {
-            "state" => stateSection,
-            "behavior" => behaviorSection,
-            "movement" => movementSection,
-            "weapons" => weaponsSection,
-            "summons" => summonsSection,
-            "look" => lookSection,
-            "shield" => shieldSection,
-            "transitions" => transitionsSection,
-            _ => null
-        };
-        target?.Reveal();
+        SectionNamed(section)?.Reveal();
     }
+
+    private CollapsibleSection? SectionNamed(string name) => name switch
+    {
+        "state" => stateSection,
+        "behavior" => behaviorSection,
+        "movement" => movementSection,
+        "weapons" => weaponsSection,
+        "summons" => summonsSection,
+        "look" => lookSection,
+        "shield" => shieldSection,
+        "transitions" => transitionsSection,
+        _ => null
+    };
 
     private void ShowStatesPage()
     {

@@ -338,9 +338,9 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Unit picker with pictures, in-game names and a size from big tiles down to a list (0.10.0): map editor, Formation, open world enemies and the Enemy AI tab; checked in the launcher window
 - [x] Export to the server: saving checks the map; with errors it writes a draft (`"draft": true`)
 - [x] The 17 dungeons open in the editor (the `.json` is the source); the host chooses the file of each dungeon, and the community can swap versions
-- [x] Map editor: Shielded boxes tool (a gate of invulnerable boxes, the unit type made by itself) and Storage carrier tool; checked in the editor window
+- [x] Map editor: Shielded gate tool (a gate of invulnerable boxes, the unit type made by itself) and Storage carrier tool; checked in the editor window
 - [ ] 🟡 Map editor: several enemies selected at once, their room picked from a list, *Auto rooms* by position and enemies of no room (`freeEnemies`, server included); checked with a scripted run of the editor, not played
-- [ ] 🟡 Map and room editors: Destroyable gate and Shielded gate tools (one box of the dungeon's wall per click); checked in the editor window, not played (the shield was not seen in game)
+- [ ] 🟡 Map and room editors: Destroyable box and Shielded box tools (one box of the dungeon's wall per click); checked in the editor window, not played (the shield was not seen in game)
 - [x] Map editor: invisible collision rectangles can be created, moved, resized and edited in Points; not tested in the game
 - [x] World floor of a map (`floor.worldTile`, 0.10.0): the server still reads it; the editor sets a ground by picking a terrain now
 - [x] Map editor: Appearance rebuilt (0.13.0): terrain table with filters, a terrain applies at once (Ctrl+Z), floor piece frequencies (`floor.pieceWeights`); checked in the launcher window, not played
@@ -355,7 +355,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Formation states (0.16.0): States tab, ring held to the leader, link rule that changes the state; the Disinfector is made with them; checked in the simulator and the launcher window, not played
 - [x] Formation: ring pieces that move out, the leader's AI state as a trigger and delayed deaths (0.16.0); the Ghost Ship's two rings of Skulls are made with them; checked in the simulator and the launcher window, not played
 - [x] Enemy AI simulator: shots drawn with the game's bullet sprites, element particles, muzzle flash and hit sparks (0.16.0, export with plugin 1.36.0), leaving from the gun mounts; checked in the launcher window, not compared with a fight
-- [x] Enemy AI and Formation tabs redesigned (0.14.0): context bar, folding panels, sections, one simulator toolbar, problems panel, layout remembered, several summon lines per state; checked in the launcher window
+- [x] Enemy AI and Formation tabs redesigned (0.14.0, revised 0.16.1): context bar, folding panels, state cards, one simulator for both (the Formation tab runs the real AIs), states graph, problems panel, layout remembered; checked in the launcher window
 - [x] Enemy AI and Formation: new generic options (0.14.1): arc move, hold facing, sway, unit swap (`becomes`, also at birth), `turned` and `summonerInState` conditions, formation `killBehind`; the Rhino, Bomb Kitten, Catipede and Pufferfish are made with them (`docs\enemy-ai.md`); checked in the simulator and the launcher window, not played in the game
 - [x] Enemy AI: a summon line can keep its timer when the state is left and entered again (0.15.0, `keepTimer`); off still summons at once on every entry
 - [x] Enemy AI: a state can make the guns take turns, one at a time (0.16.0, `fire.oneAtATime`); checked in a headless simulator run and in the launcher window, not played

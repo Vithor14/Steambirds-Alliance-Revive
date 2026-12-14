@@ -379,7 +379,30 @@ internal static class Theme
             if (column.ReadOnly) column.DefaultCellStyle.ForeColor = p.Muted;
             if (column is DataGridViewComboBoxColumn combo) combo.FlatStyle = FlatStyle.Flat;
         }
+        grid.CellPainting -= PaintDropDownCell;
+        grid.CellPainting += PaintDropDownCell;
         NativeTheme.StyleScrollBars(grid);
+    }
+
+    // The drop-down cells of a grid: the value and a chevron. The flat button of Windows stays white on the dark theme.
+    private static void PaintDropDownCell(object? sender, DataGridViewCellPaintingEventArgs e)
+    {
+        if (sender is not DataGridView grid || e.RowIndex < 0 || e.ColumnIndex < 0 || e.Graphics == null) return;
+        if (grid.Rows[e.RowIndex].Cells[e.ColumnIndex] is not DataGridViewComboBoxCell) return;
+        bool selected = (e.State & DataGridViewElementStates.Selected) != 0;
+        DataGridViewCellStyle style = e.CellStyle ?? grid.DefaultCellStyle;
+        e.PaintBackground(e.CellBounds, selected);
+        int arrow = grid.LogicalToDeviceUnits(18);
+        var text = new Rectangle(e.CellBounds.X + 4, e.CellBounds.Y, Math.Max(0, e.CellBounds.Width - arrow - 4), e.CellBounds.Height - 1);
+        TextRenderer.DrawText(e.Graphics, Convert.ToString(e.FormattedValue), style.Font ?? grid.Font, text, selected ? style.SelectionForeColor : style.ForeColor,
+            TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+        float x = e.CellBounds.Right - arrow / 2f - 2, y = e.CellBounds.Y + e.CellBounds.Height / 2f, side = grid.LogicalToDeviceUnits(4);
+        System.Drawing.Drawing2D.SmoothingMode smoothing = e.Graphics.SmoothingMode;
+        e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+        using (var pen = new Pen(selected ? style.SelectionForeColor : P.Muted, 1.4f))
+            e.Graphics.DrawLines(pen, new[] { new PointF(x - side, y - side / 2), new PointF(x, y + side / 2), new PointF(x + side, y - side / 2) });
+        e.Graphics.SmoothingMode = smoothing;
+        e.Handled = true;
     }
 
     // ------------------------------------------------------------------ tooltips

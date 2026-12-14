@@ -188,7 +188,7 @@ internal static class FormationFields
     }
 
     // The AI a piece runs when its AI field is empty (what the server gives it: Server\Enemies.Formations.cs EnsureMemberType).
-    public const string DefaultMemberAi = "world_formation_turret";
+    public const string DefaultMemberAi = FormationFile.DefaultMemberAi;
 }
 
 // One link: a shield that holds, or something that happens once (death, health, heal).
@@ -225,6 +225,7 @@ internal sealed class LinkEditor : UserControl
     private FormationLink? link;
     private bool filling;
     private bool hasStates;
+    private readonly TableLayoutPanel grid;
 
     public LinkEditor(ToolTip tip)
     {
@@ -248,7 +249,7 @@ internal sealed class LinkEditor : UserControl
         Tip(delay, "Seconds each piece waits before it dies. Only a kill rule reads this. 0 is at once.");
         Tip(delayMax, "When larger than Delay, every piece rolls its own time between the two, so they blow up one by one in no order. 0 gives every piece the same Delay.");
 
-        TableLayoutPanel grid = FormationFields.Grid();
+        grid = FormationFields.Grid();
         FormationFields.Add(grid, L.T("Rule"), FormationFields.Stack(kind, tip));
         FormationFields.Add(grid, L.T("Shielded pieces"), who);
         FormationFields.Add(grid, L.T("Told pieces"), told);
@@ -301,10 +302,17 @@ internal sealed class LinkEditor : UserControl
         health.ValueChanged += (_, _) => Push();
         amount.ValueChanged += (_, _) => Push();
         inState.TextChanged += (_, _) => Push();
+        EditorPrefs.HideUnreadFieldsChanged += ApplyKind;
         Show(null, Array.Empty<string>(), Array.Empty<string>());
     }
 
     public event Action? Changed;
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) EditorPrefs.HideUnreadFieldsChanged -= ApplyKind;
+        base.Dispose(disposing);
+    }
 
     public void Show(FormationLink? next, IEnumerable<string> memberIds, IReadOnlyList<string> stateIds)
     {
@@ -349,27 +357,37 @@ internal sealed class LinkEditor : UserControl
         bool signal = chosen == "signal";
         string mode = FormationFields.IdOf(hold);
         if (mode.Length == 0) mode = "always";
-        FormationFields.SetLive(kind, on);
-        FormationFields.SetLive(who, on && shield);
-        FormationFields.SetLive(told, on && signal);
-        FormationFields.SetLive(word, on && signal);
+        bool hide = EditorPrefs.HideUnreadFields;
+        grid.SuspendLayout();
+        Field(kind, true);
+        Field(who, shield);
+        Field(told, signal);
+        Field(word, signal);
         // A shield and a signal both last while something holds.
-        FormationFields.SetLive(hold, on && (shield || signal));
-        FormationFields.SetLive(holdValue, on && (shield || signal) && mode != "always");
-        FormationFields.SetLive(effect, on && shield);
-        FormationFields.SetLive(died, on && (chosen == "killAll" || chosen == "killBehind" || chosen == "heal" || chosen == "state"));
+        Field(hold, shield || signal);
+        Field(holdValue, (shield || signal) && mode != "always");
+        Field(effect, shield);
+        Field(died, chosen == "killAll" || chosen == "killBehind" || chosen == "heal" || chosen == "state");
         bool kill = chosen == "killAll" || chosen == "killBehind";
-        FormationFields.SetLive(delay, on && kill);
-        FormationFields.SetLive(delayMax, on && kill);
+        Field(delay, kill);
+        Field(delayMax, kill);
         bool noDeath = chosen == "state" && died.Text.Trim().Length == 0;
-        FormationFields.SetLive(leaderState, on && noDeath);
+        Field(leaderState, noDeath);
         // A change of state by health line reads Role and Health %, when no piece that dies and no AI state is named.
         bool healthLine = chosen == "unshield" || (noDeath && leaderState.Text.Trim().Length == 0);
-        FormationFields.SetLive(role, on && healthLine);
-        FormationFields.SetLive(health, on && healthLine);
-        FormationFields.SetLive(target, on && (chosen == "unshield" || chosen == "heal" || chosen == "state"));
-        FormationFields.SetLive(amount, on && chosen == "heal");
-        FormationFields.SetLive(inState, on && (hasStates || inState.Text.Trim().Length > 0));
+        Field(role, healthLine);
+        Field(health, healthLine);
+        Field(target, chosen == "unshield" || chosen == "heal" || chosen == "state");
+        Field(amount, chosen == "heal");
+        Field(inState, hasStates || inState.Text.Trim().Length > 0);
+        grid.ResumeLayout(true);
+
+        // A field the choice does not read is hidden or gray (Settings > General > Editors).
+        void Field(Control box, bool read)
+        {
+            FormationFields.SetLive(box, on && read);
+            FormationFields.SetShown(box, !hide || read);
+        }
     }
 
     private void Push()

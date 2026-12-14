@@ -33,6 +33,9 @@ public sealed class FormationClock
         StateId = first == null ? "" : first.Id.Trim();
     }
 
+    // Seconds since the state began (0 when the formation has no states).
+    public double TimeIn(double age) => StateId.Length == 0 ? 0 : Math.Max(0, age - entered);
+
     // Moves on when the current state is over. True when the formation is in another state (or started one) after this call.
     public bool Step(FormationFile file, double age)
     {

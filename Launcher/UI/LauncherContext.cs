@@ -217,7 +217,7 @@ internal sealed class LauncherContext : IDisposable
     public Action<string?>? OpenAiTab { get; set; }
 
     // Set by the main window: selects the Enemy AI tab on one state of an AI, with one of its sections open ("summons": the
-    // Formation tab's Phase summons overview edits the lines there).
+    // Formation tab's Summons tab edits the lines there).
     public Action<string, string, string>? OpenAiState { get; set; }
 
     // Set by the main window: selects the Formation tab, on the formation with this id when it exists.

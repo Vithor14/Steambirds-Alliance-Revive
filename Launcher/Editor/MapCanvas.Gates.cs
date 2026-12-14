@@ -5,9 +5,9 @@ using SteambirdsShared;
 
 namespace SteambirdsLauncher.Editor;
 
-// The "Destroyable gate" and "Shielded gate" tools: one click puts one box of a destroyable wall of the dungeon (a gate of one sub-cell), the right
-// button takes it away. The walls of each dungeon are in Shared\Maps\DungeonWalls.cs. The boxes of a shielded gate take no damage and wear the enemy
-// shield, drawn here as a ring around them.
+// The "Destroyable box" and "Shielded box" tools: one click puts one box of a destroyable wall of the dungeon (a gate of one sub-cell), the right
+// button takes it away. The walls of each dungeon are in Shared\Maps\DungeonWalls.cs. A shielded box takes no damage and wears the enemy
+// shield, drawn here as a ring around it.
 internal sealed partial class MapCanvas
 {
     private static readonly Color ShieldColor = Color.FromArgb(235, 105, 205);
@@ -15,7 +15,7 @@ internal sealed partial class MapCanvas
     // The wall unit the two tools build with (the palette's "Wall" option).
     public string WallType { get; set; } = "";
 
-    private static bool IsBlockTool(EditorTool tool) => tool is EditorTool.DestroyableGate or EditorTool.ShieldedGate;
+    private static bool IsBlockTool(EditorTool tool) => tool is EditorTool.DestroyableBox or EditorTool.ShieldedBox;
 
     private MapObject? PlaceBlock(double u, double v, bool shielded)
     {
@@ -39,7 +39,7 @@ internal sealed partial class MapCanvas
         session.Checkpoint();
         var gate = new JsonObject
         {
-            ["name"] = Json.UniqueName(GateNames(), shielded ? "shielded gate" : "destroyable gate"),
+            ["name"] = Json.UniqueName(GateNames(), shielded ? "shielded box" : "destroyable box"),
             ["type"] = EnsureWallType(WallType),
             ["sj"] = sj,
             ["siFrom"] = si,
@@ -95,7 +95,7 @@ internal sealed partial class MapCanvas
         int si = MapCoords.SubOf(hoverU), sj = MapCoords.SubOf(hoverV);
         Rectangle cell = CellRect(si * MapCoords.Sub, sj * MapCoords.Sub, MapCoords.Sub);
         bool free = Doc.Floor.IsFreeSub(si, sj) && !GateOnSub(si, sj);
-        Color color = !free ? Color.FromArgb(230, 80, 80) : tool == EditorTool.ShieldedGate ? ShieldColor : SelectionColor;
+        Color color = !free ? Color.FromArgb(230, 80, 80) : tool == EditorTool.ShieldedBox ? ShieldColor : SelectionColor;
         using (var fill = new SolidBrush(Color.FromArgb(60, color))) g.FillRectangle(fill, cell);
         using var pen = new Pen(color, 1.5f);
         g.DrawRectangle(pen, cell);

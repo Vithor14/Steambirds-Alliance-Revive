@@ -6,7 +6,7 @@ using SteambirdsLauncher.UI;
 
 namespace SteambirdsLauncher.EnemyAi;
 
-// The Phase summons tab: what each state of the leader's AI summons. The lines are stored in that AI, not in the formation, and
+// The Summons tab (phase summons): what each state of the leader's AI summons. The lines are stored in that AI, not in the formation, and
 // they are edited in one place, the Summons section of the state in the Enemy AI tab: here they are only listed, each state
 // with "Edit in Enemy AI". Nothing here changes the AI.
 internal sealed partial class FormationTab
@@ -15,18 +15,19 @@ internal sealed partial class FormationTab
     private Label summonsTitle = null!;
     private TableLayoutPanel summonsTable = null!;
     private string summonsShown = "";
+    private int summonLines;
 
     private TabPage BuildSummonsPage()
     {
-        summonsPage = new TabPage(L.T("Phase summons"));
+        summonsPage = new TabPage(L.T("Summons"));
         var stack = new SectionStack();
         summonsPage.Controls.Add(stack);
 
         summonsTitle = Ui.Wrapping("", 520, false);
         summonsTitle.MaximumSize = Size.Empty;
         summonsTitle.AutoSize = true;
-        HelpButton help = PageHelp(L.T("Phase summons are units the leader's AI creates during a state. They are not born with the formation, and they are stored in the leader's AI. A line whose place is member:<id> fills a summoned piece of this formation (Members tab, Born: When the leader's AI summons it): that piece is then placed, shielded and killed by this formation. The lines are edited in the Summons section of the state, in the Enemy AI tab."),
-            L.T("Phase summons"));
+        HelpButton help = PageHelp(L.T("These are the units the leader's AI creates during a state. They are not born with the formation, and they are stored in the leader's AI. A line whose place is member:<id> fills a summoned piece of this formation (Members tab, Born: When the leader's AI summons it): that piece is then placed, shielded and killed by this formation. The lines are edited in the Summons section of the state, in the Enemy AI tab."),
+            L.T("Summons"));
         var head = new TableLayoutPanel { ColumnCount = 2, RowCount = 1, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(0, 4, 0, 6) };
         head.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         head.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -61,6 +62,8 @@ internal sealed partial class FormationTab
             foreach (JsonObject state in Json.Objects(Json.ArrOrNull(brain.Root, "states")))
                 rows.Add((Json.Str(state, "id"), AiFields.SummonLinesOf(state).Select(AiFields.DescribeSummonLine).ToList()));
         }
+        summonLines = rows.Sum(r => r.Lines.Count);
+        UpdateTabTitles();
         string ai = current?.LeaderAi ?? "";
         string key = (current?.Id ?? "") + "|" + ai + "|" + (brain != null) + "|" +
                      string.Join(";", rows.Select(r => r.State + "=" + string.Join(",", r.Lines)));
@@ -68,7 +71,7 @@ internal sealed partial class FormationTab
         summonsShown = key;
 
         if (current == null) summonsTitle.Text = L.T("No formation is open.");
-        else if (ai.Length == 0) summonsTitle.Text = L.T("The leader has no AI file, so nothing is summoned. Pick one in Leader and settings.");
+        else if (ai.Length == 0) summonsTitle.Text = L.T("The leader has no AI file, so nothing is summoned. Pick one on the Leader tab.");
         else if (brain == null) summonsTitle.Text = L.F("The leader's AI \"{0}\" is not in the ai folder.", ai);
         else summonsTitle.Text = L.F("What each state of \"{0}\" summons. The lines are stored in that AI, not in this formation.", ai);
         Ui.SetRole(summonsTitle, current != null && ai.Length > 0 && brain == null ? TextRole.Warn : TextRole.Normal);

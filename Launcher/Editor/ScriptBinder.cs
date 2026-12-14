@@ -79,7 +79,7 @@ internal sealed class ScriptArg
 // into it, with an undo point first (like JsonForm does for the property pages).
 internal sealed class ScriptBinder
 {
-    private static readonly ToolTip Tip = new ToolTip { AutoPopDelay = 14000 };
+    private static readonly ToolTip Tip = Ui.StyledTip(new ToolTip { AutoPopDelay = 14000 });
 
     private readonly EditorContext context;
 

@@ -49,7 +49,7 @@ internal sealed class SegmentedSwitch : Control, IThemeDrawn
     // Tooltip of each segment (its key, what it shows).
     public string[] Tips { get; set; } = Array.Empty<string>();
 
-    private static readonly ToolTip SharedTip = new ToolTip { AutoPopDelay = 12000, InitialDelay = 400 };
+    private static readonly ToolTip SharedTip = Ui.StyledTip(new ToolTip { AutoPopDelay = 12000, InitialDelay = 400 });
 
     private int SegmentWidth(int i) =>
         TextRenderer.MeasureText(segments[i], Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Width + Dpi.Px(this, 26);

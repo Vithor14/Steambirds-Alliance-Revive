@@ -26,6 +26,8 @@ internal sealed class AssetBrowser : UserControl
     private readonly ThemedComboBox? kindBox;
     private readonly ThemedComboBox? sectionBox;
     private readonly TreeView? tree;
+    // Under the folder box: the filter box looks in every folder, so the folder shown there is not the one listed.
+    private readonly Label? searchNote;
     private readonly List<string> picked = new List<string>();
     private readonly string emptyText;
     private string hint = "";
@@ -127,6 +129,13 @@ internal sealed class AssetBrowser : UserControl
             Controls.Add(tree);
         }
         Controls.Add(status);
+        if (catalog.SectionOf != null)
+        {
+            searchNote = new Label { Dock = DockStyle.Top, AutoSize = false, Height = 22, Visible = false, Padding = new Padding(6, 3, 6, 0),
+                Text = L.T("Searching every folder."), AutoEllipsis = true };
+            Ui.SetRole(searchNote, TextRole.Warn);
+            Controls.Add(searchNote);
+        }
         if (catalog.SectionOf != null && compact)
         {
             sectionBox = new ThemedComboBox { Dock = DockStyle.Top, DropDownStyle = ComboBoxStyle.DropDownList, DropDownWidth = 360 };
@@ -369,6 +378,7 @@ internal sealed class AssetBrowser : UserControl
         pick -= c.KindGroups.Length;
         string kind = pick >= 0 && pick < c.KindOrder.Length ? c.KindOrder[pick] : "";
         bool searching = filter.Text.Trim().Length > 0;
+        if (searchNote != null) searchNote.Visible = searching && path.Length > 0;
         Func<string, bool> include = name =>
         {
             if (c.SectionOf != null && path.Length > 0 && !searching)

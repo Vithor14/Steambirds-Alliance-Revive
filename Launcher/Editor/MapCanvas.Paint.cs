@@ -427,7 +427,7 @@ internal sealed partial class MapCanvas
             }
         }
 
-        if (tilePx >= 56 && (tool == EditorTool.Walls || tool == EditorTool.Gate || tool == EditorTool.ShieldBoxes || IsBlockTool(tool)))
+        if (tilePx >= 56 && (tool == EditorTool.Walls || tool == EditorTool.Gate || tool == EditorTool.ShieldedGate || IsBlockTool(tool)))
         {
             using var fine = new Pen(Color.FromArgb(Theme.Dark ? 22 : 28, Theme.Dark ? Color.White : Color.Black), 1f);
             for (double u = Math.Ceiling(u0 / MapCoords.Sub) * MapCoords.Sub; u <= u1; u += MapCoords.Sub)
@@ -949,8 +949,8 @@ internal sealed partial class MapCanvas
             }
             case EditorTool.Select:
                 break;
-            case EditorTool.DestroyableGate:
-            case EditorTool.ShieldedGate:
+            case EditorTool.DestroyableBox:
+            case EditorTool.ShieldedBox:
                 DrawBlockPreview(g);
                 break;
             case EditorTool.Door:

@@ -8,7 +8,7 @@ namespace SteambirdsLauncher.Editor;
 // verb, how long to wait before it runs and, when wanted, a condition that must be true at that moment.
 internal sealed class ScriptActionList : TableLayoutPanel
 {
-    private static readonly ToolTip Tip = new ToolTip { AutoPopDelay = 12000 };
+    private static readonly ToolTip Tip = Ui.StyledTip(new ToolTip { AutoPopDelay = 12000 });
 
     private static readonly ScriptArg Delay = ScriptArg.Number("delay", "wait (seconds)", 0, 3600, 0, 2, false, "Wait this long before the action runs. 0 = at once.");
     private static readonly ScriptArg Unless = ScriptArg.Name("unless", "unless rule", n => n.Rules(), "Skip the action when that rule has fired.", 130);

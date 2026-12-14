@@ -170,7 +170,7 @@ internal sealed class ScriptConditionEditor : TableLayoutPanel
         return column;
     }
 
-    private static readonly ToolTip RowTip = new ToolTip { AutoPopDelay = 12000 };
+    private static readonly ToolTip RowTip = Ui.StyledTip(new ToolTip { AutoPopDelay = 12000 });
 
     private static void SetTip(Control control, string english) => RowTip.SetToolTip(control, L.T(english));
 

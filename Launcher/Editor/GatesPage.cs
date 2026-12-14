@@ -28,7 +28,7 @@ internal sealed class GatesPage : EditorPage
         addColumnButton = Ui.Button(L.T("Add side-corridor gate"), (_, _) => AddColumn());
         Context.Tip.SetToolTip(addColumnButton, L.T("A gate that runs along v, for the corridors at the side of the map (portoesLaterais)."));
 
-        gates = new CollectionPanel(Session, source, CommonFields(), "gate", listHeight: 120, extra: geometry, formHeight: 292) { SizeKey = "gates" };
+        gates = new CollectionPanel(Session, source, CommonFields(), "gate", listHeight: 170, extra: geometry, formHeight: 292) { SizeKey = "gates" };
         gates.ItemSelected += item =>
         {
             bool column = item?.Column ?? false;
@@ -42,6 +42,8 @@ internal sealed class GatesPage : EditorPage
             if (item != null) Canvas.SelectData(item.Data);
         };
         gates.ListChanged += () => Canvas.Invalidate();
+        gates.UseRows(MapRows.Gate);
+        gates.EmptyText = L.T("No gates yet. Draw one with a gate tool (on the left), or press Add.");
 
         Controls.Add(Stack((gates, true), (addColumnButton, false), (Hint("Gates can also be drawn on the map with the Gate tool. Drag a gate to move it."), false)));
         Reload();
@@ -69,6 +71,7 @@ internal sealed class GatesPage : EditorPage
 
     private void GeometryChanged(FieldSpec spec)
     {
+        gates.Repaint();
         Session.Touch();
     }
 

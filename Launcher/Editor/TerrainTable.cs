@@ -29,7 +29,7 @@ internal sealed class TerrainTable : ScrollableControl
     private int selected = -1;
     private int hotHeader = -1;
     private int tipRow = -1;
-    private readonly ToolTip tip = new ToolTip { AutoPopDelay = 15000 };
+    private readonly ToolTip tip = Ui.StyledTip(new ToolTip { AutoPopDelay = 15000 });
 
     public TerrainTable()
     {

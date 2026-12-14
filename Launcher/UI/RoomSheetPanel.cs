@@ -19,6 +19,10 @@ internal sealed class RoomSheetPanel : UserControl
     private readonly DataGridView grid;
     private readonly RoomPreview preview;
     private readonly Label detail;
+    // The header of the selected room, over its drawing: name, numbers, whether the generator draws it, and its actions.
+    private readonly Label roomName;
+    private readonly Label roomFacts;
+    private readonly Label roomState;
     private readonly Label summary;
     private readonly ThemedButton editButton;
     private readonly ThemedButton duplicateButton;
@@ -82,9 +86,6 @@ internal sealed class RoomSheetPanel : UserControl
         detail = Ui.Wrapping("", 480, gray: true);
         detail.Dock = DockStyle.Bottom;
         detail.Padding = new Padding(6, 4, 6, 6);
-        var right = new Panel { Dock = DockStyle.Fill };
-        right.Controls.Add(Ui.Framed(preview));
-        right.Controls.Add(detail);
 
         newButton = Ui.Primary(L.T("New room..."), (_, _) => NewRoom());
         editButton = Ui.Button(L.T("Edit..."), (_, _) => EditSelected());
@@ -107,11 +108,42 @@ internal sealed class RoomSheetPanel : UserControl
         typeFilter.SelectedIndex = 0;
         typeFilter.SelectedIndexChanged += (_, _) => sheet.Filter = typeFilter.SelectedIndex <= 0 ? null : (RoomType)(typeFilter.SelectedIndex - 1);
         summary = Ui.Note("");
-        var toolbar = Ui.WrapFlow(newButton, copyButton, editButton, duplicateButton, deleteButton, reload, view, typeFilter, summary,
+        var toolbar = Ui.WrapFlow(newButton, copyButton, typeFilter, view, reload, summary,
             Ui.Help(L.T("The rooms of the folder, by type. The generator draws from the rooms in the list that have no error (a room in red is left out until it is fixed). New room asks for the type, the size and the doors; New room and Edit open the room in the Map editor tab (floor, walls, doors, enemies, decoration). A room is a file: copy a whole folder to make another dungeon."),
                 L.T("Rooms of a procedural dungeon")));
         toolbar.Dock = DockStyle.Top;
         toolbar.Padding = new Padding(4);
+
+        roomName = Ui.Heading("");
+        roomName.UseMnemonic = false;
+        roomFacts = Ui.Note("");
+        roomState = Ui.Note("");
+        roomState.UseMnemonic = false;
+        foreach (Label line in new[] { roomName, roomFacts, roomState })
+        {
+            line.Anchor = AnchorStyles.Left | AnchorStyles.Top;
+            line.Margin = new Padding(3, 1, 3, 1);
+        }
+        var header = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 2, RowCount = 3, Padding = new Padding(4, 0, 4, 6) };
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        for (int i = 0; i < 3; i++) header.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        header.Controls.Add(roomName, 0, 0);
+        header.Controls.Add(roomFacts, 0, 1);
+        header.Controls.Add(roomState, 0, 2);
+        var actions = Ui.Flow(editButton, duplicateButton, deleteButton);
+        actions.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        header.Controls.Add(actions, 1, 0);
+        header.SetRowSpan(actions, 3);
+        header.SizeChanged += (_, _) =>
+        {
+            int width = Math.Max(120, header.ClientSize.Width - actions.Width - header.Padding.Horizontal - 8);
+            roomName.MaximumSize = roomFacts.MaximumSize = roomState.MaximumSize = new Size(width, 0);
+        };
+        var right = new Panel { Dock = DockStyle.Fill };
+        right.Controls.Add(Ui.Framed(preview));
+        right.Controls.Add(detail);
+        right.Controls.Add(header);
 
         artBox = LayerBox(L.T("Game floor and walls"), "rooms.art",
             L.T("Draws the floor and the walls of the rooms with the art of the game, as the Map editor does. Off: two plain colors."));
@@ -255,7 +287,7 @@ internal sealed class RoomSheetPanel : UserControl
             Type = entry.Type,
             Summary = entry,
             Title = entry.Title,
-            Subtitle = entry.Room == null ? "" : L.F("{0} tiles, {1} doors", entry.Size, entry.DoorCount),
+            Subtitle = entry.Room == null ? "" : TilesAndDoors(entry),
             Extra = entry.Room == null ? "" : L.F("{0} enemy(ies)", entry.Enemies.Count),
             Problem = entry.Problem,
             Warning = entry.Warning
@@ -296,14 +328,36 @@ internal sealed class RoomSheetPanel : UserControl
         if (!syncing) sheet.Select(entry, notify: false);
         if (entry == null)
         {
+            roomName.Text = dungeon.Length == 0 ? "" : L.T("No room yet");
+            roomFacts.Text = "";
+            Ui.SetStatus(roomState, "", TextRole.Muted);
             Ui.SetStatus(detail, "", TextRole.Muted);
             return;
         }
-        string text = entry.Path.Substring(LauncherPaths.ProceduralFolder.Length).TrimStart('\\');
-        if (entry.Problem.Length > 0) Ui.SetStatus(detail, text + "\n" + L.T("Left out of the draw:") + " " + entry.Problem, TextRole.Bad);
-        else if (entry.Warning.Length > 0) Ui.SetStatus(detail, text + "\n" + L.T("Warning:") + " " + entry.Warning, TextRole.Warn);
-        else Ui.SetStatus(detail, text, TextRole.Muted);
+        roomName.Text = entry.Title;
+        roomFacts.Text = Facts(entry);
+        if (entry.Problem.Length > 0) Ui.SetStatus(roomState, "● " + L.T("Left out of the draw:") + " " + entry.Problem, TextRole.Bad);
+        else if (entry.Warning.Length > 0) Ui.SetStatus(roomState, "● " + L.T("Warning:") + " " + entry.Warning, TextRole.Warn);
+        else Ui.SetStatus(roomState, "● " + L.T("In the draw"), TextRole.Good);
+        Ui.SetStatus(detail, entry.Path.Substring(LauncherPaths.ProceduralFolder.Length).TrimStart('\\'), TextRole.Muted);
     }
+
+    // "common · 3 x 3 tiles, 4 doors · 5 enemies · weight 3".
+    private static string Facts(RoomSummary entry)
+    {
+        var parts = new List<string> { ProceduralRules.FolderName(entry.Type) };
+        if (entry.Room != null)
+        {
+            parts.Add(TilesAndDoors(entry));
+            parts.Add(entry.Enemies.Count == 1 ? L.T("1 enemy") : L.F("{0} enemies", entry.Enemies.Count));
+            parts.Add(L.F("weight {0}", entry.Room.Weight.ToString("0.##")));
+            if (entry.Room.Unique) parts.Add(L.T("at most once per dungeon"));
+        }
+        return string.Join("  ·  ", parts);
+    }
+
+    private static string TilesAndDoors(RoomSummary entry) =>
+        entry.DoorCount == 1 ? L.F("{0} tiles, 1 door", entry.Size) : L.F("{0} tiles, {1} doors", entry.Size, entry.DoorCount);
 
     private RoomLimits ReadLimits()
     {

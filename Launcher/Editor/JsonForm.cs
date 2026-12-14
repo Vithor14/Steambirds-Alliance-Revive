@@ -178,7 +178,7 @@ internal sealed class JsonForm : Panel
     private readonly List<Row> rows = new List<Row>();
     private readonly Action beforeChange;
     private readonly Action<FieldSpec> afterChange;
-    private readonly ToolTip tip = new ToolTip { AutoPopDelay = 12000 };
+    private readonly ToolTip tip = Ui.StyledTip(new ToolTip { AutoPopDelay = 12000 });
     private readonly TableLayoutPanel table;
     private bool loading;
     private bool fit;
@@ -439,6 +439,9 @@ internal sealed class JsonForm : Panel
             {
                 var condition = new ConditionEditor(spec.Condition ?? new ConditionSpec(false, new ConditionKind("", "(none)")), spec.Help);
                 condition.Edited += () => CommitText(spec, condition.Value);
+                // as wide as the column of the fields, whatever the condition chosen needs
+                condition.Dock = DockStyle.None;
+                condition.Anchor = AnchorStyles.Left | AnchorStyles.Right;
                 return condition;
             }
             case FieldKind.Effect:

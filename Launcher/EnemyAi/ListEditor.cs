@@ -64,6 +64,24 @@ internal sealed class ListEditor : Panel
     public event Action? Edited;
     public event Action<JsonObject?>? SelectionChanged;
 
+    // Draws each row instead of the plain text of "describe" (which stays as the row's text for screen readers): the list of
+    // states draws its icons and columns this way. Call once, before the list is shown.
+    public void DrawRows(Action<Graphics, Rectangle, JsonObject, bool> painter, int rowHeight)
+    {
+        list.DrawMode = DrawMode.OwnerDrawFixed;
+        list.ItemHeight = LogicalToDeviceUnits(rowHeight);
+        list.HorizontalScrollbar = false;
+        list.DrawItem += (_, e) =>
+        {
+            if (array == null || e.Index < 0 || e.Index >= array.Count || array[e.Index] is not JsonObject item) return;
+            bool selected = (e.State & DrawItemState.Selected) != 0;
+            Color back = selected ? Theme.P.Selection : list.BackColor;
+            using (var brush = new SolidBrush(back)) e.Graphics.FillRectangle(brush, e.Bounds);
+            painter(e.Graphics, e.Bounds, item, selected);
+        };
+        list.Resize += (_, _) => list.Invalidate();
+    }
+
     // Replaces Add (the summon lines turn the state's single line into a list first). Returns the array the item went to, or null.
     public Func<JsonObject, JsonArray?>? AddHandler { get; set; }
 

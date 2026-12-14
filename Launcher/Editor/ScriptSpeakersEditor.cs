@@ -7,7 +7,7 @@ namespace SteambirdsLauncher.Editor;
 // The speakers of a script: which portrait the client shows when a unit (or a group) says a line. One row for each: who, and the portrait.
 internal sealed class ScriptSpeakersEditor : TableLayoutPanel
 {
-    private static readonly ToolTip Tip = new ToolTip { AutoPopDelay = 12000 };
+    private static readonly ToolTip Tip = Ui.StyledTip(new ToolTip { AutoPopDelay = 12000 });
 
     private readonly ScriptBinder binder;
     private bool rebuildQueued;

@@ -47,7 +47,7 @@ internal sealed class RoomSheetView : Panel
     private readonly List<RoomSheetItem> items = new List<RoomSheetItem>();
     private readonly List<Cell> cells = new List<Cell>();
     private readonly List<(Rectangle Bounds, RoomType Type, int Count)> headers = new List<(Rectangle, RoomType, int)>();
-    private readonly ToolTip tip = new ToolTip { AutoPopDelay = 12000 };
+    private readonly ToolTip tip = Ui.StyledTip(new ToolTip { AutoPopDelay = 12000 });
     private RoomType? filter;
     private object? selectedTag;
     private Cell? hover;

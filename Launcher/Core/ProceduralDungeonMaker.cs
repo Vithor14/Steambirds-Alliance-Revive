@@ -3,7 +3,7 @@ using SteambirdsProcedural;
 
 namespace SteambirdsLauncher.Core;
 
-// "New dungeon...": makes the folder of a procedural dungeon, server\procedural_dungeons\<folder>\ with its two settings files and one room of each type (so it can
+// "+ New dungeon": makes the folder of a procedural dungeon, server\procedural_dungeons\<folder>\ with its two settings files and one room of each type (so it can
 // generate at once, and the rooms are there to be edited), or a copy of the folder of another procedural dungeon. The terrain, the territory, the key item
 // and the floor of the dungeon are the ones of a map of the game (the terrain decides how the dungeon looks and plays in the client).
 internal static class ProceduralDungeonMaker

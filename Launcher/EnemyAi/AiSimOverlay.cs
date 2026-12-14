@@ -145,6 +145,24 @@ internal static class AiSimOverlay
         return e.Not ? !result : result;
     }
 
+    // Where the simulation is now against the value of a condition: " (now 18)", "" for the ones with nothing to measure.
+    private static string Now(AiSim sim, Exit e)
+    {
+        bool has = sim.PlayerVisible && sim.PlayerAlive;
+        string? now = e.Type switch
+        {
+            "playerWithin" or "playerBeyond" => has ? AiMath.Distance(sim.X, sim.Y, sim.PlayerX, sim.PlayerY).ToString("0") : null,
+            "healthBelow" or "healthAbove" => sim.MaxHealth > 0f ? (sim.Health / sim.MaxHealth * 100f).ToString("0") + "%" : null,
+            "timeInState" => sim.StateTime.ToString("0.0") + "s",
+            "summonsAtMost" => sim.MinionsAlive.ToString(),
+            "siblingsAtMost" => sim.Siblings(e.Unit).ToString(),
+            "legsDone" => sim.LegsDone.ToString(),
+            "facingTarget" => has ? MathF.Abs(AiMath.AngleDifference(sim.Rot, AiMath.Heading(sim.X, sim.Y, sim.PlayerX, sim.PlayerY))).ToString("0") + "°" : null,
+            _ => null
+        };
+        return now == null ? "" : " (" + L.F("now {0}", now) + ")";
+    }
+
     private static string Describe(Exit e)
     {
         string v = e.Value.ToString("0.##");
@@ -309,7 +327,8 @@ internal static class AiSimOverlay
         {
             Exit first = group.First();
             bool all = group.All(x => x.IsTrue);
-            string conditions = string.Join("  +  ", group.Select(x => (x.IsTrue && x.Condition >= 0 ? L.T("(ok)") + " " : "") + Describe(x)));
+            // A tick on each condition that is true now, and how far the others are ("now 18").
+            string conditions = string.Join("  +  ", group.Select(x => (x.IsTrue && x.Condition >= 0 ? "✓ " : "") + Describe(x) + (x.IsTrue ? "" : Now(sim, x))));
             lines.Add((L.F("to {0}: {1}", first.Target, conditions), TextColor(first.Color), all));
         }
         if (groups.Count > MaxLegendLines) lines.Add((L.F("and {0} more way(s) out", groups.Count - MaxLegendLines), p.Muted, false));

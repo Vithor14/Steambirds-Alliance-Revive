@@ -19,9 +19,9 @@ internal enum EditorTool
     Sign,
     Area,
     Line,
+    DestroyableBox,
+    ShieldedBox,
     Gate,
-    ShieldBoxes,
-    DestroyableGate,
     ShieldedGate,
     StorageCarrier,
     Unit,
@@ -590,7 +590,7 @@ internal sealed partial class MapCanvas : Control
                 drag = DragMode.Area;
                 break;
             case EditorTool.Gate:
-            case EditorTool.ShieldBoxes:
+            case EditorTool.ShieldedGate:
                 drag = DragMode.GateLine;
                 break;
             default:
@@ -667,7 +667,7 @@ internal sealed partial class MapCanvas : Control
                 else CreateArea(dragStartU, dragStartV, u, v);
                 break;
             case DragMode.GateLine:
-                CreateGate(dragStartU, dragStartV, u, v, tool == EditorTool.ShieldBoxes);
+                CreateGate(dragStartU, dragStartV, u, v, tool == EditorTool.ShieldedGate);
                 break;
             case DragMode.Resize:
                 NormalizeSelectedArea();
@@ -1112,10 +1112,10 @@ internal sealed partial class MapCanvas : Control
             case EditorTool.Unit:
                 created = PlaceUnit(u, v);
                 break;
-            case EditorTool.DestroyableGate:
-            case EditorTool.ShieldedGate:
+            case EditorTool.DestroyableBox:
+            case EditorTool.ShieldedBox:
                 // One box of a wall of the dungeon (MapCanvas.Gates.cs); the snap does not apply, a box fills its sub-cell.
-                created = PlaceBlock(rawU, rawV, tool == EditorTool.ShieldedGate);
+                created = PlaceBlock(rawU, rawV, tool == EditorTool.ShieldedBox);
                 break;
             case EditorTool.Door:
             {
@@ -1250,7 +1250,7 @@ internal sealed partial class MapCanvas : Control
     }
 
     // A drag along u makes a gate in a row of sub-cells ("gates"), a drag along v a gate in a column ("sideGates").
-    // A click makes a gate one tile wide in a row. "shielded" (the Shielded boxes tool): boxes wearing the enemy shield, invulnerable, of the
+    // A click makes a gate one tile wide in a row. "shielded" (the Shielded gate tool): boxes wearing the enemy shield, invulnerable, of the
     // map's own box type (made here when the map has none), that stay closed until the gate's "opens when" is true.
     private void CreateGate(double u0, double v0, double u1, double v1, bool shielded = false)
     {
@@ -1260,7 +1260,7 @@ internal sealed partial class MapCanvas : Control
 
         session.Checkpoint();
         string type = shielded ? EnsureShieldBoxType() : GateType.Length > 0 ? GateType : FirstGateType();
-        string baseName = shielded ? "shielded boxes" : "gate";
+        string baseName = shielded ? "shielded gate" : "gate";
 
         var gate = new JsonObject();
         JsonArray list;
@@ -1312,7 +1312,7 @@ internal sealed partial class MapCanvas : Control
     // room. Its own game unit has no AI, so the type is idle. The shield comes from the gate being invulnerable.
     private const string ShieldBoxTemplate = "meowzadungeondestroyablewall";
 
-    // The unit type the Shielded boxes tool builds with: a type of this map that already uses the box unit, else a new one.
+    // The unit type the Shielded gate tool builds with: a type of this map that already uses the box unit, else a new one.
     private string EnsureShieldBoxType()
     {
         JsonObject types = Json.Obj(Doc.Root, "types");

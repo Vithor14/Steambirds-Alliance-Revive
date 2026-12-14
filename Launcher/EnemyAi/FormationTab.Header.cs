@@ -50,7 +50,7 @@ internal sealed partial class FormationTab
         Label leaderCaption = ContextBar.Item(L.T("Leader"), true);
         leaderCaption.Margin = new Padding(14, leaderCaption.Margin.Top, 0, 3);
         leaderLabel = ContextBar.Item("");
-        tip.SetToolTip(leaderLabel, L.T("The leader unit, the only one a map places, and the AI file it runs (the Leader and settings tab changes them)."));
+        tip.SetToolTip(leaderLabel, L.T("The leader unit, the only one a map places, and the AI file it runs (the Leader tab changes them)."));
 
         unsavedLabel = ContextBar.Item(L.T("Unsaved"));
         unsavedLabel.Margin = new Padding(14, unsavedLabel.Margin.Top, 3, 3);
@@ -91,11 +91,19 @@ internal sealed partial class FormationTab
         if (current != null)
         {
             string unit = current.Leader?.Unit ?? "";
-            string ai = current.LeaderAi;
-            SetText(leaderLabel, (unit.Length > 0 ? unit : L.T("(no unit)")) + " · " + L.T("AI") + " " + (ai.Length > 0 ? ai : L.T("(none)")));
+            SetText(leaderLabel, (unit.Length > 0 ? unit : L.T("(no unit)")) + " · " + L.T("AI") + " " + LeaderAiText());
         }
         unsavedLabel.Visible = IsDirty;
         saveButton.Enabled = IsDirty;
+    }
+
+    // The leader's AI as it shows: the one chosen, else the one its unit runs on its own.
+    private string LeaderAiText()
+    {
+        string ai = current?.LeaderAi ?? "";
+        if (ai.Length > 0) return ai;
+        string unit = current?.Leader?.Unit?.Trim() ?? "";
+        return unit.Length > 0 ? L.F("(the unit's own: {0})", AiSimSetups.AiIdOf(ChoiceFor(unit))) : L.T("(none)");
     }
 
     private static void SetText(Control control, string text)

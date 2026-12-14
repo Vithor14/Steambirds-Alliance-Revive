@@ -5,76 +5,119 @@ using SteambirdsLauncher.UI;
 
 namespace SteambirdsLauncher.Editor;
 
-// "Map" page: name, terrain and floor look (AppearanceBox), dungeon settings (key, exit rule, tier), spawn and floor settings.
+// "Map" page, in sections that open and close with a line that says what each holds: name, terrain (AppearanceBox), floor
+// pieces, spawn, floor edge, the dungeon settings (key, tier, exit) and notes. The floor's size is always under them.
 internal sealed class MapSettingsPage : EditorPage
 {
-    private JsonForm? form;
-    private bool builtForDungeon;
-    private readonly Label summary;
-    private readonly Button centerButton;
-    private readonly Panel formHost;
-    private AppearanceBox? appearance;
+    private readonly SectionStack stack = new SectionStack();
+    private readonly AppearanceBox appearance = new AppearanceBox();
+    private readonly List<JsonForm> forms = new List<JsonForm>();
+    private readonly List<CollapsibleSection> dungeonSections = new List<CollapsibleSection>();
+    private readonly CollapsibleSection mapSection;
+    private readonly CollapsibleSection appearanceSection;
+    private readonly CollapsibleSection piecesSection;
+    private readonly CollapsibleSection spawnSection;
+    private readonly CollapsibleSection edgeSection;
+    private readonly CollapsibleSection dungeonSection;
+    private readonly CollapsibleSection exitSection;
+    private readonly CollapsibleSection notesSection;
+    private readonly Label floorSize;
 
     public MapSettingsPage(EditorContext context) : base(context)
     {
-        summary = Ui.Wrapping("", 420, true);
-        centerButton = Ui.Button(L.T("Center map on the grid"), (_, _) => CenterMap());
+        floorSize = Ui.Wrapping("", 420, true);
+        Button centerButton = Ui.Button(L.T("Center map on the grid"), (_, _) => CenterMap());
         Context.Tip.SetToolTip(centerButton, L.T("Moves the whole map (floor and everything on it) so it is centered on the client's grid."));
 
-        formHost = new Panel { Dock = DockStyle.Fill };
+        appearance.Changing += Session.Checkpoint;
+        appearance.Changed += () =>
+        {
+            Session.Touch();
+            UpdateSummaries();
+        };
+
+        mapSection = Section("Map", "map.section.map", true);
+        Form(mapSection, MapFields());
+        appearanceSection = Section("Appearance", "map.section.appearance", true);
+        appearanceSection.Add(appearance);
+        piecesSection = Section("Floor pieces", "map.section.pieces", false);
+        piecesSection.Add(appearance.FloorPart);
+        spawnSection = Section("Spawn", "map.section.spawn", true);
+        Form(spawnSection, SpawnFields());
+        edgeSection = Section("Floor edge", "map.section.edge", false);
+        Form(edgeSection, EdgeFields());
+        dungeonSection = Section("Dungeon", "map.section.dungeon", true);
+        Form(dungeonSection, DungeonFields());
+        exitSection = Section("Exit and ending", "map.section.exit", true);
+        Form(exitSection, ExitFields());
+        CollapsibleSection next = Section("Next dungeon (not available yet)", "map.section.next", false);
+        Form(next, NextFields());
+        dungeonSections.AddRange(new[] { dungeonSection, exitSection, next });
+        notesSection = Section("Notes", "map.section.notes", false);
+        Form(notesSection, NoteFields());
+
         FlowLayoutPanel buttons = Ui.WrapFlow(centerButton);
         buttons.MaximumSize = new Size(430, 0);
-        Controls.Add(Stack((formHost, true), (summary, false), (buttons, false)));
+        Controls.Add(Stack((stack, true), (floorSize, false), (buttons, false)));
         Reload();
     }
 
     // The entrance (spawn) is edited in this page.
-    public override bool ShowObject(MapObject item) => item.Kind == ObjectKind.Entrance;
+    public override bool ShowObject(MapObject item)
+    {
+        if (item.Kind != ObjectKind.Entrance) return false;
+        spawnSection.Reveal();
+        return true;
+    }
 
     public override void Reload()
     {
+        stack.BeginUpdate();
         bool dungeon = Document.IsDungeon;
-        if (form == null || dungeon != builtForDungeon)
-        {
-            if (form != null)
-            {
-                formHost.Controls.Remove(form);
-                form.Dispose();
-            }
-            builtForDungeon = dungeon;
-            form = new JsonForm(Fields(dungeon), Session.Checkpoint, FieldChanged);
-            formHost.Controls.Add(form);
-        }
-        form.Bind(Document.Root);
-        UpdateSummary();
+        foreach (CollapsibleSection section in dungeonSections) section.Visible = dungeon;
+        foreach (JsonForm form in forms) form.Bind(Document.Root);
+        appearance.Show(Document);
+        stack.EndUpdate();
+        UpdateSummaries();
     }
 
-    private IEnumerable<FieldSpec> Fields(bool dungeon)
+    private CollapsibleSection Section(string title, string memoryKey, bool open)
     {
-        yield return FieldSpec.Header("Map");
+        var section = new CollapsibleSection(L.T(title)) { Expanded = open };
+        section.MemoryKey = memoryKey;
+        return stack.Add(section);
+    }
+
+    private void Form(CollapsibleSection section, IEnumerable<FieldSpec> fields)
+    {
+        var form = new JsonForm(fields, Session.Checkpoint, FieldChanged) { MinimumLabelWidth = 130 };
+        form.FitToContent();
+        forms.Add(form);
+        section.Add(form);
+    }
+
+    private static IEnumerable<FieldSpec> MapFields()
+    {
         yield return new FieldSpec("id", "Id (file name)", FieldKind.Text)
         {
             ReadOnly = true,
             Help = "The id is the name of the file. It is set when the map is saved."
         };
         yield return new FieldSpec("name", "Name", FieldKind.Text) { Help = "Shown in the server log and in messages." };
+    }
 
-        yield return FieldSpec.Header("Appearance");
-        yield return new FieldSpec("appearance", "Appearance", FieldKind.Custom)
-        {
-            Create = CreateAppearance,
-            Load = (editor, _) => ((AppearanceBox)editor).Show(Document)
-        };
-
-        yield return FieldSpec.Header("Spawn (nascimento)");
+    private static IEnumerable<FieldSpec> SpawnFields()
+    {
         yield return new FieldSpec("spawn.u", "u", FieldKind.OptionalNumber)
         {
             Help = "Where the plane appears. In dungeons the last checkpoint is used when the map has any."
         };
         yield return new FieldSpec("spawn.v", "v", FieldKind.OptionalNumber) { Help = "Where the plane appears (v axis)." };
         yield return new FieldSpec("spawn.rot", "Rotation", FieldKind.OptionalNumber) { Help = "Direction the plane faces when it appears, in degrees clockwise from +y. 315 faces +v (the back of the dungeon)." };
+    }
 
-        yield return FieldSpec.Header("Floor edge");
+    private static IEnumerable<FieldSpec> EdgeFields()
+    {
         yield return new FieldSpec("floor.wallsOnEdges", "Automatic walls on the edges", FieldKind.Bool)
         {
             DefaultBool = true,
@@ -94,59 +137,52 @@ internal sealed class MapSettingsPage : EditorPage
             Default = 74,
             Help = "Only picks the \"floor\" of the abyss (74 = dungeonsky, no floor)."
         };
-
-        if (dungeon)
-        {
-            yield return FieldSpec.Header("Dungeon");
-            yield return new FieldSpec("key", "Key item", FieldKind.Text) { Help = "Item that opens the dungeon." };
-            yield return new FieldSpec("portalItem", "Portal item", FieldKind.Text) { Help = "Id in Items/Consumables/dungeon." };
-            yield return new FieldSpec("quest", "Quest", FieldKind.Text) { Help = "Quest of the dungeon." };
-            yield return new FieldSpec("values.tier", "Tier", FieldKind.Int) { Min = 1, Max = 10, Default = 5, DefaultBool = false, Help = "Difficulty tier of the dungeon (1 to 10). It sets the level of the loot and of the enemies the dungeon uses." };
-            yield return new FieldSpec("values.bossTerritory", "Boss room territory", FieldKind.OptionalNumber)
-            {
-                Help = "Only when the boss room used another territory in the original dungeon."
-            };
-
-            yield return FieldSpec.Header("Exit and ending");
-            yield return new FieldSpec("exit.point", "Exit point", FieldKind.EditableChoice)
-            {
-                Choices = Context.PointNames,
-                Help = "Point where the exit carrier appears. Default: the point named \"portal\"."
-            };
-            yield return new FieldSpec("exit.when", "Exit opens when", FieldKind.Condition)
-            {
-                Condition = Context.EndConditions,
-                Help = "What opens the exit portal: a room is cleared, a unit type dies or a quest is done. With several conditions all of them must be true. Empty = every boss room cleared."
-            };
-
-            yield return FieldSpec.Header("Next dungeon (not available yet)");
-            yield return new FieldSpec("nextDungeon.map", "Map", FieldKind.EditableChoice) { Choices = Context.MapIds, Disabled = true, Help = "Map the players go to after this dungeon. Not available yet: the server does not use it." };
-            yield return new FieldSpec("nextDungeon.point", "Point", FieldKind.Text) { Disabled = true, Help = "Point of the next map where the players appear. Not available yet: the server does not use it." };
-            yield return new FieldSpec("nextDungeon.when", "When", FieldKind.Text) { Disabled = true, Help = "Condition that sends the players to the next map. Not available yet: the server does not use it." };
-        }
-
-        yield return FieldSpec.Header("Notes");
-        yield return new FieldSpec("source", "Source", FieldKind.MultiText) { Help = "Where the map comes from (free text)." };
-        yield return new FieldSpec("note", "Note", FieldKind.MultiText) { Help = "Free text. The server ignores it." };
     }
 
-    private Control CreateAppearance()
+    private static IEnumerable<FieldSpec> DungeonFields()
     {
-        appearance = new AppearanceBox();
-        appearance.Changing += Session.Checkpoint;
-        appearance.Changed += () =>
+        yield return new FieldSpec("key", "Key item", FieldKind.Text) { Help = "Item that opens the dungeon." };
+        yield return new FieldSpec("portalItem", "Portal item", FieldKind.Text) { Help = "Id in Items/Consumables/dungeon." };
+        yield return new FieldSpec("quest", "Quest", FieldKind.Text) { Help = "Quest of the dungeon." };
+        yield return new FieldSpec("values.tier", "Tier", FieldKind.Int) { Min = 1, Max = 10, Default = 5, DefaultBool = false, Help = "Difficulty tier of the dungeon (1 to 10). It sets the level of the loot and of the enemies the dungeon uses." };
+        yield return new FieldSpec("values.bossTerritory", "Boss room territory", FieldKind.OptionalNumber)
         {
-            Session.Touch();
-            UpdateSummary();
+            Help = "Only when the boss room used another territory in the original dungeon."
         };
-        return appearance;
+    }
+
+    private IEnumerable<FieldSpec> ExitFields()
+    {
+        yield return new FieldSpec("exit.point", "Exit point", FieldKind.EditableChoice)
+        {
+            Choices = Context.PointNames,
+            Help = "Point where the exit carrier appears. Default: the point named \"portal\"."
+        };
+        yield return new FieldSpec("exit.when", "Exit opens when", FieldKind.Condition)
+        {
+            Condition = Context.EndConditions,
+            Help = "What opens the exit portal: a room is cleared, a unit type dies or a quest is done. With several conditions all of them must be true. Empty = every boss room cleared."
+        };
+    }
+
+    private IEnumerable<FieldSpec> NextFields()
+    {
+        yield return new FieldSpec("nextDungeon.map", "Map", FieldKind.EditableChoice) { Choices = Context.MapIds, Disabled = true, Help = "Map the players go to after this dungeon. Not available yet: the server does not use it." };
+        yield return new FieldSpec("nextDungeon.point", "Point", FieldKind.Text) { Disabled = true, Help = "Point of the next map where the players appear. Not available yet: the server does not use it." };
+        yield return new FieldSpec("nextDungeon.when", "When", FieldKind.Text) { Disabled = true, Help = "Condition that sends the players to the next map. Not available yet: the server does not use it." };
+    }
+
+    private static IEnumerable<FieldSpec> NoteFields()
+    {
+        yield return new FieldSpec("source", "Source", FieldKind.MultiText) { Help = "Where the map comes from (free text)." };
+        yield return new FieldSpec("note", "Note", FieldKind.MultiText) { Help = "Free text. The server ignores it." };
     }
 
     private void FieldChanged(FieldSpec spec)
     {
         if (spec.Key == "floor.wallsOnEdges") Document.Floor.AutoBorders = Json.Bool(Document.FloorJson, "wallsOnEdges", true);
         Session.Touch();
-        UpdateSummary();
+        UpdateSummaries();
     }
 
     private void CenterMap()
@@ -161,17 +197,46 @@ internal sealed class MapSettingsPage : EditorPage
         Canvas.FitToMap();
     }
 
-    private void UpdateSummary()
+    // The line after each title, so a closed section still says what it holds; and the floor's size under the sections.
+    private void UpdateSummaries()
     {
+        JsonObject root = Document.Root;
+        mapSection.Summary = Json.Str(root, "name");
+        appearanceSection.Summary = appearance.TerrainSummary;
+        piecesSection.Summary = appearance.PiecesSummary;
+
+        var spawn = Json.ObjOrNull(root, "spawn");
+        spawnSection.Summary = spawn == null || spawn["u"] == null ? L.T("not set")
+            : "u " + Number(spawn["u"]) + " · v " + Number(spawn["v"]) + (spawn["rot"] != null ? " · " + Number(spawn["rot"]) + "°" : "");
+
+        JsonObject floorJson = Json.ObjOrNull(root, "floor") ?? new JsonObject();
+        edgeSection.Summary = Json.Bool(floorJson, "wallsOnEdges", true) ? L.T("automatic walls") : L.T("walls drawn by hand");
+
+        var values = Json.ObjOrNull(root, "values");
+        string key = Json.Str(root, "key");
+        dungeonSection.Summary = L.F("tier {0}", values?["tier"] != null ? Number(values["tier"]) : "5") + (key.Length > 0 ? " · " + key : "");
+
+        var exit = Json.ObjOrNull(root, "exit");
+        string point = Json.Str(exit, "point");
+        exitSection.Summary = L.F("at {0}", point.Length > 0 ? point : "portal") +
+                              (exit?["when"] == null ? " · " + L.T("opens when every boss room is cleared") : "");
+
+        string note = Json.Str(root, "note").Trim();
+        int cut = note.IndexOfAny(new[] { '\r', '\n' });
+        notesSection.Summary = cut >= 0 ? note.Substring(0, cut) : note;
+
         FloorGrid floor = Document.Floor;
         if (floor.GetBounds(out int minA, out int maxA, out int minB, out int maxB))
         {
-            summary.Text = L.F("Floor: {0} tiles ({1} x {2}), {3} extra wall cells. Tiles from {4} to {5} (a) and {6} to {7} (b); the client keeps {8} to {9}.",
+            floorSize.Text = L.F("Floor: {0} tiles ({1} x {2}), {3} extra wall cells. Tiles from {4} to {5} (a) and {6} to {7} (b); the client keeps {8} to {9}.",
                 floor.TileCount, maxA - minA + 1, maxB - minB + 1, floor.WallCount, minA, maxA, minB, maxB, MapCoords.MinTile, MapCoords.MaxTile);
         }
         else
         {
-            summary.Text = L.T("Floor: empty. Pick the Floor tool and paint on the map.");
+            floorSize.Text = L.T("Floor: empty. Pick the Floor tool and paint on the map.");
         }
+
+        static string Number(JsonNode? node) =>
+            node is JsonValue value && value.TryGetValue(out double number) ? number.ToString("0.##") : node?.ToString() ?? "0";
     }
 }

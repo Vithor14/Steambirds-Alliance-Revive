@@ -5,8 +5,8 @@ using SteambirdsLauncher.UI;
 
 namespace SteambirdsLauncher.EnemyAi;
 
-// The editor tabs of the Formation tab: Leader and settings (sections Leader, Formation, About), Members, Links, Points, States and
-// Phase summons. Members, Links, Points and States are a list with the shared list toolbar over the fields of the selected row; the
+// The editor tabs of the Formation tab: Leader (sections Leader, Formation, About), Members, Links, Points, States and
+// Summons; each tab's title says how many rows it has. Members, Links, Points and States are a list with the shared list toolbar over the fields of the selected row; the
 // split between them is kept between sessions. What each tab is for is in its "?" button.
 internal sealed partial class FormationTab
 {
@@ -28,6 +28,13 @@ internal sealed partial class FormationTab
     private readonly ThemedComboBox startState = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200 };
     private ListToolbar stateTools = null!;
     private StateEditor stateEditor = null!;
+    private readonly FormationStateGraph stateGraph = new FormationStateGraph { Dock = DockStyle.Fill };
+    private SegmentedSwitch stateViewSwitch = null!;
+    private SplitContainer stateSplit = null!;
+    private EmptyState memberEmpty = null!;
+    private EmptyState linkEmpty = null!;
+    private EmptyState pointEmpty = null!;
+    private EmptyState stateEmpty = null!;
     private ListToolbar memberTools = null!;
     private ListToolbar linkTools = null!;
     private ListToolbar pointTools = null!;
@@ -60,6 +67,7 @@ internal sealed partial class FormationTab
         {
             LayoutMemory.Set("formation.page", tabs.SelectedIndex);
             if (tabs.SelectedTab == summonsPage) FillSummons();
+            UpdateSimSelection();
         };
 
         memberEditor.Changed += () =>
@@ -72,6 +80,7 @@ internal sealed partial class FormationTab
         {
             RefreshLinks(LinkOf(links));
             Touch();
+            stateGraph.Invalidate();
         };
         pointEditor.Changed += () =>
         {
@@ -83,24 +92,27 @@ internal sealed partial class FormationTab
             FormationStateDef? shown = SelectedState();
             if (shown == null) return;
             OnPieceEdited(stateList, stateList.SelectedIndex, StateText(shown));
+            stateList.Invalidate();
+            stateGraph.Bind(current);
+            stateGraph.Select(shown.Id);
         };
         stateEditor.Renamed += OnStateRenamed;
-        canvas.Changed += OnCanvasChanged;
+        AttachRows();
         return tabs;
     }
 
-    // ------------------------------------------------------------------ Leader and settings
+    // ------------------------------------------------------------------ Leader
 
     private TabPage BuildLeaderPage()
     {
-        var page = new TabPage(L.T("Leader and settings"));
+        var page = new TabPage(L.T("Leader"));
         var stack = new SectionStack();
         page.Controls.Add(stack);
         var tip = context.ToolTip;
 
         leaderSection = new CollapsibleSection(L.T("Leader")) { MemoryKey = "formation.section.leader" };
         leaderSection.Tools.Controls.Add(Ui.Help(L.T("The leader is the only unit a map, a biome or a dungeon places; the members are born with it. The leader AI is the file that leader runs, including its phase summons. Spacing is the default gap of a chain when a member's Distance is 0, and it stays gray until a member uses place chain."),
-            L.T("Leader and settings")));
+            L.T("Leader")));
         TableLayoutPanel leaderGrid = SectionGrid(leaderSection);
         openLeaderButton = Ui.Button(L.T("Open in Enemy AI"), (_, _) => OpenLeader());
         FormationFields.Add(leaderGrid, L.T("Leader unit"), leaderUnit);
@@ -133,8 +145,8 @@ internal sealed partial class FormationTab
         tip.SetToolTip(descriptionBox, L.T("What this formation is, in a few words. Shown to whoever you share the file with."));
         tip.SetToolTip(spacing, L.T("Default gap of a chain, in map units, when a member's Distance is 0. Gray until a member uses place chain. A ring and a slot use their own radius and offsets."));
         tip.SetToolTip(leaderUnit, L.T("The game unit of the leader, the only one a map places. The list is the same as the Enemy AI unit picker."));
-        tip.SetToolTip(leaderAi, L.T("The AI file the leader runs. The list is the AIs made for this unit, then the generic ones. Phase summons are stored on this AI."));
-        tip.SetToolTip(openLeaderButton, L.T("Opens the leader's AI in the Enemy AI tab. Phase summons are stored on this AI, not in the formation file."));
+        tip.SetToolTip(leaderAi, L.T("The AI file the leader runs. The list is the AIs made for this unit, then the generic ones. What it summons is stored on this AI."));
+        tip.SetToolTip(openLeaderButton, L.T("Opens the leader's AI in the Enemy AI tab. What it summons is stored on this AI, not in the formation file."));
         tip.SetToolTip(bindToUnit, L.T("On: a generic AI, or no AI, on the leader unit still brings this formation. Off: it waits until an AI names it, or a map or a biome picks it."));
 
         descriptionBox.TextChanged += (_, _) =>
@@ -192,7 +204,7 @@ internal sealed partial class FormationTab
             current.Start = startState.SelectedIndex > 0 ? (string)startState.SelectedItem! : null;
             UpdateLeaderSummaries();
             Touch();
-            canvas.Restart();
+            simView.RestartFormationStates();
         };
         return page;
     }
@@ -227,7 +239,15 @@ internal sealed partial class FormationTab
         stateTools.DeleteButton.Click += (_, _) => RemoveState();
         stateTools.UpButton.Click += (_, _) => MoveState(-1);
         stateTools.DownButton.Click += (_, _) => MoveState(1);
-        stateTools.AddExtra(PageHelp(L.T("A state is a phase of the whole formation: how long it lasts, what follows it, and how far the ring pieces turn around the leader (Turn) and on themselves (Spin) while it lasts. Without states the formation behaves the same all the time. A link with the rule Change the state sends the formation to a state, and Only in states limits a link to some of them. The order of the list is the order they follow when Then is the next in the list."),
+        stateViewSwitch = new SegmentedSwitch(L.T("List"), L.T("Graph"))
+        {
+            SelectedIndex = Math.Clamp(LayoutMemory.Get("formation.states.view", 0), 0, 1),
+            Margin = new Padding(LogicalToDeviceUnits(8), 0, 0, 0),
+            Tips = new[] { L.T("The states as a list (Ctrl+G)"), L.T("The states as a graph, with the links that change them (Ctrl+G)") }
+        };
+        stateViewSwitch.SelectedIndexChanged += OnStatesViewPicked;
+        stateTools.AddExtra(stateViewSwitch);
+        stateTools.AddExtra(PageHelp(L.T("A state is a phase of the whole formation: how long it lasts, what follows it, and how far the ring pieces turn around the leader (Turn) and on themselves (Spin) while it lasts. Without states the formation behaves the same all the time. A link with the rule Change the state sends the formation to a state, and Only in states limits a link to some of them. The order of the list is the order they follow when Then is the next in the list.\n\nGraph: a solid arrow is what follows a state, a dashed one a link that changes it. The violet box is the state the simulator is in."),
             L.T("States")));
         stateList.SelectedIndexChanged += (_, _) =>
         {
@@ -243,8 +263,70 @@ internal sealed partial class FormationTab
             e.Handled = true;
             e.SuppressKeyPress = true;
         };
-        page.Controls.Add(ListPage(stateList, stateTools, stateEditor, "formation.states"));
+        stateSplit = (SplitContainer)ListPage(stateList, stateTools, stateEditor, null);
+        // The graph takes the place of the list, under the same buttons.
+        Control top = stateSplit.Panel1.Controls[0];
+        top.Controls.Add(stateGraph);
+        stateGraph.BringToFront();
+        stateGraph.StateChosen += SelectStateById;
+        page.Controls.Add(stateSplit);
+        stateEmpty = AddEmptyState(stateSplit, "\uE916", L.T("No states"),
+            L.T("The formation behaves the same all the time. States are phases of the whole formation: how long each one lasts, what follows it and how far the ring turns. Links can be limited to some of them, or change them."),
+            L.T("Add state"), AddState);
+        // The list and the graph each keep their own split: the graph gets more height. Set again with each new size, so a
+        // graph with no kept position takes what the fields leave.
+        bool dragging = false;
+        stateSplit.SizeChanged += (_, _) => ApplyStatesSplit();
+        stateSplit.SplitterMoving += (_, _) => dragging = true;
+        stateSplit.SplitterMoved += (_, _) =>
+        {
+            if (!dragging) return;
+            dragging = false;
+            LayoutMemory.Set(StatesSplitKey, (int)Math.Round(stateSplit.SplitterDistance * 96.0 / stateSplit.DeviceDpi));
+        };
+        ApplyStatesView();
         return page;
+    }
+
+    private string StatesSplitKey => stateViewSwitch.SelectedIndex == 1 ? "formation.states.graph" : "formation.states";
+
+    private void OnStatesViewPicked()
+    {
+        LayoutMemory.Set("formation.states.view", stateViewSwitch.SelectedIndex);
+        ApplyStatesView();
+        ApplyStatesSplit();
+        if (stateViewSwitch.SelectedIndex == 1) stateGraph.Fit();
+    }
+
+    // The list or the graph, or what says there are no states.
+    private void ApplyStatesView()
+    {
+        bool graph = stateViewSwitch.SelectedIndex == 1;
+        bool none = current != null && current.States is not { Count: > 0 };
+        stateEmpty.Visible = none;
+        stateList.Visible = !none && !graph;
+        stateGraph.Visible = !none && graph;
+        // A collapsed split does not keep its position: it is set again when the fields come back.
+        bool back = stateSplit.Panel2Collapsed && !none;
+        stateSplit.Panel2Collapsed = none;
+        if (back) ApplyStatesSplit();
+    }
+
+    // The split of the view in front: as kept, else 180 for the list and everything but the fields for the graph.
+    private void ApplyStatesSplit()
+    {
+        int total = stateSplit.Height;
+        if (stateSplit.Panel2Collapsed || total <= stateSplit.Panel1MinSize + stateSplit.Panel2MinSize + stateSplit.SplitterWidth) return;
+        int distance = LayoutMemory.TryGet(StatesSplitKey, out int kept) ? LogicalToDeviceUnits(kept)
+            : stateViewSwitch.SelectedIndex == 1 ? total - LogicalToDeviceUnits(240) : LogicalToDeviceUnits(180);
+        LayoutMemory.Apply(stateSplit, distance);
+    }
+
+    private void SelectStateById(string id)
+    {
+        if (current?.States == null) return;
+        int at = current.States.FindIndex(s => s.Id == id);
+        if (at >= 0) stateList.SelectedIndex = at;
     }
 
     private static TableLayoutPanel SectionGrid(CollapsibleSection section)
@@ -297,7 +379,7 @@ internal sealed partial class FormationTab
             return;
         }
         string unit = current.Leader?.Unit ?? "";
-        leaderSection.Summary = (unit.Length > 0 ? unit : L.T("(no unit)")) + " · " + (current.LeaderAi.Length > 0 ? current.LeaderAi : L.T("(no AI)"));
+        leaderSection.Summary = (unit.Length > 0 ? unit : L.T("(no unit)")) + " · " + LeaderAiText();
         settingsSection.Summary = L.T("Spacing") + " " + FormationFields.Short(spacing) + " · " +
                                   (current.BindToUnit ? L.T("used when the leader's AI is generic") : L.T("only when an AI, a map or a biome names it"));
         string about = (current.Description ?? "").Trim();
@@ -333,9 +415,14 @@ internal sealed partial class FormationTab
         {
             if (!filling) ShowMember();
             UpdateListButtons();
+            UpdateSimSelection();
         };
         ListKeys(members, AddMember, RemoveMember);
-        page.Controls.Add(ListPage(members, memberTools, memberEditor, "formation.members"));
+        var split = (SplitContainer)ListPage(members, memberTools, memberEditor, "formation.members");
+        page.Controls.Add(split);
+        memberEmpty = AddEmptyState(split, "\uE716", L.T("No members yet"),
+            L.T("A member is a piece born with the leader, or summoned by its AI: an escort, a turret, a wagon of a train. Add one, then choose its unit, its AI and where it stays."),
+            L.T("Add member"), AddMember);
         return page;
     }
 
@@ -355,7 +442,11 @@ internal sealed partial class FormationTab
             UpdateListButtons();
         };
         ListKeys(links, AddLink, RemoveLink);
-        page.Controls.Add(ListPage(links, linkTools, linkEditor, "formation.links"));
+        var split = (SplitContainer)ListPage(links, linkTools, linkEditor, "formation.links");
+        page.Controls.Add(split);
+        linkEmpty = AddEmptyState(split, "\uE71B", L.T("No links yet"),
+            L.T("A link ties the pieces together: a shield that holds while a piece lives, a death that kills or heals others, a signal, or a change of state."),
+            L.T("Add link"), AddLink);
         return page;
     }
 
@@ -373,6 +464,7 @@ internal sealed partial class FormationTab
         {
             if (!filling) ShowPoint();
             UpdateListButtons();
+            UpdateSimSelection();
         };
         ListKeys(pointList, AddPoint, RemovePoint);
 
@@ -386,7 +478,12 @@ internal sealed partial class FormationTab
         var fields = new SectionStack();
         fields.Add(pointEditor);
         fields.Add(polygon);
-        page.Controls.Add(ListPage(pointList, pointTools, fields, "formation.points"));
+        var split = (SplitContainer)ListPage(pointList, pointTools, fields, "formation.points");
+        page.Controls.Add(split);
+        pointEmpty = AddEmptyState(split, "\uE707", L.T("No points yet"),
+            L.T("Points are places around the leader that a member whose place is points walks, stays on, flies to or orbits. Add one, click Edit points on the simulator to place them with the mouse, or make a polygon below."),
+            L.T("Add point"), AddPoint);
+        split.SizeChanged += (_, _) => MakeRoomForNoPoints(current != null && current.Points.Count == 0);
         return page;
     }
 
@@ -397,8 +494,61 @@ internal sealed partial class FormationTab
         return help;
     }
 
+    // While a list has no rows, what goes there and the button that adds the first one stand where the list is.
+    private EmptyState AddEmptyState(SplitContainer split, string glyph, string title, string text, string button, Action add)
+    {
+        var empty = new EmptyState(glyph, title, text, Ui.Primary(button, (_, _) => add())) { Dock = DockStyle.Fill, Visible = false };
+        Control top = split.Panel1.Controls[0];
+        top.Controls.Add(empty);
+        empty.BringToFront();
+        return empty;
+    }
+
+    private void UpdateEmptyStates()
+    {
+        bool open = current != null;
+        Stand(memberEmpty, members, open && current!.Members.Count == 0, true);
+        Stand(linkEmpty, links, open && current!.Links.Count == 0, true);
+        // The polygon stays under the points' fields: it is another way to start.
+        bool noPoints = open && current!.Points.Count == 0;
+        Stand(pointEmpty, pointList, noPoints, false);
+        pointEditor.Visible = !noPoints;
+        MakeRoomForNoPoints(noPoints);
+        ApplyStatesView();
+
+        void Stand(EmptyState empty, ListBox list, bool none, bool collapse)
+        {
+            empty.Visible = none;
+            list.Visible = !none;
+            if (!collapse || empty.Parent?.Parent?.Parent is not SplitContainer split) return;
+            bool back = split.Panel2Collapsed && !none;
+            split.Panel2Collapsed = none;
+            if (back && split.Tag is string key) LayoutMemory.Apply(split, split.LogicalToDeviceUnits(LayoutMemory.Get(key, 180)));
+        }
+    }
+
+    // With no points the upper part takes the room its explanation needs (only the polygon is below), and gives it back after.
+    private bool pointsSplitRaised;
+
+    private void MakeRoomForNoPoints(bool none)
+    {
+        if (pointEmpty.Parent?.Parent?.Parent is not SplitContainer split || split.Height <= 0) return;
+        if (none)
+        {
+            int wanted = Math.Min(LogicalToDeviceUnits(260), split.Height - split.Panel2MinSize - split.SplitterWidth);
+            if (split.SplitterDistance >= wanted) return;
+            LayoutMemory.Apply(split, wanted);
+            pointsSplitRaised = true;
+        }
+        else if (pointsSplitRaised)
+        {
+            pointsSplitRaised = false;
+            LayoutMemory.Apply(split, split.LogicalToDeviceUnits(LayoutMemory.Get("formation.points", 180)));
+        }
+    }
+
     // A list with its toolbar over the fields of the selected row; the split is kept between sessions.
-    private Control ListPage(ListBox list, ListToolbar toolbar, Control fields, string memoryKey)
+    private Control ListPage(ListBox list, ListToolbar toolbar, Control fields, string? memoryKey)
     {
         list.Dock = DockStyle.Fill;
         list.IntegralHeight = false;
@@ -420,7 +570,11 @@ internal sealed partial class FormationTab
         };
         split.Panel1.Controls.Add(top);
         split.Panel2.Controls.Add(fields);
-        LayoutMemory.Bind(split, memoryKey, 180);
+        if (memoryKey != null)
+        {
+            split.Tag = memoryKey;
+            LayoutMemory.Bind(split, memoryKey, 180);
+        }
         return split;
     }
 
@@ -455,5 +609,6 @@ internal sealed partial class FormationTab
         stateTools.DeleteButton.Enabled = state >= 0;
         stateTools.UpButton.Enabled = state > 0;
         stateTools.DownButton.Enabled = state >= 0 && state < stateList.Items.Count - 1;
+        UpdateEmptyStates();
     }
 }

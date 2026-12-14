@@ -51,7 +51,7 @@ internal sealed class ConditionEditor : TableLayoutPanel
         public string Argument = "";
     }
 
-    private static readonly ToolTip Tip = new ToolTip { AutoPopDelay = 12000 };
+    private static readonly ToolTip Tip = Ui.StyledTip(new ToolTip { AutoPopDelay = 12000 });
 
     private readonly ConditionSpec spec;
     private readonly List<Part> parts = new List<Part>();
@@ -167,8 +167,8 @@ internal sealed class ConditionEditor : TableLayoutPanel
             Margin = new Padding(0, 1, 0, 1),
             Dock = DockStyle.Fill
         };
-        row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
-        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52));
         row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, spec.Multiple ? 30 : 0));
         row.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
@@ -187,8 +187,10 @@ internal sealed class ConditionEditor : TableLayoutPanel
             Redraw();
         };
         row.Controls.Add(kindBox, 0, 0);
+        // A condition with nothing to point to takes the whole line.
+        if (part.Kind.NoArgument || part.Kind.Prefix.Length == 0) row.SetColumnSpan(kindBox, 2);
 
-        if (!part.Kind.NoArgument)
+        if (!part.Kind.NoArgument && part.Kind.Prefix.Length > 0)
         {
             Control argument = BuildArgument(part);
             row.Controls.Add(argument, 1, 0);

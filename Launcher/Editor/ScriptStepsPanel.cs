@@ -41,6 +41,7 @@ internal sealed class ScriptStepsPanel : Panel
             () => Json.Obj(Json.Obj(context.Root, "script"), "steps"));
         List = new CollectionPanel(context.Session, source, Fields(), "step", listHeight: 120) { SizeKey = "script steps" };
         List.ListChanged += listChanged;
+        List.EmptyText = L.T("No steps. Steps are jumps for the /step command of the tutorial.");
         Controls.Add(List);
     }
 

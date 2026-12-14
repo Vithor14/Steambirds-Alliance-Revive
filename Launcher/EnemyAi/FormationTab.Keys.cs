@@ -49,7 +49,7 @@ internal sealed partial class FormationTab
         {
             Menu(L.T("File"), FillFileMenu),
             Menu(L.T("Edit"), FillEditMenu),
-            Menu(L.T("Simulator"), items => simBar.FillMenu(items)),
+            Menu(L.T("Simulator"), items => simView.Toolbar.FillMenu(items)),
             Menu(L.T("View"), FillViewMenu),
             help
         });
@@ -92,10 +92,20 @@ internal sealed partial class FormationTab
             items.Add(MenuItem(tabs.TabPages[i].Text, () => tabs.SelectedIndex = index, null, true, tabs.SelectedIndex == i));
         }
         items.Add(new ToolStripSeparator());
+        items.Add(MenuItem(L.T("States as a list"), () => ShowStatesAs(0), "Ctrl+G", true, stateViewSwitch.SelectedIndex == 0));
+        items.Add(MenuItem(L.T("States as a graph"), () => ShowStatesAs(1), "Ctrl+G", true, stateViewSwitch.SelectedIndex == 1));
+        items.Add(new ToolStripSeparator());
         ToolStripMenuItem hide = MenuItem(L.T("Hide the fields a choice does not read"), () => EditorPrefs.HideUnreadFields = !EditorPrefs.HideUnreadFields,
             null, true, EditorPrefs.HideUnreadFields);
         hide.ToolTipText = L.T("Off, those fields stay in their place, gray. Also in Settings > General > Editors.");
         items.Add(hide);
+    }
+
+    // The States tab with the states as a list (0) or a graph (1).
+    private void ShowStatesAs(int view)
+    {
+        tabs.SelectedIndex = 4;
+        stateViewSwitch.SelectedIndex = view;
     }
 
     private void ShowHelp(int topic)
@@ -115,6 +125,9 @@ internal sealed partial class FormationTab
                 return true;
             case Keys.Control | Keys.Shift | Keys.C:
                 CopyId();
+                return true;
+            case Keys.Control | Keys.G:
+                ShowStatesAs(tabs.SelectedIndex == 4 ? 1 - stateViewSwitch.SelectedIndex : 1);
                 return true;
             case Keys.Control | Keys.B:
                 SetLeftOpen(outer.Panel1Collapsed);
@@ -138,10 +151,10 @@ internal sealed partial class FormationTab
                 issueList.Step(keyData == Keys.F8);
                 return true;
             case Keys.F5:
-                simBar.TogglePlay();
+                simView.TogglePlay();
                 return true;
             case Keys.Control | Keys.R:
-                simBar.Restart();
+                simView.RestartTest();
                 return true;
         }
         return base.ProcessCmdKey(ref message, keyData);

@@ -26,6 +26,9 @@ internal sealed class CollectionPanel : Panel
     private readonly Func<ListItem, AssetPicture?>? picture;
     private bool loading;
     private bool programmatic;
+    private readonly Label emptyNote;
+    private Control? nameRow;
+    private readonly Control? extraPart;
 
     // The height of the list: the one the page gave it, the one the user dragged it to (wantedHeight) and the room the rows under it
     // need at least (belowMin).
@@ -59,22 +62,36 @@ internal sealed class CollectionPanel : Panel
             Dock = DockStyle.Fill,
             IntegralHeight = false,
             Margin = new Padding(3, 3, 3, 0),
-            HorizontalScrollbar = true
+            HorizontalScrollbar = true,
+            DrawMode = DrawMode.OwnerDrawFixed
         };
-        if (picture != null)
-        {
-            // The picture of the unit / floor piece comes before its name.
-            list.ItemHeight = list.LogicalToDeviceUnits(30);
-            list.DrawMode = DrawMode.OwnerDrawFixed;
-            list.DrawItem += DrawListItem;
-        }
+        // The picture of the unit / floor piece comes before its name; the selection wears the theme's color.
+        list.ItemHeight = list.LogicalToDeviceUnits(picture != null ? 30 : 22);
+        list.DrawItem += DrawListItem;
+        list.Resize += (_, _) => list.Invalidate();
         list.SelectedIndexChanged += (_, _) =>
         {
             if (loading) return;
             OnSelectionChanged();
             if (!programmatic) UserSelected?.Invoke(Current);
         };
-        AddRow(table, list, SizeType.Absolute, listHeight);
+        // While the list is empty it says what goes in it, over the empty box.
+        emptyNote = new Label
+        {
+            Dock = DockStyle.Fill,
+            TextAlign = ContentAlignment.MiddleCenter,
+            Margin = new Padding(3, 3, 3, 0),
+            Padding = new Padding(8, 4, 8, 4),
+            BorderStyle = BorderStyle.FixedSingle,
+            UseMnemonic = false,
+            Visible = false
+        };
+        Ui.SetRole(emptyNote, TextRole.Muted);
+        var listHost = new Panel { Margin = new Padding(3, 3, 3, 0) };
+        list.Margin = emptyNote.Margin = new Padding(0);
+        listHost.Controls.Add(list);
+        listHost.Controls.Add(emptyNote);
+        AddRow(table, listHost, SizeType.Absolute, listHeight);
 
         // The bar under the list: drag it to show more rows (double click: the usual height).
         var grip = new ListGrip();
@@ -119,10 +136,15 @@ internal sealed class CollectionPanel : Panel
                 RenameItem();
             };
             renameButton = Ui.Button(L.T("Rename"), (_, _) => RenameItem());
-            AddRow(table, Ui.Flow(Ui.Text(L.T("Name")), nameBox, renameButton), SizeType.AutoSize, 0);
+            nameRow = Ui.Flow(Ui.Text(L.T("Name")), nameBox, renameButton);
+            AddRow(table, nameRow, SizeType.AutoSize, 0);
         }
+        extraPart = extra;
 
         PropertyForm = new JsonForm(fields, session.Checkpoint, FormChanged);
+        // fields the chosen option does not read are hidden or gray, as in the AI and formation editors (Settings > General > Editors)
+        EditorPrefs.HideUnreadFieldsChanged += ApplyHideUnread;
+        ApplyHideUnread();
         if (extra != null)
         {
             AddRow(table, PropertyForm, formHeight > 0 ? SizeType.Absolute : SizeType.Percent, formHeight > 0 ? formHeight : 45);
@@ -136,6 +158,42 @@ internal sealed class CollectionPanel : Panel
     }
 
     public JsonForm PropertyForm { get; }
+
+    private Action<RowPaint, ListItem>? rows;
+
+    // The entries are drawn by the page: each name with what matters about it at a glance (MapRows).
+    public void UseRows(Action<RowPaint, ListItem> paint)
+    {
+        rows = paint;
+        list.HorizontalScrollbar = false;
+        list.ItemHeight = list.LogicalToDeviceUnits(picture != null ? 30 : 26);
+        list.Invalidate();
+    }
+
+    // Draws the list again: what the rows show changed somewhere else.
+    public void Repaint() => list.Invalidate();
+
+    // Shown over the list while it has no entry (the fields of an entry are hidden then).
+    public string EmptyText
+    {
+        get => emptyNote.Text;
+        set
+        {
+            emptyNote.Text = value;
+            ShowEmpty();
+        }
+    }
+
+    private void ShowEmpty()
+    {
+        bool none = list.Items.Count == 0 && emptyNote.Text.Length > 0;
+        emptyNote.Visible = none;
+        if (none) emptyNote.BringToFront();
+        list.Visible = !none;
+        PropertyForm.Visible = !none;
+        if (nameRow != null) nameRow.Visible = !none;
+        if (extraPart != null) extraPart.Visible = !none;
+    }
 
     // The name the height of this list is remembered under (null: it is not remembered). Set it right after the panel is made.
     public string? SizeKey
@@ -204,11 +262,17 @@ internal sealed class CollectionPanel : Panel
         var item = (ListItem)list.Items[e.Index]!;
         int size = list.LogicalToDeviceUnits(24);
         int left = e.Bounds.X + list.LogicalToDeviceUnits(4);
-        if (EditorAssets.Current.HasPictures)
+        if (picture != null && EditorAssets.Current.HasPictures)
         {
-            Bitmap image = picture?.Invoke(item)?.Thumb(size) ?? AssetPicture.Placeholder(size);
+            Bitmap image = picture(item)?.Thumb(size) ?? AssetPicture.Placeholder(size);
             e.Graphics.DrawImage(image, left, e.Bounds.Y + (e.Bounds.Height - size) / 2, size, size);
             left += size + list.LogicalToDeviceUnits(6);
+        }
+        if (rows != null)
+        {
+            float scale = Math.Max(1f, e.Graphics.DpiX / 96f);
+            rows(new RowPaint(e.Graphics, e.Bounds, selected, list.Font, (int)Math.Round((left - e.Bounds.X) / scale) + 4), item);
+            return;
         }
         var textBounds = new Rectangle(left, e.Bounds.Y, Math.Max(0, e.Bounds.Right - left), e.Bounds.Height);
         TextRenderer.DrawText(e.Graphics, item.Text, list.Font, textBounds, selected ? p.SelectionText : list.ForeColor,
@@ -230,6 +294,13 @@ internal sealed class CollectionPanel : Panel
             list.Items.Clear();
             foreach (ListItem item in source.Load()) list.Items.Add(item);
             list.EndUpdate();
+            // An owner-drawn list does not measure its own rows: the bar at the bottom needs the widest one.
+            if (rows == null)
+            {
+                int widest = 0;
+                foreach (ListItem item in list.Items) widest = Math.Max(widest, TextRenderer.MeasureText(item.Text, list.Font).Width);
+                list.HorizontalExtent = widest + list.LogicalToDeviceUnits(picture != null ? 40 : 12);
+            }
 
             int found = -1;
             for (int i = 0; i < list.Items.Count && found < 0; i++)
@@ -238,7 +309,8 @@ internal sealed class CollectionPanel : Panel
                 if (wantKey != null && item.Key == wantKey) found = i;
                 else if (wantKey == null && wantData != null && ReferenceEquals(item.Data, wantData)) found = i;
             }
-            if (found < 0 && list.Items.Count > 0 && wantIndex >= 0) found = Math.Min(wantIndex, list.Items.Count - 1);
+            // The neighbor of a deleted entry, or the first: its fields show without a click.
+            if (found < 0 && list.Items.Count > 0) found = Math.Clamp(wantIndex, 0, list.Items.Count - 1);
             if (found >= 0) list.SelectedIndex = found;
         }
         finally
@@ -306,6 +378,7 @@ internal sealed class CollectionPanel : Panel
         ListItem? item = Current;
         PropertyForm.Bind(item?.Data);
         if (nameBox != null) nameBox.Text = item?.Key ?? "";
+        ShowEmpty();
         UpdateButtons();
         ItemSelected?.Invoke(item);
     }
@@ -335,6 +408,14 @@ internal sealed class CollectionPanel : Panel
         upButton.Enabled = !listLocked && has && CanMove(at, -1);
         downButton.Enabled = !listLocked && has && CanMove(at, 1);
         sortButton.Enabled = !listLocked && list.Items.Count > 1;
+    }
+
+    private void ApplyHideUnread() => PropertyForm.HideUnread = EditorPrefs.HideUnreadFields;
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) EditorPrefs.HideUnreadFieldsChanged -= ApplyHideUnread;
+        base.Dispose(disposing);
     }
 
     // ------------------------------------------------------------------ buttons
@@ -483,6 +564,7 @@ internal sealed class CollectionPanel : Panel
                 fieldRenamed(oldText, newText);
         }
         session.Touch();
+        list.Invalidate();
         FieldChanged?.Invoke(spec, item);
     }
 }

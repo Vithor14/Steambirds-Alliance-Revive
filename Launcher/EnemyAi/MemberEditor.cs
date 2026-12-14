@@ -54,9 +54,9 @@ internal sealed class MemberEditor : UserControl
         ai = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220 };
         born = FormationFields.Choices(
             new FormationFields.NamedChoice("birth", "With the leader", "Born together with the leader, when the formation is created."),
-            new FormationFields.NamedChoice("summoned", "When the leader's AI summons it", "Not born with the leader. A summon line of the leader's AI with the place member:<this id> creates it (the Summons section of a state in the Enemy AI tab; the Phase summons tab lists them), and from then on it is a piece of the formation: placed by its place, shielded and killed by the links. Count is how many places it has."));
+            new FormationFields.NamedChoice("summoned", "When the leader's AI summons it", "Not born with the leader. A summon line of the leader's AI with the place member:<this id> creates it (the Summons section of a state in the Enemy AI tab; the Summons tab lists them), and from then on it is a piece of the formation: placed by its place, shielded and killed by the links. Count is how many places it has."));
         kind = FormationFields.Choices(
-            new FormationFields.NamedChoice("chain", "Behind along the path", "Each copy follows the path the leader already flew. Distance is the gap to the piece in front (0 uses Spacing of the Leader and settings tab). Turning the leader does not swing it sideways."),
+            new FormationFields.NamedChoice("chain", "Behind along the path", "Each copy follows the path the leader already flew. Distance is the gap to the piece in front (0 uses Spacing of the Leader tab). Turning the leader does not swing it sideways."),
             new FormationFields.NamedChoice("slot", "Bolted to an offset", "Stuck at x (right of the leader) and y (in front; negative is behind), and it turns with the leader. A sudden 90 degree turn moves it there instantly."),
             new FormationFields.NamedChoice("follow", "Flies to an offset", "The destination is the same x and y. The piece flies toward an area around that point and may stop to settle there, so a moving point does not make it loop past and come all the way around. A sudden turn does not teleport it. The Sergeant Pup pods do this."),
             new FormationFields.NamedChoice("ring", "Circle around the leader", "Count copies stand on a circle around the leader. Radius is the size, Angle is where the first sits, and Spin turns the circle (degrees per second)."),
@@ -74,9 +74,9 @@ internal sealed class MemberEditor : UserControl
         Tip(ai, "AI file this piece runs. The list is the AIs made for this unit, then the generic ones. Empty uses the AI of the unit.");
         Tip(openAiButton, "Opens the AI of this piece in the Enemy AI tab. With no AI picked it opens the one the server gives a piece without one (world_formation_turret).");
         Tip(role, "A name a link or a summonsAtMost condition can filter on, for example pod or outer.");
-        Tip(kind, "Where this piece sits. chain follows behind and uses Count and Distance (0 uses Spacing of the Leader and settings tab). slot is bolted to x and y. follow uses the same x and y, but the piece flies toward an area around that point and may stop there. ring uses Count, Radius, Spin and Angle. points uses the polygon. free only uses Count.");
+        Tip(kind, "Where this piece sits. chain follows behind and uses Count and Distance (0 uses Spacing of the Leader tab). slot is bolted to x and y. follow uses the same x and y, but the piece flies toward an area around that point and may stop there. ring uses Count, Radius, Spin and Angle. points uses the polygon. free only uses Count.");
         Tip(count, "How many copies of this member are born. Used by chain, ring, free, and by points when Point is empty (each copy starts at the next vertex). A slot ignores it: the copies would sit on the same spot.");
-        Tip(distance, "How far this piece sits behind the one in front, in map units. Each copy of Count uses this same gap. Until you set it, the chain uses Spacing of the Leader and settings tab. Only place chain reads this.");
+        Tip(distance, "How far this piece sits behind the one in front, in map units. Each copy of Count uses this same gap. Until you set it, the chain uses Spacing of the Leader tab. Only place chain reads this.");
         Tip(x, "Map units to the right of the leader. A slot is bolted there. follow flies toward an area around that point and may stop to settle there.");
         Tip(y, "Map units in front of the leader. Negative is behind. A slot is bolted there. follow flies toward an area around that point and may stop to settle there.");
         Tip(radius, "Size of the circle, in map units. Only a ring reads this.");
@@ -180,7 +180,7 @@ internal sealed class MemberEditor : UserControl
         chainSpacing = Math.Clamp(spacing <= 0.05f ? 1.7f : spacing, 0.4f, 30f);
     }
 
-    // Spacing on the Leader and settings tab changed. A member that has not set Distance follows it.
+    // Spacing on the Leader tab changed. A member that has not set Distance follows it.
     public void ApplyChainSpacing(float spacing)
     {
         SetChainSpacing(spacing);

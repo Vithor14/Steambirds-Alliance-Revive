@@ -39,12 +39,11 @@ internal sealed class RoomEditorTab : UserControl
         dungeonBox = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 280, Margin = new Padding(3, 4, 3, 3) };
         dungeonBox.SelectedIndexChanged += (_, _) => { if (!loading) PickFromBox(); };
         status = Ui.Note("");
-        ThemedButton newButton = Ui.Button(L.T("New dungeon..."), (_, _) => tabs!.SelectedTab = newPage);
         ThemedButton helpButton = Ui.Button(L.T("Help"), (_, _) => ShowHelp(0));
         helpButton.Tip = L.T("Opens the help of this tab (F1).");
-        var top = Ui.WrapFlow(Ui.Note(L.T("Procedural dungeon:")), dungeonBox, newButton, helpButton, status,
+        var top = Ui.WrapFlow(Ui.Note(L.T("Procedural dungeon:")), dungeonBox, helpButton,
             Ui.Help(L.T("Where the assets of a procedural dungeon are made: its rooms, its look and its base unit types. The Server tab only uses them to host a server (which dungeon is on, its seed, the gates, the AI of the units). A dungeon is a folder of server\\procedural_dungeons: copy it to share it."),
-                L.T("Room editor")));
+                L.T("Room editor")), status);
         top.Dock = DockStyle.Top;
         top.Padding = new Padding(12, 10, 12, 4);
 
@@ -69,7 +68,7 @@ internal sealed class RoomEditorTab : UserControl
         dungeonPage = Page(L.T("Dungeon"), assets);
         checkPage = Page(L.T("Check"), check);
         previewPage = Page(L.T("Preview"), preview);
-        newPage = Page(L.T("New dungeon"), newDungeon);
+        newPage = Page(L.T("+ New dungeon"), newDungeon);
         tabs = new ThemedTabControl { Dock = DockStyle.Fill };
         tabs.TabPages.AddRange(new[] { roomsPage, dungeonPage, checkPage, previewPage, newPage });
         tabs.SelectedIndexChanged += (_, _) => ShowPage();

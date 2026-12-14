@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace SteambirdsShared;
 
-// The destroyable walls of the dungeons of the game: the units the blocks of the "Destroyable gate" and "Shielded gate" tools are made of (map editor,
+// The destroyable walls of the dungeons of the game: the units the blocks of the "Destroyable box" and "Shielded box" tools are made of (map editor,
 // room editor). A gate may name one of them as its "type" without declaring it in "types": the server makes an idle unit of it
 // (Server\Dungeons\DungeonMapData.cs), and a room of a procedural dungeon may use any of them. The unit names are the game's (configBinary).
 public static class DungeonWalls

@@ -16,6 +16,7 @@ internal sealed partial class FormationTab
         issueList.Chosen += GoToProblem;
         bottom = new BottomPanel("formation.bottom", 130, false);
         bottom.AddTab("problems", L.T("Problems"), issueList);
+        bottom.AddTab("log", L.T("Log"), simView.Log);
         return bottom;
     }
 

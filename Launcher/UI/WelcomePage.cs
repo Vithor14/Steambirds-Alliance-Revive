@@ -67,7 +67,7 @@ internal sealed class WelcomePage : UserControl
         ThemedButton kofi = Ui.KofiButton(L.T("Ko-fi"), (_, _) => Ui.OpenUrl(FindForm(), LauncherInfo.KofiUrl), ButtonKind.Quiet);
         discord.Margin = new Padding(0, 4, 4, 0);
         kofi.Margin = new Padding(0, 4, 0, 0);
-        var tip = new ToolTip();
+        var tip = Ui.StyledTip(new ToolTip());
         tip.SetToolTip(discord, L.T("Opens the invite to the Steambirds Alliance Revive community on Discord."));
         tip.SetToolTip(kofi, L.T("Opens the Ko-fi page, where you can support this project."));
         Disposed += (_, _) => tip.Dispose();

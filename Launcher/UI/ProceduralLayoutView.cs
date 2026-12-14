@@ -25,7 +25,7 @@ internal sealed class ProceduralLayoutView : Control
     private static readonly Color CorridorColor = Color.FromArgb(144, 164, 174);
     private static readonly Color LoopColor = Color.FromArgb(255, 160, 0);
 
-    private readonly ToolTip tip = new ToolTip { AutoPopDelay = 15000 };
+    private readonly ToolTip tip = Ui.StyledTip(new ToolTip { AutoPopDelay = 15000 });
     private readonly Dictionary<(int A, int B), int> roomAt = new Dictionary<(int A, int B), int>();
     private GeneratedLayout? layout;
     private int minA, maxA, minB, maxB;

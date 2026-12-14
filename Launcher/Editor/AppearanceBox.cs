@@ -4,7 +4,7 @@ using SteambirdsLauncher.UI;
 
 namespace SteambirdsLauncher.Editor;
 
-// The Appearance part of the Map tab. One decision and one list:
+// The Appearance part of the Map tab. One decision and one list, in two sections of the tab (the list is FloorPart):
 //
 //   - the terrain (a card; click it to pick another in a table): it gives the map its color palette, its walls, its light and fog and
 //     the floor pieces of its ground at once. Palette and walls are only shown here, because the terrain decides them;
@@ -26,9 +26,10 @@ internal sealed class AppearanceBox : Panel
     private readonly Label listHint;
     private readonly ThemedButton choosePieces;
     private readonly ThemedButton gameWeights;
-    private readonly ToolTip tip = new ToolTip { AutoPopDelay = 12000 };
+    private readonly ToolTip tip = Ui.StyledTip(new ToolTip { AutoPopDelay = 12000 });
     private MapDocument? document;
     private bool loading;
+    private readonly TableLayoutPanel floorLayout;
 
     public AppearanceBox()
     {
@@ -97,14 +98,44 @@ internal sealed class AppearanceBox : Panel
         Full(wallNotice, new Padding(3, 0, 3, 4));
         Pair(Ui.Text(L.T("Music and sky")), clientTerrain);
 
-        Label floorTitle = Ui.Bold(L.T("Floor pieces"));
-        Full(floorTitle, new Padding(3, 12, 3, 0));
-        Full(listHint, new Padding(3, 0, 3, 2));
-        Full(list, new Padding(3, 0, 3, 0));
-        FlowLayoutPanel buttons = Ui.WrapFlow(choosePieces, gameWeights);
-        Full(buttons, new Padding(0, 2, 3, 2));
-
         Controls.Add(layout);
+
+        floorLayout = new TableLayoutPanel { ColumnCount = 1, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
+        floorLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        FlowLayoutPanel buttons = Ui.WrapFlow(choosePieces, gameWeights);
+        foreach (Control part in new Control[] { listHint, list, buttons })
+        {
+            part.Margin = part == buttons ? new Padding(0, 2, 3, 2) : new Padding(3, 0, 3, 2);
+            part.Dock = DockStyle.Fill;
+            floorLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            floorLayout.Controls.Add(part, 0, floorLayout.RowCount++);
+        }
+    }
+
+    // The floor pieces list with its buttons: the Map tab puts it in a section of its own.
+    public Control FloorPart => floorLayout;
+
+    // "#41 dungeonbomb" (the territory when the game data is not there).
+    public string TerrainSummary
+    {
+        get
+        {
+            if (document == null) return "";
+            TerrainRow? row = TerrainCatalog.HasGameData ? TerrainCatalog.RowOf(document.Territory) : null;
+            return "#" + document.Territory + (row != null ? " " + row.Name : "");
+        }
+    }
+
+    // "8 pieces, fixed pattern".
+    public string PiecesSummary
+    {
+        get
+        {
+            if (document == null) return "";
+            int used = list.Rows.Count(r => r.Weight > 0f);
+            if (used == 0) return L.T("flat colors");
+            return FloorPieceSettings.HasWeights(document.Root) ? L.F("{0} pieces, set frequencies", used) : L.F("{0} pieces, fixed pattern", used);
+        }
     }
 
     // The user is about to change the map: make the undo point.

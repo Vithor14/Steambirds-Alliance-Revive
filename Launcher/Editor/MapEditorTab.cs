@@ -5,7 +5,8 @@ using SteambirdsProcedural;
 
 namespace SteambirdsLauncher.Editor;
 
-// The "Map editor" tab of the launcher: menu, tool palette, the map canvas and the property pages.
+// The "Map editor" tab of the launcher: menu, tool palette, the map canvas and the property pages (the palette and the bar over
+// the map are in MapEditorTab.Tools.cs).
 // Maps are the .json files of the server (server\maps). The editor can start from a dungeon of the game or from an
 // empty dungeon, open and save map files, and checks the map when it is saved.
 internal sealed partial class MapEditorTab : UserControl
@@ -57,7 +58,6 @@ internal sealed partial class MapEditorTab : UserControl
     private readonly TextBox groupBox;
     private readonly ComboBox snapBox;
     private readonly Dictionary<string, Control[]> optionControls = new Dictionary<string, Control[]>();
-    private Label? optionsHeading;
 
     private readonly ThemedTabControl pages;
     private readonly List<EditorPage> pageList = new List<EditorPage>();
@@ -102,8 +102,9 @@ internal sealed partial class MapEditorTab : UserControl
         scriptTab = MakeTab(L.T("Script"), scriptPage, "What happens in the map: rules (a condition and the actions that run when it is true) and the units that appear. Check script looks for what the server would refuse.");
         pages.SelectedIndexChanged += (_, _) => ReloadStalePage();
 
-        // ---- left palette
-        FlowLayoutPanel palette = BuildPalette(out unitTypeBox, out roomBox, out gateTypeBox, out groupBox, out snapBox);
+        // ---- left palette and the bar over the map
+        FlowLayoutPanel palette = BuildPalette();
+        FlowLayoutPanel bar = BuildToolBar(out unitTypeBox, out roomBox, out gateTypeBox, out groupBox, out snapBox);
 
         // ---- menu and status
         menu = new MenuStrip { Renderer = new EditorRenderer(), Dock = DockStyle.Top };
@@ -133,6 +134,7 @@ internal sealed partial class MapEditorTab : UserControl
             SplitterWidth = 5
         };
         split.Panel1.Controls.Add(canvas);
+        split.Panel1.Controls.Add(bar);
         palette.Dock = DockStyle.Left;
         split.Panel1.Controls.Add(palette);
         split.Panel2.Controls.Add(pages);
@@ -259,8 +261,8 @@ internal sealed partial class MapEditorTab : UserControl
         TabPage? keep = pages.SelectedTab;
         allTabs.Clear();
         allTabs.AddRange(new[] { room ? roomTab : mapTab, roomsTab!, unitsTab, gatesTab, pointsTab, scriptTab });
-        roomsTab!.Text = room ? L.T("Encounters") : L.T("Rooms");
-        roomsTab.ToolTipText = room
+        UpdateTabTitles();
+        roomsTab!.ToolTipText = room
             ? L.T("The encounters of the room: the place its enemies stay in (the area), when they wake up, and the groups of enemies and waves of each.")
             : tabTips[roomsTab];
         pointsPage.SetRoomMode(room);
@@ -293,305 +295,6 @@ internal sealed partial class MapEditorTab : UserControl
             ? L.T("New room. Draw its floor and walls, put its doors with the Door tool and its enemies with the Enemy tool, then save it.")
             : L.F("Opened the room {0}.", document.Room.Id);
         return true;
-    }
-
-    // ------------------------------------------------------------------ palette
-
-    private FlowLayoutPanel BuildPalette(out AssetPickerBox types, out ComboBox rooms, out AssetPickerBox gateTypes, out TextBox group, out ComboBox snap)
-    {
-        var panel = new FlowLayoutPanel
-        {
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            AutoScroll = true,
-            Width = 142,
-            Padding = new Padding(2)
-        };
-
-        void Heading(string text)
-        {
-            Label label = Ui.Bold(L.T(text));
-            label.Margin = new Padding(3, 8, 3, 1);
-            panel.Controls.Add(label);
-        }
-
-        void Tool(EditorTool tool, string text, string help)
-        {
-            var button = new ToolButton(L.T(text));
-            context.ToolTip.SetToolTip(button, L.T(help));
-            button.Click += (_, _) =>
-            {
-                canvas.Tool = tool;
-                canvas.Focus();
-            };
-            toolButtons[tool] = button;
-            toolHelp[tool] = L.T(help);
-            panel.Controls.Add(button);
-        }
-
-        Heading("Terrain");
-        Tool(EditorTool.Select, "Select / move", "Click selects, drag moves. Move the view with the middle button, the right button or Space+drag.");
-        Tool(EditorTool.Floor, "Floor", "Left button paints floor tiles, right button erases. With \"Rectangle\" on, drag a rectangle.");
-        Tool(EditorTool.Walls, "Walls", "Left button closes a wall cell, right button opens it. Walls only exist on tiles with floor.");
-        Tool(EditorTool.Collision, "Invisible walls", "Drag over the map to add a solid invisible rectangle aligned to 3 u sub-cells. Select one to move or resize it; edit its name and bounds in Points > Invisible walls.");
-
-        Heading("Dungeon");
-        Tool(EditorTool.Entrance, "Entrance", "Click to set where the planes appear (nascimento).");
-        Tool(EditorTool.Exit, "Exit", "Click to place the point where the exit carrier appears.");
-        Tool(EditorTool.Checkpoint, "Checkpoint", "Click to place a respawn point.");
-        Tool(EditorTool.Gate, "Gate", "Drag along a row (or a column) of cells to place a gate. The type is chosen below.");
-        Tool(EditorTool.ShieldBoxes, "Shielded boxes", "Drag along a row (or a column) to place boxes with a shield: invulnerable boxes that close the way. A click makes one tile. No unit type has to be made first (the map gets one by itself). They stay closed until you say when they open, in the Gates tab (Opens when).");
-        Tool(EditorTool.DestroyableGate, "Destroyable gate", "Click to put one box of a destroyable wall of this dungeon: the players shoot it down. The wall is chosen below. Right button takes it away.");
-        Tool(EditorTool.ShieldedGate, "Shielded gate", "Click to put one box of a wall of this dungeon wearing the enemy shield: it takes no damage. The wall is chosen below. Right button takes it away. It stays until its \"Opens when\" is true (Gates tab).");
-        Tool(EditorTool.StorageCarrier, "Storage carrier", "Click to place the storage carrier: a small carrier where the players dock to open their storage, like the one in the room before the boss in the original game. It appears when the dungeon starts. Points tab, Buildings, says when it leaves.");
-        Tool(EditorTool.Unit, "Enemy", "Click to place an enemy of the chosen type in the chosen room. Right button removes one.");
-        Tool(EditorTool.Door, "Door", "Room mode. Click the outer wall of the room to put a door there, or to take the door that is there away. The generator joins a door to another room or to a corridor.");
-        autoRoomsButton = Ui.Button(L.T("Auto rooms"), (_, _) => AutoSetRooms());
-        autoRoomsButton.Margin = new Padding(2, 4, 2, 1);
-        context.ToolTip.SetToolTip(autoRoomsButton, L.T("Gives each enemy the room whose area it stands in. The ones outside every room are listed first: make them free, or move them yourself."));
-        panel.Controls.Add(autoRoomsButton);
-
-        Heading("Markers");
-        Tool(EditorTool.Point, "Point", "A named place the script or the server looks up.");
-        Tool(EditorTool.GroupPoint, "Group point", "A place that belongs to a group of points (the group name is chosen below).");
-        Tool(EditorTool.Area, "Area", "Drag a rectangle: the zone where the enemy AI of a room stays.");
-        Tool(EditorTool.Line, "Line", "Click to place a line at that v (wakes up the room when the player crosses it).");
-        Tool(EditorTool.Route, "Route", "Click to add points to a route; Esc ends it.");
-        Tool(EditorTool.Sign, "Sign", "A text on the floor, shown when a plane comes near.");
-
-        Heading("Options");
-        optionsHeading = (Label)panel.Controls[panel.Controls.Count - 1];
-
-        // Every option (label + box) lives in its own holder, so the palette only lays out whole options and a label
-        // can never end up apart from its box.
-        types = TypeOption(panel, "Enemy type", "Unit type the Enemy tool places (the types of this map, Units tab). Click to pick it from pictures.", "type");
-        rooms = OptionBox(panel, "Room", "Room that receives the enemies placed with the Enemy tool (Rooms tab).", "room");
-        pickBox = OptionBox(panel, "Room of the enemy", "Room of the selected enemies. Choose another to move them all there. Shift or Ctrl + click selects more, and a drag from an empty place selects the enemies inside the rectangle.", "pick");
-        pickBox.SelectionChangeCommitted += (_, _) => OnRoomPicked();
-        gateTypes = TypeOption(panel, "Gate type", "Unit type the gate is made of: the blocks that close the way until the gate opens. Click to pick it from pictures.", "gate");
-        wallBox = OptionBox(panel, "Wall", "The destroyable wall of this dungeon that the Destroyable gate and Shielded gate tools place.", "wall");
-        wallBox.DropDownWidth = 340;
-        wallNote = Ui.Note("");
-        wallNote.Margin = new Padding(3, 0, 3, 3);
-        wallBox.Parent!.Controls.Add(wallNote);
-
-        Label groupLabel = Ui.Text(L.T("Group name"));
-        group = new ThemedTextBox { Width = 126, Margin = new Padding(3, 0, 3, 3) };
-        optionControls["group"] = new Control[] { OptionHolder(panel, groupLabel, group) };
-        string groupHelp = L.T("Group of points the Group point tool adds to. A new name creates a new group.");
-        context.ToolTip.SetToolTip(groupLabel, groupHelp);
-        context.ToolTip.SetToolTip(group, groupHelp);
-
-        Label snapLabel = Ui.Text(L.T("Snap (u)"));
-        snap = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 126, Margin = new Padding(3, 0, 3, 3) };
-        snap.Items.AddRange(new object[] { L.T("Off"), "0.25", "0.5", "1", "3" });
-        snap.SelectedIndex = 2;
-        string snapHelp = L.T("Placing and moving objects rounds their position to this step, in map units (u). Off = free position. A tile is 12 u.");
-        context.ToolTip.SetToolTip(snapLabel, snapHelp);
-        context.ToolTip.SetToolTip(snap, snapHelp);
-        optionControls["snap"] = new Control[] { OptionHolder(panel, snapLabel, snap) };
-
-        var rectangle = new ThemedCheckBox { Text = L.T("Rectangle"), AutoSize = true, Margin = new Padding(3, 6, 3, 0) };
-        var wallTile = new ThemedCheckBox { Text = L.T("Walls by tile"), AutoSize = true, Margin = new Padding(3, 0, 3, 0) };
-        context.ToolTip.SetToolTip(rectangle, L.T("Floor and Walls tools: drag a rectangle instead of painting cell by cell."));
-        context.ToolTip.SetToolTip(wallTile, L.T("Walls tool: one click closes the whole tile edge (4 cells)."));
-        rectangle.CheckedChanged += (_, _) => canvas.RectangleMode = rectangle.Checked;
-        wallTile.CheckedChanged += (_, _) => canvas.WallTileSized = wallTile.Checked;
-        panel.Controls.Add(rectangle);
-        panel.Controls.Add(wallTile);
-        optionControls["rectangle"] = new Control[] { rectangle };
-        optionControls["wallTile"] = new Control[] { wallTile };
-
-        // The boxes write into the canvas options.
-        AssetPickerBox typeBox = types;
-        ComboBox roomBoxLocal = rooms;
-        AssetPickerBox gateBoxLocal = gateTypes;
-        TextBox groupLocal = group;
-        ComboBox snapLocal = snap;
-        typeBox.TextChanged += (_, _) => { if (!settingChoices) canvas.PlaceType = typeBox.Value; };
-        roomBoxLocal.SelectedIndexChanged += (_, _) => { if (!settingChoices) canvas.PlaceRoom = roomBoxLocal.Text; };
-        gateBoxLocal.TextChanged += (_, _) => { if (!settingChoices) canvas.GateType = gateBoxLocal.Value; };
-        wallBox.SelectedIndexChanged += (_, _) =>
-        {
-            if (!settingChoices) canvas.WallType = ChosenWall();
-            UpdateWallNote();
-        };
-        groupLocal.TextChanged += (_, _) => canvas.PlaceGroup = groupLocal.Text;
-        snapLocal.SelectedIndexChanged += (_, _) =>
-        {
-            canvas.SnapStep = snapLocal.SelectedIndex <= 0
-                ? 0
-                : double.Parse(snapLocal.Text, System.Globalization.CultureInfo.InvariantCulture);
-        };
-        canvas.SnapStep = 0.5;
-        return panel;
-    }
-
-    // The same, for a unit type of the map: a field with the picture of the type that opens the picker.
-    private AssetPickerBox TypeOption(FlowLayoutPanel panel, string caption, string help, string key)
-    {
-        Label label = Ui.Text(L.T(caption));
-        var box = new AssetPickerBox(editor.MapTypeCatalogOnly) { Width = 126, Margin = new Padding(3, 0, 3, 3), AllowEmpty = false, EmptyText = L.T("(no unit type)") };
-        context.ToolTip.SetToolTip(label, L.T(help));
-        context.ToolTip.SetToolTip(box, L.T(help));
-        optionControls[key] = new Control[] { OptionHolder(panel, label, box) };
-        return box;
-    }
-
-    private ComboBox OptionBox(FlowLayoutPanel panel, string caption, string help, string key)
-    {
-        Label label = Ui.Text(L.T(caption));
-        var box = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 126, Margin = new Padding(3, 0, 3, 3), DropDownWidth = 260 };
-        context.ToolTip.SetToolTip(label, L.T(help));
-        context.ToolTip.SetToolTip(box, L.T(help));
-        optionControls[key] = new Control[] { OptionHolder(panel, label, box) };
-        return box;
-    }
-
-    // A label above its box, in one holder that grows with them; the holder is what the palette shows or hides.
-    private static Control OptionHolder(FlowLayoutPanel panel, Control label, Control box)
-    {
-        var holder = new FlowLayoutPanel
-        {
-            FlowDirection = FlowDirection.TopDown,
-            WrapContents = false,
-            AutoSize = true,
-            AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Margin = new Padding(0)
-        };
-        holder.Controls.Add(label);
-        holder.Controls.Add(box);
-        panel.Controls.Add(holder);
-        return holder;
-    }
-
-    // A tool that needs something the map does not have yet is greyed out, and its tip says what is missing.
-    private void UpdateToolAvailability()
-    {
-        bool floor = session.Document.Floor.TileCount > 0;
-        bool types = editor.TypeNames().Any();
-        bool rooms = editor.RoomNames().Any();
-        string? Missing(EditorTool tool) => tool switch
-        {
-            EditorTool.Walls or EditorTool.DestroyableGate or EditorTool.ShieldedGate when !floor => L.T("Needs floor: draw some with the Floor tool first."),
-            EditorTool.Gate when !types => L.T("Needs a unit type: make one in the Units tab first."),
-            EditorTool.Unit when !types => L.T("Needs a unit type: make one in the Units tab first."),
-            EditorTool.Unit when !rooms => L.T("Needs a room: make one in the Rooms tab first (that tab needs an area)."),
-            _ => null
-        };
-        // A room has no entrance (the middle of the start room is it), no checkpoint, line or sign (the dungeon decides them), and it brings its own unit types:
-        // the gate of shielded boxes would need a type it has not. Only the boss room has the exit. Only a room has doors.
-        bool room = InRoomMode;
-        bool dungeon = IsDungeonDocument();
-        RoomType roomType = RoomTypeNow;
-        bool Wanted(EditorTool tool) => tool switch
-        {
-            EditorTool.Door => room,
-            EditorTool.Entrance or EditorTool.Checkpoint or EditorTool.Line or EditorTool.Sign or EditorTool.ShieldBoxes or EditorTool.Collision => !room,
-            EditorTool.Exit => !room || roomType == RoomType.Boss,
-            EditorTool.DestroyableGate or EditorTool.ShieldedGate => dungeon,
-            _ => true
-        };
-        foreach (KeyValuePair<EditorTool, ToolButton> pair in toolButtons)
-        {
-            string? reason = Missing(pair.Key);
-            pair.Value.Available = reason == null;
-            pair.Value.Visible = Wanted(pair.Key);
-            context.ToolTip.SetToolTip(pair.Value, reason == null ? toolHelp[pair.Key] : toolHelp[pair.Key] + "\n" + reason);
-        }
-        if (toolButtons.TryGetValue(canvas.Tool, out ToolButton? current) && (!current.Available || !current.Visible)) canvas.Tool = EditorTool.Select;
-
-        autoRoomsButton.Visible = dungeon;
-
-        // The Rooms tab needs an area: a room is a place on the map.
-        if (roomsTab != null)
-        {
-            string? roomsReason = editor.AreaNames().Any() ? null : L.T("Needs an area: draw one with the Area tool first.");
-            ThemedTabControl.SetLocked(roomsTab, roomsReason, tabTips[roomsTab]);
-            if (roomsReason != null && ReferenceEquals(pages.SelectedTab, roomsTab) && allTabs.Count > 0) pages.SelectedTab = allTabs[0];
-            pages.Invalidate();
-        }
-    }
-
-    private void UpdateToolButtons()
-    {
-        foreach (KeyValuePair<EditorTool, ToolButton> pair in toolButtons) pair.Value.Checked = pair.Key == canvas.Tool;
-        UpdateOptions();
-    }
-
-    // The left side shows only the options the chosen tool uses.
-    private void UpdateOptions()
-    {
-        EditorTool tool = canvas.Tool;
-        bool places = tool is EditorTool.Select or EditorTool.Entrance or EditorTool.Exit or EditorTool.Checkpoint or EditorTool.Point or
-            EditorTool.GroupPoint or EditorTool.Sign or EditorTool.Line or EditorTool.Unit or EditorTool.Route or EditorTool.StorageCarrier;
-        IReadOnlyList<MapObject> units = tool == EditorTool.Select ? canvas.SelectedUnits() : Array.Empty<MapObject>();
-        if (units.Count > 0) FillPickBox(units);
-        var visible = new Dictionary<string, bool>
-        {
-            ["type"] = tool == EditorTool.Unit,
-            ["room"] = tool == EditorTool.Unit,
-            ["pick"] = units.Count > 0,
-            ["gate"] = tool == EditorTool.Gate,
-            ["wall"] = tool is EditorTool.DestroyableGate or EditorTool.ShieldedGate,
-            ["group"] = tool == EditorTool.GroupPoint,
-            ["snap"] = places,
-            ["rectangle"] = tool is EditorTool.Floor or EditorTool.Walls,
-            ["wallTile"] = tool == EditorTool.Walls
-        };
-        foreach (KeyValuePair<string, Control[]> pair in optionControls)
-        {
-            foreach (Control control in pair.Value) control.Visible = visible[pair.Key];
-        }
-        if (optionsHeading != null) optionsHeading.Visible = visible.Values.Any(v => v);
-        UpdateWallNote();
-        if (optionControls.Values.FirstOrDefault()?[0].Parent is Control palette) palette.PerformLayout();
-    }
-
-    // The lists of the palette follow the map: unit types, rooms and gate types.
-    private void RefreshChoices()
-    {
-        settingChoices = true;
-        try
-        {
-            FillTypeBox(unitTypeBox, editor.TypeNames().ToList(), canvas.PlaceType);
-            FillBox(roomBox, editor.RoomNames().ToList(), canvas.PlaceRoom);
-            FillTypeBox(gateTypeBox, editor.TypeNames().ToList(), canvas.GateType);
-            FillWalls();
-        }
-        finally
-        {
-            settingChoices = false;
-        }
-        canvas.PlaceType = unitTypeBox.Value;
-        canvas.PlaceRoom = roomBox.Text;
-        canvas.GateType = gateTypeBox.Value;
-        canvas.WallType = ChosenWall();
-        UpdateToolAvailability();
-        UpdateOptions();
-    }
-
-    // The palette's unit type: the one that was chosen while the map still has it, else the first type of the map.
-    private static void FillTypeBox(AssetPickerBox box, List<string> values, string keep)
-    {
-        string next = values.Contains(keep) ? keep : values.FirstOrDefault() ?? "";
-        if (box.Value != next) box.Value = next;
-    }
-
-    private static void FillBox(ComboBox box, List<string> values, string keep)
-    {
-        bool same = box.Items.Count == values.Count;
-        for (int i = 0; same && i < values.Count; i++) same = box.Items[i] as string == values[i];
-        if (!same)
-        {
-            box.BeginUpdate();
-            box.Items.Clear();
-            foreach (string value in values) box.Items.Add(value);
-            box.EndUpdate();
-        }
-        int index = values.IndexOf(keep);
-        if (index < 0 && values.Count > 0) index = 0;
-        box.SelectedIndex = index;
     }
 
     // ------------------------------------------------------------------ menu
@@ -722,9 +425,12 @@ internal sealed partial class MapEditorTab : UserControl
         }
 
         // The button of the test: saves the map, starts a server that has only this map and opens the game on it.
-        var play = new ToolStripMenuItem(L.T("Play test") + " (F5)")
+        var play = new ToolStripMenuItem("\u25B6  " + L.T("Play test") + " (F5)")
         {
             Alignment = ToolStripItemAlignment.Right,
+            Tag = EditorRenderer.MainAction,
+            Padding = new Padding(8, 0, 8, 0),
+            Margin = new Padding(0, 0, 6, 0),
             ShortcutKeys = Keys.F5,
             ShowShortcutKeys = false,
             ToolTipText = L.T("Saves the map, starts a server that has only this map (this PC only, no accounts to make) and opens the game straight on it. After changing the map, save it and type /restart in the game's chat.")
@@ -1450,7 +1156,12 @@ internal sealed partial class MapEditorTab : UserControl
         foreach (Control child in root.Controls)
         {
             if (child is JsonForm form) form.RefreshValues();
-            else RefreshForms(child);
+            else
+            {
+                // the rows of a list show positions and numbers of the map too
+                if (child is ListBox) child.Invalidate();
+                RefreshForms(child);
+            }
         }
     }
 

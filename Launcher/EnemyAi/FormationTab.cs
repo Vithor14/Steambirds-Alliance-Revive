@@ -9,13 +9,14 @@ namespace SteambirdsLauncher.EnemyAi;
 // The formation files are on the left (they fold to a rail), the editor tabs of the open formation in the middle and its simulator
 // on the right, under a context bar that says what is open and over a bottom panel with the problems. The parts of the tab are in
 // the FormationTab.*.cs files: Files (the file list and the file actions), Header (context bar), Pages (the editor tabs), Lists
-// (members, links and points), Summons (the phase summons overview), Simulator, Problems (bottom panel) and Keys (menus, shortcuts).
+// (members, links and points), Rows (how their rows are drawn), Summons (the phase summons overview), Simulator, Problems
+// (bottom panel) and Keys (menus, shortcuts).
 internal sealed partial class FormationTab : UserControl
 {
     private readonly LauncherContext context;
     private readonly AiStore aiStore;
     private readonly FormationStore store;
-    private readonly FormationCanvas canvas;
+    private readonly AiSimView simView;
     private readonly SplitContainer outer;
     private readonly SplitContainer inner;
     private FormationFile? current;
@@ -29,7 +30,7 @@ internal sealed partial class FormationTab : UserControl
         this.aiStore = aiStore;
         this.store = store;
         if (EditorAssets.Current.Folder.Length == 0) EditorAssets.Load(context.GameFolder);
-        canvas = new FormationCanvas { Dock = DockStyle.Fill };
+        simView = new AiSimView(context, true) { Dock = DockStyle.Fill };
         Dock = DockStyle.Fill;
 
         // ---- left: the formation files (folds to a rail)
@@ -59,8 +60,14 @@ internal sealed partial class FormationTab : UserControl
             BindSplits();
             UpdateLeft();
         };
-        // The leader's AI may have been edited in the Enemy AI tab: the overview of its summons follows when this tab shows again.
-        VisibleChanged += (_, _) => { if (Visible) FillSummons(); };
+        // The leader's AI may have been edited in the Enemy AI tab: the overview of its summons and the simulator follow when this
+        // tab shows again.
+        VisibleChanged += (_, _) =>
+        {
+            if (!Visible) return;
+            FillSummons();
+            ReloadSimulator();
+        };
         AiReferences.Renamed += OnReferencesRenamed;
         LoadFiles(null);
     }
@@ -132,13 +139,8 @@ internal sealed partial class FormationTab : UserControl
         RefreshCanvas();
         UpdateListButtons();
         UpdateHeader();
+        UpdateTabTitles();
         ShowProblems();
-    }
-
-    private void RefreshCanvas()
-    {
-        canvas.File = current;
-        canvas.Invalidate();
     }
 
     // Something of the open formation changed: it is unsaved until Save.
@@ -148,6 +150,7 @@ internal sealed partial class FormationTab : UserControl
         dirtyIds.Add(current.Id);
         RefreshCurrentLabel();
         UpdateHeader();
+        UpdateTabTitles();
         ShowProblems();
     }
 
