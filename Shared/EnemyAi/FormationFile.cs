@@ -212,10 +212,17 @@ public sealed class FormationStateDef
     public bool Ease { get; set; }
 }
 
-// shield: who is protected, and while whom. when + do: something that happens once (a death, a health line).
+// shield: who is protected, and while whom. signal + to: who is told something for as long as the link holds. when + do: something
+// that happens once (a death, a health line).
 public sealed class FormationLink
 {
     public List<string>? Shield { get; set; }
+    // A word the pieces of To are told while the link holds (its states, and the While fields like a shield). Nothing else happens to
+    // them: their AI reads it with the "signaled" condition and decides what to do (the Time Ghost tells its numbers when to fire).
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Signal { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? To { get; set; }
     public string? WhileAlive { get; set; }
     public List<string>? WhileAnyAlive { get; set; }
     // Any living piece with this role keeps the shield up.

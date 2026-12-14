@@ -19,7 +19,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Open world: Local Guard Post | 8 | 8 | 8 | 2 |
 | Open world: Poison Farms | 8 | 7 | 5 | 2 |
 | Open world: Dog Base | 9 | 8 | 2 | 0 |
-| Open world: Graveyard | 27 | 26 | 5 | 2 |
+| Open world: Graveyard | 27 | 26 | 19 | 16 |
 | Open world: Fishing Zone | 8 | 8 | 7 | 0 |
 | Open world: Hospital Area | 7 | 7 | 1 | 1 |
 | Open world: Egyptian Dig | 13 | 12 | 2 | 0 |
@@ -49,7 +49,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Dungeon: Training Grounds (tutorial) | 45 | 7 | 1 | 0 |
 | Open world: event bosses | 7 | 6 | 6 | 0 |
 | Not in any biome or dungeon | 955 | 387 | 5 | 0 |
-| **Whole game (each unit once)** | **1635** | **860** | **122** | **26** |
+| **Whole game (each unit once)** | **1635** | **860** | **136** | **40** |
 
 ## Open world: City Ruins
 
@@ -150,28 +150,28 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Open world: Graveyard
 
-`midlands2`, tier 3 - 27 units, 5 of 26 armed units and bosses have an AI.
+`midlands2`, tier 3 - 27 units, 19 of 26 armed units and bosses have an AI.
 
 **Bosses** (1)
 
-- [x] `clockboss` - Time Ghost - AI `clockboss_ai`
+- [x] `clockboss` - Time Ghost - AI `time_ghost_ai` - **leads formation** `time_ghost`
 
 **Armed units** (25)
 
-- [ ] `clockbosshandhour` - Time Ghost
-- [ ] `clockbosshandminute` - Time Ghost
-- [ ] `clockbossnumber01` - Time Ghost
-- [ ] `clockbossnumber02` - Time Ghost
-- [ ] `clockbossnumber03` - Time Ghost
-- [ ] `clockbossnumber04` - Time Ghost
-- [ ] `clockbossnumber05` - Time Ghost
-- [ ] `clockbossnumber06` - Time Ghost
-- [ ] `clockbossnumber07` - Time Ghost
-- [ ] `clockbossnumber08` - Time Ghost
-- [ ] `clockbossnumber09` - Time Ghost
-- [ ] `clockbossnumber10` - Time Ghost
-- [ ] `clockbossnumber11` - Time Ghost
-- [ ] `clockbossnumber12` - Time Ghost
+- [x] `clockbosshandhour` - Time Ghost - AI `time_ghost_hour_ai` - **part of formation** `time_ghost`
+- [x] `clockbosshandminute` - Time Ghost - AI `time_ghost_minute_ai` - **part of formation** `time_ghost`
+- [x] `clockbossnumber01` - Time Ghost - AI `time_ghost_number_ai` - **part of formation** `time_ghost`
+- [x] `clockbossnumber02` - Time Ghost - AI `time_ghost_number_ai` - **part of formation** `time_ghost`
+- [x] `clockbossnumber03` - Time Ghost - AI `time_ghost_number_ai` - **part of formation** `time_ghost`
+- [x] `clockbossnumber04` - Time Ghost - AI `time_ghost_number_ai` - **part of formation** `time_ghost`
+- [x] `clockbossnumber05` - Time Ghost - AI `time_ghost_number_ai` - **part of formation** `time_ghost`
+- [x] `clockbossnumber06` - Time Ghost - AI `time_ghost_number_ai` - **part of formation** `time_ghost`
+- [x] `clockbossnumber07` - Time Ghost - AI `time_ghost_number_ai` - **part of formation** `time_ghost`
+- [x] `clockbossnumber08` - Time Ghost - AI `time_ghost_number_ai` - **part of formation** `time_ghost`
+- [x] `clockbossnumber09` - Time Ghost - AI `time_ghost_number_ai` - **part of formation** `time_ghost`
+- [x] `clockbossnumber10` - Time Ghost - AI `time_ghost_number_ai` - **part of formation** `time_ghost`
+- [x] `clockbossnumber11` - Time Ghost - AI `time_ghost_number_ai` - **part of formation** `time_ghost`
+- [x] `clockbossnumber12` - Time Ghost - AI `time_ghost_number_ai` - **part of formation** `time_ghost`
 - [x] `ghostship` - Ghost Ship - AI `ghostship_ai` - **leads formation** `ghostship`
 - [x] `skull` - Skull - AI `charger`, `formation_ghostship_m8` - **part of formation** `ghostship`
 - [x] `spirit` - Spirit - AI `spirit_ai` - **part of formation** `spirit_leader`

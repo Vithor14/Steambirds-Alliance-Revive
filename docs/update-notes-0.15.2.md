@@ -52,6 +52,18 @@ The timer used to open a second carrier of a dungeon once every open dungeon had
 
 ## Enemy AI
 
+**The Time Ghost fights with its clock.**
+The world boss `clockboss` now comes with its twelve numbers standing on the clock face around it, facing out, and its two hands turning inside it (`formations\world\time_ghost.json`, `brains\world\time_ghost*_ai.json`). It stays still and shielded; its two flame jets make four lines that turn once in 20 s, the middle beam once in 40 s, and every 15 s its twelve wedge guns sweep a ring round it. Every 20 s an event takes turns: the numbers start their Y-shaped beams one second apart from 12 and all stop together, or a gap of three unshielded numbers travels round the clock, one step a second for a lap and then in threes.
+With six numbers dead, the hands leave the body and go for the players, the boss loses its shield, wanders the arena and sweeps the ring every 5 s, and the numbers left stay where they are and fire. The numbers die with the boss.
+It replaces the placeholder `clockboss_ai`. On a release install that file stays; the new AI wins because the formation brings it.
+Reconstruction: from a description and three screenshots of the hosted fight. The units, guns, offsets and reload times are the game's; the distances, the health line and the timings are ours.
+Checked in a headless run of the simulator with the game's gun offsets and in the launcher window; not played in the game yet.
+
+**Formations can tell their pieces a signal.**
+A new link of the Formation tab, **Tell pieces a signal**, names pieces and a word; while the link holds (its states, its "while" fields), an AI condition **Formation signals** (`signaled`) of those pieces is true. One AI for a whole ring can then act one piece after another.
+**Sweep** (`fire.sweep`, a box of a state's weapons): each gun also waits its mount's start offset after the state begins, so mounts made to fire one after another sweep round instead of going off together.
+**Leaves its formation place** now works from any place (ring, slot, chain, points), not only `follow`.
+
 **One gun at a time.**
 The Weapons section of a state (and of a behavior) has a new box, **One gun at a time** (`fire.oneAtATime`), off by default. With it on, the guns of the unit take turns instead of all shooting together: one fires its burst and the next starts only while that one is cooling down, so two never fire at once. A gun still cooling down, or whose arc or range the player is out of, passes its turn.
 **Longest turn of a gun** (`fire.turnSeconds`) limits how long one gun keeps the turn and puts it into its cooldown; 0 means the whole burst. A gun that never cools down (an endless stream) keeps the turn 3 seconds, or the others would never fire.

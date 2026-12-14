@@ -161,6 +161,11 @@ public sealed class AiFire
     // With OneAtATime: the longest a gun keeps the turn, in seconds. 0 = its whole burst (a gun that never cools down: 3 s).
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public float TurnSeconds { get; set; }
+    // Each gun waits its mount's start offset (the game's syncOffset) after the state begins, so mounts made to fire one after
+    // another (the Time Ghost's ring of wedges) sweep round again instead of going off together: they were all loaded while the
+    // state before did not shoot. A gun with no offset is not held back.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Sweep { get; set; }
 }
 
 public sealed class AiContact
@@ -193,6 +198,8 @@ public sealed class AiCondition
     public string Role { get; set; } = "";
     // summonerInState: the id of the state the summoner has to be in. Empty never matches.
     public string State { get; set; } = "";
+    // signaled: the word the unit's formation has to be telling it (a signal link). Empty never matches.
+    public string Signal { get; set; } = "";
     // The condition is true when it is NOT met.
     public bool Not { get; set; }
 }

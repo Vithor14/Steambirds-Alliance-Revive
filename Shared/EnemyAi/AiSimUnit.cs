@@ -87,8 +87,10 @@ public sealed class AiSimUnit
     // The slot of a ring summon this unit holds, -1 when it was not placed on a ring.
     public int RingSlot = -1;
     public FormationSlot? Slot;
-    // A follower whose state flies on its own (AiMove.LeavePlace), as on the server: only the "follow" place can be left.
-    public bool LeftPlace => Glued && Slot?.Kind == "follow" && Last?.LeavePlace == true;
+    // A piece whose state flies on its own (AiMove.LeavePlace), as on the server: it leaves its glued place until a state without it begins.
+    public bool LeftPlace => Glued && Last?.LeavePlace == true;
+    // The words the formation is telling it now (signal links), read by the signaled condition.
+    public readonly HashSet<string> Signals = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     public bool ShieldSuppressed;
 
     // Where the unit starts, and where it comes back when it dies.
@@ -219,6 +221,7 @@ public sealed class AiSimUnit
         Health = MaxHealth;
         Dead = false;
         Exploded = false;
+        Signals.Clear();
         DiedAt = -1;
         respawnAt = -1;
         lastHitAt = -1;
@@ -390,7 +393,7 @@ public sealed class AiSimUnit
                 CountSiblings = name => world.CountSiblings(this, name),
                 SummonerState = Summoner != null && !Summoner.Dead ? Summoner.StateId : "",
                 SummonerDied = Summoner != null && Summoner.Dead,
-                HasSpot = HasSpot, SpotX = SpotX, SpotY = SpotY
+                HasSpot = HasSpot, SpotX = SpotX, SpotY = SpotY, Signals = Signals
             };
             o = runtime.Step(sense);
             if (o.Entered)
@@ -585,6 +588,8 @@ public sealed class AiSimUnit
             AiGunStats m = gun.Model;
             if (o.Guns.Length > 0 && Array.IndexOf(o.Guns, m.Index) < 0) continue;
             if (m.Damage <= 0f) continue;
+            // fire.sweep, the same rule as the server.
+            if (o.Sweep && m.Pattern != null && StateTime < m.Pattern.SyncOffset) continue;
 
             if (gun.Ammo <= 0 && now >= gun.ReloadUntil) gun.Ammo = Math.Max(1, m.Burst);
             if (gun.Ammo <= 0) continue;    // cooling down (with turns: the next gun may have it)

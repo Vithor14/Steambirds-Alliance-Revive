@@ -36,6 +36,7 @@ internal static class AiSimOverlay
         public float Value;
         public float Max;
         public string Unit = "";
+        public string Signal = "";
         public bool Drawn;
         public bool IsTrue;
         public Color Color;
@@ -70,6 +71,7 @@ internal static class AiSimOverlay
                 var exit = new Exit
                 {
                     Transition = t, Condition = c, Target = target, Type = cond.Type, Not = cond.Not, Unit = cond.Unit ?? "",
+                    Signal = cond.Signal ?? "",
                     Value = cond.Type == "timeInState" ? sim.RolledValue(t, c) : cond.Value,
                     Max = cond.Max ?? 0f, Color = color
                 };
@@ -132,6 +134,7 @@ internal static class AiSimOverlay
             case "timeInState": result = sim.StateTime >= e.Value; break;
             case "hasTarget": result = has; break;
             case "summonsAtMost": result = sim.MinionsAlive <= e.Value; break;
+            case "signaled": result = sim.Signaled(e.Signal); break;
             case "siblingsAtMost": result = sim.Siblings(e.Unit) <= e.Value; break;
             case "legsDone": result = sim.LegsDone >= e.Value; break;
             case "facingTarget":
@@ -156,6 +159,7 @@ internal static class AiSimOverlay
             "recentlyHit" => L.F("hit in the last {0}s", v),
             "facingTarget" => L.F("facing the player (within {0} degrees)", v),
             "hasTarget" => L.T("has a player"),
+            "signaled" => L.F("signaled \"{0}\"", e.Signal),
             "summonsAtMost" => L.F("summons alive at most {0}", v),
             "siblingsAtMost" => L.F("other summons alive at most {0}", v),
             "legsDone" => L.F("dashes done at least {0}", v),

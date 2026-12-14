@@ -193,6 +193,8 @@ public static class AiCatalog
             "True when the unit points within this angle of the heading a stay-still state turns to, or of the heading a dash locked when it started. In a state with no heading of its own it is the same as facing the player."),
         new AiOption("summonerInState", "Summoner is in state",
             "For a summoned unit: true while its summoner's AI is in the state named in \"state\" (the bombs of the Bomb Kitten explode when it starts its next round). False when the unit has no live summoner."),
+        new AiOption("signaled", "Formation signals",
+            "For a piece of a formation: true while the formation tells it the word in \"signal\" (a Signal rule of the Formation tab, usually limited to some states of the formation). Use \"not\" for: the signal stopped."),
         new AiOption("summonerDead", "Summoner died",
             "For a summoned unit: true once its summoner is dead or gone (a unit that wanders around its summoner goes for the player when the summoner dies). False while the summoner lives, and for a unit nobody summoned. Use \"not\" for: the summoner is still alive."),
         new AiOption("summonsAtMost", "Own summons alive at most",

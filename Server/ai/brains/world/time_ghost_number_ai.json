@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "id": "time_ghost_number_ai",
+  "name": "time_ghost_number_ai",
+  "author": "Steambirds Revive",
+  "description": "One number of the Time Ghost's clock. It stands in its place and fires its three beams (a Y) while the formation tells it \"laser\" and the fight has begun. When the formation says \"rage\" it stays where it is, whatever the Time Ghost does, and fires all the time. Reconstruction: the original AI is lost.",
+  "units": ["clockbossnumber01", "clockbossnumber02", "clockbossnumber03", "clockbossnumber04", "clockbossnumber05", "clockbossnumber06", "clockbossnumber07", "clockbossnumber08", "clockbossnumber09", "clockbossnumber10", "clockbossnumber11", "clockbossnumber12"],
+  "initial": "wait",
+  "states": [
+    {
+      "id": "wait",
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": false},
+      "transitions": [
+        {"to": "rage", "when": [{"type": "signaled", "signal": "rage"}]},
+        {"to": "laser", "when": [{"type": "signaled", "signal": "laser"}, {"type": "summonerInState", "state": "idle", "not": true}]}
+      ]
+    },
+    {
+      // Guns 1 to 3 are the beams (at 180, 30 and 330 degrees: the Y). Gun 0, a ring, is not used.
+      "id": "laser",
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": true, "always": true, "guns": [1, 2, 3]},
+      "transitions": [
+        {"to": "rage", "when": [{"type": "signaled", "signal": "rage"}]},
+        {"to": "wait", "when": [{"type": "signaled", "signal": "laser", "not": true}]}
+      ]
+    },
+    {
+      "id": "rage",
+      "move": {"mode": "hold", "face": false, "leavePlace": true},
+      "fire": {"enabled": true, "always": true, "guns": [1, 2, 3]}
+    }
+  ]
+}

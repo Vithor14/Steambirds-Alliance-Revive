@@ -466,6 +466,8 @@ public sealed class FormationOrder
     public float Wait(double roll) => DelayMax > Delay ? Delay + (DelayMax - Delay) * (float)roll : Delay;
     // Not for one piece: the formation goes to this state (FormationClock.GoTo). Empty otherwise.
     public string State = "";
+    // The piece is told this word this tick (a signal link): its AI reads it with "signaled". Empty otherwise.
+    public string Signal = "";
 }
 
 public static class FormationRules
@@ -489,6 +491,16 @@ public static class FormationRules
         }
         foreach (KeyValuePair<string, string> pair in shield)
             into.Add(new FormationOrder { ActorId = pair.Key, Shield = true, Effect = pair.Value });
+
+        // Signals hold like shields: the pieces are told the word for as long as the link counts. The caller clears what each piece
+        // was told before and takes these.
+        foreach (FormationLink link in file.Links ?? new List<FormationLink>())
+        {
+            string word = (link.Signal ?? "").Trim();
+            if (word.Length == 0 || link.To == null || !Counts(link, state) || !Holds(link, actors)) continue;
+            foreach (FormationActor actor in Targets(link.To, actors, null))
+                if (actor.Alive) into.Add(new FormationOrder { ActorId = actor.Id, Signal = word });
+        }
 
         int linkIndex = 0;
         foreach (FormationLink link in file.Links ?? new List<FormationLink>())

@@ -196,6 +196,7 @@ internal sealed class LinkEditor : UserControl
 {
     private readonly ThemedComboBox kind = FormationFields.Choices(
         new FormationFields.NamedChoice("shield", "Shield these pieces", "The pieces named below take no damage while the condition holds. This does not shield players."),
+        new FormationFields.NamedChoice("signal", "Tell pieces a signal", "While the condition holds, the pieces named in Told pieces are told the word written in Signal. Nothing else happens to them: their AI reads it with the condition Formation signals and decides what to do, for example start shooting. Limit it to some states with Only in states."),
         new FormationFields.NamedChoice("killAll", "Kill everyone in the formation", "When the piece named in Piece that dies dies, every other piece of this formation dies too, at once or after the Delay. Players are not killed."),
         new FormationFields.NamedChoice("killBehind", "Kill the pieces behind the one that died", "When the piece named in Piece that dies dies, only the pieces of its chain that come after it die (a chain is a row of pieces that follow the leader's path, such as the Catipede's body). The pieces in front of it live. The leader dying takes the whole chain. Write any in Piece that dies and it fires for whichever piece of the chain dies. Players are not killed."),
         new FormationFields.NamedChoice("unshield", "Drop the next shield", "When the first living piece of Role falls under Health %, the next piece of that same role loses its shield."),
@@ -203,6 +204,8 @@ internal sealed class LinkEditor : UserControl
         new FormationFields.NamedChoice("state", "Change the state", "The formation goes to the state named in Target (States tab), from its start. It fires when the piece named in Piece that dies dies. With that box empty it fires when the leader's AI enters the state written in Leader AI state, and with both empty when the first living piece of Role (leader for the leader) falls under Health %."));
     private readonly ThemedTextBox inState = new ThemedTextBox();
     private readonly ThemedTextBox who = new ThemedTextBox();
+    private readonly ThemedTextBox told = new ThemedTextBox();
+    private readonly ThemedTextBox word = new ThemedTextBox();
     private readonly ThemedComboBox hold = FormationFields.Choices(
         new FormationFields.NamedChoice("whileAlive", "While this one piece lives", "The shield stays up until this member id dies. Write leader for the leader. It drops when that one piece is dead."),
         new FormationFields.NamedChoice("whileRole", "While this role has a living piece", "The shield stays up while any piece with this role is alive. It drops when that role is wiped out."),
@@ -231,6 +234,8 @@ internal sealed class LinkEditor : UserControl
 
         void Tip(Control box, string text) => tip.SetToolTip(box, L.T(text));
         Tip(who, "Who is protected. leader, a member id, or role:name. Several names are separated by commas. Only a shield rule reads this. Players are not in this list.");
+        Tip(told, "Who is told. leader, a member id, or role:name. Several names are separated by commas. Only a signal rule reads this.");
+        Tip(word, "The word the pieces are told, such as laser. The condition Formation signals of their AI waits for the same word. Only a signal rule reads this.");
         Tip(holdValue, "The member id, the role, or the list of ids that Holds while is waiting on. Gray when the shield lasts the whole fight.");
         Tip(effect, "The bubble drawn while the shield is up. (none) draws nothing and the pieces still take no damage. tankShield is the player tank's bubble. Only a shield link reads this.");
         Tip(died, "A member id of this formation, leader, or any (kill-behind only: whichever piece of the chain dies). When that piece dies, the kill or heal fires. A chain piece has the id of its member and a number, such as 2#4. Players are not pieces of the formation.");
@@ -246,6 +251,8 @@ internal sealed class LinkEditor : UserControl
         TableLayoutPanel grid = FormationFields.Grid();
         FormationFields.Add(grid, L.T("Rule"), FormationFields.Stack(kind, tip));
         FormationFields.Add(grid, L.T("Shielded pieces"), who);
+        FormationFields.Add(grid, L.T("Told pieces"), told);
+        FormationFields.Add(grid, L.T("Signal"), word);
         FormationFields.Add(grid, L.T("Holds while"), FormationFields.Stack(hold, tip));
         FormationFields.Add(grid, L.T("Waits for"), holdValue);
         FormationFields.Add(grid, L.T("Shield look"), FormationFields.Stack(effect, tip, EffectDetail));
@@ -282,6 +289,8 @@ internal sealed class LinkEditor : UserControl
         hold.SelectedIndexChanged += (_, _) => { ApplyKind(); Push(); };
         effect.ValueChanged += Push;
         who.TextChanged += (_, _) => Push();
+        told.TextChanged += (_, _) => Push();
+        word.TextChanged += (_, _) => Push();
         holdValue.TextChanged += (_, _) => Push();
         died.TextChanged += (_, _) => { ApplyKind(); Push(); };
         leaderState.TextChanged += (_, _) => { ApplyKind(); Push(); };
@@ -307,8 +316,11 @@ internal sealed class LinkEditor : UserControl
                    (hasStates ? "\n" + L.T("State ids here: ") + string.Join(", ", stateIds) : "");
         inState.Text = next?.InState == null ? "" : string.Join(", ", next.InState);
         bool shield = next?.Shield != null && next.Shield.Count > 0;
-        FormationFields.SelectId(kind, shield ? "shield" : next?.Do?.Kind == "heal" ? "heal" : next?.Do?.Kind == "unshield" ? "unshield" : next?.Do?.Kind == "killBehind" ? "killBehind" : next?.Do?.Kind == "state" ? "state" : "killAll");
+        bool signal = !shield && next != null && (next.Signal != null || next.To != null);
+        FormationFields.SelectId(kind, shield ? "shield" : signal ? "signal" : next?.Do?.Kind == "heal" ? "heal" : next?.Do?.Kind == "unshield" ? "unshield" : next?.Do?.Kind == "killBehind" ? "killBehind" : next?.Do?.Kind == "state" ? "state" : "killAll");
         who.Text = shield ? string.Join(", ", next!.Shield!) : "leader";
+        told.Text = next?.To == null ? "" : string.Join(", ", next.To);
+        word.Text = next?.Signal ?? "";
         if (!string.IsNullOrWhiteSpace(next?.WhileRole)) { FormationFields.SelectId(hold, "whileRole"); holdValue.Text = next!.WhileRole!; }
         else if (next?.WhileAnyAlive != null && next.WhileAnyAlive.Count > 0) { FormationFields.SelectId(hold, "whileAny"); holdValue.Text = string.Join(", ", next.WhileAnyAlive); }
         else if (!string.IsNullOrWhiteSpace(next?.WhileAlive)) { FormationFields.SelectId(hold, "whileAlive"); holdValue.Text = next!.WhileAlive!; }
@@ -334,12 +346,16 @@ internal sealed class LinkEditor : UserControl
         string chosen = FormationFields.IdOf(kind);
         if (chosen.Length == 0) chosen = "shield";
         bool shield = chosen == "shield";
+        bool signal = chosen == "signal";
         string mode = FormationFields.IdOf(hold);
         if (mode.Length == 0) mode = "always";
         FormationFields.SetLive(kind, on);
         FormationFields.SetLive(who, on && shield);
-        FormationFields.SetLive(hold, on && shield);
-        FormationFields.SetLive(holdValue, on && shield && mode != "always");
+        FormationFields.SetLive(told, on && signal);
+        FormationFields.SetLive(word, on && signal);
+        // A shield and a signal both last while something holds.
+        FormationFields.SetLive(hold, on && (shield || signal));
+        FormationFields.SetLive(holdValue, on && (shield || signal) && mode != "always");
         FormationFields.SetLive(effect, on && shield);
         FormationFields.SetLive(died, on && (chosen == "killAll" || chosen == "killBehind" || chosen == "heal" || chosen == "state"));
         bool kill = chosen == "killAll" || chosen == "killBehind";
@@ -362,6 +378,8 @@ internal sealed class LinkEditor : UserControl
         string chosen = FormationFields.IdOf(kind);
         if (chosen.Length == 0) chosen = "shield";
         link.Shield = null;
+        link.Signal = null;
+        link.To = null;
         link.WhileAlive = null;
         link.WhileRole = null;
         link.WhileAnyAlive = null;
@@ -370,16 +388,24 @@ internal sealed class LinkEditor : UserControl
         link.Do = null;
         List<string> states = Split(inState.Text);
         link.InState = states.Count == 0 ? null : states;
-        if (chosen == "shield")
+        if (chosen == "shield" || chosen == "signal")
         {
-            link.Shield = Split(who.Text);
-            if (link.Shield.Count == 0) link.Shield.Add("leader");
             string mode = FormationFields.IdOf(hold);
             if (mode.Length == 0) mode = "always";
             if (mode == "whileAlive") link.WhileAlive = holdValue.Text.Trim();
             else if (mode == "whileRole") link.WhileRole = holdValue.Text.Trim();
             else if (mode == "whileAny") link.WhileAnyAlive = Split(holdValue.Text);
-            link.Effect = effect.Value;
+            if (chosen == "signal")
+            {
+                link.Signal = word.Text.Trim();
+                link.To = Split(told.Text);
+            }
+            else
+            {
+                link.Shield = Split(who.Text);
+                if (link.Shield.Count == 0) link.Shield.Add("leader");
+                link.Effect = effect.Value;
+            }
             Changed?.Invoke();
             return;
         }

@@ -33,6 +33,8 @@ internal sealed partial class FormationTab
 
     private static string LinkText(FormationLink link)
     {
+        if (link.Signal != null || link.To != null)
+            return L.T("Signal") + " " + (link.Signal ?? "") + " -> " + string.Join(", ", link.To ?? new List<string>());
         if (link.Shield != null && link.Shield.Count > 0)
         {
             string whileWhat = link.WhileAlive ?? link.WhileRole ?? "";

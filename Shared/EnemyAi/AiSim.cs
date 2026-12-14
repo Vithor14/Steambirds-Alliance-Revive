@@ -226,6 +226,7 @@ public sealed class AiSim
     // The units the edited one summoned that are still flying.
     public int MinionsAlive => CountSummons(Main);
     public int LegsDone => Main.LegsDone;
+    public bool Signaled(string signal) => Main.Signals.Contains(signal);
     public int Siblings(string unit) => CountSiblings(Main, unit);
 
     // ---- world
@@ -707,6 +708,9 @@ public sealed class AiSim
         }
         var orders = new List<FormationOrder>();
         FormationRules.Evaluate(file, actors, formationSeen, formationFired, orders, formationClock.StateId);
+        // What the formation tells each piece is what this tick's links say, no more.
+        Main.Signals.Clear();
+        foreach (AiSimUnit part in parts) part.Signals.Clear();
         foreach (FormationOrder order in orders)
         {
             if (order.State.Length > 0)
@@ -715,6 +719,7 @@ public sealed class AiSim
                 continue;
             }
             if (!byId.TryGetValue(order.ActorId, out AiSimUnit? who) || who.Dead) continue;
+            if (order.Signal.Length > 0) who.Signals.Add(order.Signal);
             if (order.ClearShield) { who.ShieldSuppressed = true; who.SetShield(false); }
             if (order.HealFraction > 0f) who.Damage(-order.HealFraction);
             if (order.Kill)

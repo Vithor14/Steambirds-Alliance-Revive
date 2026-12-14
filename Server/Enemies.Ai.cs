@@ -331,7 +331,7 @@ public static partial class Enemies
         else if (!enemy.Aggro && (enemy.Type.AggroRadius <= 0f || dist <= enemy.Type.AggroRadius)) enemy.Aggro = true;
 
         // Glued to a leader (a train car, a pod, a ring piece): UpdateFormations places it. The AI still runs so it can shoot.
-        // A follower whose state flies on its own (AiMove.LeavePlace) goes on below, like a unit in no formation.
+        // A piece whose state flies on its own (AiMove.LeavePlace) goes on below, like a unit in no formation.
         AiOutput? stepped = null;
         if (enemy.Formation != null && enemy.PartIndex >= 0)
         {
@@ -342,6 +342,8 @@ public static partial class Enemies
                 enemy.Vel = enemy.Formation.Leader.Vel;
                 return;
             }
+            // It flies by itself now: the course the formation gave a bolted piece would push the client's picture off.
+            enemy.Course = null;
         }
 
         // Fixed cannon: does not move or turn; it fires straight where it points (see Fire). A mine does not move either.
@@ -623,11 +625,11 @@ public static partial class Enemies
         if (mode != "drill") KeepOutOfWalls(inst, enemy, prevX, prevY);
     }
 
-    // A follower of a formation flies on its own while the state of its AI says so (AiMove.LeavePlace). Only the "follow" place
-    // can be left: the others are bolted to the leader.
+    // A piece of a formation flies on its own while the state of its AI says so (AiMove.LeavePlace): it leaves the place it was
+    // glued to (ring, slot, chain, points or follow) until a state without it begins.
     private static bool LeftFormationPlace(Enemy enemy)
     {
-        return enemy.Formation != null && enemy.Ai != null && enemy.Ai.Out.LeavePlace && enemy.FormationSlot?.Kind == "follow";
+        return enemy.Formation != null && enemy.Ai != null && enemy.Ai.Out.LeavePlace && enemy.FormationSlot is { Glued: true };
     }
 
     // Degrees per second the body of the unit turns by itself in the state it is in (0 = it does not). The turn multipliers
@@ -886,6 +888,8 @@ public static partial class Enemies
             GameGun m = gun.Model;
             if (!GunAllowed(enemy, m.Index)) continue;
             if (m.Damage <= 0f) continue;
+            // fire.sweep: this mount's start offset, counted from the beginning of the state.
+            if (brain != null && brain.Sweep && m.Pattern != null && enemy.Ai!.StateTime(now) < m.Pattern.SyncOffset) continue;
 
             if (gun.Ammo <= 0 && now >= gun.ReloadUntil) gun.Ammo = Math.Max(1, m.Burst);
             if (gun.Ammo <= 0) continue;    // cooling down (with turns: the next gun may have it)

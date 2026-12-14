@@ -182,7 +182,7 @@ public static partial class Enemies
                 part.PartIndex = slot.Glued ? glued++ : -1;
                 part.Summoner = leader;
                 part.Leader = leader;
-                // As free as its leader, whatever its type says: a follower that leaves its place (AiMove.LeavePlace) flies by
+                // As free as its leader, whatever its type says: a piece that leaves its place (AiMove.LeavePlace) flies by
                 // itself and must not be pulled into the arena square of a room the open world does not have.
                 part.FreeRoam |= leader.FreeRoam;
                 part.SummonUnit = slot.Unit;
@@ -275,6 +275,9 @@ public static partial class Enemies
         var orders = new List<FormationOrder>();
         FormationRules.Evaluate(f.Def, actors, f.SeenAlive, f.Fired, orders, f.Clock.StateId);
         var kill = new List<Enemy>();
+        // What the formation tells each piece is what this tick's links say, no more.
+        f.Leader.Signals.Clear();
+        foreach (Enemy part in f.Parts) part.Signals.Clear();
         foreach (FormationOrder order in orders)
         {
             if (order.State.Length > 0)
@@ -284,6 +287,7 @@ public static partial class Enemies
             }
             if (!byId.TryGetValue(order.ActorId, out Enemy? who)) continue;
             if (!inst.Enemies.ContainsKey(who.ShortId)) continue;
+            if (order.Signal.Length > 0) who.Signals.Add(order.Signal);
             if (order.ClearShield) ClearShield(who);
             if (order.HealFraction > 0f && who.MaxHp > 0f)
             {
@@ -341,7 +345,7 @@ public static partial class Enemies
         foreach (Enemy part in f.Parts)
         {
             if (!inst.Enemies.ContainsKey(part.ShortId) || part.FormationSlot == null || !part.FormationSlot.Glued) continue;
-            // A follower flying a move of its own (AiMove.LeavePlace) is moved by Think, not placed.
+            // A piece flying a move of its own (AiMove.LeavePlace) is moved by Think, not placed.
             if (LeftFormationPlace(part)) continue;
             FormationSlot slot = part.FormationSlot;
             FormationMotion.Pose pose = FormationMotion.Place(slot, f.AnchorX, f.AnchorY, f.AnchorRot, leader.Vel, def.Spacing,

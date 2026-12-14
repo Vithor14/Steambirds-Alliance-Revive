@@ -272,6 +272,7 @@ internal sealed class AiGraphView : Panel
             "recentlyHit" => L.T("hit in the last") + " " + num + "s",
             "facingTarget" => L.T("facing") + " ≤ " + num + "°",
             "summonerDead" => L.T("summoner died"),
+            "signaled" => L.T("signaled") + " \"" + Json.Str(c, "signal") + "\"",
             "summonsAtMost" => L.T("summons alive") + " ≤ " + num,
             "siblingsAtMost" => L.T("other summons alive") + " ≤ " + num,
             "legsDone" => L.T("dashes") + " ≥ " + num,

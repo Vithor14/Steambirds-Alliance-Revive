@@ -129,7 +129,8 @@ public static partial class Enemies
             CountSiblings = name => CountSiblings(inst, enemy, name),
             SummonerState = enemy.Summoner != null && inst.Enemies.ContainsKey(enemy.Summoner.ShortId) ? enemy.Summoner.Ai?.State.Id ?? "" : "",
             SummonerDied = SummonerIsGone(inst, enemy),
-            HasSpot = enemy.HasSpot, SpotX = enemy.SpotX, SpotY = enemy.SpotY
+            HasSpot = enemy.HasSpot, SpotX = enemy.SpotX, SpotY = enemy.SpotY,
+            Signals = enemy.Signals
         };
         AiOutput o = ai.Step(sense);
 

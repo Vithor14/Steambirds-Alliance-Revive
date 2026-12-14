@@ -532,6 +532,7 @@ internal sealed class FormationCanvas : Control
         var orders = new List<FormationOrder>();
         FormationRules.Evaluate(file, actors, seen, fired, orders, clock.StateId);
         var shielded = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var signals = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (FormationOrder order in orders)
         {
             if (order.State.Length > 0)
@@ -539,6 +540,8 @@ internal sealed class FormationCanvas : Control
                 clock.GoTo(file, order.State, time);
                 continue;
             }
+            if (order.Signal.Length > 0)
+                signals[order.ActorId] = signals.TryGetValue(order.ActorId, out string? said) ? said + ", " + order.Signal : order.Signal;
             if (order.ClearShield) suppressed.Add(order.ActorId);
             if (order.Shield && !suppressed.Contains(order.ActorId)) shielded[order.ActorId] = order.Effect ?? "";
             if (order.Kill) health[order.ActorId] = 0f;
@@ -565,6 +568,8 @@ internal sealed class FormationCanvas : Control
             }
             TextRenderer.DrawText(g, pair.Key + (summonedIds.Contains(pair.Key) ? "  (" + L.T("summoned") + ")" : ""), Font, new Point(p.X + 16, p.Y - 8),
                 summonedIds.Contains(pair.Key) ? palette.Muted : palette.Text);
+            if (signals.TryGetValue(pair.Key, out string? signal))
+                TextRenderer.DrawText(g, signal, Font, new Point(p.X + 16, p.Y + 6), palette.Accent);
         }
     }
 

@@ -613,6 +613,8 @@ public sealed class AiLibrary
                     }
                     if (c.Max.HasValue && c.Max.Value < c.Value)
                         problems.Add(new AiProblem(false, where + ", state " + s.Id, "condition " + c.Type + ": max is smaller than value"));
+                    if (c.Type == "signaled" && (c.Signal ?? "").Trim().Length == 0)
+                        problems.Add(new AiProblem(false, where + ", state " + s.Id, "condition signaled: no signal is named, so it is never true"));
                     conditions.Add(c);
                 }
                 list.Add(new AiCompiledTransition { To = to, When = conditions.ToArray() });

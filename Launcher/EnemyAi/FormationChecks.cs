@@ -79,6 +79,13 @@ internal static class FormationChecks
             foreach (string named in link.InState ?? new List<string>())
                 if (!known.Contains(named.Trim()))
                     found.Add(new Finding(where, L.F("It only counts in the state \"{0}\", which this formation does not have.", named.Trim()), "links", i));
+            if (link.Signal != null || link.To != null)
+            {
+                if ((link.Signal ?? "").Trim().Length == 0)
+                    found.Add(new Finding(where, L.T("It tells a signal, but Signal names none."), "links", i));
+                if (link.To == null || link.To.Count == 0)
+                    found.Add(new Finding(where, L.T("It tells a signal, but Told pieces names no piece."), "links", i));
+            }
             if (link.Do == null || link.Do.Kind != "state") continue;
             string target = link.Do.Target.Trim();
             if (target.Length == 0)

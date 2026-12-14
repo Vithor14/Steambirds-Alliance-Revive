@@ -34,6 +34,8 @@ public struct AiSense
     // Where the summon line that made the unit said it lands (AiSummonEntry.To): the spot the toss move flies to.
     public bool HasSpot;
     public float SpotX, SpotY;
+    // The words the unit's formation is telling it now (signal links): the signaled condition. Null when it is in none.
+    public ICollection<string>? Signals;
 }
 
 // A summon the AI asks for: the caller creates "Count" units of the type near the summoner.
@@ -91,6 +93,8 @@ public sealed class AiOutput
     // The guns take turns (AiFire.OneAtATime, AiGunTurns); TurnSeconds is the longest turn, 0 = the whole burst.
     public bool OneAtATime;
     public float TurnSeconds;
+    // AiFire.Sweep: every gun waits its own start offset from the beginning of the state.
+    public bool Sweep;
 
     // The unit must blow up now (contact with the player, or a state with selfDestruct).
     public bool Explode;
@@ -128,7 +132,7 @@ public sealed class AiOutput
     public string ShieldEffect = "";
     // Engine plume of the state that is running now ("" = none). Stays for the whole state.
     public string Trail = "";
-    // The move of the state says a formation piece in a follow place flies it itself (AiMove.LeavePlace).
+    // The move of the state says a glued formation piece flies it itself instead of sitting in its place (AiMove.LeavePlace).
     public bool LeavePlace;
 
     // Units to summon this tick (empty most of the time).
@@ -261,6 +265,7 @@ public sealed class AiRuntime
             o.FireEnabled = false;
             o.Guns = Array.Empty<int>();
             o.OneAtATime = false;
+            o.Sweep = false;
             o.Explode = false;
             o.UseBuiltin = false;
             o.Slide = false;
@@ -534,6 +539,9 @@ public sealed class AiRuntime
                 break;
             case "summonerDead":
                 result = s.SummonerDied;
+                break;
+            case "signaled":
+                result = c.Signal.Length > 0 && s.Signals != null && s.Signals.Contains(c.Signal);
                 break;
             case "summonsAtMost":
             {
@@ -1210,6 +1218,7 @@ public sealed class AiRuntime
         o.AimLead = f.AimLead ?? -1f;
         o.OneAtATime = f.OneAtATime;
         o.TurnSeconds = Math.Max(0f, f.TurnSeconds);
+        o.Sweep = f.Sweep;
 
         float radiusExplode = state.Contact.ExplodeRadius;
         o.Explode = state.SelfDestruct && o.Entered ||

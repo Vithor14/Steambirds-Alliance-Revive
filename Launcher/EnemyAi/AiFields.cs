@@ -126,7 +126,7 @@ internal static class AiFields
             note: MoveNote("turnMult", 1, (_, factor) => AiUnitBase.OfUnitTurn(factor)));
         yield return new FieldSpec("move.leavePlace", "Leaves its formation place", FieldKind.Bool)
         {
-            Help = "A piece of a formation in a follow place flies this move by itself while the state lasts, instead of flying to its place; it goes back when a state without this begins (the Irish Setters stop to aim their lasers). Chain, slot, ring and point places are bolted on and ignore it, as does a unit in no formation."
+            Help = "A piece of a formation flies this move by itself while the state lasts, instead of holding its place; it goes back when a state without this begins (the Irish Setters stop to aim their lasers, the Time Ghost's hands leave its body). It works from any glued place (chain, slot, ring, points, follow); a unit in no formation ignores it."
         };
         yield return Number("move.jitter", "Dash angle random", 0, 0, 90, 1, "zigzag: the dash angle varies by up to this many degrees.", UsedBy("zigzag"));
         yield return Number("move.pause", "Pause between dashes (s)", 0, 0, 5, 0.1,
@@ -169,6 +169,11 @@ internal static class AiFields
         yield return Number("fire.turnSeconds", "Longest turn of a gun (s)", 0, 0, 600, 0.5,
             "With One gun at a time. 0 = a gun keeps the turn for its whole burst; a gun that never cools down (an endless stream) keeps it 3 seconds. Another number also cuts a longer burst short: that gun goes into its cooldown and the next one starts.",
             TurnsOn);
+        yield return new FieldSpec("fire.sweep", "Sweep (guns start on their offsets)", FieldKind.Bool)
+        {
+            Help = "On = each gun also waits its own start offset (the game's delay of that mount) after the state begins. A ring of mounts made to fire one after another then sweeps round instead of going off all at once. Guns with no offset are not held back.",
+            EnabledWhen = FireOn
+        };
         yield return Number("fire.rateMult", "Fire rate multiplier", 1, 0, 20, 0.1, "2 = twice as often.", FireOn);
         yield return Number("fire.range", "Shooting range", 0, 0, 500, 1,
             "Distance at which the unit starts to shoot. 0 = the range of the gun. Gray while Always shoots is on (it shoots at any distance) and while Shoots is off.",
@@ -559,6 +564,11 @@ internal static class AiFields
             Help = "summonerInState only: the name of the state of the summoner's AI this condition waits for (the Bomb Kitten's bombs wait for its state \"aim\").",
             EnabledWhen = data => Json.Str(data, "type") == "summonerInState"
         };
+        yield return new FieldSpec("signal", "Signal", FieldKind.Text)
+        {
+            Help = "signaled only: the word a Signal rule of the formation has to be telling this piece (Formation tab, Links).",
+            EnabledWhen = data => Json.Str(data, "type") == "signaled"
+        };
         yield return new FieldSpec("unit", "Count only this unit", FieldKind.Text)
         {
             Help = "summonsAtMost and siblingsAtMost: count summons of this unit name. Empty = every unit. Gray for every other condition.",
@@ -620,7 +630,7 @@ internal static class AiFields
     private static bool ConditionReadsValue(JsonObject data)
     {
         string type = Json.Str(data, "type");
-        return type is not ("always" or "hasTarget" or "summonerInState" or "summonerDead" or "hitInState");
+        return type is not ("always" or "hasTarget" or "summonerInState" or "summonerDead" or "hitInState" or "signaled");
     }
 
     // The weapon fields are read only while the unit shoots ("enabled" is on when it is missing, as in the file reader).
@@ -910,6 +920,7 @@ internal static class AiFields
         List<int> guns = Json.Ints(fire?["guns"]).ToList();
         parts.Add(guns.Count == 0 ? L.T("all guns") : L.F("guns {0}", string.Join(" ", guns.Select(g => "#" + g))));
         if (Json.Bool(fire, "oneAtATime")) parts.Add(L.T("one at a time"));
+        if (Json.Bool(fire, "sweep")) parts.Add(L.T("sweep"));
         if (fire != null && fire["rateMult"] != null && Math.Abs(Json.Num(fire, "rateMult", 1) - 1) > 1e-6)
             parts.Add(L.F("rate x{0}", Json.Num(fire, "rateMult", 1).ToString("0.##", CultureInfo.InvariantCulture)));
         if (Json.Num(Json.ObjOrNull(values, "contact"), "explodeRadius") > 0) parts.Add(L.T("explodes on contact"));
@@ -1005,6 +1016,11 @@ internal static class AiFields
         {
             string wanted = Json.Str(condition, "state").Trim();
             text += " " + (wanted.Length == 0 ? "?" : "\"" + wanted + "\"");
+        }
+        else if (type == "signaled")
+        {
+            string word = Json.Str(condition, "signal").Trim();
+            text += " " + (word.Length == 0 ? "?" : "\"" + word + "\"");
         }
         else if (type != "always" && type != "hasTarget" && type != "hitInState" && type != "summonerDead")
         {

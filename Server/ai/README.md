@@ -17,7 +17,7 @@ ai\
   formations\<id>.json                who is born with a leader, where they sit, and the shield / death / heal links
 ```
 
-A **formation** is not an AI. The leader's AI names it with `"formation": "<id>"`. Pieces that are glued (chain, slot, ring, points) do not fly; their AI only shoots. A formation may also go through `states` (a turn of its ring, a spin of its pieces, links limited to a state): see *States* in `docs/writing-enemy-ai.md`. A formation with `"bindToUnit": true` also attaches when the leader's AI is generic (the train, the Sergeant Pup, the Five Star). `"bindToUnit": false` waits until an AI names the file (the Ambassador body, the spirit vessel example). A member with `"summoned": true` is not born with the leader: a summon line of the leader's AI with the place `member:<id>` creates it later and it joins the formation (see *Summons*). A member `place` of kind `chain` follows the path the leader already flew. `distance` is how far that piece, and each copy of its `count`, sits behind the one in front; 0 uses the formation `spacing`. A member `place` of kind `ring` with `count` 1, repeated at 30 degrees, is a clock face; with `"relative": true` the ring is held to the leader (the angle counts from its nose). A formation can have **states** (`states`, `start`): phases with a duration, a turn of the ring and links limited to them (`inState`, `do.state`); see *States* in `docs/writing-enemy-ai.md`. A state's `push` (`{"<role>": units}`, `"*"` = every ring piece) moves ring pieces away from the leader and keeps them there; a link `"when": {"leaderState": "<id>"}` fires when the leader's AI enters that state of its own; `killAll` and `killBehind` take `delay` and `delayMax` (seconds; each piece rolls its own time between them) as `"do": {"kind": "killAll", "delay": 0.5, "delayMax": 1.5}` (the Ghost Ship uses all three). `"wholeGroup": true` makes a leaderless open-world group of the leader and its pieces spawn as the formation alone. The Formation tab of the launcher edits these files. The old `formations.json` next to the server is still read; a file in this folder wins for the same leader unit.
+A **formation** is not an AI. The leader's AI names it with `"formation": "<id>"`. Pieces that are glued (chain, slot, ring, points) do not fly; their AI only shoots. A formation may also go through `states` (a turn of its ring, a spin of its pieces, links limited to a state): see *States* in `docs/writing-enemy-ai.md`. A formation with `"bindToUnit": true` also attaches when the leader's AI is generic (the train, the Sergeant Pup, the Five Star). `"bindToUnit": false` waits until an AI names the file (the Ambassador body, the spirit vessel example). A member with `"summoned": true` is not born with the leader: a summon line of the leader's AI with the place `member:<id>` creates it later and it joins the formation (see *Summons*). A member `place` of kind `chain` follows the path the leader already flew. `distance` is how far that piece, and each copy of its `count`, sits behind the one in front; 0 uses the formation `spacing`. A member `place` of kind `ring` with `count` 1, repeated at 30 degrees, is a clock face; with `"relative": true` the ring is held to the leader (the angle counts from its nose). A formation can have **states** (`states`, `start`): phases with a duration, a turn of the ring and links limited to them (`inState`, `do.state`); see *States* in `docs/writing-enemy-ai.md`. A state's `push` (`{"<role>": units}`, `"*"` = every ring piece) moves ring pieces away from the leader and keeps them there; a link `"when": {"leaderState": "<id>"}` fires when the leader's AI enters that state of its own; `killAll` and `killBehind` take `delay` and `delayMax` (seconds; each piece rolls its own time between them) as `"do": {"kind": "killAll", "delay": 0.5, "delayMax": 1.5}` (the Ghost Ship uses all three). A link `{"signal": "laser", "to": ["n12"], "inState": [...]}` tells the pieces of `to` (member ids or `role:<name>`) the word `signal` while it holds (the same `while...` fields as a shield); nothing else happens to them, their AI reads it with the `signaled` condition (the Time Ghost's numbers start firing this way). `"wholeGroup": true` makes a leaderless open-world group of the leader and its pieces spawn as the formation alone. The Formation tab of the launcher edits these files. The old `formations.json` next to the server is still read; a file in this folder wins for the same leader unit.
 
 An **AI** is a state machine whose states act like behaviors and change to each other. Its **origin** is the folder it lives in. The server and
 the launcher read every folder inside `brains\` (and `behaviors\`), so a file can be moved between them; the id (the file name) must be
@@ -81,10 +81,10 @@ unit's own speed (1.2 = a fifth faster). The launcher's simulator only approxima
 `speed` is a fraction of the unit's top speed (1 = top speed; the unit type's `speedMultiplier` applies).
 `spin`: 1 clockwise, -1 counter-clockwise, 0 random per unit. `lead` and `interval` are seconds, `distance` is in units.
 
-`leavePlace` (true or false, any mode): for a piece of a formation in a `follow` place. While the state lasts it flies this move
-by itself instead of flying to its place, and it goes back to the place when a state without it begins. The other places (`chain`,
-`slot`, `ring`, `points`) are bolted on and ignore it, as does a unit in no formation. The Irish Setters use it to stop and
-charge their lasers on their own.
+`leavePlace` (true or false, any mode): for a piece of a formation. While the state lasts it flies this move by itself instead
+of holding its place, and it goes back to the place when a state without it begins. It works from any place (`follow`, `chain`,
+`slot`, `ring`, `points`); a unit in no formation ignores it. The Irish Setters use it to stop and charge their lasers on their
+own, and the Time Ghost's numbers and hands to stay where they are or fly at the players.
 
 ### `fire`
 
@@ -95,7 +95,9 @@ player outside a gun's arc, the shot leaves along the mount. A unit that is asle
 the guns take turns in mount order instead of shooting together: one fires its burst and the next starts only while that one is
 cooling down; a gun that cannot shoot passes its turn; nothing changes with a single gun), `turnSeconds` (with `oneAtATime`, the
 longest a gun keeps the turn; `0` = its whole burst, or 3 seconds for an endless stream, a burst of 1000 or more; a gun cut short
-goes into its cooldown).
+goes into its cooldown), `sweep` (`true` = each gun also waits its mount's start offset, the game's `syncOffset`, after the state
+begins: mounts made to fire one after another sweep round instead of going off together after a state that did not shoot; a gun
+with no offset is not held back; the Time Ghost's ring uses it).
 
 ### `contact`
 
@@ -197,6 +199,7 @@ any more). Fire rate and guns of a phase are the state's `fire.rateMult` / `fire
 | `siblingsAtMost` | for a summoned unit, the other live units its summoner summoned number at most `value`. Optional `unit` counts one summon type. True when this unit was not summoned |
 | `legsDone` | this many zigzag dashes have finished in the state, a path has reached this many points, or a `steps` move has finished this many straight steps. It resets when the state starts |
 | `chance` | random: `value` is the probability per second |
+| `signaled` | for a piece of a formation: the formation is telling it the word named in `signal` right now (a `signal` link of the formation file). With `"not": true` the signal stopped. It reads no `value` |
 
 `move.waveAngle` (0 to 80 degrees, 0 = off) and `move.wavePeriod` (seconds for one swing, default 4) make the heading of the moves that fly toward a point (`orbit`, `orbitLeader`, `approach`, `straight`, `wander`, `flee`, `home`, `path`) swing to each side of the straight line, so the unit flies a snake; a formation chain follows the head's path, so a swaying head draws a swaying body (the Catipede, `centipede_ai`). `move.curve` is the turn rate of `arc`. `move.facing` is the heading of `hold` and the heading a `dash` locks when the state starts.
 

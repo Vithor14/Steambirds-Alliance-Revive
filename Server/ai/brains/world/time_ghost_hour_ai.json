@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "id": "time_ghost_hour_ai",
+  "name": "time_ghost_hour_ai",
+  "author": "Steambirds Revive",
+  "description": "The hour hand of the Time Ghost. Inside its body (the time_ghost formation) it turns once every 40 seconds with its one beam, which starts at the centre. When six of the Time Ghost's numbers are dead it leaves the body and flies at the players in wide turns, its beams still on. Reconstruction: the original AI is lost.",
+  "units": ["clockbosshandhour"],
+  "initial": "turn",
+  "states": [
+    {
+      "id": "turn",
+      "move": {"mode": "hold", "face": false, "spinRate": 9},
+      "fire": {"enabled": true, "always": true, "guns": [0]},
+      "shield": true,
+      "transitions": [
+        {"to": "chase", "when": [{"type": "signaled", "signal": "rage"}]}
+      ]
+    },
+    {
+      // A top speed of 2.5 and 36 degrees a second: turns about 4 units wide.
+      "id": "chase",
+      "move": {"mode": "approach", "speed": 1, "topSpeed": 2.5, "turnMult": 0.1, "leavePlace": true},
+      "fire": {"enabled": true, "always": true, "guns": [0]}
+    }
+  ]
+}

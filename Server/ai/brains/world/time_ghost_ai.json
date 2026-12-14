@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "id": "time_ghost_ai",
+  "name": "time_ghost_ai",
+  "author": "Steambirds Revive",
+  "description": "The Time Ghost (clockboss). It does not move or turn and is shielded while the clock around it runs its events (the time_ghost formation); every 15 seconds it throws a ring of twelve shots. When six of its twelve numbers are dead it loses the shield, wanders the arena with the two flame jets of its flanks and throws the ring every 5 seconds. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
+  "units": ["clockboss"],
+  "formation": "time_ghost",
+  "initial": "idle",
+  "states": [
+    {
+      "id": "idle",
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": false},
+      "shield": true,
+      "transitions": [
+        {"to": "fight", "when": [{"type": "playerWithin", "value": 22}]}
+      ]
+    },
+    {
+      // With the ring after it, fifteen seconds. The formation restarts its clock the first time the fight gets here.
+      "id": "fight",
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": false},
+      "shield": true,
+      "transitions": [
+        {"to": "hunt", "when": [{"type": "timeInState", "value": 0.5}, {"type": "summonsAtMost", "value": 6, "role": "number"}]},
+        {"to": "volley", "when": [{"type": "timeInState", "value": 11.5}]}
+      ]
+    },
+    {
+      // The ring: the twelve wedge guns one after another, 0.3 s apart, clockwise (their start offsets, sweep). Longer than the
+      // last offset (3.3 s) and shorter than their reload (3.6 s), so each one shoots once.
+      "id": "volley",
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": true, "always": true, "guns": [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], "sweep": true},
+      "shield": true,
+      "transitions": [
+        {"to": "hunt", "when": [{"type": "summonsAtMost", "value": 6, "role": "number"}]},
+        {"to": "fight", "when": [{"type": "timeInState", "value": 3.5}]}
+      ]
+    },
+    {
+      // Guns 0 and 1 are the flame jets at 120 degrees to each side of the nose.
+      "id": "hunt",
+      "move": {"mode": "wander", "around": "home", "distance": 10, "interval": 6, "speed": 1, "topSpeed": 1.5, "turnMult": 0.2},
+      "fire": {"enabled": true, "always": true, "guns": [0, 1]},
+      "transitions": [
+        {"to": "hunt_volley", "when": [{"type": "timeInState", "value": 1.5}]}
+      ]
+    },
+    {
+      "id": "hunt_volley",
+      "move": {"mode": "wander", "around": "home", "distance": 10, "interval": 6, "speed": 1, "topSpeed": 1.5, "turnMult": 0.2},
+      "fire": {"enabled": true, "always": true, "guns": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], "sweep": true},
+      "transitions": [
+        {"to": "hunt", "when": [{"type": "timeInState", "value": 3.5}]}
+      ]
+    }
+  ]
+}

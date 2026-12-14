@@ -334,6 +334,8 @@ public static partial class Enemies
         public SteambirdsAi.FormationSlot? FormationSlot;
         // A formation link took the shield off. The AI is not allowed to put it back.
         public bool ShieldSuppressed;
+        // The words the formation is telling this piece now (signal links): the "signaled" condition of its AI.
+        public readonly HashSet<string> Signals = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         // A death wreck (Enemies.Wrecks.cs): stands still, plays instant effects, then is destroyed.
         public bool Wreck;
         public byte State;

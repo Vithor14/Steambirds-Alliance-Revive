@@ -182,6 +182,7 @@ Checked in order. `"not": true` flips one condition.
 | `turned` | Pointing at the `hold` or `dash` heading, within `value` degrees. | `value` |
 | `summonerInState` | This unit was summoned and its summoner's AI is in `state` right now. | `state` |
 | `summonerDead` | This unit was summoned and its summoner is dead or gone. False while it lives and for a unit nobody summoned. | nothing |
+| `signaled` | A piece of a formation: the formation is telling it this word now (a `signal` link). `not` = the signal stopped. | `signal` |
 | `summonsAtMost` | Its own live summons number at most `value`. `unit` and `role` filter. | `value`, `unit`, `role` |
 | `siblingsAtMost` | For a summoned unit, its summoner's *other* live summons number at most `value`. | `value`, `unit` |
 | `legsDone` | That many zigzag dashes, path points or `steps` corners in this state. | `value` |
@@ -198,6 +199,8 @@ The trap: a state entered *because* of `recentlyHit` still sees `recentlyHit` on
 ```
 
 `enabled` false means this state does not shoot. `guns` empty means every mount; a list is the mount indexes from `units_config.txt`. `always` true shoots with no player and ignores `range`; the shot still aims at a player who is there, and along the mount otherwise. A unit that is asleep still does not shoot. `rateMult` multiplies the fire rate, `range` 0 is the gun's own, and `aimLead` (how far ahead of a moving player it aims) missing is the unit type's.
+
+`sweep` true: each gun also waits its mount's start offset (the game's `syncOffset`) after the state begins. Use it on a state that turns on a ring of mounts made to fire one after another, after a state that did not shoot: without it they are all loaded and go off together. The state has to last longer than the largest offset, and shorter than the reload if the ring must come out once (the Time Ghost: offsets up to 3.3 s, reload 3.6 s, state 3.5 s).
 
 `oneAtATime` true: the guns take turns instead of shooting together, in mount order. One fires its burst and the next starts only while that one is cooling down, so two never fire at once. A gun that is cooling down, or whose arc or range the player is out of, passes its turn. A gun with an endless stream (a burst of 1000 or more in `units_config.txt`) keeps the turn 3 seconds; `turnSeconds` sets that time and also cuts a longer burst short (a `burst` of 100 at `rof` 2 is 50 seconds of one gun). It changes nothing with a single gun, so check that the unit has two that do damage.
 
@@ -231,7 +234,7 @@ A summoned unit joins the summoner's group and room. In the open world it stays 
 
 ## Formations
 
-A formation is not an AI. It says who is born with the leader, where they sit, and which links tie them together. Each piece still has its own AI. Glued pieces (`chain`, `slot`, `ring`, `points`) do not fly their AI's move; the formation places them, and the AI only shoots. `free` flies its own AI. `follow` flies toward its offset and may stop there (the Sergeant Pup's pods); a state of its AI with `move.leavePlace` makes that piece fly the state's move by itself until a state without it begins (the Irish Setters). `chain` rides the path the leader has already flown, `distance` behind the piece in front (0 uses the file's `spacing`).
+A formation is not an AI. It says who is born with the leader, where they sit, and which links tie them together. Each piece still has its own AI. Glued pieces (`chain`, `slot`, `ring`, `points`) do not fly their AI's move; the formation places them, and the AI only shoots. `free` flies its own AI. `follow` flies toward its offset and may stop there (the Sergeant Pup's pods). A state of a piece's AI with `move.leavePlace`, in any of these places, makes that piece fly the state's move by itself until a state without it begins (the Irish Setters, the Time Ghost's numbers and hands). `chain` rides the path the leader has already flown, `distance` behind the piece in front (0 uses the file's `spacing`).
 
 ```json
 {
@@ -255,7 +258,7 @@ A formation is not an AI. It says who is born with the leader, where they sit, a
 
 A member with `"summoned": true` is not born with the leader. A summon line `member:<id>` creates it later and it joins the formation, including shields and kill links.
 
-Links are one row each. The kinds in use: `shield` while some piece is alive (`whileAlive`, `whileRole`, `whileAnyAlive`; the shielded piece takes no damage, and with an empty `effect` no bubble is shown), `killAll` when a piece dies, `killBehind` when any piece dies (the Catipede: only the pieces behind the dead one), unshield the next shield when a role is first alive and under a health fraction, and heal. The Formation tab's help (F1) is the field-by-field text; the format is `FormationFile.cs` and the link rules are `FormationRules` in `FormationMotion.cs`.
+Links are one row each. The kinds in use: `shield` while some piece is alive (`whileAlive`, `whileRole`, `whileAnyAlive`; the shielded piece takes no damage, and with an empty `effect` no bubble is shown), `killAll` when a piece dies, `killBehind` when any piece dies (the Catipede: only the pieces behind the dead one), unshield the next shield when a role is first alive and under a health fraction, heal, and `signal` (the pieces of `to` are told a word while the link holds, usually limited to some formation states with `inState`; their AI waits for it with the condition `signaled`, so one AI serves a whole ring whose pieces act one after another). The Formation tab's help (F1) is the field-by-field text; the format is `FormationFile.cs` and the link rules are `FormationRules` in `FormationMotion.cs`.
 
 The leader's own flight is its AI. A chain will look like whatever that AI does: a wander, a sway, a dash. Write the leader's AI first, then the formation.
 
@@ -304,6 +307,7 @@ A link takes `"inState": ["turn"]` to count only in those states. Outside them a
 | Pods that fly to a slot and may stop | `formations\world\sergeant_pup.json`, place `follow`. |
 | Followers that keep up with a leader but aim and shoot on their own | `formations\world\laser_setter.json` with `brains\world\lasershipleader_ai.json` and `lasership_ai.json`: place `follow`, `leavePlace` on the aiming states, `killSummonsOnDeath`. The followers' range is a little longer than the leader's because they fly behind it. |
 | A ring that holds, then turns, and opens one shield at a time | `formations\world\sweeper.json`: states, a `relative` ring and shields that wait for the piece before. |
+| A boss with a ring around it that runs timed events: pieces that act one after another, a gap in the shields that travels, hands that break loose | `formations\world	ime_ghost.json` with `brains\world	ime_ghost_ai.json`, `time_ghost_number_ai.json`, `time_ghost_hour_ai.json` and `time_ghost_minute_ai.json`: formation states as a timeline, `signal` links, shields by state, `leaderState` links, `leavePlace` and `sweep`. |
 | A ring that opens and a second one that comes out of the middle; pieces that die one by one after the leader | `formations\world\ghostship.json` with `brains\world\ghostship_ai.json`: two `ring` members (the second `summoned`, `radius` 0.1), a state with `push`, a `leaderState` link and a `killAll` with `delay` and `delayMax`. |
 | Phases, summons on a ring, a shield that waits for siblings | `brains\world\ambassador.json`. Not `formations\world\ambassador_body.json`. |
 
