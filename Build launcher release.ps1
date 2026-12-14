@@ -530,7 +530,7 @@ catch { Fail "recomplauncher.json is not valid JSON: $($_.Exception.Message)" }
 if ($manifest.format -ne 1) { Fail "recomplauncher.json: format must be 1." }
 # The host file of every shipped procedural dungeon is a save (the player's choices survive an update).
 foreach ($hostFile in $hostFilesOfDungeons) {
-    $wanted = "{install}/server/" + $hostFile
+    $wanted = "{data}/server/" + $hostFile
     if (@($manifest.saves) -notcontains $wanted) { Say "  WARNING: recomplauncher.json has no save for $wanted (an update would put the shipped file back)" Yellow }
 }
 CopyFileTo $manifestSource (Join-Path $stage "recomplauncher.json")
