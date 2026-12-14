@@ -92,11 +92,9 @@ public static partial class DungeonServer
     {
         foreach (RoomState room in s.Rooms)
         {
-            // A room the drill wakes stays empty until the drill is inside it. The stone towers of its turrets are
-            // already in the world (SpawnStands); the units themselves fly in, or appear, only then.
-            bool waitsForDrill = s.Drill != null &&
-                string.Equals((room.Encounter.Wakes ?? "").Trim(), "drill", StringComparison.OrdinalIgnoreCase);
-            if (!room.Spawned && !waitsForDrill && DistanceToArea(room.Area, pa, pb) <= SpawnAheadTiles) SpawnRoom(s, room, now, log);
+            // Every room is set up as the pilots come near. A room the drill wakes ("wakes": "drill") waits for the drill
+            // to be inside it (WakeDrillRooms).
+            if (!room.Spawned && DistanceToArea(room.Area, pa, pb) <= SpawnAheadTiles) SpawnRoom(s, room, now, log);
 
             if (!room.Awake && WakesOnEntry(s, room) && room.Area.Contains(pa, pb, WakeMargin))
             {

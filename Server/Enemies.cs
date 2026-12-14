@@ -94,9 +94,9 @@ public static partial class Enemies
         // (a short ring of bullets), so it can hurt. For a mine, pick a "visualEffect" ring (detectionZone_1..3) that matches.
         public float ContactRadius { get; set; } = 1.4f;
         public float ShotRange { get; set; }
-        // The Dig. "shot": while the drill is inside shotRange the unit launches "missile" (a ball the pilots can
+        // The Dig. "shot": while the drill is inside shotRange the unit launches "missile" (a unit the pilots can
         // shoot down; the guns deal 0 in the game data). "blast": the unit flies at the drill and, on contact, blows
-        // up and takes "drillDamage" off it (the magnet bombs and those balls). Empty = it only hunts players.
+        // up and takes "drillDamage" off it (the turret missiles). "planted": a mine. Empty = it only hunts players.
         public string DrillThreat { get; set; } = "";
         public float DrillDamage { get; set; }
         // The Dig. Stone tower this unit stands on (escortturretpillar). It is placed when the dungeon starts; this
@@ -108,12 +108,25 @@ public static partial class Enemies
         // The Dig. Unit a "shot" threat launches at the drill (escortturretmissile). Empty = the old instant damage.
         public string Missile { get; set; } = "";
         // The Dig, from the map's values when the type does not set them. CruiseSpeed: a missile whose config speed is 0.
-        // MissileGap: seconds between balls. ArriveSpeed: how fast a unit flies in. DrillFraction: share of the drill's
+        // MissileGap: seconds between missiles. ArriveSpeed: how fast a unit flies in. DrillFraction: share of the drill's
         // health a planted mine takes (0.05 = 5 percent).
         public float CruiseSpeed { get; set; }
         public float MissileGap { get; set; }
         public float ArriveSpeed { get; set; }
         public float DrillFraction { get; set; }
+        // The Dig, a planted mine. Inside DrillWarningDistance of the drill it wears DrillWarningEffect (a statefulEffects
+        // name); inside DrillChaseDistance it leaves its place and flies at the drill at DrillChaseSpeed until it touches it
+        // (contactRadius). 0 = no ring, never moves.
+        public string DrillWarningEffect { get; set; } = "";
+        public float DrillWarningDistance { get; set; }
+        public float DrillChaseDistance { get; set; }
+        public float DrillChaseSpeed { get; set; }
+        // The unit also shoots its guns that deal no damage, all the time it is awake: they only draw something (the fire
+        // behind The Dig's turret missiles).
+        public bool DrawsHarmlessGuns { get; set; }
+        // The unit shoots at its guns' own rates: the dungeons' bullet limit (dungeons.json, maxBulletsPerSecond) does not
+        // slow it. For a boss whose beam has to stay up (the Buried Guardian's lasers).
+        public bool IgnoreBulletLimit { get; set; }
         public float AimLead { get; set; }
         public float FirstShotDelay { get; set; } = 1.5f;
         public bool FreeAim { get; set; }
@@ -121,6 +134,12 @@ public static partial class Enemies
         // Behavior "route": name of a path of the map ("routes" of the dungeon file). The unit flies along it, point after point,
         // and starts again at the first one (a boss that circles a ring). Filled in by DungeonMapData from "routes".
         public string Route { get; set; } = "";
+        // The route is flown once: from its first point to its last one, where the unit stays. Off: round and round.
+        public bool RouteStops { get; set; }
+        // The Dig. > 0: the drill follows this unit (a boss that backs down the tunnel). The drill does not stop for its
+        // fight, it only waits when it gets this close behind; and the unit flies its route only while the drill is that
+        // close, so it never runs off from it.
+        public float DrillFollowDistance { get; set; }
         [JsonIgnore]
         public List<(float X, float Y)>? RoutePoints { get; set; }
         public List<int> Guns { get; set; } = new List<int>();
@@ -345,6 +364,8 @@ public static partial class Enemies
         public Enemy? Leader;
         // Next point of the route (behavior "route").
         public int RouteIndex = -1;
+        // A route flown once ("routeStops") that reached its last point.
+        public bool RouteDone;
 
         // A unit that became another unit (Enemies.Become.cs) is taken away from every client and shown again as the new one when this
         // time comes: until then no player is told about it and no update is sent. RespawnPending: the spawn is still to be sent.
@@ -369,6 +390,8 @@ public static partial class Enemies
         // Flying in to Home (The Dig): from the start or the far end of the route, then it fights from there.
         public bool Arriving;
         public float ArriveSpeed;
+        // A planted mine of The Dig that the drill came close to: it flies at it from now on.
+        public bool DrillChasing;
         // Next time a turret with no gun mount may launch another ball (The Dig).
         public double NextMissile;
 
@@ -438,7 +461,7 @@ public static partial class Enemies
         public bool Done;
 
         public readonly Dictionary<int, Enemy> Enemies = new Dictionary<int, Enemy>();
-        // Most living enemies at once (the map's "values.maxEnemies" can raise it: SetMaxEnemies).
+        // Most living enemies at once (a dungeon raises it to fit its map, the open world to fit its density: SetMaxEnemies).
         public int MaxEnemies = MaxEnemiesPerInstance;
         public double LastTick;
         public double LastSend;
@@ -515,7 +538,7 @@ public static partial class Enemies
 
     private const double TickInterval = 0.05;     // AI: 20 times per second
     private const double SendInterval = 0.1;     // UpdateUnitsBatch: 10 times per second
-    private const int MaxEnemiesPerInstance = 140;   // dungeons: walls of the gates + the rooms near the player
+    private const int MaxEnemiesPerInstance = 140;   // what an instance starts with, until SetMaxEnemies
 
     // Margins of a room's area, in units: the edge wall takes up 3 units (one sub-cell).
     private const float DestMargin = 5f;

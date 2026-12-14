@@ -421,17 +421,8 @@ public static class DungeonMapData
     }
 
     // The Dig is whatever map has a drill. The game data names the units; what they did lived on the original server,
-    // so a map that does not say otherwise gets that behavior here (towers, fly-ins, balls, the green circle).
-    private static readonly HashSet<string> DigFromEnd = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-    {
-        "escortgrunt1", "escortgrunt1fat", "escortgrunt2", "escortgrunt2fat", "escortgrunt3", "escortgrunt3_noxp"
-    };
-
-    private static readonly HashSet<string> DigFromStart = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-    {
-        "escortspotter1", "escortspotter2"
-    };
-
+    // so a map that does not say otherwise gets that behavior here (towers, mines, missiles, the green circle). Its enemies
+    // are placed like any dungeon's: they wait where the map puts them. A type that names "arrive" still flies in.
     private static void ApplyDigDefaults(Loaded data)
     {
         bool dig = false;
@@ -474,35 +465,41 @@ public static class DungeonMapData
             {
                 // A mine stays where it was placed. "blast" was the old reconstruction (it chased the drill).
                 if (type.DrillThreat.Length == 0 || type.DrillThreat == "blast") type.DrillThreat = "planted";
-                if (type.VisualEffect.Length == 0) type.VisualEffect = "enemyEffect_DamageZone_small";
-                if (type.Arrive.Length == 0) type.Arrive = "pop";
-                type.ArriveSpeed = DigNumber(data, "drillMineRiseSpeed", "drillPopSpeed", 14f);
+                if (type.Arrive.Length > 0) type.ArriveSpeed = DigNumber(data, "drillMineRiseSpeed", "drillPopSpeed", 14f);
                 type.Behavior = "idle";
                 if (type.Ai.Length == 0 || type.Ai == "generic_charge") type.Ai = "generic_idle";
-                float mineRadius = DigNumber(data, "drillMineExplosionDistance", "drillMineRadius", 2.5f);
+                float mineRadius = DigNumber(data, "drillMineExplosionDistance", "drillMineRadius", 1.5f);
                 if (mineRadius > 0f) type.ContactRadius = mineRadius;
+                // Nothing is drawn around a mine until the drill comes: then the game's double red ring, and the mine goes for it.
+                if (type.DrillWarningEffect.Length == 0) type.DrillWarningEffect = "weakspot_stateful";
+                if (type.DrillWarningDistance <= 0f) type.DrillWarningDistance = DigNumber(data, "drillMineRingDistance", "", 3.5f);
+                if (type.DrillChaseDistance <= 0f) type.DrillChaseDistance = DigNumber(data, "drillMineChaseDistance", "", 3f);
+                if (type.DrillChaseSpeed <= 0f) type.DrillChaseSpeed = DigNumber(data, "drillMineChaseSpeed", "", 3f);
                 type.DrillFraction = DigNumber(data, "drillMineShareOfDrillHealth", "drillMineFraction", 0.05f);
+            }
+            else if (template == "escortturretmissile" || template == "escortgoliathmissile")
+            {
+                // Their gun deals nothing: fired all the time, it is the fire that trails behind the missile.
+                type.DrawsHarmlessGuns = true;
+            }
+            else if (template == "escortevilorb")
+            {
+                // The Buried Guardian's lasers close the passage: under the dungeons' bullet limit they would blink.
+                type.IgnoreBulletLimit = true;
             }
             else if (template == "escorthealdrone" || template == "escortmission")
             {
                 if (type.VisualEffect.Length == 0) type.VisualEffect = "detectionZoneFriendly_1";
             }
-            else if (DigFromEnd.Contains(template) && type.Arrive.Length == 0)
-            {
-                type.Arrive = "end";
-            }
-            else if (DigFromStart.Contains(template) && type.Arrive.Length == 0)
-            {
-                type.Arrive = "start";
-            }
         }
 
         if (data.Types.TryGetValue("escortturretmissile", out Enemies.EnemyType? speedBall))
         {
-            float missileSpeed = DigNumber(data, "drillTurretBallSpeed", "drillMissileSpeed", 1f);
+            float missileSpeed = TurretMissileSpeed(data);
             if (missileSpeed > 0f) speedBall.CruiseSpeed = missileSpeed;
         }
-        float gap = DigNumber(data, "drillSecondsBetweenTurretBalls", "drillMissileGap", 3.2f);
+        float gap = DigNumber(data, "drillSecondsBetweenTurretMissiles", "drillSecondsBetweenTurretBalls",
+            DigNumber(data, "drillMissileGap", "", 3.2f));
         float fly = DigNumber(data, "drillFlyInSpeed", "drillFlySpeed", 10f);
         foreach (Enemies.EnemyType type in data.Types.Values)
         {
@@ -520,17 +517,20 @@ public static class DungeonMapData
         }
         if (data.Types.TryGetValue("escortturretmissile", out Enemies.EnemyType? ball))
         {
-            if (ball.VisualEffect.Length == 0) ball.VisualEffect = "fireball";
             if (ball.DrillThreat.Length == 0) ball.DrillThreat = "blast";
             if (ball.DrillDamage <= 0f) ball.DrillDamage = 20f;
             ball.FirstShotDelay = 0f;
             ball.PassesWalls = true;
             ball.FreeRoam = true;
-            if (ball.CruiseSpeed <= 0f) ball.CruiseSpeed = DigNumber(data, "drillTurretBallSpeed", "drillMissileSpeed", 1f);
+            if (ball.CruiseSpeed <= 0f) ball.CruiseSpeed = TurretMissileSpeed(data);
             if (data.Extras.TryGetValue("escortturretmissile", out UnitExtras? ballExtras))
                 ballExtras.ExcludeFromRoomClear = true;
         }
     }
+
+    // Maps written before may say "drillTurretBallSpeed" or "drillMissileSpeed".
+    private static float TurretMissileSpeed(Loaded data) =>
+        DigNumber(data, "drillTurretMissileSpeed", "drillTurretBallSpeed", DigNumber(data, "drillMissileSpeed", "", 1f));
 
     // "previous" is the key these maps used before the names were spelled out. A file that still has it keeps working.
     private static float DigNumber(Loaded data, string name, string previous, float fallback)

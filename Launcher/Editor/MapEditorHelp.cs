@@ -157,7 +157,7 @@ internal static class MapEditorHelp
             "## Line",
             "A line at a v value. A room can wake up when a player crosses it (Rooms tab, Wake-up line).",
             "## Route",
-            "Click to add points to a path; Esc ends it. A route is the path of the drill of The Dig. Other uses of routes (units that follow a route) are not active in the server yet.",
+            "Click to add points to a path; Esc ends it. A route is the path of the drill of The Dig, or of a unit that follows one (its behavior or its AI flies the route).",
             "## Sign",
             "A text on the floor, shown to the player when the plane comes near it (inside its radius). The text is a key of the client's lore table."),
 

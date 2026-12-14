@@ -57,6 +57,8 @@ public static partial class DungeonServer
         public bool ToldAttack;
         public bool ToldHalf;
         public bool Healing;
+        public double HealIconAt;                    // when the health cross goes up again while the drones keep healing
+        public bool ToldBehind;                      // said once that the drill waits behind a unit it follows
         public readonly HashSet<int> CalledDrones = new HashSet<int>();
         public float LastX;
         public float LastY;
@@ -238,14 +240,22 @@ public static partial class DungeonServer
 
         if (hold.Length == 0)
         {
-            // A boss or miniboss of a room the drill woke: it does not move until the room is clear (the milestones).
+            // A boss or miniboss of a room the drill woke: it does not move until the room is clear (the milestones). Not for
+            // a boss the drill follows ("drillFollowDistance").
             RoomState? fight = s.Rooms.FirstOrDefault(r => r.Awake && !r.Cleared && (r.Encounter.Boss || r.Encounter.Miniboss) &&
-                string.Equals((r.Encounter.Wakes ?? "").Trim(), "drill", StringComparison.OrdinalIgnoreCase));
+                string.Equals((r.Encounter.Wakes ?? "").Trim(), "drill", StringComparison.OrdinalIgnoreCase) && !HasFollowedUnit(s, r));
             if (fight != null)
             {
                 hold = "fight:" + fight.Name;
                 message = "The drill stops: defeat the " + (fight.Encounter.Boss ? "boss" : "miniboss") + "!";
             }
+        }
+
+        if (hold.Length == 0 && UnitInTheWay(s, d, along) is string ahead)
+        {
+            hold = "behind:" + ahead;
+            if (!d.ToldBehind) message = "The drill waits behind the " + ahead + ". Defeat it!";
+            d.ToldBehind = true;
         }
 
         GateState? wall = null;
@@ -278,6 +288,33 @@ public static partial class DungeonServer
         SetDrillState(s, d, hold.Length > 0 ? hold : "moving", message, log);
     }
 
+    // A room the map places such a unit in never holds the drill, before or after that unit dies.
+    private static bool HasFollowedUnit(Session s, RoomState room) =>
+        room.Encounter.Enemies?.Any(placed => FollowDistance(s, placed.Type) > 0f) == true;
+
+    private static float FollowDistance(Session s, string type) =>
+        Enemies.GetEnemyType(s.Data!.Key(type))?.DrillFollowDistance ?? 0f;
+
+    // The name of a unit the drill follows that is too close ahead of it, or null. A moving drill only stops a little
+    // closer than the distance it starts again at, so it does not stutter behind a unit that goes at its speed.
+    private static string? UnitInTheWay(Session s, DrillState d, float along)
+    {
+        if (s.Data == null) return null;
+        bool waiting = d.State.StartsWith("behind:", StringComparison.Ordinal);
+        foreach (Tracked t in s.Units.Values)
+        {
+            if (t.Gone) continue;
+            float follow = FollowDistance(s, t.Type);
+            if (follow <= 0f || Enemies.IsAsleep(s.Connection, t.Id)) continue;
+            if (!Enemies.GetPosition(s.Connection, t.Id, out float x, out float y)) continue;
+            float gap = RouteAlong(d, x, y) - along;
+            if (gap > 0f && gap < (waiting ? follow : follow - 1f)) return Enemies.GetEnemyType(s.Data.Key(t.Type))!.Name;
+        }
+        return null;
+    }
+
+    private const double HealIconSeconds = 4.0;   // the health cross is shown again this often while the drones heal
+
     // A type whose "target" is the drill stays where it was placed until a pilot enters its green circle
     // (drillHealCallRadius, the same size as detectionZoneFriendly_3). Then it flies to the drill and heals it while
     // it stays inside the drill's circle. Each point restored costs the drone the same health, so it dies when spent.
@@ -290,6 +327,7 @@ public static partial class DungeonServer
         float cost = DrillValue(s, "drillDroneHealthSpentPerHealPoint", "drillHealCost", 1f);
         bool wasHealing = d.Healing;
         bool healed = false;
+        var healers = new List<int>();
         int healer = 0;
         string healerType = "";
         foreach (Tracked t in s.Units.Values)
@@ -324,6 +362,7 @@ public static partial class DungeonServer
             if (!Enemies.Heal(s.Connection, d.Id, give)) continue;
             Enemies.TakeDamage(s.Connection, t.Id, spend, now, log);
             healed = true;
+            healers.Add(t.Id);
             if (healer == 0)
             {
                 healer = t.Id;
@@ -337,6 +376,12 @@ public static partial class DungeonServer
             log("DUNGEON", "[dungeon] drill: repair drones are healing it");
         }
         d.Healing = healed;
+
+        // The health cross over the drill and over the drones that are healing it (the icon stays up for 5 seconds).
+        if (!healed || now < d.HealIconAt) return;
+        d.HealIconAt = now + HealIconSeconds;
+        Enemies.Emote(s.Connection, d.Id, "Enemy_Health");
+        foreach (int drone in healers) Enemies.Emote(s.Connection, drone, "Enemy_Health");
     }
 
     private static bool PilotNear(Session s, float x, float y, float radius)
@@ -481,8 +526,12 @@ public static partial class DungeonServer
         }
     }
 
-    // Stone towers under every turret. They are in the world from the start; the turret appears on one when the drill
-    // reaches that room. A unit with "stand" names the tower type.
+    // The heading of a stone tower. The floor of a map is turned 45 degrees in the world, so a tower that took its turret's
+    // heading stood corner-on; the original's show a square top, upright on the screen, with the pipes toward the camera.
+    private const float StandHeading = 180f;
+
+    // Stone towers under every turret. They are in the world from the start; the turret appears on one with the rest of
+    // its room. A unit with "stand" names the tower type.
     private static void SpawnStands(Session s, double now, Action<string, string> log)
     {
         if (s.Data == null || s.Drill == null) return;
@@ -495,7 +544,7 @@ public static partial class DungeonServer
                 if (!s.Data.Types.TryGetValue(placed.Type, out Enemies.EnemyType? type) || type.Stand.Length == 0) continue;
                 foreach (DungeonMapData.PosDef pos in placed.Pos ?? new List<DungeonMapData.PosDef>())
                 {
-                    if (SpawnAtGrid(s, type.Stand, pos.U, pos.V, pos.Rot, room, false, false, 0, now, log) != 0) made++;
+                    if (SpawnAtGrid(s, type.Stand, pos.U, pos.V, StandHeading, room, false, false, 0, now, log) != 0) made++;
                 }
             }
         }

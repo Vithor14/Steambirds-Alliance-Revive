@@ -352,6 +352,16 @@ public static partial class Enemies
     // gives (5 s); the enemy quick chats are not isInChat, so nothing goes to the chat panel. "Enemy_Exclamation" is the red "!".
     private const ushort MsgClientProximityChat = 1612;
 
+    // A quick chat icon over one unit, for the dungeon server (the drill and its repair drones show the health cross).
+    public static void Emote(NetConnection connection, int shortId, string quickChat)
+    {
+        lock (Game.Lock)
+        {
+            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return;
+            if (inst.Enemies.TryGetValue(shortId, out Enemy? enemy)) ShowEmote(inst, enemy, quickChat);
+        }
+    }
+
     private static void ShowEmote(Instance inst, Enemy enemy, string quickChat)
     {
         NetOutgoingMessage m = inst.Server.CreateMessage();

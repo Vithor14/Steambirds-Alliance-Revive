@@ -3,7 +3,7 @@
   "id": "dungeon_rescue_escortevilorb",
   "name": "dungeon_rescue_escortevilorb",
   "author": "Steambirds Revive",
-  "description": "The phases of Buried Guardian as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (dungeon_rescue.json).",
+  "description": "Reconstruction from videos of the original: the guardian backs down the last tunnel on the route of the map, at the speed of the drill, turned toward it, and stops before the reward room. A laser to each side closes the passage (gun 1), with a slow ring of bullets (gun 0) and an aimed stream (gun 2). Each phase starts when the health goes under its limit; in the last one the faster ring (gun 3) replaces the slow one. The charge gun (4) is left out. Keep the built-in route flight in every state where it backs away.",
   "units": ["escortevilorb"],
   "initial": "main",
   "states": [
@@ -11,10 +11,12 @@
       "id": "main",
       "move": {
         "mode": "builtin",
-        "builtin": "circle"
+        "builtin": "route",
+        "topSpeed": 1
       },
       "fire": {
-        "enabled": true
+        "enabled": true,
+        "guns": [0, 1, 2]
       },
       "transitions": [
         {
@@ -32,10 +34,12 @@
       "id": "phase1",
       "move": {
         "mode": "builtin",
-        "builtin": "circle"
+        "builtin": "route",
+        "topSpeed": 1
       },
       "fire": {
-        "enabled": true
+        "enabled": true,
+        "guns": [0, 1, 2]
       },
       "summon": "escortgrunt3_noxp",
       "summonCount": 3,
@@ -55,10 +59,12 @@
       "id": "phase2",
       "move": {
         "mode": "builtin",
-        "builtin": "circle"
+        "builtin": "route",
+        "topSpeed": 1
       },
       "fire": {
-        "enabled": true
+        "enabled": true,
+        "guns": [1, 2, 3]
       },
       "summon": "escortturretmissile",
       "summonCount": 4

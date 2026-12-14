@@ -264,6 +264,12 @@ public static partial class DungeonServer
         // The enemies stop at the walls of the map inside their room (pillars, narrowings), not only at the room's edge.
         Enemies.SetWallTest(s.Server, s.Connection, Role, Enemies.WallTestOf(() => s.Plant), now);
 
+        // The unit limit goes up before anything is created: the walls of the gates are units too.
+        if (s.Data?.File.Values != null && s.Data.File.Values.TryGetValue("maxEnemies", out float maxEnemies) && maxEnemies > 0f)
+            Enemies.SetMaxEnemies(s.Server, s.Connection, Role, (int)maxEnemies, now);
+        else if (s.Data != null)
+            Enemies.SetMaxEnemies(s.Server, s.Connection, Role, DungeonUnitCap(s), now);
+
         int pieces = 0;
         foreach (GateState gate in s.Gates)
         {
@@ -273,8 +279,6 @@ public static partial class DungeonServer
 
         float tier = 0f;
         if (s.Data?.File.Values != null) s.Data.File.Values.TryGetValue("tier", out tier);
-        if (s.Data?.File.Values != null && s.Data.File.Values.TryGetValue("maxEnemies", out float maxEnemies) && maxEnemies > 0f)
-            Enemies.SetMaxEnemies(s.Server, s.Connection, Role, (int)maxEnemies, now);
         SpawnBuildings(s, now, log);
         SpawnDrill(s, now, log);
         SpawnStands(s, now, log);
@@ -283,6 +287,28 @@ public static partial class DungeonServer
         if (s.Notice.Length > 0) Chat(s, s.Notice);
         log("DUNGEON", "[dungeon] " + s.Entry.Label + " started: " + pieces + " wall piece(s) in " + s.Gates.Count + " gate(s)");
         Tick(s, now, log);
+    }
+
+    // How many units of a dungeon may be alive at once: everything its map places (the walls of the gates and the towers
+    // under turrets are units too) and 200 more for missiles and summons. So a map never loses a unit to the limit, however
+    // big it is; what is left of it only stops summons that would never end. A map that says "maxEnemies" decides instead.
+    private static int DungeonUnitCap(Session s)
+    {
+        DungeonMapData.Loaded data = s.Data!;
+        int units = 200 + s.Gates.Sum(gate => gate.Pieces.Count);
+        var groups = new List<DungeonMapData.PlacedUnits>(data.FreeEnemies);
+        foreach (DungeonMapData.EncounterDef encounter in data.Encounters)
+        {
+            groups.AddRange(encounter.Enemies ?? new List<DungeonMapData.PlacedUnits>());
+            foreach (DungeonMapData.WaveDef wave in encounter.Waves ?? new List<DungeonMapData.WaveDef>())
+                groups.AddRange(wave.Groups ?? new List<DungeonMapData.PlacedUnits>());
+        }
+        foreach (DungeonMapData.PlacedUnits placed in groups)
+        {
+            bool stands = data.Types.TryGetValue(placed.Type, out Enemies.EnemyType? type) && type.Stand.Length > 0;
+            units += (placed.Pos?.Count ?? 0) * (stands ? 2 : 1);
+        }
+        return units;
     }
 
     private static int SpawnGate(Session s, GateState gate, bool invulnerable, double now, Action<string, string> log)

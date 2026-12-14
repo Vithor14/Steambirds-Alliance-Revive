@@ -426,6 +426,8 @@ internal sealed class UnitTypesPage : EditorPage
         yield return Number("firstShotDelay", "Delay of the first shot (s)", "Seconds the unit waits before its first shot after it wakes up.");
         yield return new FieldSpec("freeAim", "Free aim", FieldKind.Bool) { Help = "The guns aim at the player on their own instead of pointing where the unit faces." };
         yield return new FieldSpec("homingBullets", "Homing bullets", FieldKind.Bool) { Help = "The bullets steer toward the player after they are fired." };
+        yield return new FieldSpec("drawsHarmlessGuns", "Shows its harmless guns", FieldKind.Bool) { Help = "The unit also shoots its guns that deal no damage, all the time it is awake: they only draw something, such as the fire behind The Dig's missiles (always on for those)." };
+        yield return new FieldSpec("ignoreBulletLimit", "Ignores the bullet limit", FieldKind.Bool) { Help = "The unit shoots at its guns' own rates: the host's limit of bullets per second in dungeons does not slow it (a beam that has to stay up; always on for the Buried Guardian)." };
 
         yield return FieldSpec.Header("The Dig");
         yield return new FieldSpec("drillThreat", "Threat to the drill", FieldKind.Choice)
@@ -434,15 +436,23 @@ internal sealed class UnitTypesPage : EditorPage
             AllowEmpty = true,
             PlainIds = true,
             ChoiceLabel = DigThreatLabel,
-            Help = "Empty = this unit only hunts players. Shot = while the drill is in range it launches Launches (or the guns hurt the drill, when that is empty). Blast = it flies at the drill and blows up on contact. Planted = it stays still with its visual effect and blows up when the drill comes within the contact radius, for Drill fraction of the drill's health (a mine)."
+            Help = "Empty = this unit only hunts players. Shot = while the drill is in range it launches Launches (or the guns hurt the drill, when that is empty). Blast = it flies at the drill and blows up on contact. Planted = a mine: it stays still until the drill comes near (Warning ring, Chase distance), then flies at it and blows up within the contact radius, for Drill fraction of the drill's health."
         };
         yield return Number("drillDamage", "Drill damage", "Points one shot or one blast takes off the drill. A planted mine uses Drill fraction of the map instead, when that value is set.");
-        yield return Number("shotRange", "Shot range", "How close the drill has to be before a Shot unit launches balls. Empty = 16.");
+        yield return Number("shotRange", "Shot range", "How close the drill has to be before a Shot unit launches missiles. Empty = 16.");
         yield return Number("contactRadius", "Contact radius", "How close a planted mine or a blast has to be to go off. Empty = the type's own radius.");
+        yield return new FieldSpec("drillWarningEffect", "Warning ring", FieldKind.Effect)
+        {
+            Help = "Planted mine: the effect it wears while the drill is near. Empty = the game's double red ring."
+        };
+        yield return Number("drillWarningDistance", "Ring distance", "Planted mine: how close the drill has to be for the warning ring. Empty = the map's drillMineRingDistance (3.5).");
+        yield return Number("drillChaseDistance", "Chase distance", "Planted mine: how close the drill has to be for it to leave its place and fly at it. Empty = the map's drillMineChaseDistance (3).");
+        yield return Number("drillChaseSpeed", "Chase speed", "Planted mine: how fast it flies at the drill. Empty = the map's drillMineChaseSpeed (3).");
+        yield return Number("drillFollowDistance", "Drill follows at", "A boss that backs down the tunnel on its route: the drill does not stop for its fight, it follows and only waits when it gets this close behind; the unit moves only while the drill is about that close. Empty = the drill stops for it as usual.");
         yield return new FieldSpec("stand", "Stands on", FieldKind.Asset)
         {
             Catalog = Context.TypeCatalog,
-            Help = "Unit type of the stone tower placed at this unit's point when the dungeon starts. The unit itself appears on it when the room wakes. Empty = no tower."
+            Help = "Unit type of the stone tower placed at this unit's point when the dungeon starts. The unit itself appears on it with its room. Empty = no tower."
         };
         yield return new FieldSpec("arrive", "Flies in from", FieldKind.Choice)
         {
@@ -450,7 +460,7 @@ internal sealed class UnitTypesPage : EditorPage
             AllowEmpty = true,
             PlainIds = true,
             ChoiceLabel = DigArriveLabel,
-            Help = "Empty = appears at its point (a turret, a boss). End = the pack flies in from past the far end of the drill route (grunts). Start = from before the entrance (spotters). Ends = alternates those two. Rocket = from past the far end, fast. Pop = a short rise just before the point (a mine coming up out of the floor)."
+            Help = "Empty = it waits at its point, like in any dungeon. End = the pack flies in from past the far end of the drill route. Start = from before the entrance. Ends = alternates those two. Rocket = from past the far end, fast. Pop = a short rise just before the point."
         };
         yield return new FieldSpec("missile", "Launches", FieldKind.Asset)
         {
@@ -459,7 +469,8 @@ internal sealed class UnitTypesPage : EditorPage
         };
 
         yield return FieldSpec.Header("Escort and patrol (built-in behaviors)");
-        yield return new FieldSpec("route", "Route", FieldKind.EditableChoice) { Choices = Context.RouteNames, Help = "The route is not used by the server yet." };
+        yield return new FieldSpec("route", "Route", FieldKind.EditableChoice) { Choices = Context.RouteNames, Help = "Route (Points tab) a unit with the route flight follows: its behavior, or the built-in route flight of its AI." };
+        yield return new FieldSpec("routeStops", "Stops at the route's end", FieldKind.Bool) { Help = "On: the route is flown once, from its first point to its last one, where the unit stays, turned the way it arrived. Off: round and round." };
         yield return new FieldSpec("target", "Target", FieldKind.Text) { Help = "Name of a point, group or unit type the unit goes for (the built-in escort and patrol behaviors of the map; an AI has no escort or patrol mode)." };
 
         yield return FieldSpec.Header("Health and speed");
@@ -474,7 +485,7 @@ internal sealed class UnitTypesPage : EditorPage
 
     private static string DigThreatLabel(string id) => id switch
     {
-        "shot" => L.T("Shot (launches a ball)"),
+        "shot" => L.T("Shot (launches a missile)"),
         "blast" => L.T("Blast (flies at the drill)"),
         "planted" => L.T("Planted (waits, then blows up)"),
         _ => id

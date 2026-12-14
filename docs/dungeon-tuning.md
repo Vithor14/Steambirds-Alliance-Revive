@@ -15,6 +15,12 @@ Laser Playground, The Arena and Home for Special Children). On 23/11, with the 4
 | `fireRateScale` | `1` | Multiplies every fire rate of dungeon enemies |
 | `maxBulletsPerSecond` | `10` | Most bullets per second one dungeon unit may put out; its active guns slow down together until it fits (`0` = no limit) |
 
+**Units alive at once (14/12).** There is no host setting. A dungeon takes everything its map places (walls of gates and towers under
+turrets included) plus 200 for missiles and summons (`DungeonServer.DungeonUnitCap`), so no map, however big, loses a unit to the limit; what
+is left of the limit only stops summons that would never end. A map's `values.maxEnemies` still decides instead. Before, the limit was a fixed
+140 (a safety number of this server, not of the game): units past it were silently not created, only logged. The open world has its own rule
+(`docs/open-world.md`).
+
 Why the bullet limit: the original units picked ONE gun pattern at a time with a state machine that is in no client build
 (only the 190426 build had part of it; see `docs/dungeon-server.md`). The server fires every gun of the template together, so the Slicer (`mazedrawer`, four
 guns) put out ~70 bullets per second and SN-Z ~50. `Enemies.Ai.cs` `DungeonFireScale` does the math per unit, per shot.

@@ -221,7 +221,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `pulser` - Plague Reactor
 - [ ] `pulserminion` - Fever Virus
 - [ ] `sweeper` - Disinfector - **leads formation** `sweeper`
-- [x] `sweeperminion` - Disinfector - AI `sweeperminion_ai`, `world_formation_turret` - **part of formation** `sweeper`
+- [x] `sweeperminion` - Disinfector - AI `world_formation_turret` - **part of formation** `sweeper`
 
 ## Open world: Egyptian Dig
 

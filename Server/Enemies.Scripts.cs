@@ -570,8 +570,8 @@ public static partial class Enemies
         }
     }
 
-    // Most living enemies of this instance at once (default 140: a normal dungeon only has the rooms near the player alive).
-    // A map that wants more (a catalog of every enemy, for example) says so in its "values": {"maxEnemies": 1000}.
+    // Most living enemies of this instance at once (140 until this is called). A dungeon asks for what its map places
+    // (DungeonServer.DungeonUnitCap) or for the number in its "values": {"maxEnemies": 1000}.
     public static void SetMaxEnemies(NetServer server, NetConnection connection, string role, int count, double now)
     {
         lock (Game.Lock)

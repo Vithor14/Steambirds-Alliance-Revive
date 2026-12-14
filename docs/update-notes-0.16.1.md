@@ -4,7 +4,46 @@
 
 Base: 0.16.0 (14/12/2026). Client **201219.1413**. Steambirds Quieter **1.36.0**.
 
-The editors of CREATE were redone to be easier to read and use. No feature was removed: some moved or are shown another way. The game and the server behave as before. Checked in the launcher window in the dark and light themes, in English and Portuguese.
+The editors of CREATE were redone to be easier to read and use. No feature was removed: some moved or are shown another way. Checked in the launcher window in the dark and light themes, in English and Portuguese. In the game, The Dig was fixed (below); not played yet.
+
+## Dungeons
+
+**No more silent unit limit.**
+An instance could keep 140 units alive and the ones past it were simply not created. A dungeon now takes everything its map places, plus 200 for missiles and summons, so big maps and procedural dungeons do not lose enemies. A map's `values.maxEnemies` still sets another number.
+
+## The Dig
+
+**Enemies and turrets that never appeared.**
+The walls of the drill's gates and the stone towers are units too, and they took most of the 140 an instance may have, so whole rooms came up empty. An instance of The Dig now takes every unit its map places.
+
+**Enemies are placed like in any dungeon.**
+They wait where the map puts them and wake when the drill gets into their room. Grunts, spotters and mines no longer fly or pop in (a unit type can still ask for it with `arrive`).
+
+**Mines.**
+No effect on the floor before them. When the drill is within 3.5 a mine shows the game's double red ring; within 3 it flies at the drill and blows up on touching it (new map values `drillMineRingDistance`, `drillMineChaseDistance`, `drillMineChaseSpeed`; `drillMineExplosionDistance` is now 1.5).
+
+**Turret missiles.**
+They trail fire again instead of looking like a fireball.
+
+**Healing.**
+The drill and the repair drones show the health cross while the drones heal.
+
+**Buried Guardian.**
+It now backs down the last tunnel, turned toward the drill, with a laser to each side that closes the passage, and stops just before the reward room; the drill follows it instead of stopping for the fight. Its guns are no longer slowed by the host's bullet limit.
+
+**Towers.**
+Their square tops are upright on the screen.
+
+**Names.**
+The map values with "Ball" say "Missile" now (`drillTurretMissileSpeed`, `drillSecondsBetweenTurretMissiles`). The older names still load.
+
+**Map editor.**
+The unit type page has the new mine fields, "Shows its harmless guns", "Ignores the bullet limit", "Stops at the route's end" and "Drill follows at", and the route help texts now say that units follow routes.
+
+## Enemy AI
+
+**Fix: a lone Disinfector minion keeps the AI of the Disinfector fight.**
+0.16.0 also shipped `sweeperminion_ai`, an older template for the same unit, so a minion on its own had two AIs and fell back to the generic chase. The older file was removed. Installs that already received it can delete `server\ai\brains\world\sweeperminion_ai.json`.
 
 ## Enemy AI editor
 

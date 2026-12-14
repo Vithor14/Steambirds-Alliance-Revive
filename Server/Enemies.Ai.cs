@@ -92,7 +92,8 @@ public static partial class Enemies
             FocusNearest(inst, enemy);
             Think(inst, enemy, dt, now, log);
             if (!enemy.Arriving) Fire(inst, enemy, now);
-            if (ThreatenDrill(inst, enemy, now, log)) (exploded ??= new List<Enemy>()).Add(enemy);
+            if (enemy.Type.DrawsHarmlessGuns) DrawHarmlessGuns(inst, enemy, now);
+            if (ThreatenDrill(inst, enemy, dt, now, log)) (exploded ??= new List<Enemy>()).Add(enemy);
 
             // Bombs ("kamikaze") and mines ("mine"): a player inside the contact radius blows them up (no XP, no loot: the
             // bomb used itself). A mine does nothing until it is armed: that happens once no player is inside its radius.
@@ -432,9 +433,18 @@ public static partial class Enemies
                 break;
 
             case "route":
-                // Follows the path of the map forever (a boss circling a ring), whether or not the player is close.
-                RouteTarget(enemy, out targetX, out targetY);
+                // Follows the path of the map, whether or not the player is close: forever (a boss circling a ring), or once
+                // ("routeStops": a boss that backs down a tunnel). Where it stops, or waits for the drill, it stands turned
+                // the way it was.
                 targetVel = velMax;
+                if (enemy.Type.RoutePoints is not { Count: > 1 } || AwaitsDrill(inst, enemy) ||
+                    !RouteTarget(enemy, velMax, out targetX, out targetY))
+                {
+                    targetX = enemy.X + MathF.Sin(enemy.Rot * Rad) * 5f;
+                    targetY = enemy.Y + MathF.Cos(enemy.Rot * Rad) * 5f;
+                    targetVel = 0f;
+                    brainHold = true;
+                }
                 break;
 
             case "drill":
@@ -545,9 +555,13 @@ public static partial class Enemies
             }
         }
 
+        // A route flown once ("routeStops") is a path the map drew: no room holds the unit back on it, and the units it goes
+        // past do not push it aside.
+        bool onRails = mode == "route" && enemy.Type.RouteStops;
+
         // Separation: enemies do not stack. A unit that slides (a locked guard, a dash) keeps the place its AI gives it, and one
         // that holds does not move anyway: the push would only swing its nose off where its state points it.
-        if (!slide && !brainHold && mode != "drill")
+        if (!slide && !brainHold && mode != "drill" && !onRails)
         {
             foreach (Enemy outro in inst.Enemies.Values)
             {
@@ -572,9 +586,9 @@ public static partial class Enemies
         // With an area (script room) the room's rotated rectangle applies; without one, the arena square.
         ArenaConfig arena = config.Arena;
         float limit = Math.Max(5f, arena.Limit);
-        if (standing || enemy.FreeRoam)
+        if (standing || enemy.FreeRoam || onRails)
         {
-            // No limit: an ally that passes through the rooms, or a turret on its point.
+            // No limit: an ally that passes through the rooms, a turret on its point, or a unit on its route.
         }
         else if (enemy.Area.HasValue)
         {
@@ -606,7 +620,7 @@ public static partial class Enemies
                 velMin, velMax, turnRate, mode == "turret" || brainHold, dt);
 
         if (enemy.FreeRoam) return;
-        if (!standing)
+        if (!standing && !onRails)
         {
             if (enemy.Area.HasValue)
             {
@@ -645,21 +659,23 @@ public static partial class Enemies
     // cannot move stands like a turret.
     private static string FlightMode(Enemy enemy, string behavior, float velMax)
     {
-        if (behavior == "route" && enemy.Type.RoutePoints is { Count: > 1 }) return "route";
+        if (behavior == "route") return "route";    // without points it stands turned the way it is (Think)
         if (behavior == "drill") return "drill";
         if (velMax <= 0.05f) return "turret";
         return behavior == "escort" ? "escort" : (enemy.Aggro ? behavior : "patrol");
     }
 
-    // Next point of the unit's route: starts at the nearest one and goes on to the next each time it gets close.
-    private static void RouteTarget(Enemy enemy, out float x, out float y)
+    // Next point of the unit's route: starts at the nearest one (a route flown once: at the first) and goes on to the next
+    // each time it gets close. False = a route flown once has reached its end.
+    private static bool RouteTarget(Enemy enemy, float velMax, out float x, out float y)
     {
         List<(float X, float Y)> points = enemy.Type.RoutePoints!;
+        bool once = enemy.Type.RouteStops;
         if (enemy.RouteIndex < 0 || enemy.RouteIndex >= points.Count)
         {
             float best = float.MaxValue;
             int pick = 0;
-            for (int i = 0; i < points.Count; i++)
+            for (int i = 0; !once && i < points.Count; i++)
             {
                 float d = Distance(enemy.X, enemy.Y, points[i].X, points[i].Y);
                 if (d < best)
@@ -671,10 +687,22 @@ public static partial class Enemies
             enemy.RouteIndex = pick;
         }
         for (int guard = 0; guard < points.Count && Distance(enemy.X, enemy.Y, points[enemy.RouteIndex].X, points[enemy.RouteIndex].Y) < RouteArrival; guard++)
+        {
+            if (once && enemy.RouteIndex == points.Count - 1) break;
             enemy.RouteIndex = (enemy.RouteIndex + 1) % points.Count;
+        }
         x = points[enemy.RouteIndex].X;
         y = points[enemy.RouteIndex].Y;
+        if (once && enemy.RouteIndex == points.Count - 1 && Distance(enemy.X, enemy.Y, x, y) <= Math.Max(0.3f, velMax * 0.1f))
+            enemy.RouteDone = true;
+        return !enemy.RouteDone;
     }
+
+    // The Dig: a unit the drill follows stands while the drill is far behind it (a little more than the distance the drill
+    // waits at, so the two move together).
+    private static bool AwaitsDrill(Instance inst, Enemy enemy) =>
+        enemy.Type.DrillFollowDistance > 0f && DrillOf(inst) is Enemy drill &&
+        Distance(enemy.X, enemy.Y, drill.X, drill.Y) > enemy.Type.DrillFollowDistance + 2f;
 
     // Point on the circle of radius "radius" around the player, ahead by "deviation" degrees in the orbit direction.
     // Far from the player the point is almost on the line to them (the enemy approaches); close, it goes around.
@@ -703,10 +731,38 @@ public static partial class Enemies
         return enemy.Type.ShotRange > 0f ? enemy.Type.ShotRange : 16f;
     }
 
+    // A planted mine as the drill comes by: the ring around it, then the flight at the drill. Returns how far it is now.
+    private static float ApproachDrill(Enemy enemy, Enemy drill, float dt)
+    {
+        float distance = Distance(enemy.X, enemy.Y, drill.X, drill.Y);
+        if (enemy.Type.DrillChaseDistance > 0f && distance <= enemy.Type.DrillChaseDistance) enemy.DrillChasing = true;
+
+        if (enemy.Type.DrillWarningEffect.Length > 0 && enemy.Type.DrillWarningDistance > 0f && enemy.ShieldUntil <= 0)
+        {
+            bool near = enemy.DrillChasing || distance <= enemy.Type.DrillWarningDistance;
+            short effect = near ? MonoHash.StatefulEffectId(enemy.Type.DrillWarningEffect) : enemy.BaseEffect;
+            if (enemy.EffectId != effect)
+            {
+                enemy.EffectId = effect;
+                enemy.EffectChanged = true;
+            }
+        }
+
+        if (!enemy.DrillChasing || distance < 0.001f) return distance;
+        float speed = enemy.Type.DrillChaseSpeed > 0f ? enemy.Type.DrillChaseSpeed : 3f;
+        float step = Math.Min(distance, speed * dt);
+        // Rot and Vel are what the clients fly the mine with between two updates.
+        enemy.Rot = Heading(enemy.X, enemy.Y, drill.X, drill.Y);
+        enemy.Vel = speed;
+        enemy.X += (drill.X - enemy.X) / distance * step;
+        enemy.Y += (drill.Y - enemy.Y) / distance * step;
+        return distance - step;
+    }
+
     // Turrets and magnet bombs of The Dig. The client's bullets of the AI team are not authoritative against a green-team
     // unit (BulletScript.IsCollisionAuthoritative), so a shot at the drill would only draw. This applies the damage here.
     // Returns true when a bomb touched the drill or a player and has to be removed.
-    private static bool ThreatenDrill(Instance inst, Enemy enemy, double now, Action<string, string> log)
+    private static bool ThreatenDrill(Instance inst, Enemy enemy, float dt, double now, Action<string, string> log)
     {
         if (enemy.Asleep || enemy.Team != EnemyTeam) return false;
         string threat = enemy.Type.DrillThreat ?? "";
@@ -717,8 +773,8 @@ public static partial class Enemies
         if (string.Equals(threat, "planted", StringComparison.OrdinalIgnoreCase))
         {
             if (enemy.Arriving) return false;
-            float radius = enemy.Type.ContactRadius > 0f ? enemy.Type.ContactRadius : 2.5f;
-            if (Distance(enemy.X, enemy.Y, drill.X, drill.Y) > radius) return false;
+            float radius = enemy.Type.ContactRadius > 0f ? enemy.Type.ContactRadius : 1.5f;
+            if (ApproachDrill(enemy, drill, dt) > radius) return false;
             float fraction = enemy.Type.DrillFraction > 0f ? enemy.Type.DrillFraction : 0.05f;
             if (GetHealthPoints(inst.Connection, drill.ShortId, out _, out float max) && max > 0f)
             {
@@ -753,8 +809,8 @@ public static partial class Enemies
         if (now < enemy.ActiveAt + FirstShotDelay(enemy)) return false;
         if (Distance(enemy.X, enemy.Y, drill.X, drill.Y) > DrillShotRange(enemy)) return false;
 
-        // A ball (escortturretmissile): it flies at the drill and the pilots can shoot it down. The turret's own gun
-        // deals 0 (a muzzle marker), so the ball is the shot. Without "missile", the old instant damage still applies.
+        // A missile (escortturretmissile): it flies at the drill and the pilots can shoot it down. The turret's own gun
+        // deals 0 (a muzzle marker), so the missile is the shot. Without "missile", the old instant damage still applies.
         if (enemy.Type.Missile.Length > 0)
         {
             if (!MissileReady(enemy, now, out GunState? gun)) return false;
@@ -817,7 +873,7 @@ public static partial class Enemies
     private static void SpendMissile(Enemy enemy, GunState? gun, double now)
     {
         float rate = gun != null && gun.Model.FireRate > 0.05f ? gun.Model.FireRate : 0.45f;
-        // The mount's own rate is a muzzle marker (2 a second). The gap is the map's drillSecondsBetweenTurretBalls (3.2 s).
+        // The mount's own rate is a muzzle marker (2 a second). The gap is the map's drillSecondsBetweenTurretMissiles (3.2 s).
         double between = enemy.Type.MissileGap > 0f ? enemy.Type.MissileGap : Math.Max(3.2, 1.0 / rate);
         if (gun == null)
         {
@@ -843,12 +899,26 @@ public static partial class Enemies
         SetCruise(inst.Connection, id, speed);
     }
 
+    // The guns with no damage of a type with "drawsHarmlessGuns", each at its own fire rate, straight out of its mount. Not
+    // an attack: no target, no range and no AI state is needed (Fire leaves those guns alone).
+    private static void DrawHarmlessGuns(Instance inst, Enemy enemy, double now)
+    {
+        if (enemy.Asleep || enemy.Arriving) return;
+        foreach (GunState gun in enemy.Guns)
+        {
+            GameGun m = gun.Model;
+            if (m.Damage > 0f || now < gun.NextShot) continue;
+            SendShot(inst, enemy, m, m.Angle, now);
+            gun.NextShot = now + 1.0 / Math.Max(0.5f, m.FireRate);
+        }
+    }
+
     // Guns: a charge (burst) fired at the fire rate (rof); after the charge, it waits for the reload (cooldown).
     // Same logic as the client's GunMountInfo.FireBullet/MaybeReload.
     private static void Fire(Instance inst, Enemy enemy, double now)
     {
-        // Allies and idle objects do not shoot the player. A blast (a mine, a turret ball) explodes on contact instead,
-        // and a turret that launches a ball does not also fire its muzzle marker at the pilot.
+        // Allies and idle objects do not shoot the player. A blast (a mine, a turret missile) explodes on contact instead,
+        // and a turret that launches a missile does not also fire its muzzle marker at the pilot.
         if (enemy.Team != EnemyTeam || enemy.Behavior == "idle") return;
         if (string.Equals(enemy.Type.DrillThreat, "blast", StringComparison.OrdinalIgnoreCase)) return;
         if (enemy.Type.Missile.Length > 0) return;
@@ -1012,7 +1082,7 @@ public static partial class Enemies
 
         float scale = Positive(DungeonCatalog.FireRateScale);
         float cap = DungeonCatalog.MaxBulletsPerSecond;
-        if (cap <= 0f) return scale;
+        if (cap <= 0f || enemy.Type.IgnoreBulletLimit) return scale;
 
         float perSecond = 0f;
         foreach (GunState gun in enemy.Guns)

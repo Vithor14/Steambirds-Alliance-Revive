@@ -306,8 +306,8 @@
     },
     "boss": {
       "u": 1.5,
-      "v": 205.5,
-      "rot": 135
+      "v": 207,
+      "rot": 315
     },
     "portal": {
       "u": 4.5,
@@ -437,11 +437,14 @@
     "drillGreenCircleOnTheDrill": 4,
     "drillGreenCircleOnTheDrone": 4,
     "drillDroneHealthSpentPerHealPoint": 1,
-    "drillTurretBallSpeed": 1,
-    "drillSecondsBetweenTurretBalls": 3.2,
+    "drillTurretMissileSpeed": 1,
+    "drillSecondsBetweenTurretMissiles": 3.2,
     "drillFlyInSpeed": 10,
     "drillMineRiseSpeed": 14,
-    "drillMineExplosionDistance": 2.5,
+    "drillMineExplosionDistance": 1.5,
+    "drillMineRingDistance": 3.5,
+    "drillMineChaseDistance": 3,
+    "drillMineChaseSpeed": 3,
     "drillMineShareOfDrillHealth": 0.05
   },
   "checkpoints": [
@@ -608,6 +611,16 @@
     }
   ],
   "routes": {
+    "guardian": [
+      {
+        "u": 1.5,
+        "v": 207
+      },
+      {
+        "u": 1.5,
+        "v": 222
+      }
+    ],
     "drill": [
       {
         "u": 0.0,
@@ -737,7 +750,10 @@
       "barks": {
         "onDeath": "escortevilorbDEATH"
       },
-      "ai": "dungeon_rescue_escortevilorb"
+      "ai": "dungeon_rescue_escortevilorb",
+      "route": "guardian",
+      "routeStops": true,
+      "drillFollowDistance": 10
     },
     "escort_milestone1": {
       "name": "escort_milestone1",
@@ -1485,8 +1501,8 @@
           "pos": [
             {
               "u": 1.5,
-              "v": 205.5,
-              "rot": 135
+              "v": 207,
+              "rot": 315
             }
           ]
         },
