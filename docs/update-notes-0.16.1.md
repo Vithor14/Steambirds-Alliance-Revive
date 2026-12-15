@@ -17,6 +17,13 @@ The language is picked at the top of the window. It also opens when the game is 
 **RecompLauncher no longer asks for the game folder.**
 A new player does not have the game yet when they install, so Easy Setup asked for a folder that did not exist. `recomplauncher.json` only names the launcher now: **Play** opens it and its setup window does the download and the preparation. A new release there does not prepare the files by itself any more (PLAY still updates the plugin). Not tried in RecompLauncher yet.
 
+## Updates bring the game's content
+
+**Maps, enemy AI, formations and rooms follow the release.**
+An update used to add new files and never touch the ones already there, so a fixed map or enemy did not reach whoever already played. Now what a release adds, changes or removes in `maps`, `ai` and `procedural_dungeons` is applied the first time the new version opens, whether the update came from the launcher's button or from RecompLauncher.
+Your own files are not touched, and neither is a file you changed while the release does not change it. A copy of a replaced file that differed from the release, and of every removed one, goes to `server\_backup\update-<date>`, and the launcher says where. The first update to 0.16.1 cannot tell your changes from old release files, so every release file that differs is replaced, with its copy there.
+Accounts, settings and loot tables are kept as before.
+
 ## Preparing the game files (first run)
 
 **It no longer looks like a broken game.**
@@ -104,8 +111,8 @@ The drill and the repair drones show the health cross while the drones heal.
 **Buried Guardian.**
 It now backs down the last tunnel, turned toward the drill, with a laser to each side that closes the passage, and stops just before the reward room; the drill follows it instead of stopping for the fight. Its guns are not slowed by the bullet limit.
 
-**A map of The Dig made or changed with 0.16.0.**
-Its turrets, mines and missiles do not work any more, and the chat says so when the dungeon starts. Updating does not replace a map that is already there: to get the new one, copy `server\defaults\maps\dungeon_rescue.json` over `server\maps\dungeon_rescue.json`. The old map values of the mines and missiles are no longer read.
+**A map of The Dig made with 0.16.0.**
+The update replaces `maps\dungeon_rescue.json`. In a copy saved under another name the turrets, mines and missiles do not work any more (the chat says so when the dungeon starts), and the old map values of the mines and missiles are no longer read.
 
 ## Enemy AI
 
@@ -113,7 +120,7 @@ Its turrets, mines and missiles do not work any more, and the chat says so when 
 The transition condition **Healed in the last (s)** (`recentlyHealed`); **Also near a pilot** (`contact.pilotRadius`) for a unit that attacks another unit; the state effect `none`, which takes off the effect the unit wears. The effect of an AI's first state now shows from the moment the unit appears, also while it sleeps.
 
 **Fix: a lone Disinfector minion keeps the AI of the Disinfector fight.**
-0.16.0 also shipped `sweeperminion_ai`, an older template for the same unit, so a minion on its own had two AIs and fell back to the generic chase. The older file was removed. Installs that already received it can delete `server\ai\brains\world\sweeperminion_ai.json`.
+0.16.0 also shipped `sweeperminion_ai`, an older template for the same unit, so a minion on its own had two AIs and fell back to the generic chase. The older file was removed, and the update removes it from the installs that received it.
 
 ## Enemy AI editor
 

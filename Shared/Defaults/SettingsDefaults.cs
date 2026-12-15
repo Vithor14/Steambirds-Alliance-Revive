@@ -1,12 +1,14 @@
 namespace SteambirdsShared;
 
-// First-start copies of the files a player may change, for release packages.
+// The files a player may change, for release packages: copied at the first start, and the game's content kept up to date.
 //
 // The release zip does not carry the host settings (progression.json, items.json, network.json...), the maps, the rooms of the
 // procedural dungeons, the AI files or the loot tables next to the server: an update that unpacks over the folder would replace
-// what the player made or changed. It carries them in server\defaults\ instead, and this class creates each one in server\ only
-// when the file is not there. Nothing already in server\ is ever overwritten, and a folder without defaults\ (the project tree,
-// Launcher\dist) is left alone.
+// what the player made or changed. It carries them in server\defaults\ instead:
+//   - host settings and loot tables are created in server\ only when missing, and never replaced;
+//   - maps, AI files, formations and procedural rooms are the game's content: what a release adds, changes or removes reaches
+//     the installs that update, the player's copies kept in server\_backup (ReleaseContent.cs).
+// A folder without defaults\ (the project tree, Launcher\dist) is left alone.
 //
 // Compiled into the server, the launcher and SteambirdsGameFiles.exe (Shared\Defaults\*.cs): whichever runs first from a fresh
 // package creates the files, so the launcher's pages, the server and the tool (which reads network.json for the ports of its
@@ -16,11 +18,13 @@ public static class SettingsDefaults
     public const string FolderName = "defaults";
 
     // The data files this folder was already given, one path per line (in server\). A map, room, AI file or loot table that the
-    // player deletes afterwards stays deleted. Removing this list brings every missing one back at the next start.
+    // player deletes afterwards stays deleted (until a release changes that content). Removing this list brings every missing one
+    // back at the next start.
     public const string DeliveredFileName = "defaults-delivered.txt";
 
     // Creates in <serverFolder> every file of <serverFolder>\defaults that does not exist there, with the same subfolder
-    // (defaults\maps\x.json goes to server\maps\x.json).
+    // (defaults\maps\x.json goes to server\maps\x.json), and applies the release's content (ReleaseContent; "changes" gets what
+    // was replaced or removed).
     //   - settings (the files in the root of defaults\ and each _dungeonhost.json) come back whenever they are missing;
     //   - the other files are given once (DeliveredFileName); a file a later release adds is created as any new one;
     //   - a dungeon a later release adds to dungeons.json is added to the host's dungeons.json too, once (DungeonListDefaults);
@@ -30,7 +34,7 @@ public static class SettingsDefaults
     //
     // programServerFolder: where the release's server\ (with defaults\) is, when it is not <serverFolder> itself: with a data folder
     // (DataRoot) the programs stay in the install and <serverFolder> is <data>\server. A defaults\ already in <serverFolder> wins.
-    public static List<string> CopyMissing(string serverFolder, string? programServerFolder = null)
+    public static List<string> CopyMissing(string serverFolder, string? programServerFolder = null, ReleaseContent.Changes? changes = null)
     {
         var copied = new List<string>();
         try
@@ -47,6 +51,8 @@ public static class SettingsDefaults
             foreach (string file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
             {
                 string name = Path.GetRelativePath(source, file);
+                // Maps, AI and rooms follow the release (below); its list of them is not a file of the server.
+                if (ReleaseContent.IsContent(name) || name.Equals(ReleaseContent.ListFileName, StringComparison.OrdinalIgnoreCase)) continue;
                 string target = Path.Combine(serverFolder, name);
                 bool setting = IsSetting(name);
                 if (!File.Exists(target))
@@ -70,12 +76,19 @@ public static class SettingsDefaults
                 if (!setting && delivered.Add(name)) added.Add(name);
             }
 
+            HashSet<string> dropped = ReleaseContent.Apply(source, serverFolder, delivered, added, copied, changes ?? new ReleaseContent.Changes());
+
             // A dungeon a release adds reaches a dungeons.json the host already has (DungeonListDefaults.cs).
             copied.AddRange(DungeonListDefaults.AddNew(source, serverFolder, delivered, added));
             // And the unit groups it adds reach a unit-origins.json the host already has (UnitOriginDefaults.cs).
             copied.AddRange(UnitOriginDefaults.AddNew(source, serverFolder, delivered, added));
 
-            if (added.Count > 0) File.AppendAllLines(record, added);
+            if (dropped.Count > 0)
+            {
+                var lines = (File.Exists(record) ? File.ReadAllLines(record) : Array.Empty<string>()).Concat(added);
+                File.WriteAllLines(record, lines.Where(n => !dropped.Contains(n)).ToList());
+            }
+            else if (added.Count > 0) File.AppendAllLines(record, added);
         }
         catch (IOException)
         {
@@ -94,6 +107,14 @@ public static class SettingsDefaults
             .GroupBy(n => n.Substring(0, n.IndexOf(Path.DirectorySeparatorChar)))
             .Select(g => g.Count() + " file(s) in " + g.Key + Path.DirectorySeparatorChar));
         return string.Join(", ", parts);
+    }
+
+    // The line for what an update replaced or removed, or "" when nothing.
+    public static string Describe(ReleaseContent.Changes changes)
+    {
+        if (changes.Replaced.Count + changes.Removed.Count == 0) return "";
+        string line = changes.Replaced.Count + " file(s) updated and " + changes.Removed.Count + " removed by the release";
+        return changes.BackedUp.Count == 0 ? line : line + ", " + changes.BackedUp.Count + " cop(ies) in " + changes.BackupFolder;
     }
 
     // A setting is needed by the server and deleting it is how a host goes back to the release's values.

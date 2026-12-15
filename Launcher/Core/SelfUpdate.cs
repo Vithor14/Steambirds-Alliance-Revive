@@ -12,8 +12,9 @@ namespace SteambirdsLauncher.Core;
 //
 // The zip is the one Build launcher release.ps1 publishes (SteambirdsLauncher-<version>-win-x64.zip). Copying it
 // over the install replaces the programs, lang\, plugin\, the READMEs and server\defaults\. It does not replace a
-// file the player owns: launcher.json, logs, accounts, the game data, and the maps, rooms, AI, loot tables and host
-// settings that already exist (those are created from server\defaults\ only when missing). See docs\recomplauncher.md.
+// file the player owns: launcher.json, logs, accounts, the game data, and nothing next to the server in maps, rooms, AI,
+// loot tables or host settings. What the new release changed in its maps, AI and rooms is applied from server\defaults\ at the
+// next start (Shared\Defaults\ReleaseContent.cs). See docs\recomplauncher.md.
 //
 // The running exe cannot replace itself. The launcher copies itself to a temp folder, that copy waits until this
 // process has exited, then it applies the zip and starts the launcher again.

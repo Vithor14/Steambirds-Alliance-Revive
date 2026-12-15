@@ -72,13 +72,15 @@ internal static class Program
         ConsoleUi.Say("  server data     -> " + layout.ServerDataFolder);
         ConsoleUi.Say("  editor pictures -> " + layout.EditorAssetsFolder);
 
-        // Release packages carry the host settings and the server's data (maps, rooms, AI files, loot tables) in server\defaults, so
-        // an update never replaces what the host made or changed. This tool may be the first program to run from a fresh package, and
-        // the export server needs the data and its map, so it creates the missing files itself.
-        // Nothing already in server\ is touched; without a defaults folder nothing happens.
-        List<string> created = SteambirdsShared.SettingsDefaults.CopyMissing(layout.ServerFolder, layout.ServerProgramFolder);
+        // Release packages carry the host settings and the server's data (maps, rooms, AI files, loot tables) in server\defaults. This
+        // tool may be the first program to run from a fresh or an updated package, and the export server needs the data and its map,
+        // so it creates the missing files and brings the maps, AI and rooms up to the release itself (SettingsDefaults).
+        // Without a defaults folder nothing happens.
+        var release = new SteambirdsShared.ReleaseContent.Changes();
+        List<string> created = SteambirdsShared.SettingsDefaults.CopyMissing(layout.ServerFolder, layout.ServerProgramFolder, release);
         if (created.Count > 0)
             ConsoleUi.Info("server files created from " + SteambirdsShared.SettingsDefaults.FolderName + "\\: " + SteambirdsShared.SettingsDefaults.Describe(created));
+        if (SteambirdsShared.SettingsDefaults.Describe(release) is { Length: > 0 } replaced) ConsoleUi.Info(replaced);
 
         // ------------------------------------------------------------ 1. game
         ConsoleUi.Title("Game");

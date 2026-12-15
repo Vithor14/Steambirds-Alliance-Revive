@@ -81,13 +81,15 @@ public static partial class Program
             Directory.SetCurrentDirectory(dataServerFolder);
         }
 
-        // Release packages carry the host settings, maps, rooms, AI files and loot tables in defaults\ (so an update never replaces
-        // what the host made or changed): create the ones that do not exist yet. Without a defaults folder (the project tree) nothing happens.
+        // Release packages carry the host settings, maps, rooms, AI files and loot tables in defaults\: create the ones that do not exist
+        // yet and bring the maps, AI and rooms up to the release (SettingsDefaults). Without a defaults folder (the project tree) nothing happens.
         // The defaults\ folder is next to the program, which is not the working folder when a data folder is in use.
-        List<string> created = SteambirdsShared.SettingsDefaults.CopyMissing(Directory.GetCurrentDirectory(), AppContext.BaseDirectory);
+        var release = new SteambirdsShared.ReleaseContent.Changes();
+        List<string> created = SteambirdsShared.SettingsDefaults.CopyMissing(Directory.GetCurrentDirectory(), AppContext.BaseDirectory, release);
         if (dataRoot != null) Log("DATA", "data folder: " + dataRoot);
         if (created.Count > 0)
             Log("SETTINGS", "created from " + SteambirdsShared.SettingsDefaults.FolderName + "\\: " + SteambirdsShared.SettingsDefaults.Describe(created));
+        if (SteambirdsShared.SettingsDefaults.Describe(release) is { Length: > 0 } updated) Log("SETTINGS", updated);
 
         // One-shot run for the launcher's "Test loadout" window: writes the short item lists it offers and exits (no server).
         if (MapTestLoadout.HandleExportCommand(args, Log)) return;

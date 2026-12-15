@@ -10,8 +10,8 @@
 #     SteambirdsLauncher\server\defaults\           everything a player may change: the host settings (network.json,
 #                                                    progression.json, items.json...), maps\, procedural_dungeons\, ai\ and
 #                                                    loot_tables\. The launcher, the server and SteambirdsGameFiles.exe create each
-#                                                    file in server\ only when it is missing, so an update never replaces
-#                                                    what the player made or changed
+#                                                    file in server\ when it is missing; settings and loot tables are never
+#                                                    replaced, maps, AI and rooms follow the release (release-content.txt)
 #     SteambirdsLauncher\recomplauncher.json        the manifest of RecompLauncher (docs\recomplauncher.md), next to the exe
 #     SteambirdsLauncher\README.md, SteambirdsGameFiles-README.md, LICENSE
 #
@@ -47,8 +47,9 @@ $logFile          = Join-Path $buildFolder "release.log"
 
 # Data folders of Server\ that go into the release. A new data folder must be added here on purpose (the script warns
 # about folders without code that are not in this list), so nothing private or from the game leaks by accident.
-# Players edit these files, so they go into server\defaults\ (created in server\ only when missing, never replaced:
-# Shared\Defaults\SettingsDefaults.cs); only their README files stay next to the server.
+# Players edit these files, so they go into server\defaults\ (Shared\Defaults\SettingsDefaults.cs): loot tables are only created
+# in server\ when missing; maps, AI and rooms follow the release on an update, removals included (ReleaseContent.cs, which
+# reads the list written below). Only their README files stay next to the server.
 $releaseFolders   = @("maps", "loot_tables", "ai", "procedural_dungeons")
 
 # Host settings in the root of Server\: they go into server\defaults\ of the release, never next to the server. An update that
@@ -480,6 +481,17 @@ foreach ($name in $releaseFolders) {
     }
     Say ("  server\defaults\{0}\: {1} file(s)" -f $name, $files.Count)
 }
+
+# The list of the release's content (maps, AI files and formations, rooms): an update unpacks over the old folder, so only this
+# list says that a file was dropped (Shared\Defaults\ReleaseContent.cs deletes it on the installs that were given it).
+$contentFiles = @(foreach ($name in @("maps", "ai", "procedural_dungeons")) {
+    Get-ChildItem -LiteralPath (Join-Path $stageDefaults $name) -File -Recurse -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -ne "_dungeonhost.json" } |
+        ForEach-Object { $_.FullName.Substring($stageDefaults.Length).TrimStart('\') }
+})
+if ($contentFiles.Count -eq 0) { Fail "no maps, AI or rooms were staged in server\defaults: the release would have no content list." }
+[System.IO.File]::WriteAllLines((Join-Path $stageDefaults "release-content.txt"), [string[]]($contentFiles | Sort-Object))
+Say "  server\defaults\release-content.txt: $($contentFiles.Count) file(s)"
 
 # A procedural dungeon needs its _dungeonassets.json (the creator's settings); its _dungeonhost.json is the host's and recomplauncher.json lists it in "saves".
 $stageDungeons = Join-Path $stageDefaults "procedural_dungeons"

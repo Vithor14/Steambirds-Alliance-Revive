@@ -3787,7 +3787,6 @@
   "Could not check for updates: {0}": "",
   "Could not check for updates: the answer did not come from GitHub.": "",
   "Could not check for updates: the check took too long.": "",
-  "Download version {0} and install it?\n\nThe launcher closes, replaces its programs and opens again. Your accounts, maps, rooms, enemy AI, loot tables and settings stay. The game folder is not touched. The server of this PC is stopped first. Close the game if it is open.\n\nIf the Client tab then says the plugin is old, use Install plugin.": "",
   "Downloaded {0}.": "",
   "Downloaded {0} of {1}.": "",
   "Downloading version {0}...": "",
@@ -3860,7 +3859,6 @@
   "The notes are in English.": "",
   "Your launcher is up to date": "",
   "Version {0} is available": "",
-  "You have version {0}. Your settings, maps, rooms and enemy AI are not replaced.": "",
   "Could not check for updates": "",
   "The launcher has not checked GitHub yet.": "",
   "This launcher is newer than the latest release": "",
@@ -5584,5 +5582,8 @@
   "The most bullets per second one dungeon enemy may put out (its guns slow down together until it fits). 0 = no limit. Lower = easier to dodge. A map that sets its own limit (maxBulletsPerSecond) uses that one instead; the maps of the release do.": "",
   "Max bullets per second per enemy, for maps without their own (0 = no limit):": "",
   "Healed in the last (s)": "",
-  "True when the unit got health back, or gave health to another unit (a repair drone), in the last value seconds.": ""
+  "True when the unit got health back, or gave health to another unit (a repair drone), in the last value seconds.": "",
+  "The new version brought its maps, rooms and enemy AI up to date.\n\nA copy of each file it replaced or removed that differed from the release ({0}) is in:\n{1}": "",
+  "You have version {0}. Maps, rooms and enemy AI follow the new version; your settings and your own files stay.": "",
+  "Download version {0} and install it?\n\nThe launcher closes, replaces its programs and opens again. Your accounts, settings, loot tables and the files you made stay. Maps, rooms and enemy AI that the new version changed or removed are updated too, and a copy of one that differed is kept in server\\_backup. The game folder is not touched. The server of this PC is stopped first. Close the game if it is open.\n\nIf the Client tab then says the plugin is old, use Install plugin.": ""
 }

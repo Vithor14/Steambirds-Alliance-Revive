@@ -91,20 +91,24 @@ Keep the old map in the project: hosts can still choose it.
 
 ## 6. What reaches players who already have the project
 
-An update only **creates** what is missing in `server\` (`docs\recomplauncher.md`):
+Maps, AI files, formations and rooms **follow the release**: what you commit in `Server\maps`, `Server\ai` and
+`Server\procedural_dungeons` is what every player gets when they update, removals included. Settings and loot tables are only
+**created** when missing (`docs\recomplauncher.md`):
 
 | You change in the release | On an existing install |
 |---|---|
 | add a new file (map, room, AI...) | it appears |
-| change a file that already shipped | **nothing**: the player keeps theirs (deleting theirs brings the new one if it is a setting; for data, also remove its line from `server\defaults-delivered.txt`) |
-| remove or rename a file | the old one stays |
+| change a map, AI file, formation or room that already shipped | it replaces theirs; theirs is copied to `server\_backup\update-<time>` if they had changed it |
+| remove or rename one | the old one is removed, with a copy in `_backup`; a player's own files are never touched |
+| change a setting or a loot table that already shipped | **nothing**: the player keeps theirs (deleting a setting brings the new one; for a loot table also remove its line from `server\defaults-delivered.txt`) |
 | change a setting, such as `"nexusMap"` | **nothing**: their `dungeons.json` stays |
 | add a dungeon to `Server\dungeons.json` (a new `type`) | the entry is added to their `dungeons.json`, after the one before it in yours (`Shared\Defaults\DungeonListDefaults.cs`); a later change to that entry does not reach them |
 | add units of a new group to `Server\unit-origins.json` | a unit their file has no entry for is added, once, when its group is one of `NewPlaces` (`Shared\Defaults\UnitOriginDefaults.cs`: add the new group there) |
 
 So the new default Nexus reaches new installs by itself. Players who already have the project get the map file, and have to
-pick it in *Server > Maps and dungeons*: say so in the release notes. To get a corrected version of a map to everyone, ship it
-under a new name.
+pick it in *Server > Maps and dungeons*: say so in the release notes. A corrected map keeps its name and reaches everyone. Do not
+rename or remove a map that `dungeons.json` names: the installs keep their `dungeons.json`, which would point at nothing (only the
+Nexus falls back to the default).
 
 ## 7. Release
 

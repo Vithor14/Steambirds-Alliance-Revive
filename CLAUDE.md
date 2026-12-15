@@ -145,9 +145,11 @@ Maintained 100% by the community, with some additions and improvements.
   The title of an AI, behavior or formation is its **file name** (the id): the `name` inside the file is rewritten to match, and Rename
   (F2) in the Enemy AI and Formation tabs also rewrites every reference (maps, `world-enemies.json`, other AIs and formations:
   `Launcher\EnemyAi\AiReferences.cs`, `Launcher\Core\JsonStringRefs.cs`).
-- `Shared\Defaults\` — `SettingsDefaults.cs`, compiled into `Server`, `Launcher` and `GameFiles` too: creates in `server\` the files of
-  `server\defaults\` (the release zip's host settings, maps, rooms, AI files and loot tables) only when they are missing, so an update never
-  replaces what the player made or changed; data files are given once (`defaults-delivered.txt`), so a deleted one stays deleted.
+- `Shared\Defaults\` — `SettingsDefaults.cs` and `ReleaseContent.cs`, compiled into `Server`, `Launcher` and `GameFiles` too. Host settings and
+  loot tables of `server\defaults\` are created in `server\` only when missing and never replaced (loot tables once: `defaults-delivered.txt`).
+  **Maps, AI, formations and rooms follow the release** (`ReleaseContent.cs`, the rule of 14/12/2026): what a release adds, changes or removes
+  reaches the installs that update; the player's own files and the changes to files the release did not change stay; copies go to
+  `server\_backup\update-<time>`. The release lists its content in `defaults\release-content.txt`; `defaults-versions.txt` says what was given.
   A dungeon a release adds to `dungeons.json` is inserted into the host's own `dungeons.json` too, once (`DungeonListDefaults.cs`);
   so are the units of new groups into their `unit-origins.json` (`UnitOriginDefaults.cs`, its `NewPlaces` list).
 - `Shared\Codes\` — `RedeemCodeRules.cs`: how a redeem code is normalized (spaces, case, 64 characters) and how its dates are read, compiled into `Server` (checks a typed code) and `Launcher` (Server > Redeem codes validates the codes it saves), so the two cannot disagree.
@@ -213,7 +215,7 @@ The user's scripts are **interactive** (`Read-Host`). Do not run them yourself u
 - `Build plugin.ps1` — builds the plugin and copies it into the game's `BepInEx\plugins`.
 - `Build launcher release.ps1` — builds `Release\SteambirdsLauncher-<version>-win-x64.zip` for GitHub Releases (launcher,
   server, `SteambirdsGameFiles.exe`, plugin, `recomplauncher.json`, host settings and data folders in `server\defaults\`; refuses to zip game files,
-  accounts or logs). Before the build it lists how `Launcher\dist\server` differs from `Server\` (maps, AI, loot tables, procedural dungeons, host settings) and which of those files git has not committed. A new host settings file of `Server\` has to be added to `$hostSettingFiles` in the script.
+  accounts or logs; writes `server\defaults\release-content.txt`). Before the build it lists how `Launcher\dist\server` differs from `Server\` (maps, AI, loot tables, procedural dungeons, host settings) and which of those files git has not committed. A new host settings file of `Server\` has to be added to `$hostSettingFiles` in the script.
 - `Push to GitHub.ps1 "message"` — commit on `main` and push `main`. If another branch is checked out, it switches to `main` first and refuses to run while that branch has commits `main` does not. It never creates or pushes another branch.
 - `Clean project.ps1` — removes build output, logs, duplicate copies and other garbage (`-WhatIf` only lists them).
 
@@ -250,6 +252,9 @@ In-game testing is done by the user. When they report a test, read `server-repor
 - **0.16.1 is in progress:** every change to the game, the server, the launcher or the editors gets a line in
   `docs/update-notes-0.16.1.md` (in English, in the right section), in the same change. At the release the file is closed and
   the next one (`update-notes-<next>.md`) starts.
+- **Every change committed in `Server\maps`, `Server\ai` (formations included) or `Server\procedural_dungeons` reaches the players who update,
+  deletions and renames included.** So those folders only hold what every player should get, and a map that `dungeons.json` names is not
+  renamed or removed without the dungeon pointing somewhere that exists on old installs too.
 - Releases are installed and updated by RecompLauncher too: the zip must carry `recomplauncher.json` at the top, a file of the zip is replaced on
   every update (so nothing a player may edit goes in it next to the server: see `server\defaults\`). The launcher can update a release
   install from GitHub (Settings > General) and stays off when `RECOMPLAUNCHER=1`.

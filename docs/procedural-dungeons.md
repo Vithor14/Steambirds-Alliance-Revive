@@ -13,7 +13,7 @@ Code: `Shared\Procedural\` (compiled into the server and the launcher: room file
 
 ```
 procedural_dungeons\dungeon_bomb\
-  _dungeonassets.json    the creator's settings: the look, the unit types, the unit that closes a gate, the geometry limits (created from server\defaults when missing, never replaced)
+  _dungeonassets.json    the creator's settings: the look, the unit types, the unit that closes a gate, the geometry limits (follows the release on an update)
   _dungeonhost.json      the host's settings: the AI of the units, the gates, the shape of the dungeon (copied from server\defaults when missing, never replaced)
   start\ common\ loot\ miniboss\ boss\ trophy\      the rooms, one file each, by type
 ```
@@ -158,9 +158,9 @@ What is different from a map:
 ## Release
 
 The release zip carries the whole folder (rooms, `_dungeonassets.json`, `_dungeonhost.json`) in `server\defaults\procedural_dungeons\`, and each file is
-created in `server\procedural_dungeons\` only when it is not there (`SettingsDefaults`, `docs\recomplauncher.md`): an update never replaces a room or a
-setting that a creator or a host changed, and a shipped room that was deleted stays deleted (`server\defaults-delivered.txt`). Rooms a release adds appear;
-a change to a shipped room does not reach a PC that already has it. `recomplauncher.json` lists the whole folder and the host file of every shipped dungeon
+created in `server\procedural_dungeons\` when it is not there (`SettingsDefaults`, `docs\recomplauncher.md`). Rooms and `_dungeonassets.json` follow the
+release: what an update adds, changes or removes reaches the PC, with a copy of what a creator had changed in `server\_backup` (`ReleaseContent`).
+`_dungeonhost.json` is the host's and is never replaced. A shipped room that was deleted stays deleted until a release changes it. `recomplauncher.json` lists the whole folder and the host file of every shipped dungeon
 in `saves`, and the release script warns when a host file is missing there.
 
 ## Not done
