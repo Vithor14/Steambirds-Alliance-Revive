@@ -94,39 +94,22 @@ public static partial class Enemies
         // (a short ring of bullets), so it can hurt. For a mine, pick a "visualEffect" ring (detectionZone_1..3) that matches.
         public float ContactRadius { get; set; } = 1.4f;
         public float ShotRange { get; set; }
-        // The Dig. "shot": while the drill is inside shotRange the unit launches "missile" (a unit the pilots can
-        // shoot down; the guns deal 0 in the game data). "blast": the unit flies at the drill and, on contact, blows
-        // up and takes "drillDamage" off it (the turret missiles). "planted": a mine. Empty = it only hunts players.
-        public string DrillThreat { get; set; } = "";
-        public float DrillDamage { get; set; }
-        // The Dig. Stone tower this unit stands on (escortturretpillar). It is placed when the dungeon starts; this
-        // unit appears on it when the drill reaches the room.
-        public string Stand { get; set; } = "";
         // The Dig. "ends": flies in from the start or the far end of the route and stops at its point. "rocket": the
         // same, always from the far end and fast (the mines). Empty = it appears where it was placed.
         public string Arrive { get; set; } = "";
-        // The Dig. Unit a "shot" threat launches at the drill (escortturretmissile). Empty = the old instant damage.
-        public string Missile { get; set; } = "";
-        // The Dig, from the map's values when the type does not set them. CruiseSpeed: a missile whose config speed is 0.
-        // MissileGap: seconds between missiles. ArriveSpeed: how fast a unit flies in. DrillFraction: share of the drill's
-        // health a planted mine takes (0.05 = 5 percent).
-        public float CruiseSpeed { get; set; }
-        public float MissileGap { get; set; }
+        // How fast a unit with "arrive" flies in (0 = 10).
         public float ArriveSpeed { get; set; }
-        public float DrillFraction { get; set; }
-        // The Dig, a planted mine. Inside DrillWarningDistance of the drill it wears DrillWarningEffect (a statefulEffects
-        // name); inside DrillChaseDistance it leaves its place and flies at the drill at DrillChaseSpeed until it touches it
-        // (contactRadius). 0 = no ring, never moves.
-        public string DrillWarningEffect { get; set; } = "";
-        public float DrillWarningDistance { get; set; }
-        public float DrillChaseDistance { get; set; }
-        public float DrillChaseSpeed { get; set; }
         // The unit also shoots its guns that deal no damage, all the time it is awake: they only draw something (the fire
         // behind The Dig's turret missiles).
         public bool DrawsHarmlessGuns { get; set; }
-        // The unit shoots at its guns' own rates: the dungeons' bullet limit (dungeons.json, maxBulletsPerSecond) does not
-        // slow it. For a boss whose beam has to stay up (the Buried Guardian's lasers).
-        public bool IgnoreBulletLimit { get; set; }
+        // The type of this map the unit goes for instead of the pilots (Enemies.Target.cs). Empty = the pilots.
+        public string Attacks { get; set; } = "";
+        // What each blast or shot on that unit takes from it: points, or a share of its maximum health (0.05 = 5 percent),
+        // which wins when both are set.
+        public float TargetDamage { get; set; }
+        public float TargetDamageShare { get; set; }
+        // Bullets per second one unit of this type may put out: 0 = the map's limit, -1 = no limit.
+        public float MaxBulletsPerSecond { get; set; }
         public float AimLead { get; set; }
         public float FirstShotDelay { get; set; } = 1.5f;
         public bool FreeAim { get; set; }
@@ -356,6 +339,10 @@ public static partial class Enemies
         public bool ShieldSuppressed;
         // The words the formation is telling this piece now (signal links): the "signaled" condition of its AI.
         public readonly HashSet<string> Signals = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // Born of a unit whose type turned its formation off: it brings none, whatever it turned into.
+        public bool Alone;
+        // Formation pieces this new unit gets when it is first shown; they count against the unit limit meanwhile.
+        public int PiecesDue;
         // A death wreck (Enemies.Wrecks.cs): stands still, plays instant effects, then is destroyed.
         public bool Wreck;
         public byte State;
@@ -390,10 +377,11 @@ public static partial class Enemies
         // Flying in to Home (The Dig): from the start or the far end of the route, then it fights from there.
         public bool Arriving;
         public float ArriveSpeed;
-        // A planted mine of The Dig that the drill came close to: it flies at it from now on.
-        public bool DrillChasing;
-        // Next time a turret with no gun mount may launch another ball (The Dig).
-        public double NextMissile;
+        // The unit this one goes for right now (its type "attacks" it); null = the pilots. Set each tick.
+        public Enemy? AttackTarget;
+        // This unit's own bullet limit (a position of a map): 0 = its type's, -1 = none.
+        public float BulletLimit;
+        public double LastHealedAt = -1;
 
         public int BulletCounter = 1;
         public int Shots;
@@ -490,6 +478,8 @@ public static partial class Enemies
         public float PlayerY;
         public float PlayerVX;
         public float PlayerVY;
+        // The bullet limit of the map (null = the host's setting, dungeons.json).
+        public float? BulletLimit;
 
         public int Kills;
         public int BossesSent = -1;
@@ -576,6 +566,8 @@ public static partial class Enemies
     private static bool warnedMissingCatalog;
     private static readonly Dictionary<string, GameUnit> resolvedTemplates = new Dictionary<string, GameUnit>();
     private static readonly HashSet<string> reportedFailures = new HashSet<string>();
+    // The server's logger, for the units made while others are shown (formation pieces).
+    private static Action<string, string> spawnLog = (_, _) => { };
 
     private static double nextFileCheck;
     private static int nextShortId = 100000;   // far from the ids of the plane (1000) and of the clouds (2000+)
@@ -627,6 +619,7 @@ public static partial class Enemies
     {
         lock (Game.Lock)
         {
+            spawnLog = log;
             try
             {
                 if (now >= nextFileCheck)
@@ -903,9 +896,6 @@ public static partial class Enemies
                         if (enemy != null) added2.Add(enemy);
                     }
                     SendSpawns(inst, added2, now);
-                    // A unit that never comes alone (the Robo Bomber, a train) brings its formation here too, as in the world.
-                    if (command == "/enemy" && connection != null)
-                        foreach (Enemy leader in added2) SpawnFormationMembers(connection, leader.ShortId, now, log);
                     Reply(inst, added2.Count > 0
                         ? added2.Count + "x " + Describe(added2[0]) + " (health " + Num(added2[0].MaxHp) + ")"
                         : "Could not create: " + FailureReason(type));

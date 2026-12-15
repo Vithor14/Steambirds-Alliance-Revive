@@ -57,39 +57,39 @@ From the review (the same points the frames agree with):
    Rooms with `"wakes": "drill"` wake when the drill is inside their area (the map with no drill wakes them when the player comes in, as before).
    The numbers are in the map's `values` (`drillSecondsToBreakOneRock` 30, `drillDistanceBeforeItStarts` 24, `drillSecondsBeforeItStarts` 5, `drillHeadReach` 6, `drillSameWallDistance` 3.2); the speed is the unit's.
    Since 0.15.0 the keys are spelled out in plain words. A map saved with the older names (`drillDigSeconds`, `drillStartRadius`, `drillStartDelay`, `drillHealPerSecond`, `drillHealRadius`, `drillHealCallRadius`, `drillHealCost`, `drillMissileSpeed`, `drillMissileGap`, `drillFlySpeed`, `drillPopSpeed`, `drillMineRadius`, `drillMineFraction`, `drillTurretBallSpeed`, `drillSecondsBetweenTurretBalls`) still works: the server reads the new name first and the old one when the new one is missing.
-2. **Threat to the drill (04/12, the missiles and the towers 11/12).** Ancient turrets (`drillThreat: "shot"`) and magnet bombs (`"blast"`) take health from the drill.
-   The client's AI bullets are not authoritative against a green-team unit, so the server applies the damage. A turret stands on a stone tower
-   (`escortturretpillar`, art `EnemyAncientTurretPillarPrefab`): the tower is in the world from the start, and the turret is put on it with the rest of
-   its room. The towers stand at heading 180 whatever their turret faces, so their square tops are upright on the screen, as in the videos. Their rock
-   looks darker than in the videos: the colors are in the model and the server cannot change them. A turret does not use its gun (a muzzle marker that
-   deals 0). Every `drillSecondsBetweenTurretMissiles` (3.2 or more) it launches `escortturretmissile`, which flies at `drillTurretMissileSpeed` (1 unit a
-   second by default) and blows up on the drill for 20. A pilot can shoot it down on the way; it then explodes and the drill takes nothing. The missile's
-   own gun deals no damage: fired all the time (`drawsHarmlessGuns`), it is the fire that trails behind it. It wears no effect.
+2. **Threat to the drill (04/12; map settings and AI files since 0.16.1).** Ancient turrets, their missiles and magnet bombs have `attacks: "escortmission"`
+   in the map's `types`: the drill takes the players' place for them. The client's AI bullets are not authoritative against a green-team unit, so the
+   server applies `targetDamage` / `targetDamageShare`. Every turret position has `also` {`escortturretpillar`, `rot` 180, `atStart`}: the stone tower
+   (art `EnemyAncientTurretPillarPrefab`) is in the world from the start and its square top is upright on the screen. Its rock looks darker than in the
+   videos: the colors are in the model and the server cannot change them. A turret does not use its gun (a muzzle marker that deals 0): its AI
+   (`dungeon_rescue_escortturret` / `...strong`) summons `escortturretmissile` every 3.2 seconds while the drill is in reach (16 / 18). The missile's AI
+   flies at 1 unit a second through walls and blows up on the drill for 20. A pilot can shoot it down on the way; the drill then takes nothing. The
+   missile's own gun deals no damage: fired all the time (`drawsHarmlessGuns`), it is the fire that trails behind it.
 3. **Defeat and victory (done in code, 04/12).** The drill dies: the death unit appears, the chat says the mission is lost, and after 8 seconds everyone
    goes back to the Nexus. The run is not marked complete, so the Legendary Supplies do not finish it once the drill is dead. While the drill lives,
    the end is still the Legendary Supplies and the exit carrier.
-4. **Repair (done in code, 04/12; the circle 11/12; the health cross 14/12).** The drill and each Repair Drone wear `detectionZoneFriendly_1`, the smaller green circle (about 4
+4. **Repair (done in code, 04/12; the circle and the health cross are the AI files since 0.16.1).** The drill and each Repair Drone wear `detectionZoneFriendly_1`, the smaller green circle (about 4
    world units; `_2` is about 7 and `_3` about 11). A drone stays where it was placed until a pilot enters that circle (`drillGreenCircleOnTheDrone`, 4). Then it
    flies to the drill and heals it while it stays inside the drill's circle (`drillGreenCircleOnTheDrill`, 4), at `drillHealthRestoredEachSecond` (25). While they
    heal, the drill and the drones show the game's health cross (`Enemy_Health`), again every 4 seconds. Each point restored costs
    the drone `drillDroneHealthSpentPerHealPoint` of its own health (1), so a drone only heals as much as it has (100 in the game data) and then it is destroyed. The pilot has to
-   fly up to the drone; it does not come on its own. The numbers are map `values`, edited in the map editor's Points tab, Values list (only a map that has a drill carries them; selecting one says what it does and what the server uses without it).
-5. **Enemies and mines (14/12).** The enemies of The Dig are placed like any dungeon's: a room is set up where the map puts it as the pilots come near
-   (towers, turrets, grunts, spotters, mines, bosses), and a room with `"wakes": "drill"` waits there until the drill is inside it. Nothing flies or pops
-   in unless a type says so (`arrive`). Since the drill passes most rooms by, what is left alive piles up, and the walls and towers are units too: an
+   fly up to the drone; it does not come on its own. The numbers are map `values`, edited in the map editor's Script tab, Variables (only a map that has a drill carries them; selecting one says what it does and what the server uses without it).
+5. **Enemies and mines (14/12).** A room with `"wakes": "drill"` stays empty until the drill is inside its area: then its enemies appear where the map
+   puts them and wake, however far ahead the pilots are flying (the stone towers of its turrets stand from the start). A room with `"wakes": "onEnter"`
+   is set up as the pilots come near, like any dungeon's. Nothing flies or pops in unless a type says so (`arrive`). Since the drill passes most rooms by, what is left alive piles up, and the walls and towers are units too: an
    instance takes every unit its map places (every dungeon does, `docs/dungeon-tuning.md`).
-   A mine wears nothing while it waits. When the drill is within `drillMineRingDistance` (3.5) it shows the game's double red ring
-   (`weakspot_stateful`); within `drillMineChaseDistance` (3) it leaves its place and flies at the drill (`drillMineChaseSpeed`, 3), and within
-   `drillMineExplosionDistance` (1.5) it blows up for `drillMineShareOfDrillHealth`
-   of its health (0.05, five percent: the game data has no damage for this bomb). A map that has a drill and does not set those fields gets them from the
-   unit template (`DungeonMapData.ApplyDigDefaults`). The Values list of the Points tab and the unit type page edit every one of these.
+   A mine wears nothing while it waits. Its AI (`dungeon_rescue_escortbomb`): with the drill within 3.5 it shows the game's double red ring
+   (`weakspot_stateful`); within 3 it leaves its place and flies at the drill (speed 3), and within 1.5 it blows up for `targetDamageShare` of the
+   drill's health (0.05, five percent: the game data has no damage for this bomb). A pilot within 1.4 sets it off too (`contact.pilotRadius`). The
+   distances and speeds are edited in the Enemy AI tab, the damage on the map editor's unit type page. No rule of the code is tied to a unit's name:
+   a map of The Dig from 0.16.0 (the fields `drillThreat`, `stand`, `missile`) starts with a chat warning and its turrets and mines do nothing.
    **The Buried Guardian (14/12).** It starts in the middle of the last room and, when the drill gets there, backs down the tunnel turned toward it, a
    laser to each side closing the passage, and stops just before the reward room. The path is a map route (`routes.guardian`) that the unit type names
    (`route`), flown once (`routeStops`) by the built-in route flight its AI asks for, at the drill's speed
    (`Server\ai\brains\dungeons\rescue\dungeon_rescue_escortevilorb.json`, `topSpeed` 1). The drill does not stop for this fight: the type's
    `drillFollowDistance` (10) makes it follow, waiting only when it gets that close behind, and the boss moves only while the drill is about that close.
    Its heading is the way it goes (315, down the tunnel), which shows its head toward the drill. Its guns are not slowed by the host's bullet limit
-   (`ignoreBulletLimit`). In the shipped map the route ends before the vault door (v 222); in the fixed map, before the walls of the reward room (v 288).
+   (`maxBulletsPerSecond: -1` on its position). In the shipped map the route ends before the vault door (v 222); in the fixed map, before the walls of the reward room (v 288).
 6. **Bosses, boxes and loot.** The Abandoned Supplies before the walls, the loot tables, the Drill Operator barks, the quest `dungeon_rescue_01` and the mission text.
 7. **Launcher and docs.** Host settings in `dungeons.json` (speed, health, dig time, repair), the map editor check, the checklist.
 

@@ -25,7 +25,8 @@ internal static class WorldMapPreview
                 Raw(root, "layout"), Raw(root, "landFraction"),
                 Raw(spawn, "x"), Raw(spawn, "y"), Raw(spawn, "rotation"), Raw(spawn, "safeZoneRadius"),
                 Raw(enemies, "siteSpacingTiles"), Raw(enemies, "density"), Raw(enemies, "skip"),
-                Raw(root, "bossArenas"), Raw(root, "bossArenaSize"), Raw(root, "bossArenaMinDistance"), Raw(root, "bossArenaBosses"));
+                Raw(root, "bossArenas"), Raw(root, "bossArenaSize"), Raw(root, "bossArenaMinDistance"),
+                Raw(root, "bossArenaSafeZone"), Raw(root, "bossArenaBosses"));
         }
         catch (Exception)
         {

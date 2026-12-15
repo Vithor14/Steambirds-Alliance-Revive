@@ -71,7 +71,7 @@ internal sealed partial class WorldBiomeEnemiesPage
             FillAiItems(ai.DropDownItems, row.Unit);
             menu.Items.Add(ai);
             menu.Items.Add(L.T("Load unit in the AI editor"), null, (_, _) => LoadInAiEditor());
-            if (forms.Count == 1)
+            if (forms.Count == 1 && !TurnedOff(forms))
                 menu.Items.Add(L.T("Open formation"), null, (_, _) => OpenFormation(forms[0]));
             else if (forms.Count > 1)
             {
@@ -116,7 +116,18 @@ internal sealed partial class WorldBiomeEnemiesPage
         }
         if (added == 0)
             items.Add(new ToolStripMenuItem(L.T("No other formation has this unit as its leader.")) { Enabled = false });
+        // A unit with a formation always comes with it: this is how the host of the biome turns it off and keeps the AI.
+        if (FormationsLedBy(unit).Count > 0)
+        {
+            items.Add(new ToolStripSeparator());
+            items.Add(new ToolStripMenuItem(L.T("No formation"), null, (_, _) => SetForms(region, unit, new List<string> { FormationLibrary.NoFormation }))
+            {
+                Checked = TurnedOff(used)
+            });
+        }
     }
+
+    private static bool TurnedOff(List<string> forms) => forms.Count == 1 && FormationLibrary.IsNoFormation(forms[0]);
 
     private void ShowAiMenu(Control anchor, string unit)
     {
@@ -157,6 +168,7 @@ internal sealed partial class WorldBiomeEnemiesPage
         WorldEnemyRegion? region = Current;
         if (region == null || id.Length == 0) return;
         List<string> list = ShownForms(region, unit);
+        if (TurnedOff(list)) list.Clear();
         if (replaceIndex < 0)
         {
             if (list.Any(have => have.Equals(id, StringComparison.OrdinalIgnoreCase))) return;
@@ -181,7 +193,7 @@ internal sealed partial class WorldBiomeEnemiesPage
         SetForms(region, unit, list);
     }
 
-    // Writes the forms, or drops them when they are the built-in list again. A form turns a stored AI off.
+    // Writes the forms, or drops them when they are the built-in list again. A form turns a stored AI off; "none" keeps it.
     private void SetForms(WorldEnemyRegion region, string unit, List<string> ids)
     {
         ids = SteambirdsShared.WorldFormationVariants.Clean(ids);
@@ -197,7 +209,7 @@ internal sealed partial class WorldBiomeEnemiesPage
             changed = !SteambirdsShared.WorldFormationVariants.SameIds(HostForms(region, unit), ids);
             edit.Formations[unit] = ids.ToList();
         }
-        if (ids.Count > 0 && DropKey(edit.Ai, unit)) changed = true;
+        if (ids.Count > 0 && !TurnedOff(ids) && DropKey(edit.Ai, unit)) changed = true;
         if (edit.Formations.Count == 0) edit.Formations = null;
         if (edit.Ai != null && edit.Ai.Count == 0) edit.Ai = null;
         if (!changed)
@@ -559,7 +571,7 @@ internal sealed partial class WorldBiomeEnemiesPage
             List<string> forms = ShownForms(region, row.Unit);
             id = forms.Count > 0 ? forms[0] : "";
         }
-        if (id.Length == 0) return;
+        if (id.Length == 0 || FormationLibrary.IsNoFormation(id)) return;
         context.OpenFormationTab(id);
     }
 
@@ -669,7 +681,6 @@ internal sealed partial class WorldBiomeEnemiesPage
                     leaders.Add(leader);
             }
             if (leaders.Count > 0) return string.Join(" · ", leaders) + " (" + L.T("from the formation") + ")";
-            return L.T("(from the formation)");
         }
         string idAi = AiOf(region, unit);
         return idAi.Equals(WorldEnemyFiles.DefaultAiOf(unit), StringComparison.OrdinalIgnoreCase) ? idAi + " (" + L.T("default") + ")" : idAi;
@@ -691,7 +702,12 @@ internal sealed partial class WorldBiomeEnemiesPage
     {
         List<string> effective = SteambirdsShared.WorldFormationVariants.Effective(region.Key, unit, EditOf(region)?.Formations, HostPickedAi(region, unit));
         if (effective.Count > 0) return effective;
-        if (HostPickedAi(region, unit)) return effective;
+        if (HostPickedAi(region, unit))
+        {
+            // An AI picked instead turns the formation off, unless it is the one a formation runs on (FormationLibrary.BiomeChoice).
+            FormationFile? runs = Formations().ForAi(AiOf(region, unit));
+            return runs != null ? new List<string> { runs.Id } : effective;
+        }
         FormationFile? bound = Formations().ForUnit(unit);
         if (bound != null && bound.BindToUnit && bound.Id.Length > 0) return new List<string> { bound.Id };
         return effective;

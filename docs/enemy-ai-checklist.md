@@ -954,20 +954,20 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `escort_milestone1`
 - [ ] `escort_milestone2`
 - [ ] `escort_milestone3`
-- [ ] `escortbomb` - Magnet Bomb
+- [x] `escortbomb` - Magnet Bomb - AI `dungeon_rescue_escortbomb`
 - [ ] `escortdungeontreasure` - Abandoned Supplies
 - [ ] `escortdungeontreasure2` - Ancient Supplies
 - [ ] `escortdungeontreasure3` - Legendary Supplies
 - [ ] `escortevilorbDEATH`
 - [ ] `escortexit` - Exit
 - [ ] `escortgoliathmissile`
-- [ ] `escorthealdrone` - ALLY: Repair Drone
-- [ ] `escortmission` - ALLY: Tunneling Drill
+- [x] `escorthealdrone` - ALLY: Repair Drone - AI `dungeon_rescue_escorthealdrone`
+- [x] `escortmission` - ALLY: Tunneling Drill - AI `dungeon_rescue_escortmission`
 - [ ] `escortmission_poop`
 - [ ] `escortmissionDEATH` - ALLY: Tunneling Drill
-- [ ] `escortturret` - Ancient Turret
-- [ ] `escortturretmissile` - Missile
-- [ ] `escortturretstrong` - Large Ancient Turret
+- [x] `escortturret` - Ancient Turret - AI `dungeon_rescue_escortturret`
+- [x] `escortturretmissile` - Missile - AI `dungeon_rescue_escortturretmissile`
+- [x] `escortturretstrong` - Large Ancient Turret - AI `dungeon_rescue_escortturretstrong`
 
 ## Dungeon: The Great Leader's Command Center
 

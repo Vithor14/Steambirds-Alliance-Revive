@@ -23,13 +23,9 @@ public sealed class FormationFile
     public string Name { get; set; } = "";
     public string Author { get; set; } = "";
     public string Description { get; set; } = "";
-    // When true, a unit with this leader name and only a generic AI still brings the formation (the train, the Pup, the Five Star).
-    // When false, only an AI that names this file in its "formation" field brings it (the Ambassador body, the spirit-vessel example).
+    // When true, a unit with this leader name always comes with the formation, whatever its AI is (the train, the Pup, the Five Star).
+    // When false, only an AI, a map or a biome that names it brings it (the Ambassador body, the spirit-vessel example).
     public bool BindToUnit { get; set; } = true;
-    // Open world: a group with no leader that holds only the leader unit and members of this formation spawns as this formation
-    // alone, so none of its pieces comes loose (the Disinfector). Needs BindToUnit.
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
-    public bool WholeGroup { get; set; }
     public FormationWho Leader { get; set; } = new FormationWho();
     // Default gap of a chain, used when a member's place distance is 0 (a train car is about 1.2 units wide).
     public float Spacing { get; set; } = 1.7f;
@@ -413,6 +409,34 @@ public sealed class FormationLibrary
     {
         if (string.IsNullOrWhiteSpace(unit)) return null;
         return ByLeaderUnit.TryGetValue(unit.Trim(), out FormationFile? file) ? file : null;
+    }
+
+    // A unit with a formation always comes with it, whatever AI it runs. Only this choice turns it off: a unit type's
+    // "formation", which the open world also writes when the host picks an AI for an enemy instead (BiomeChoice).
+    public const string NoFormation = "none";
+
+    public static bool IsNoFormation(string? choice) => string.Equals((choice ?? "").Trim(), NoFormation, StringComparison.OrdinalIgnoreCase);
+
+    // The formation a unit type is born with, the same in the server and the editors: the one its "formation" names ("none" =
+    // no formation), else the one its AI names, else the unit's own when it runs on that AI, else any that runs on it, else the
+    // unit's own whatever its AI.
+    public FormationFile? Of(string? choice, string? ai, string? namedByAi, string? unit)
+    {
+        if (IsNoFormation(choice)) return null;
+        FormationFile? chosen = Get(choice) ?? Get(namedByAi);
+        if (chosen != null) return chosen;
+        FormationFile? own = ForUnit(unit);
+        if (own != null && own.LeaderAi.Equals((ai ?? "").Trim(), StringComparison.OrdinalIgnoreCase)) return own;
+        return ForAi(ai) ?? own;
+    }
+
+    // What the enemy list of a biome (world-enemies.json) says for a unit, as a unit type's "formation": the form picked
+    // there; else "none" when the host picked an AI (the launcher turns the Formation cell off then), unless that AI is the
+    // one a formation runs on; else empty: the unit's own.
+    public string BiomeChoice(string? form, string? hostAi)
+    {
+        if (!string.IsNullOrWhiteSpace(form)) return form.Trim();
+        return !string.IsNullOrWhiteSpace(hostAi) && ForAi(hostAi) == null ? NoFormation : "";
     }
 
     public void NoteBrain(string aiId, string formationId)

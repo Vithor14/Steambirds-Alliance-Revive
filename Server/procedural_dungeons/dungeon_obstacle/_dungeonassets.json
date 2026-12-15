@@ -6,6 +6,7 @@
   "territory": 44,
   "key": "key_obstacle",
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 3
   },
   "floor": {

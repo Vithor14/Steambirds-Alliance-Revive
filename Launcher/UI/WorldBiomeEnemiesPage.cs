@@ -693,7 +693,7 @@ internal sealed partial class WorldBiomeEnemiesPage : UserControl
                 usedLabel.Text = UsedIn(region!, name);
                 List<string> forms = ShownForms(region!, name);
                 aiButton.Text = AiLabel(region!, name);
-                aiNote.Text = forms.Count > 0
+                aiNote.Text = forms.Count > 0 && !TurnedOff(forms)
                     ? L.T("Choosing an AI turns the forms of this unit off.")
                     : L.T("No form is set, so this AI runs. A form replaces it.");
                 RebuildForms(region!, name, forms);
@@ -711,7 +711,7 @@ internal sealed partial class WorldBiomeEnemiesPage : UserControl
                 waitBox.Value = SteambirdsShared.WorldBiomeMinimum.ResolveWait(name, EditOf(region)?.Wait, boss);
                 openAiButton.Enabled = EnemyAiEditors.Available;
                 string openId = forms.Count > 0 ? forms[0] : "";
-                openFormButton.Enabled = openId.Length > 0 && context.OpenFormationTab != null;
+                openFormButton.Enabled = openId.Length > 0 && !TurnedOff(forms) && context.OpenFormationTab != null;
                 openFormButton.Tag = openId;
             }
             if (group)
@@ -754,7 +754,7 @@ internal sealed partial class WorldBiomeEnemiesPage : UserControl
             context.ToolTip.SetToolTip(open, L.T("Opens this formation in the Formation tab."));
             context.ToolTip.SetToolTip(remove, L.T("Takes this form off the unit. The last stored form goes back to the game's forms."));
             remove.Enabled = forms.Count > 1 || HostForms(region, unit) != null;
-            open.Enabled = context.OpenFormationTab != null;
+            open.Enabled = context.OpenFormationTab != null && !FormationLibrary.IsNoFormation(id);
             row.Controls.Add(label);
             row.Controls.Add(change);
             row.Controls.Add(open);

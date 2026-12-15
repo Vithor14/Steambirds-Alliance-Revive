@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using System.Text;
 using BepInEx;
 using BepInEx.Logging;
@@ -16,14 +17,16 @@ using UnityEngine;
 // this component, which:
 //   1. waits until the game has loaded the floor assets (GroundAssetContainer), the "Planes" art pool and SBConfig, and
 //      until this component has written the data files to the BepInEx folder (units, actions, map info, portraits and
-//      floor assets: GameFilesExport.Data.cs, since 1.31.0 only in this mode), or until a time limit;
+//      floor assets: GameFilesExport.Data.cs, since 1.31.0 only in this mode), or until a time limit. Since 1.37.0, when the
+//      tool runs its test server (-connecttolocal), it also waits for the pilot to be in the test map, and says in the game's
+//      chat what is going to happen and then how far it is (GameFilesExport.Chat.cs): the player can fly around meanwhile;
 //   2. draws a top view of every floor piece of the GroundAssetContainer and of every unit art (UnitConfig.art), with the
 //      game's own meshes, materials and light, into <output>\ground\<name>.png and <output>\units\<art>.png, and one frame
 //      of every looping visual effect (statefulEffects, 1.24.0) into <output>\effects\<name>.png (GameFilesExport.Effects.cs),
 //      and of every quick chat the game draws over a unit (1.34.0) into <output>\emotes\<id>.png (GameFilesExport.Emotes.cs),
 //      and of every bullet look and shot effect (1.36.0) into <output>\bullets and <output>\fx (GameFilesExport.Bullets.cs);
 //   3. writes <output>\thumbs.json ("half" of each picture in world units, the format Launcher\Editor\EditorAssets.cs
-//      reads) and <output>\export_done.txt (the result), then closes the game.
+//      reads) and <output>\export_done.txt (the result), then closes the game a few seconds later.
 // Without the variable this component is never created: normal play is not affected.
 //
 // Pictures: orthographic camera looking along +Z (the game's "down"), +X to the right and +Y up. That is the frame of
@@ -31,6 +34,9 @@ using UnityEngine;
 // centered on the pivot of the object (where the server places it), and "half" is half of its side in world units.
 // Each object is drawn twice, over black and over white: the alpha comes from the difference, so shaders that do not
 // write alpha still give a clean transparent background. Drawn at 2x and reduced, for smooth edges.
+//
+// The player flies while this runs, and each territory of a map has its own light and fog: the pictures have a fixed light of
+// their own (Prepare), and the ambient light and the fog are set for the length of each picture only (Capture).
 public partial class GameFilesExport : MonoBehaviour
 {
     public const string EnvironmentVariable = "STEAMBIRDS_EXPORT";
@@ -43,6 +49,11 @@ public partial class GameFilesExport : MonoBehaviour
     private const float DataFilesTimeoutSeconds = 90f;
     private const int ItemsPerFrame = 4;
     private const int MaxProblems = 300;
+    private const float PilotTimeoutSeconds = 90f;   // the longest wait for the pilot of the test map
+    private const float SettleSeconds = 3f;          // the pilot is in the map this long: it has finished loading
+    private const float ReadSeconds = 5f;            // the first lines of the chat are read while the game still runs smoothly
+    private const float CloseDelaySeconds = 10f;     // the last line of the chat is read before the game closes
+    private const int ProgressSteps = 5;
 
     // Far from any map, so nothing of the world is in front of the export camera.
     private static readonly Vector3 RenderPlace = new Vector3(20000f, 20000f, 0f);
@@ -56,9 +67,13 @@ public partial class GameFilesExport : MonoBehaviour
 
     internal static ManualLogSource Log;
 
+    private static readonly FieldInfo lastInputField = AccessTools.Field(typeof(GameClient), "lastTimeSawInput");
+
     private string outputFolder;
     private DateTime startedUtc;
     private float objectsReadyAt = -1f;
+    private float pilotSince = -1f;
+    private float welcomedAt = -1f;
     private bool running;
     private bool finished;
 
@@ -69,7 +84,13 @@ public partial class GameFilesExport : MonoBehaviour
     private Texture2D pictureTexture;
     private Transform renderRoot;
     private readonly Dictionary<Light, int> sceneLightMasks = new Dictionary<Light, int>();
-    private bool savedFog;
+
+    // The light of the pictures: the main light of the game as its scene is made, and the ambient light of Rebel City ("nexus"
+    // of territoryTiles, #524939), where the pictures were drawn while the export played on a normal server.
+    private static readonly Color PictureSunColor = new Color32(0xAE, 0x84, 0x60, 0xFF);
+    private static readonly Vector3 PictureSunAngles = new Vector3(1f, 335f, 0f);
+    private const float PictureSunIntensity = 1f;
+    private static readonly Color PictureAmbient = new Color32(0x52, 0x49, 0x39, 0xFF);
 
     private readonly SortedDictionary<string, float> groundHalves = new SortedDictionary<string, float>(StringComparer.Ordinal);
     private readonly SortedDictionary<string, float> unitHalves = new SortedDictionary<string, float>(StringComparer.Ordinal);
@@ -115,6 +136,14 @@ public partial class GameFilesExport : MonoBehaviour
 
     private void Update()
     {
+        if (chatQueue.Count > 0)
+            FlushChat();
+        // The chat fades after some seconds without a line: it stays up for as long as the export speaks.
+        if (welcomedAt >= 0f && ChatPanel.Instance != null)
+            ChatPanel.Instance.KeepVisible();
+
+        KeepPilotAwake();
+
         if (finished)
             return;
 
@@ -142,8 +171,60 @@ public partial class GameFilesExport : MonoBehaviour
         if (MissingDataFiles().Count > 0 && now - objectsReadyAt < DataFilesTimeoutSeconds)
             return;
 
+        if (!ReadyToDraw(now))
+            return;
+
         running = true;
         StartCoroutine(Run());
+    }
+
+    // True when the drawing can start. With the test server of the tool, that is some seconds after the pilot is in the map and
+    // the chat has said what is going to happen; without a server (the title screen, no pilot, no chat) at once.
+    private bool ReadyToDraw(float now)
+    {
+        if (welcomedAt < 0f)
+        {
+            bool pilotHere = PilotInMap() && ChatPanel.Instance != null;
+            if (pilotHere)
+            {
+                if (pilotSince < 0f)
+                    pilotSince = now;
+                if (now - pilotSince < SettleSeconds)
+                    return false;
+            }
+            else
+            {
+                pilotSince = -1f;
+                bool expected = Array.IndexOf(Environment.GetCommandLineArgs(), "-connecttolocal") >= 0;
+                if (expected && now - objectsReadyAt < PilotTimeoutSeconds)
+                    return false;
+                Info("Export mode: no pilot in a map; drawing without one.");
+            }
+            welcomedAt = now;
+            SayWelcome();
+        }
+        return now - welcomedAt >= ReadSeconds;
+    }
+
+    private static bool PilotInMap()
+    {
+        // localPlayerUnitScript throws while the game has no client yet (title screen, loading).
+        try { return GameClient.Instance != null && UnitScript.localPlayerUnitScript != null; }
+        catch { return false; }
+    }
+
+    // A player who only watches would get the game's idle warning over the chat after about a minute, and then be sent to
+    // Rebel City in the middle of the export: for the client, there was always a key just pressed.
+    private static void KeepPilotAwake()
+    {
+        try
+        {
+            if (lastInputField != null && GameClient.Instance != null)
+                lastInputField.SetValue(GameClient.Instance, Time.time);
+        }
+        catch
+        {
+        }
     }
 
     // ------------------------------------------------------------------ the export
@@ -180,6 +261,7 @@ public partial class GameFilesExport : MonoBehaviour
         for (int i = 0; i < ground.Count; i++)
         {
             ExportGround(ground[i], groundPool, genericPrefab);
+            Progress(1, "floor pieces", i + 1, ground.Count, 0, 23);
             if ((i + 1) % ItemsPerFrame == 0)
                 yield return null;
         }
@@ -199,6 +281,7 @@ public partial class GameFilesExport : MonoBehaviour
             for (int i = 0; i < arts.Count; i++)
             {
                 ExportUnit(arts[i], planes, propertyBlock);
+                Progress(2, "planes and enemies", i + 1, arts.Count, 23, 68);
                 if ((i + 1) % ItemsPerFrame == 0)
                     yield return null;
             }
@@ -362,37 +445,27 @@ public partial class GameFilesExport : MonoBehaviour
         exportCamera.useOcclusionCulling = false;
         exportCamera.targetTexture = renderTexture;
 
-        // The lights of the scene stop lighting the export layer; one light of our own takes the direction, color and
-        // strength of the brightest directional light of the scene, so every picture gets the same light.
-        Light sun = null;
+        // The lights of the scene stop lighting the export layer; one light of our own, always the same, lights it.
         foreach (Light light in FindObjectsOfType<Light>())
         {
             if (light == null)
                 continue;
             sceneLightMasks[light] = light.cullingMask;
             light.cullingMask &= ~(1 << ExportLayer);
-            if (light.type == LightType.Directional && light.enabled && (sun == null || light.intensity > sun.intensity))
-                sun = light;
         }
 
         exportLight = new GameObject("SteambirdsExportLight").AddComponent<Light>();
         exportLight.type = LightType.Directional;
         exportLight.cullingMask = 1 << ExportLayer;
         exportLight.shadows = LightShadows.None;
-        if (sun != null)
-        {
-            exportLight.transform.rotation = sun.transform.rotation;
-            exportLight.color = sun.color;
-            exportLight.intensity = sun.intensity;
-        }
-        else
-        {
-            exportLight.transform.rotation = Quaternion.LookRotation(new Vector3(-0.3f, 0.4f, 1f));
-            exportLight.intensity = 1f;
-        }
+        exportLight.transform.rotation = Quaternion.Euler(PictureSunAngles);
+        exportLight.color = PictureSunColor;
+        exportLight.intensity = PictureSunIntensity;
 
-        savedFog = RenderSettings.fog;
-        RenderSettings.fog = false;
+        // A switch of server (the player types /leave) must not take them away.
+        DontDestroyOnLoad(renderRoot.gameObject);
+        DontDestroyOnLoad(exportCamera.gameObject);
+        DontDestroyOnLoad(exportLight.gameObject);
     }
 
     private void Restore()
@@ -403,7 +476,6 @@ public partial class GameFilesExport : MonoBehaviour
                 pair.Key.cullingMask = pair.Value;
         }
         sceneLightMasks.Clear();
-        RenderSettings.fog = savedFog;
 
         if (exportCamera != null)
         {
@@ -509,8 +581,22 @@ public partial class GameFilesExport : MonoBehaviour
 
     private Color32[] Capture(Color background)
     {
+        // No fog and the ambient light of the pictures, for this picture only: the game has its own back right after, and what the
+        // player sees (and the territory the player is flying over) changes nothing in the pictures.
+        bool fog = RenderSettings.fog;
+        Color ambient = RenderSettings.ambientLight;
+        RenderSettings.fog = false;
+        RenderSettings.ambientLight = PictureAmbient;
         exportCamera.backgroundColor = background;
-        exportCamera.Render();
+        try
+        {
+            exportCamera.Render();
+        }
+        finally
+        {
+            RenderSettings.fog = fog;
+            RenderSettings.ambientLight = ambient;
+        }
         RenderTexture previous = RenderTexture.active;
         RenderTexture.active = renderTexture;
         readTexture.ReadPixels(new Rect(0f, 0f, RenderSize, RenderSize), 0, 0, false);
@@ -805,6 +891,15 @@ public partial class GameFilesExport : MonoBehaviour
         }
 
         Info("Export mode finished (" + result + "): " + detail + ". Closing the game.");
+        Say(result == "ok"
+            ? "100% done! The game closes in " + (int)CloseDelaySeconds + " seconds. Then start it again from the launcher to play."
+            : "Not everything could be read. The game closes in " + (int)CloseDelaySeconds + " seconds: the Steambirds Game Files window says what to do.");
+        StartCoroutine(CloseAfterReading());
+    }
+
+    private IEnumerator CloseAfterReading()
+    {
+        yield return new WaitForSecondsRealtime(CloseDelaySeconds);
         Application.Quit();
     }
 

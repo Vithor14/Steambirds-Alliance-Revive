@@ -92,9 +92,11 @@ public static partial class DungeonServer
     {
         foreach (RoomState room in s.Rooms)
         {
-            // Every room is set up as the pilots come near. A room the drill wakes ("wakes": "drill") waits for the drill
-            // to be inside it (WakeDrillRooms).
-            if (!room.Spawned && DistanceToArea(room.Area, pa, pb) <= SpawnAheadTiles) SpawnRoom(s, room, now, log);
+            // A room is set up as the pilots come near. A room the drill wakes ("wakes": "drill") stays empty until the drill
+            // is inside it (WakeDrillRooms), however far ahead the pilots fly; the stone towers of its turrets are already there.
+            bool waitsForDrill = s.Drill != null &&
+                string.Equals((room.Encounter.Wakes ?? "").Trim(), "drill", StringComparison.OrdinalIgnoreCase);
+            if (!room.Spawned && !waitsForDrill && DistanceToArea(room.Area, pa, pb) <= SpawnAheadTiles) SpawnRoom(s, room, now, log);
 
             if (!room.Awake && WakesOnEntry(s, room) && room.Area.Contains(pa, pb, WakeMargin))
             {
@@ -241,8 +243,8 @@ public static partial class DungeonServer
     {
         room.Spawned = true;
         int created = 0;
-        var fromEnd = new List<(string Type, float U, float V, float Rot)>();
-        var fromStart = new List<(string Type, float U, float V, float Rot)>();
+        var fromEnd = new List<(string Type, DungeonMapData.PosDef Pos)>();
+        var fromStart = new List<(string Type, DungeonMapData.PosDef Pos)>();
         foreach (DungeonMapData.PlacedUnits p in room.Encounter.Enemies ?? new List<DungeonMapData.PlacedUnits>())
         {
             if (!string.IsNullOrWhiteSpace(p.Wakes))
@@ -255,15 +257,17 @@ public static partial class DungeonServer
                 arrive = (type.Arrive ?? "").Trim();
             foreach (DungeonMapData.PosDef pos in p.Pos ?? new List<DungeonMapData.PosDef>())
             {
-                if (arrive == "end") fromEnd.Add((p.Type, pos.U, pos.V, pos.Rot));
-                else if (arrive == "start") fromStart.Add((p.Type, pos.U, pos.V, pos.Rot));
-                else if (SpawnAtGrid(s, p.Type, pos.U, pos.V, pos.Rot, room, true, false, 0, now, log) != 0) created++;
+                if (pos.Delay > 0f) room.Later.Add((p.Type, pos));
+                else if (arrive == "end") fromEnd.Add((p.Type, pos));
+                else if (arrive == "start") fromStart.Add((p.Type, pos));
+                else if (Place(s, p.Type, pos, room, true, false, now, log) != 0) created++;
             }
         }
         created += SpawnPack(s, room, fromEnd, true, now, log);
         created += SpawnPack(s, room, fromStart, false, now, log);
-        if (created > 0 || room.HasWaves)
+        if (created > 0 || room.HasWaves || room.Later.Count > 0)
             log("DUNGEON", "[dungeon] room '" + room.Name + "' set up: " + created + " unit(s) waiting" +
+                (room.Later.Count > 0 ? ", " + room.Later.Count + " to appear later" : "") +
                 (room.HasWaves ? ", " + room.Encounter.Waves!.Count + " wave(s) when the player enters" : ""));
     }
 
@@ -282,6 +286,9 @@ public static partial class DungeonServer
         }
 
         RadioCalls(s, room, log);
+
+        foreach ((string type, DungeonMapData.PosDef pos) in room.Later) PlaceLater(s, room, type, pos, false, now, log);
+        room.Later.Clear();
 
         if (room.HasWaves)
         {
@@ -329,7 +336,7 @@ public static partial class DungeonServer
                 continue;
             }
             if (room.Wave + 1 >= waves.Count) continue;
-            if (Enemies.CountNeededToClear(s.Connection, room.Group) > 0) continue;
+            if (room.Delayed > 0 || Enemies.CountNeededToClear(s.Connection, room.Group) > 0) continue;
             room.WaveAt = now + Math.Max(0.5f, waves[room.Wave + 1].DelayBeforeSeconds);
         }
     }
@@ -341,7 +348,8 @@ public static partial class DungeonServer
         {
             foreach (DungeonMapData.PosDef pos in p.Pos ?? new List<DungeonMapData.PosDef>())
             {
-                if (SpawnAtGrid(s, p.Type, pos.U, pos.V, pos.Rot, room, false, true, 0, now, log) != 0) created++;
+                if (pos.Delay > 0f) PlaceLater(s, room, p.Type, pos, true, now, log);
+                else if (Place(s, p.Type, pos, room, false, true, now, log) != 0) created++;
             }
         }
         string message = !string.IsNullOrWhiteSpace(wave.Message) ? wave.Message
@@ -354,7 +362,7 @@ public static partial class DungeonServer
     {
         foreach (RoomState room in s.Rooms)
         {
-            if (!room.Awake || room.Cleared || !room.WavesDone) continue;
+            if (!room.Awake || room.Cleared || !room.WavesDone || room.Delayed > 0) continue;
             int alive = Enemies.CountNeededToClear(s.Connection, room.Group);
             if (alive > 0)
             {
@@ -437,7 +445,10 @@ public static partial class DungeonServer
             if (!DungeonMapData.Check(p.Wakes, n => RoomCleared(s, n), t => s.DeadTypes.Contains(t))) continue;
             s.Deferred.RemoveAt(i);
             foreach (DungeonMapData.PosDef pos in p.Pos ?? new List<DungeonMapData.PosDef>())
-                SpawnAtGrid(s, p.Type, pos.U, pos.V, pos.Rot, room, false, false, 0, now, log);
+            {
+                if (pos.Delay > 0f) PlaceLater(s, room, p.Type, pos, false, now, log);
+                else Place(s, p.Type, pos, room, false, false, now, log);
+            }
             log("DUNGEON", "[dungeon] '" + p.Type + "' appeared in room '" + room.Name + "' (" + p.Wakes + ")");
         }
     }

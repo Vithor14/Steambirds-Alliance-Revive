@@ -171,8 +171,10 @@ public static class AiGunAim
                 rotation = center + turn;
                 return true;
 
-            case 3: // Hose: sweeps the arc from side to side
-                rotation = center + halfArc * MathF.Sin((float)(now * 3.0));
+            case 3: // Hose: sweeps the arc from side to side. With no arc it stays on its mount, as in GunMountInfo (the
+                    // Ghost Train's track: a sweep there would turn each bar of the track a different way).
+                float sweep = arc > 0.5f ? halfArc : 0f;
+                rotation = center + sweep * MathF.Sin((float)(now * 3.0));
                 return Math.Abs(deviation) <= halfArc + 30f;
 
             case 1: // ArcRight: crosses the arc during the charge
@@ -216,6 +218,13 @@ public static class AiGunAim
         }
         rotation = center + Math.Clamp(deviation, -8f, 8f);
         return true;
+    }
+
+    // A bullet that does not travel is a marker left on the path, not a shot at the player: it leaves straight out of its mouth,
+    // in range or not. The Worker Bee's trail (JustShootDammit) and the Ghost Train's track (a Hose with no arc).
+    public static bool IsMarker(int mode, float arc, float speed)
+    {
+        return (mode == 7 && speed <= 0.05f) || (mode == 3 && arc <= 0.5f && Math.Abs(speed) <= 0.05f);
     }
 
     // The guns the game names "anydir" and files as JustShootDammit with a 360 degree arc (the Five Star, the Solaris planets and rings,

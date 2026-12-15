@@ -71,7 +71,7 @@ internal static class MapFactory
         root["areas"] = new JsonObject();
         root["lines"] = new JsonObject();
         root["values"] = new JsonObject();
-        if (dungeon) root["values"] = new JsonObject { ["tier"] = 5 };
+        if (dungeon) root["values"] = new JsonObject { ["tier"] = 5, ["maxBulletsPerSecond"] = 10 };
         root["checkpoints"] = new JsonArray();
         root["gates"] = new JsonArray();
         if (dungeon)

@@ -61,9 +61,9 @@ internal sealed class RoomsPage : EditorPage
                     ["enemies"] = new JsonArray()
                 },
                 orderMatters: true),
-            RoomFields(), "room", listHeight: 112,
+            RoomFields(), "room", listHeight: 138,
             fieldRenamed: (oldName, newName) => MapRefactor.Rename(Document, NameKind.Room, oldName, newName),
-            extra: inner, formHeight: 215) { SizeKey = "rooms" };
+            extra: inner, formHeight: 242) { SizeKey = "rooms" };
 
         rooms.ItemSelected += _ =>
         {
@@ -158,16 +158,17 @@ internal sealed class RoomsPage : EditorPage
                 new ConditionKind("onEnter", "The player enters its area", null, true),
                 new ConditionKind("death", "A unit type dies", Context.TypeNames),
                 new ConditionKind("script", "A script wakes it (same as entering for now)", null, true),
-                new ConditionKind("drill", "The drill wakes it (same as entering for now)", null, true)),
+                new ConditionKind("drill", "The drill wakes it (when it gets inside the room)", null, true)),
             Help = "What makes the room wake up: its enemies start to fight."
         };
-        yield return new FieldSpec("boss", "Boss room", FieldKind.Bool) { Help = "The dungeon ends when every boss room is cleared (when the exit has no condition)." };
-        yield return new FieldSpec("miniboss", "Mini-boss room", FieldKind.Bool) { Help = "Marks the room as a mini-boss room (the dungeon shows it as an optional fight)." };
+        yield return new FieldSpec("boss", "Boss room", FieldKind.Bool) { Paired = true, Help = "The dungeon ends when every boss room is cleared (when the exit has no condition)." };
+        yield return new FieldSpec("miniboss", "Mini-boss room", FieldKind.Bool) { Paired = true, Help = "Marks the room as a mini-boss room (the dungeon shows it as an optional fight)." };
         yield return new FieldSpec("closesOnEnter", "Closes its gates when entered", FieldKind.Bool)
         {
+            Paired = true,
             Help = "The gates that lead to this room close behind the player and open when the room is cleared."
         };
-        yield return new FieldSpec("altarRoom", "Altar room (not used yet)", FieldKind.Bool) { Help = "Reserved for altar rooms of the original dungeons. The server does not use it yet." };
+        yield return new FieldSpec("altarRoom", "Altar room (not used yet)", FieldKind.Bool) { Paired = true, Help = "Reserved for altar rooms of the original dungeons. The server does not use it yet." };
         yield return new FieldSpec("note", "Note", FieldKind.MultiText) { Help = "Free text for you. The server ignores it." };
     }
 
@@ -192,7 +193,7 @@ internal sealed class RoomsPage : EditorPage
                 new ConditionKind("death", "A unit type dies", Context.TypeNames)),
             Help = "When the units of this group are born: at the start, or when a unit type dies."
         };
-        yield return new FieldSpec("route", "Route", FieldKind.EditableChoice) { Choices = Context.RouteNames, Help = "Route (Points tab) the units of this group follow." };
+        yield return new FieldSpec("route", "Route", FieldKind.EditableChoice) { Choices = Context.RouteNames, Help = "Route (Objects tab) the units of this group follow." };
         yield return new FieldSpec("miniboss", "Mini-boss", FieldKind.Bool) { Help = "The units of this group are mini-bosses." };
         yield return new FieldSpec("note", "Note", FieldKind.Text) { Help = "Free text for you. The server ignores it." };
     }

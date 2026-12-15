@@ -33,7 +33,7 @@ internal sealed class ScriptTerm
     public static readonly ScriptTerm[] All =
     {
         new ScriptTerm("line", "The furthest player reached a line",
-            "True when the furthest live player is at or past the line (a height v of the map; Points > Lines).",
+            "True when the furthest live player is at or past the line (a height v of the map; Objects > Lines).",
             ScriptArg.Name("line", "Line", n => n.Lines())) { NotInRoom = true },
 
         new ScriptTerm("done", "A rule has fired",

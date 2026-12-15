@@ -61,7 +61,9 @@ What the step changes **outside** `{install}`: it works on the player's own game
 already did. It installs BepInEx 5.4.23.5 there (downloaded from `github.com/BepInEx/BepInEx/releases` after the player pressed
 Set Up; a `BepInEx_win_x64_*.zip` next to the tool is used instead, for PCs without internet), copies
 `BepInEx\plugins\QuieterPlugin.dll` and creates `steam_appid.txt`. It also opens the game once (the window shows) with
-`STEAMBIRDS_EXPORT` set, and starts the server of the package for that run. A game that is already open is closed first.
+`STEAMBIRDS_EXPORT` set, and starts the server of the package for that run in its map test mode (the terrain catalog map, a test
+pilot in `server\maptest`, this PC only), so the accounts of the server are not touched. The game's chat says what is happening
+and how far it is. A game that is already open is closed first.
 
 ## Where everything is written
 

@@ -173,7 +173,6 @@ internal sealed partial class FormationTab : UserControl
         current.Leader.Ai = AiFill.Id(leaderAi);
         current.Spacing = (float)spacing.Value;
         current.BindToUnit = bindToUnit.Checked;
-        current.WholeGroup = wholeGroup.Checked;
     }
 
     // An AI was renamed (in the Enemy AI tab): the formations that use it follow. The files were already changed on the disk, so only

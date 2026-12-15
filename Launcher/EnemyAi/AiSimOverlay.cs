@@ -175,6 +175,7 @@ internal static class AiSimOverlay
             "healthAbove" => L.F("health at or over {0}%", (e.Value * 100f).ToString("0")),
             "timeInState" => L.F("{0}s in the state", v),
             "recentlyHit" => L.F("hit in the last {0}s", v),
+            "recentlyHealed" => L.F("healed in the last {0}s", v),
             "facingTarget" => L.F("facing the player (within {0} degrees)", v),
             "hasTarget" => L.T("has a player"),
             "signaled" => L.F("signaled \"{0}\"", e.Signal),

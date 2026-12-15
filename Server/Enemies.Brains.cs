@@ -122,7 +122,7 @@ public static partial class Enemies
             TargetX = inst.PlayerX, TargetY = inst.PlayerY, TargetVX = inst.PlayerVX, TargetVY = inst.PlayerVY,
             HasLeader = enemy.Leader != null && inst.Enemies.ContainsKey(enemy.Leader.ShortId),
             LeaderX = enemy.Leader?.X ?? 0f, LeaderY = enemy.Leader?.Y ?? 0f,
-            Now = now, Dt = dt, LastHitAt = enemy.LastDamagedAt,
+            Now = now, Dt = dt, LastHitAt = enemy.LastDamagedAt, LastHealedAt = enemy.LastHealedAt,
             SummonsAlive = ai.Brain.NeedsSummonCount ? CountSummons(inst, enemy, "", "") : 0,
             CountMatching = ai.Brain.NeedsSummonCount ? (unit, role) => CountSummons(inst, enemy, unit, role) : null,
             HasSummoner = enemy.Summoner != null && inst.Enemies.ContainsKey(enemy.Summoner.ShortId),
@@ -150,13 +150,15 @@ public static partial class Enemies
                 if (entered.DespawnSummons) DespawnSummons(inst, enemy, now, log);
                 if (entered.Heal > 0f && enemy.MaxHp > 0f)
                 {
+                    enemy.LastHealedAt = now;
                     enemy.Health = Math.Min(enemy.MaxHp, enemy.Health + enemy.MaxHp * entered.Heal);
                     enemy.HealthChanged = true;
                 }
                 if (entered.Effect.Length > 0)
                 {
                     // A new look from this state on (it stays until another state changes it; a shield shows its own meanwhile).
-                    enemy.BaseEffect = MonoHash.StatefulEffectId(entered.Effect);
+                    enemy.BaseEffect = entered.Effect.Equals("none", StringComparison.OrdinalIgnoreCase)
+                        ? (short)0 : MonoHash.StatefulEffectId(entered.Effect);
                     if (now >= enemy.ShieldUntil && enemy.EffectId != enemy.BaseEffect)
                     {
                         enemy.EffectId = enemy.BaseEffect;
@@ -428,7 +430,9 @@ public static partial class Enemies
                 RegisterDefaultType(alt, new EnemyType
                 {
                     Name = type.Name, Template = type.Template, Ai = order.Ai, FreeRoam = type.FreeRoam,
-                    HealthMultiplier = type.HealthMultiplier, Boss = type.Boss
+                    HealthMultiplier = type.HealthMultiplier, Boss = type.Boss, Attacks = type.Attacks,
+                    TargetDamage = type.TargetDamage, TargetDamageShare = type.TargetDamageShare,
+                    DrawsHarmlessGuns = type.DrawsHarmlessGuns
                 });
             }
             EnemyType? swapped = GetEnemyType(alt);

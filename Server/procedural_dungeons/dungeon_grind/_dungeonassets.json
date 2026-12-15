@@ -6,6 +6,7 @@
   "territory": 43,
   "key": "key_grind",
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 6
   },
   "floor": {

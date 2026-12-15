@@ -204,6 +204,7 @@
     "sample_depot": 19.5
   },
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 6
   },
   "checkpoints": [

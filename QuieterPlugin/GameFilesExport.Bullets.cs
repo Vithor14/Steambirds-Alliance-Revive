@@ -134,7 +134,8 @@ public partial class GameFilesExport
             foreach (KeyValuePair<string, KeyValuePair<BulletConfig, string[]>> look in looks)
             {
                 ExportBulletPicture(look.Key, look.Value.Key, look.Value.Value[0], look.Value.Value[1], units);
-                if (++done % ItemsPerFrame == 0)
+                Progress(5, "shots", ++done, looks.Count, 83, 99);
+                if (done % ItemsPerFrame == 0)
                     yield return null;
             }
             Info("Export mode: " + bulletPictures.Count + " of " + bulletTotal + " bullet looks drawn.");

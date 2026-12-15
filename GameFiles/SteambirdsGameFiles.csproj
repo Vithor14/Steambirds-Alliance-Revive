@@ -31,4 +31,9 @@
     <Compile Include="..\Shared\Game\*.cs" LinkBase="Shared\Game" />
   </ItemGroup>
 
+  <!-- Ports of the map test server, which the export starts, shared with the server and the launcher. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Network\MapTestPorts.cs" LinkBase="Shared\Network" />
+  </ItemGroup>
+
 </Project>

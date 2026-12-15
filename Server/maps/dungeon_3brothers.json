@@ -134,6 +134,7 @@
     "brothers_arena": 18.0
   },
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 10
   },
   "checkpoints": [

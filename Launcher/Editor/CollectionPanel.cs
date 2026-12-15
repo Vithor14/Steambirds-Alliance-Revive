@@ -173,6 +173,9 @@ internal sealed class CollectionPanel : Panel
     // Draws the list again: what the rows show changed somewhere else.
     public void Repaint() => list.Invalidate();
 
+    // How many entries the list has (the chips of the right panel show it).
+    public int Count => list.Items.Count;
+
     // Shown over the list while it has no entry (the fields of an entry are hidden then).
     public string EmptyText
     {

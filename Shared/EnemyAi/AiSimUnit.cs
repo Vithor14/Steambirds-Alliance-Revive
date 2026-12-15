@@ -627,8 +627,9 @@ public sealed class AiSimUnit
             float ty = world.PlayerY;
             float dist = AiMath.Distance(X, Y, tx, ty);
             float range = o.Range > 0f ? o.Range : (Tuning.ShotRange > 0f ? Tuning.ShotRange : AiGunAim.Range(m.Speed, m.Duration, m.Range));
-            // Same rule as the server: a speed-0 JustShootDammit bullet is a marker left on the path (the Worker Bee's trail).
-            bool marker = m.Mode == 7 && m.Speed <= 0.05f;
+            // Same rule as the server: a bullet that does not travel is a marker left on the path (the Worker Bee's trail, the
+            // Ghost Train's track).
+            bool marker = AiGunAim.IsMarker(m.Mode, m.Arc, m.Speed);
             if (!marker && !always && dist > range) continue;
 
             if (hasTarget && lead > 0f && m.Speed > 0.5f)

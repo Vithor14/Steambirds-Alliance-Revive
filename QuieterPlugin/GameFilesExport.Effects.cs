@@ -60,6 +60,7 @@ public partial class GameFilesExport
         for (int i = 0; i < effects.Count; i++)
         {
             ExportEffect(effects[i], pfx);
+            Progress(3, "visual effects", i + 1, effects.Count, 68, 76);
             // A frame between effects keeps the window answering and lets the pool settle.
             yield return null;
         }

@@ -20,23 +20,6 @@ public static class Formations
         return ai.Length == 0 ? null : ai;
     }
 
-    // A generic AI does not block the formation registered for the unit. A specific AI brings a formation only when it names one.
-    public static FormationFile? Resolve(string? aiId, string? formationOnBrain, string? unit, bool genericAi)
-    {
-        if (!string.IsNullOrWhiteSpace(formationOnBrain))
-        {
-            FormationFile? named = library.Get(formationOnBrain);
-            if (named != null) return named;
-        }
-        if (!string.IsNullOrWhiteSpace(aiId))
-        {
-            FormationFile? byAi = library.ForAi(aiId);
-            if (byAi != null) return byAi;
-        }
-        if (genericAi) return library.ForUnit(unit);
-        return null;
-    }
-
     public static void Reload(string aiFolder, AiLibrary? brains)
     {
         var fresh = FormationLibrary.Load(aiFolder);

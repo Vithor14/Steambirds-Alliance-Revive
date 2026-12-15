@@ -28,7 +28,6 @@ internal sealed class ToolLayout
 
     public string ServerDataFolder => Path.Combine(ServerFolder, "data");
     public string ServerExe => Path.Combine(ServerProgramFolder, ServerExeName);
-    public string NetworkFile => Path.Combine(ServerFolder, "network.json");
     public bool HasServer => File.Exists(ServerExe);
 
     public static ToolLayout Resolve(Options options)

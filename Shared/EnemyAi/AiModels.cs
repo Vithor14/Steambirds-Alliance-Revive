@@ -172,6 +172,10 @@ public sealed class AiContact
 {
     // The unit blows up (dies without XP or loot) when the player gets this close. 0 = never.
     public float ExplodeRadius { get; set; }
+    // For a unit that attacks another unit (the "player" above is then that unit): a pilot this close sets it off as well,
+    // without hurting anybody. 0 = pilots do not.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float PilotRadius { get; set; }
 }
 
 public sealed class AiBehaviorFile

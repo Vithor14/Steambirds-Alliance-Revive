@@ -373,7 +373,17 @@ public static class DungeonAssembler
         if (placed["pos"] is JsonArray pos)
         {
             var moved = new JsonArray();
-            foreach (JsonNode? p in pos) moved.Add(Place((JsonObject)p!, frame));
+            foreach (JsonNode? p in pos)
+            {
+                JsonObject position = Place((JsonObject)p!, frame);
+                // The second unit of a position ("also") is a type of the room too, and turns with it.
+                if (position["also"] is JsonObject also)
+                {
+                    if (also["type"] != null) also["type"] = names.Type(Text(also["type"]));
+                    also["rot"] = frame.Rot(Num(also["rot"]));
+                }
+                moved.Add(position);
+            }
             placed["pos"] = moved;
         }
     }

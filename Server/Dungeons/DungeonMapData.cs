@@ -99,6 +99,20 @@ public static class DungeonMapData
         public float U { get; set; }
         public float V { get; set; }
         public float Rot { get; set; }
+        // Seconds after the trigger of its room before the unit appears. 0 = with the room (DungeonServer.Placed.cs).
+        public float Delay { get; set; }
+        // This unit's own bullet limit: 0 = the one of its type, else of the map; -1 = no limit.
+        public float MaxBulletsPerSecond { get; set; }
+        // Another unit created on the same spot (the stone tower of a turret).
+        public AlsoDef? Also { get; set; }
+    }
+
+    public sealed class AlsoDef
+    {
+        public string Type { get; set; } = "";
+        public float Rot { get; set; }
+        // true: it is there when the dungeon starts. false: it comes together with the unit.
+        public bool AtStart { get; set; }
     }
 
     public sealed class PlacedUnits
@@ -211,6 +225,8 @@ public static class DungeonMapData
         public readonly Dictionary<string, UnitExtras> Extras = new Dictionary<string, UnitExtras>(StringComparer.OrdinalIgnoreCase);
         public readonly List<string> Warnings = new List<string>();
         public float HealthMultiplier = 1f;
+        // Said in the chat when the dungeon starts (a map made for an older version). Empty = nothing.
+        public string Notice = "";
 
         public string Prefix => MapId + "/";
         public string Key(string localType) => Prefix + localType;
@@ -325,6 +341,8 @@ public static class DungeonMapData
                 continue;
             }
             if (type == null) continue;
+            if (pair.Value.ValueKind == JsonValueKind.Object && OldUnitFields.Any(name => pair.Value.TryGetProperty(name, out _)))
+                data.Notice = "This map was made for an older version: its turrets, mines and missiles do not work any more.";
             if (string.IsNullOrWhiteSpace(type.Name)) type.Name = pair.Key;
             if (healthMultiplier > 0f) type.HealthMultiplier = (type.HealthMultiplier > 0f ? type.HealthMultiplier : 1f) * healthMultiplier;
             data.Types[pair.Key] = type;
@@ -355,6 +373,8 @@ public static class DungeonMapData
         // References to types that do not exist: warned once, ignored when the room is built.
         foreach (KeyValuePair<string, UnitExtras> pair in data.Extras)
         {
+            string attacks = data.Types[pair.Key].Attacks;
+            if (attacks.Length > 0 && !data.HasType(attacks)) data.Warnings.Add("'" + pair.Key + "' attacks '" + attacks + "' has no type");
             UnitExtras e = pair.Value;
             if (e.OnContact.Length > 0 && !data.HasType(e.OnContact)) data.Warnings.Add("'" + pair.Key + "' onContact '" + e.OnContact + "' has no type");
             if (e.OnDeath.Length > 0 && !data.HasType(e.OnDeath)) data.Warnings.Add("'" + pair.Key + "' aoMorrer '" + e.OnDeath + "' has no type");
@@ -377,12 +397,15 @@ public static class DungeonMapData
             foreach (PlacedUnits p in AllUnits(enc))
             {
                 if (!data.HasType(p.Type)) data.Warnings.Add("room '" + enc.Room + "': type '" + p.Type + "' is not in \"types\"");
+                CheckAlso(data, p, "room '" + enc.Room + "'");
             }
         }
         foreach (PlacedUnits p in data.FreeEnemies)
         {
             if (!data.HasType(p.Type)) data.Warnings.Add("free enemies: type '" + p.Type + "' is not in \"types\"");
+            CheckAlso(data, p, "free enemies");
         }
+        if (data.Notice.Length > 0) data.Warnings.Add(data.Notice + " Unit types with \"drillThreat\", \"stand\" or \"missile\" need \"attacks\", an AI and \"also\" (docs/the-dig.md).");
         ApplyGateRules(data, file); // before the check below: it makes the types of the game walls a gate names
         foreach (GateDef g in (file.Gates ?? new List<GateDef>()).Concat(file.SideGates ?? new List<GateDef>()))
         {
@@ -395,7 +418,6 @@ public static class DungeonMapData
                 " does not work in a dungeon, only " + SteambirdsShared.DungeonBuildings.StorageCarrier + " (the storage carrier); it is ignored");
         }
 
-        ApplyDigDefaults(data);
         Register(data);
         return data;
     }
@@ -420,125 +442,17 @@ public static class DungeonMapData
         }
     }
 
-    // The Dig is whatever map has a drill. The game data names the units; what they did lived on the original server,
-    // so a map that does not say otherwise gets that behavior here (towers, mines, missiles, the green circle). Its enemies
-    // are placed like any dungeon's: they wait where the map puts them. A type that names "arrive" still flies in.
-    private static void ApplyDigDefaults(Loaded data)
+    // Fields of unit types that older versions of The Dig used and nothing reads any more.
+    private static readonly string[] OldUnitFields = { "drillThreat", "stand", "missile" };
+
+    private static void CheckAlso(Loaded data, PlacedUnits placed, string where)
     {
-        bool dig = false;
-        foreach (Enemies.EnemyType type in data.Types.Values)
+        foreach (PosDef pos in placed.Pos ?? new List<PosDef>())
         {
-            if (string.Equals(Enemies.TypeFlight(type), "drill", StringComparison.OrdinalIgnoreCase)) dig = true;
+            if (pos.Also == null || data.HasType(pos.Also.Type)) continue;
+            data.Warnings.Add(where + ": also creates '" + pos.Also.Type + "', which is not in \"types\"");
+            return;
         }
-        if (!dig) return;
-
-        bool turrets = false;
-        foreach (Enemies.EnemyType type in data.Types.Values)
-        {
-            string template = (type.Template ?? "").Trim();
-            if (template == "escortturret" || template == "escortturretstrong") turrets = true;
-        }
-        if (turrets && !data.HasType("escortturretpillar"))
-        {
-            data.Types["escortturretpillar"] = new Enemies.EnemyType
-            {
-                Name = "Stone Tower",
-                Template = "escortturretpillar",
-                Behavior = "idle",
-                Ai = "generic_idle",
-                Invulnerable = true,
-                Team = 2
-            };
-            data.Extras["escortturretpillar"] = new UnitExtras { ExcludeFromRoomClear = true };
-        }
-
-        foreach (KeyValuePair<string, Enemies.EnemyType> pair in data.Types)
-        {
-            Enemies.EnemyType type = pair.Value;
-            string template = (type.Template ?? "").Trim();
-            if ((template == "escortturret" || template == "escortturretstrong") && data.HasType("escortturretpillar"))
-            {
-                if (type.Stand.Length == 0) type.Stand = "escortturretpillar";
-                if (type.Missile.Length == 0 && data.HasType("escortturretmissile")) type.Missile = "escortturretmissile";
-            }
-            else if (template == "escortbomb")
-            {
-                // A mine stays where it was placed. "blast" was the old reconstruction (it chased the drill).
-                if (type.DrillThreat.Length == 0 || type.DrillThreat == "blast") type.DrillThreat = "planted";
-                if (type.Arrive.Length > 0) type.ArriveSpeed = DigNumber(data, "drillMineRiseSpeed", "drillPopSpeed", 14f);
-                type.Behavior = "idle";
-                if (type.Ai.Length == 0 || type.Ai == "generic_charge") type.Ai = "generic_idle";
-                float mineRadius = DigNumber(data, "drillMineExplosionDistance", "drillMineRadius", 1.5f);
-                if (mineRadius > 0f) type.ContactRadius = mineRadius;
-                // Nothing is drawn around a mine until the drill comes: then the game's double red ring, and the mine goes for it.
-                if (type.DrillWarningEffect.Length == 0) type.DrillWarningEffect = "weakspot_stateful";
-                if (type.DrillWarningDistance <= 0f) type.DrillWarningDistance = DigNumber(data, "drillMineRingDistance", "", 3.5f);
-                if (type.DrillChaseDistance <= 0f) type.DrillChaseDistance = DigNumber(data, "drillMineChaseDistance", "", 3f);
-                if (type.DrillChaseSpeed <= 0f) type.DrillChaseSpeed = DigNumber(data, "drillMineChaseSpeed", "", 3f);
-                type.DrillFraction = DigNumber(data, "drillMineShareOfDrillHealth", "drillMineFraction", 0.05f);
-            }
-            else if (template == "escortturretmissile" || template == "escortgoliathmissile")
-            {
-                // Their gun deals nothing: fired all the time, it is the fire that trails behind the missile.
-                type.DrawsHarmlessGuns = true;
-            }
-            else if (template == "escortevilorb")
-            {
-                // The Buried Guardian's lasers close the passage: under the dungeons' bullet limit they would blink.
-                type.IgnoreBulletLimit = true;
-            }
-            else if (template == "escorthealdrone" || template == "escortmission")
-            {
-                if (type.VisualEffect.Length == 0) type.VisualEffect = "detectionZoneFriendly_1";
-            }
-        }
-
-        if (data.Types.TryGetValue("escortturretmissile", out Enemies.EnemyType? speedBall))
-        {
-            float missileSpeed = TurretMissileSpeed(data);
-            if (missileSpeed > 0f) speedBall.CruiseSpeed = missileSpeed;
-        }
-        float gap = DigNumber(data, "drillSecondsBetweenTurretMissiles", "drillSecondsBetweenTurretBalls",
-            DigNumber(data, "drillMissileGap", "", 3.2f));
-        float fly = DigNumber(data, "drillFlyInSpeed", "drillFlySpeed", 10f);
-        foreach (Enemies.EnemyType type in data.Types.Values)
-        {
-            if (type.Missile.Length > 0 && gap > 0f) type.MissileGap = gap;
-            if (type.Arrive.Length > 0 && fly > 0f && type.ArriveSpeed <= 0f) type.ArriveSpeed = fly;
-        }
-
-        if (data.Types.TryGetValue("escortturretpillar", out Enemies.EnemyType? pillar))
-        {
-            pillar.Invulnerable = true;
-            pillar.Behavior = "idle";
-            if (pillar.Ai.Length == 0) pillar.Ai = "generic_idle";
-            if (data.Extras.TryGetValue("escortturretpillar", out UnitExtras? pillarExtras))
-                pillarExtras.ExcludeFromRoomClear = true;
-        }
-        if (data.Types.TryGetValue("escortturretmissile", out Enemies.EnemyType? ball))
-        {
-            if (ball.DrillThreat.Length == 0) ball.DrillThreat = "blast";
-            if (ball.DrillDamage <= 0f) ball.DrillDamage = 20f;
-            ball.FirstShotDelay = 0f;
-            ball.PassesWalls = true;
-            ball.FreeRoam = true;
-            if (ball.CruiseSpeed <= 0f) ball.CruiseSpeed = TurretMissileSpeed(data);
-            if (data.Extras.TryGetValue("escortturretmissile", out UnitExtras? ballExtras))
-                ballExtras.ExcludeFromRoomClear = true;
-        }
-    }
-
-    // Maps written before may say "drillTurretBallSpeed" or "drillMissileSpeed".
-    private static float TurretMissileSpeed(Loaded data) =>
-        DigNumber(data, "drillTurretMissileSpeed", "drillTurretBallSpeed", DigNumber(data, "drillMissileSpeed", "", 1f));
-
-    // "previous" is the key these maps used before the names were spelled out. A file that still has it keeps working.
-    private static float DigNumber(Loaded data, string name, string previous, float fallback)
-    {
-        if (data.File.Values == null) return fallback;
-        if (data.File.Values.TryGetValue(name, out float value) && value > 0f) return value;
-        if (previous.Length > 0 && data.File.Values.TryGetValue(previous, out float older) && older > 0f) return older;
-        return fallback;
     }
 
     // Every unit entry of an encounter (fixed units and waves).

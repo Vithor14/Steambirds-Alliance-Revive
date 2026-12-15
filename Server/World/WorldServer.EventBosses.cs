@@ -36,8 +36,33 @@ public static partial class WorldServer
         public string Group = "";
         public string Zone = "";
         public double SpawnedAt;
+        // Where it appeared.
+        public float X, Y;
         // The ground painted under it (WorldServer.EventArenas.cs); it stays after the boss goes. Null = no arena.
         public EventArena? Arena;
+
+        // Within "extra" units of the sides of its arena (of the spot it appeared at, when it has none).
+        public bool Near(float x, float y, float extra) => Arena != null
+            ? WorldArenas.InSquare(Arena.A0, Arena.B0, Arena.Cells, x, y, extra)
+            : (x - X) * (x - X) + (y - Y) * (y - Y) < extra * extra;
+    }
+
+    // In the safe zone of a live event boss: no ordinary group spawns there while it lives.
+    private static bool NearEventBoss(Session s, float x, float y)
+    {
+        float safe = WorldSettingsFile.Current.BossArenaSafeZone;
+        return s.EventBosses.Any(run => run.Near(x, y, safe));
+    }
+
+    // The groups nobody has woken yet leave the safe zone of an event boss that has just appeared.
+    private static void ClearAroundEventBoss(Session s, NetConnection handle, double now)
+    {
+        foreach (Site site in s.Sites)
+        {
+            if (!site.Active || site.Arena.Length > 0 || !NearEventBoss(s, site.X, site.Y)) continue;
+            if (site.Units.All(id => Enemies.IsAsleep(handle, id)) && !site.Units.Any(id => Enemies.IsGuidanceTarget(handle, id)))
+                ClearSite(s, handle, site, now);
+        }
     }
 
     private static void UpdateEventBosses(Session s, List<(NetConnection Connection, float X, float Y)> players, double now, Action<string, string> log)
@@ -145,9 +170,10 @@ public static partial class WorldServer
             message = "the server could not create " + bossName + " (enemy limit)";
             return false;
         }
-        var run = new EventBossRun { Boss = chosen.Boss, Entry = chosen, LeaderId = id, Group = group, Zone = region.ZoneName, SpawnedAt = now };
+        var run = new EventBossRun { Boss = chosen.Boss, Entry = chosen, LeaderId = id, Group = group, Zone = region.ZoneName, SpawnedAt = now, X = x, Y = y };
         s.EventBosses.Add(run);
         run.Arena = PaintEventArena(s, chosen, x, y, settings, log);
+        ClearAroundEventBoss(s, handle, now);
         Enemies.SetAlwaysKnown(handle, id, settings.EventBossAlwaysVisible);
         // Every quest pointer looks again on the next tick, so it turns to the new boss at once.
         s.GuidanceNext.Clear();
@@ -176,6 +202,7 @@ public static partial class WorldServer
             WorldData.Region? found = map.RegionOfPoint(tx, ty);
             if (found == null || !EventBossZoneFits(entry, found)) continue;
             if (s.Sites.Any(site => site.Arena.Length > 0 && (site.X - tx) * (site.X - tx) + (site.Y - ty) * (site.Y - ty) < 45f * 45f)) continue;
+            if (WorldArenas.At(map, tx, ty, settings.BossArenaSafeZone) != null) continue;
             x = tx;
             y = ty;
             region = found;

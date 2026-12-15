@@ -38,7 +38,7 @@ internal sealed class GameFilesRunForm : Form
         MinimizeBox = false;
         MaximizeBox = false;
 
-        Label intro = Ui.Wrapping(L.T("SteambirdsGameFiles.exe takes the files the server and the map editor need from your copy of the game: it copies configBinary, installs BepInEx and the Steambirds Quieter plugin, opens the game once and closes it when the data and the pictures are written. This takes a few minutes: leave the game alone, it closes by itself. Steam must stay open."), 760, gray: false);
+        Label intro = Ui.Wrapping(L.T("SteambirdsGameFiles.exe takes the files the server and the map editor need from your copy of the game: it copies configBinary, installs BepInEx and the Steambirds Quieter plugin, opens the game once on a test map and closes it when the data and the pictures are written. This takes a few minutes and the game runs very slowly meanwhile (its chat shows how far it is): you can fly around or leave it alone, it closes by itself. Your accounts are not touched. Steam must stay open."), 760, gray: false);
         status = Ui.Bold(L.T("Starting..."));
 
         Theme.Palette p = Theme.P;

@@ -427,6 +427,7 @@
     "destination": 300
   },
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 10,
     "drillSecondsToBreakOneRock": 30,
     "drillHeadReach": 6,
@@ -437,15 +438,7 @@
     "drillGreenCircleOnTheDrill": 4,
     "drillGreenCircleOnTheDrone": 4,
     "drillDroneHealthSpentPerHealPoint": 1,
-    "drillTurretMissileSpeed": 1,
-    "drillSecondsBetweenTurretMissiles": 3.2,
-    "drillFlyInSpeed": 10,
-    "drillMineRiseSpeed": 14,
-    "drillMineExplosionDistance": 1.5,
-    "drillMineRingDistance": 3.5,
-    "drillMineChaseDistance": 3,
-    "drillMineChaseSpeed": 3,
-    "drillMineShareOfDrillHealth": 0.05
+    "drillFlyInSpeed": 10
   },
   "checkpoints": [
     {
@@ -706,12 +699,13 @@
         "end": "escortmission_4",
         "onDeath": "escortmissionDEATH"
       },
-      "note": "The drill only moves when the tunnel ahead is clear, and it stops at each milestone until the boss falls."
+      "note": "The drill only moves when the tunnel ahead is clear, and it stops at each milestone until the boss falls.",
+      "ai": "dungeon_rescue_escortmission"
     },
     "escorthealdrone": {
       "name": "ALLY: Repair Drone",
       "template": "escorthealdrone",
-      "ai": "generic_escort",
+      "ai": "dungeon_rescue_escorthealdrone",
       "preferredDistance": 7,
       "aggroRadius": 28,
       "team": 1,
@@ -781,13 +775,13 @@
     "escortbomb": {
       "name": "Magnet Bomb",
       "template": "escortbomb",
-      "ai": "generic_charge",
-      "preferredDistance": 6,
-      "aggroRadius": 30,
-      "contactRadius": 2.5,
-      "drillThreat": "blast",
-      "drillDamage": 160,
-      "note": "Flies at the drill and blows up on it. The unit has no gun damage in the game data: 160 is a reconstruction."
+      "ai": "dungeon_rescue_escortbomb",
+      "note": "A mine: its AI shows the ring and flies at the drill when it comes close. 5 percent of the drill per mine is a reconstruction.",
+      "behavior": "idle",
+      "attacks": "escortmission",
+      "targetDamageShare": 0.05,
+      "freeRoam": true,
+      "passesWalls": true
     },
     "escortdungeondestroyablewall": {
       "name": "Stone Wall",
@@ -828,7 +822,8 @@
       "template": "escortgoliathmissile",
       "ai": "generic_charge",
       "preferredDistance": 6,
-      "aggroRadius": 30
+      "aggroRadius": 30,
+      "drawsHarmlessGuns": true
     },
     "escortgrunt1": {
       "name": "Rust Borer",
@@ -903,30 +898,40 @@
     "escortturret": {
       "name": "Ancient Turret",
       "template": "escortturret",
-      "ai": "generic_turret",
+      "ai": "dungeon_rescue_escortturret",
       "preferredDistance": 6,
       "aggroRadius": 30,
-      "shotRange": 16,
-      "drillThreat": "shot",
-      "drillDamage": 5,
-      "note": "Stands and shoots the drill. The gun deals 0 in the game data (a muzzle marker): 5 points a shot, at the gun's rate, is a reconstruction."
+      "note": "Stands and faces the drill. Its AI launches a turret missile at it; the gun is only a muzzle marker in the game data.",
+      "attacks": "escortmission"
     },
     "escortturretmissile": {
       "name": "Missile",
       "template": "escortturretmissile",
-      "ai": "generic_turret",
-      "aggroRadius": 30
+      "ai": "dungeon_rescue_escortturretmissile",
+      "aggroRadius": 30,
+      "attacks": "escortmission",
+      "targetDamage": 20,
+      "drawsHarmlessGuns": true,
+      "passesWalls": true,
+      "freeRoam": true
     },
     "escortturretstrong": {
       "name": "Large Ancient Turret",
       "template": "escortturretstrong",
-      "ai": "generic_turret",
+      "ai": "dungeon_rescue_escortturretstrong",
       "preferredDistance": 6,
       "aggroRadius": 30,
-      "shotRange": 18,
-      "drillThreat": "shot",
-      "drillDamage": 8,
-      "note": "Stands and shoots the drill. The gun deals 0 in the game data: 8 points a shot is a reconstruction."
+      "note": "Stands and faces the drill. Its AI launches a turret missile at it; the gun is only a muzzle marker in the game data.",
+      "attacks": "escortmission"
+    },
+    "escortturretpillar": {
+      "name": "Stone Tower",
+      "template": "escortturretpillar",
+      "behavior": "idle",
+      "ai": "generic_idle",
+      "invulnerable": true,
+      "team": 2,
+      "excludeFromRoomClear": true
     }
   },
   "encounters": [
@@ -985,12 +990,22 @@
             {
               "u": -7.5,
               "v": -250.5,
-              "rot": 45
+              "rot": 45,
+              "also": {
+                "type": "escortturretpillar",
+                "rot": 180,
+                "atStart": true
+              }
             },
             {
               "u": 7.5,
               "v": -250.5,
-              "rot": 225
+              "rot": 225,
+              "also": {
+                "type": "escortturretpillar",
+                "rot": 180,
+                "atStart": true
+              }
             }
           ]
         },
@@ -1174,12 +1189,22 @@
             {
               "u": -7.5,
               "v": -70.5,
-              "rot": 45
+              "rot": 45,
+              "also": {
+                "type": "escortturretpillar",
+                "rot": 180,
+                "atStart": true
+              }
             },
             {
               "u": 7.5,
               "v": -70.5,
-              "rot": 225
+              "rot": 225,
+              "also": {
+                "type": "escortturretpillar",
+                "rot": 180,
+                "atStart": true
+              }
             }
           ]
         },
@@ -1312,12 +1337,22 @@
             {
               "u": -7.5,
               "v": 13.5,
-              "rot": 45
+              "rot": 45,
+              "also": {
+                "type": "escortturretpillar",
+                "rot": 180,
+                "atStart": true
+              }
             },
             {
               "u": 7.5,
               "v": 13.5,
-              "rot": 225
+              "rot": 225,
+              "also": {
+                "type": "escortturretpillar",
+                "rot": 180,
+                "atStart": true
+              }
             }
           ]
         },
@@ -1455,12 +1490,22 @@
             {
               "u": -7.5,
               "v": 175.5,
-              "rot": 45
+              "rot": 45,
+              "also": {
+                "type": "escortturretpillar",
+                "rot": 180,
+                "atStart": true
+              }
             },
             {
               "u": 7.5,
               "v": 175.5,
-              "rot": 225
+              "rot": 225,
+              "also": {
+                "type": "escortturretpillar",
+                "rot": 180,
+                "atStart": true
+              }
             }
           ]
         },
@@ -1502,7 +1547,8 @@
             {
               "u": 1.5,
               "v": 207,
-              "rot": 315
+              "rot": 315,
+              "maxBulletsPerSecond": -1
             }
           ]
         },

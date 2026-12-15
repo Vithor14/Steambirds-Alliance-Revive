@@ -76,6 +76,9 @@ public static partial class DungeonServer
         public double WaveAt = -1;       // when the next wave comes (-1 = none scheduled)
         public double HintAt = -1;       // when to tell the player which units are still holding the room
         public bool Free;                // the own "room" of a unit of "freeEnemies" (DungeonServer.Free.cs): not in Session.Rooms
+        public readonly List<(string Type, DungeonMapData.PosDef Pos)> Later = new(); // units with a "delay", waiting for the room to wake
+        public int Delayed;              // units with a "delay" that are on their way
+        public bool Skipped;             // a jump left the room behind: nothing more appears in it
 
         public string Group => "room:" + Name;     // enemies that must die to clear the room
         public string Extra => "extra:" + Name;    // chests, walls, invulnerable things, wrecks

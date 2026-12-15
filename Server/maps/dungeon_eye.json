@@ -197,6 +197,7 @@
     "treasure": -36.0
   },
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 9
   },
   "checkpoints": [

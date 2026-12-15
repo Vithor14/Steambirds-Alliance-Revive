@@ -50,6 +50,7 @@ public partial class GameFilesExport
         for (int i = 0; i < emotes.Count; i++)
         {
             ExportEmote(emotes[i], ui);
+            Progress(4, "icons", i + 1, emotes.Count, 76, 83);
             yield return null;
         }
         Info("Export mode: " + emoteHalves.Count + " of " + emoteTotal + " icons drawn.");

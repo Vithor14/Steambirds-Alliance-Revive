@@ -2,11 +2,11 @@ using SteambirdsLauncher.Core;
 
 namespace SteambirdsLauncher.Editor;
 
-// The settings of The Dig's drill are ordinary named numbers of the map (`values`, edited in Points > Values), so a map
-// that has no drill does not carry them. When the selected value is one of them, this says what it does and what the
-// server uses without it; the same names are read by Server\Dungeons\DungeonServer.Drill.cs and DungeonMapData.cs.
-// freeWakeDistance (the enemies of no room, DungeonServer.Free.cs) is described here too.
-internal static class DrillValueHelp
+// What the known variables of a map (its named numbers, `values`, edited in Script > Variables) do, shown under the selected
+// one: the drill of The Dig (a map that has no drill does not carry them; the same names are read by
+// Server\Dungeons\DungeonServer.Drill.cs), the tier, the bullet and unit limits, the boss room territory and
+// freeWakeDistance (the enemies of no room, DungeonServer.Free.cs).
+internal static class VariableHelp
 {
     private sealed class Entry
     {
@@ -28,16 +28,12 @@ internal static class DrillValueHelp
         ["drillGreenCircleOnTheDrill"] = E("Heal radius", "The drill's green circle. The drone heals only while it stays inside this. detectionZoneFriendly_1 is about 4, _2 about 7, _3 about 11. Set the drill's Visual effect to the same ring.", "4"),
         ["drillGreenCircleOnTheDrone"] = E("Call radius", "A repair drone's green circle. A pilot entering it sends the drone to the drill. Use the same size as the drone's Visual effect.", "4"),
         ["drillDroneHealthSpentPerHealPoint"] = E("Heal cost", "Health the drone spends for each point it restores. 1 = it can heal only as much as it has.", "1"),
-        ["drillTurretMissileSpeed"] = E("Missile speed", "How fast a turret missile flies at the drill, in world units a second.", "1"),
-        ["drillSecondsBetweenTurretMissiles"] = E("Missile gap (s)", "Seconds between missiles from one turret.", "3.2"),
         ["drillFlyInSpeed"] = E("Fly-in speed", "How fast grunts and spotters fly from an end of the route to their point.", "10"),
-        ["drillMineRiseSpeed"] = E("Mine pop speed", "How fast a mine rises out of the floor to its point.", "14"),
-        ["drillMineExplosionDistance"] = E("Mine radius", "How close the drill has to be before a planted mine blows up.", "1.5"),
-        ["drillMineRingDistance"] = E("Mine ring distance", "How close the drill has to be before a planted mine shows its red ring.", "3.5"),
-        ["drillMineChaseDistance"] = E("Mine chase distance", "How close the drill has to be before a planted mine leaves its place and flies at it.", "3"),
-        ["drillMineChaseSpeed"] = E("Mine chase speed", "How fast a mine flies at the drill, in world units a second.", "3"),
-        ["drillMineShareOfDrillHealth"] = E("Mine damage (fraction)", "Share of the drill's health one planted mine takes. 0.05 = 5 percent. The game data has no number for this.", "0.05"),
         ["freeWakeDistance"] = E("Free enemy wake distance", "How close a plane has to be, in world units, before an enemy of no room wakes up and fights. A hit wakes it too.", "24"),
+        ["tier"] = E("Dungeon tier", "Difficulty tier of the dungeon (1 to 10): the level of its loot and of its enemies. Map tab, Dungeon, edits it too.", "5"),
+        ["bossTerritory"] = E("Boss room territory", "Only when the boss room used another territory in the original dungeon. Map tab, Dungeon, edits it too.", ""),
+        ["maxBulletsPerSecond"] = E("Bullets per second of one unit", "The most bullets one unit puts out in a second: its guns slow down together until they fit. 0 = no limit. A unit type or one placed unit may set its own.", ""),
+        ["maxEnemies"] = E("Unit limit", "The most units the dungeon keeps alive at once. Without it the server counts every unit and gate box of the map and adds 200.", ""),
     };
 
     // The names a map saved before 0.15.0 may still carry. The server reads them when the new name is missing.
@@ -50,22 +46,24 @@ internal static class DrillValueHelp
         ["drillHealRadius"] = "drillGreenCircleOnTheDrill",
         ["drillHealCallRadius"] = "drillGreenCircleOnTheDrone",
         ["drillHealCost"] = "drillDroneHealthSpentPerHealPoint",
-        ["drillMissileSpeed"] = "drillTurretMissileSpeed",
-        ["drillTurretBallSpeed"] = "drillTurretMissileSpeed",
-        ["drillMissileGap"] = "drillSecondsBetweenTurretMissiles",
-        ["drillSecondsBetweenTurretBalls"] = "drillSecondsBetweenTurretMissiles",
         ["drillFlySpeed"] = "drillFlyInSpeed",
-        ["drillPopSpeed"] = "drillMineRiseSpeed",
-        ["drillMineRadius"] = "drillMineExplosionDistance",
-        ["drillMineFraction"] = "drillMineShareOfDrillHealth",
+    };
+
+    // Values of The Dig nothing reads any more: its mines and turret missiles are AI files now (Enemy AI tab).
+    private static readonly HashSet<string> Unread = new HashSet<string>
+    {
+        "drillTurretMissileSpeed", "drillSecondsBetweenTurretMissiles", "drillMineRiseSpeed", "drillMineExplosionDistance",
+        "drillMineRingDistance", "drillMineChaseDistance", "drillMineChaseSpeed", "drillMineShareOfDrillHealth", "drillMissileSpeed", "drillTurretBallSpeed",
+        "drillMissileGap", "drillSecondsBetweenTurretBalls", "drillPopSpeed", "drillMineRadius", "drillMineFraction"
     };
 
     // What to show under the form of the selected value. Empty for a value that is not one of the drill's.
     public static string Describe(string? name)
     {
         if (string.IsNullOrEmpty(name)) return "";
+        if (Unread.Contains(name)) return L.T("Nothing reads this value any more: the mines and the turret missiles are AI files now (Enemy AI tab).");
         if (Entries.TryGetValue(name, out Entry? entry))
-            return L.T(entry.Label) + "\n" + L.T(entry.Help) + "\n" + L.F("Without this value the server uses {0}.", entry.Default);
+            return L.T(entry.Label) + "\n" + L.T(entry.Help) + (entry.Default.Length > 0 ? "\n" + L.F("Without this value the server uses {0}.", entry.Default) : "");
         if (OlderNames.TryGetValue(name, out string? current))
             return L.F("This is an older name of {0}. The server still reads it, but rename it to {0}.", current);
         return "";

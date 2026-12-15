@@ -204,7 +204,7 @@ internal sealed class WorldMapPage : UserControl
             generation,
             SettingsSection.Part(L.T("World edge"), "world.json", new[] { "edgeMode", "edgeMargin", "edgeNexusDistance" }, savedNote),
             SettingsSection.Part(L.T("Boss arenas and guidance"), "world.json",
-                new[] { "bossArenas", "bossArenaSize", "bossArenaMinDistance", "meowzaGuardMinTier", "meowzaTransport", "meowzaGuidance", "questGuidance" }, savedNote),
+                new[] { "bossArenas", "bossArenaSize", "bossArenaMinDistance", "bossArenaSafeZone", "meowzaGuardMinTier", "meowzaTransport", "meowzaGuidance", "questGuidance" }, savedNote),
             SettingsSection.Part(L.T("Event bosses"), "world.json",
                 new[] { "eventBosses", "eventBossChance", "eventBossCheckSeconds", "eventBossMaxAlive", "eventBossLifetimeSeconds", "eventBossAlwaysVisible", "eventBossGuidance" }));
     }

@@ -7,9 +7,10 @@ namespace SteambirdsGameFiles;
 // on GitHub, and puts them where the server and the map editor read them. Steps:
 //   1. finds the game (Steam depot folder) and copies its configBinary to the server's data folder;
 //   2. installs BepInEx and the Steambirds Quieter plugin in the game folder (BepInEx is downloaded from its GitHub);
-//   3. starts the server of the package and opens the game once in export mode (STEAMBIRDS_EXPORT): the plugin writes
-//      the data files (units, actions, map info, portraits, floor assets), draws the map editor pictures and closes
-//      the game;
+//   3. starts the server of the package in its map test mode (one map, a test pilot, this PC only: LocalServer.cs) and
+//      opens the game once in export mode (STEAMBIRDS_EXPORT): the player can fly around while the plugin writes the data
+//      files (units, actions, map info, portraits, floor assets), draws the map editor pictures, shows the progress in the
+//      game's chat and closes the game;
 //   4. copies the data files to the server and the pictures to editor-assets.
 // See README.md. Everything shown is also written to logs\game-files.log.
 internal static class Program
@@ -73,7 +74,7 @@ internal static class Program
 
         // Release packages carry the host settings and the server's data (maps, rooms, AI files, loot tables) in server\defaults, so
         // an update never replaces what the host made or changed. This tool may be the first program to run from a fresh package, and
-        // it reads network.json for the ports of the export server (which also needs the data), so it creates the missing files itself.
+        // the export server needs the data and its map, so it creates the missing files itself.
         // Nothing already in server\ is touched; without a defaults folder nothing happens.
         List<string> created = SteambirdsShared.SettingsDefaults.CopyMissing(layout.ServerFolder, layout.ServerProgramFolder);
         if (created.Count > 0)
@@ -134,8 +135,9 @@ internal static class Program
             : "  - install BepInEx " + BepInExSetup.Version + " (downloaded from its GitHub) and the Steambirds Quieter plugin in the game folder;");
         ConsoleUi.Say(options.NoServer
             ? "  - open the game once, without a server (Steam must be open);"
-            : "  - start the server of this package and open the game once on this PC (Steam must be open);");
+            : "  - open the game once, on a small test map of its own (Steam must be open; your accounts are not touched);");
         ConsoleUi.Say("  - wait while the plugin writes the data and draws the pictures; the game closes by itself (a few minutes).");
+        ConsoleUi.Say("The game runs VERY slowly while it does this. That is normal: its chat shows the progress.");
         ConsoleUi.Say("If the game asks something (language, terms), answer it: the export goes on by itself.");
         if (!ConsoleUi.Ask("Continue?", true)) return 0;
 
@@ -188,20 +190,30 @@ internal static class Program
 
         // ------------------------------------------------------------ 5. server
         using var server = new LocalServer();
-        server.ReadPorts(layout.NetworkFile);
         bool useServer = !options.NoServer;
         if (useServer)
         {
             ConsoleUi.Title("Server");
-            ConsoleUi.Progress(0.25, "Starting the server for the export");
+            ConsoleUi.Progress(0.25, "Starting the test server for the export");
+            string? map = LocalServer.FindMap(layout.ServerFolder, layout.ServerProgramFolder);
             if (server.IsAnswering())
             {
-                ConsoleUi.Info("a server is already running on port " + server.HttpPort + ": using it.");
+                ConsoleUi.Info("a map test server is already running on port " + server.HttpPort + " (the map editor's Play test): using it.");
             }
-            else if (layout.HasServer)
+            else if (!layout.HasServer)
             {
-                ConsoleUi.Info("starting " + layout.ServerExe);
-                string? serverError = server.Start(layout.ServerExe, layout.ServerFolder, game, Path.Combine(layout.LogsFolder, "game-files-server.log"));
+                ConsoleUi.Warn(ToolLayout.ServerExeName + " is not in " + layout.ServerProgramFolder + "; the game opens without a server.");
+                useServer = false;
+            }
+            else if (map == null)
+            {
+                ConsoleUi.Warn("maps\\" + LocalServer.MapFileName + " is not in the server folder; the game opens without a server.");
+                useServer = false;
+            }
+            else
+            {
+                ConsoleUi.Info("starting " + layout.ServerExe + " on the test map " + map);
+                string? serverError = server.Start(layout.ServerExe, layout.ServerFolder, map, game, Path.Combine(layout.LogsFolder, "game-files-server.log"));
                 if (serverError != null)
                 {
                     ConsoleUi.Warn(serverError);
@@ -211,13 +223,8 @@ internal static class Program
                 }
                 else
                 {
-                    ConsoleUi.Done("server running on port " + server.HttpPort + ".");
+                    ConsoleUi.Done("test server running on port " + server.HttpPort + ".");
                 }
-            }
-            else
-            {
-                ConsoleUi.Warn(ToolLayout.ServerExeName + " is not in " + layout.ServerProgramFolder + "; the game opens without a server.");
-                useServer = false;
             }
         }
 
@@ -235,7 +242,7 @@ internal static class Program
         {
             if (server.StartedHere)
             {
-                // A few seconds for the server to save the account of the game that just left.
+                // A few seconds for the server to save the test pilot of the game that just left.
                 Thread.Sleep(3000);
                 server.Stop();
                 ConsoleUi.Info("server stopped.");

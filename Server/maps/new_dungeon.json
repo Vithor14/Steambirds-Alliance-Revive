@@ -50,7 +50,7 @@
   "groups": {},
   "areas": {"area": {"minU": -32.5, "maxU": -3, "minV": -2, "maxV": 33}},
   "lines": {},
-  "values": {"tier": 5},
+  "values": {"maxBulletsPerSecond": 10, "tier": 5},
   "checkpoints": [{"name": "checkpoint", "u": 16, "v": 6.5, "rot": 315, "activeAtU": 12}],
   "gates": [],
   "sideGates": [],

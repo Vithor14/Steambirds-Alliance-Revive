@@ -220,6 +220,7 @@
     "hangar_treasure": 13.5
   },
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 2
   },
   "checkpoints": [

@@ -186,7 +186,9 @@ internal static class AiFields
 
         yield return FieldSpec.Header("Contact");
         yield return Number("contact.explodeRadius", "Explodes within", 0, 0, 50, 0.1,
-            "The unit blows up (no XP, no loot) when the player gets this close. 0 = never.");
+            "The unit blows up (no XP, no loot) when the player gets this close. 0 = never. For a unit type that attacks another unit (map editor, Units tab), \"the player\" of this AI is that unit.");
+        yield return Number("contact.pilotRadius", "Also near a pilot", 0, 0, 50, 0.1,
+            "Only for a unit that attacks another unit: a pilot this close sets it off too, without hurting anybody. 0 = pilots do not.");
     }
 
     // What a state summons while it has one summon line: the line is kept in the state's own "summon..." fields. A state with more
@@ -354,7 +356,8 @@ internal static class AiFields
         yield return new FieldSpec("effect", "Visual effect from here on", FieldKind.Effect)
         {
             EmptyText = "(keeps the one it has)",
-            Help = "A client effect (statefulEffects, e.g. detectionZone_1) the unit shows from this state on. Click it to see a picture of each one. Empty = keeps the one it has."
+            Catalog = AssetCatalog.StateEffects,
+            Help = "A client effect (statefulEffects, e.g. detectionZone_1) the unit shows from this state on. Click it to see a picture of each one. Empty = keeps the one it has. none = takes off the one it wears."
         };
         yield return new FieldSpec("homing", "Homing bullets", FieldKind.Choice)
         {

@@ -5,19 +5,20 @@ using SteambirdsShared;
 
 namespace SteambirdsLauncher.Editor;
 
-// "Points" page: everything that has a place on the map and a name the script or the server looks up: points, groups of
-// points, areas, lines, values, routes, checkpoints, signs, decoration, buildings and single floor pieces.
+// "Objects" page: everything that has a place on the map and no page of its own: points, groups of points, areas, lines,
+// routes, signs, checkpoints, invisible walls, decoration, floor pieces and buildings (the map's variables are in the Script page).
 internal sealed class PointsPage : EditorPage
 {
     private sealed class Section
     {
+        public string Id = "";
         public string Title = "";
         public CollectionPanel Panel = null!;
         public string About = "";
     }
 
     private readonly List<Section> sections = new List<Section>();
-    private readonly ComboBox picker;
+    private readonly CategoryBar categories = new CategoryBar();
     private readonly Label aboutLabel;
     private readonly Panel host;
     private readonly CollectionPanel pointsPanel;
@@ -25,8 +26,6 @@ internal sealed class PointsPage : EditorPage
     private readonly CollectionPanel areasPanel;
     private readonly CollectionPanel collisionsPanel;
     private readonly CollectionPanel linesPanel;
-    private readonly CollectionPanel valuesPanel;
-    private readonly Label valueNote;
     private readonly CollectionPanel routesPanel;
     private readonly CollectionPanel checkpointsPanel;
     private readonly CollectionPanel signsPanel;
@@ -72,16 +71,6 @@ internal sealed class PointsPage : EditorPage
                 () => Json.Obj(Root(), "lines"),
                 (oldName, newName) => MapRefactor.Rename(Document, NameKind.Line, oldName, newName)),
             new[] { Coordinate("value", "v of the line") }, "line", listHeight: 150);
-
-        // The settings of The Dig's drill are values of the map, so a map without a drill does not list them. When one is
-        // selected the note under the form says what it does.
-        valueNote = Ui.Wrapping("", 340, gray: true);
-        var valueNoteHost = new Panel { AutoScroll = true };
-        valueNoteHost.Controls.Add(valueNote);
-        valuesPanel = new CollectionPanel(Session,
-            new NumberDictionarySource(() => Json.ObjOrNull(Root(), "values"), () => Json.Obj(Root(), "values")),
-            new[] { Coordinate("value", "Value") }, "value", listHeight: 150, extra: valueNoteHost, formHeight: 60);
-        valuesPanel.ItemSelected += item => valueNote.Text = DrillValueHelp.Describe(item?.Key);
 
         routesPanel = new CollectionPanel(Session,
             new PointListDictionarySource(() => Json.ObjOrNull(Root(), "routes"), () => Json.Obj(Root(), "routes")),
@@ -132,25 +121,24 @@ internal sealed class PointsPage : EditorPage
                 uniqueNames: false),
             PieceFields(), "", listHeight: 150, picture: GroundPicture);
 
-        Add("Points", pointsPanel);
-        Add("Groups of points", groupsPanel);
-        Add("Areas", areasPanel);
-        Add("Invisible walls", collisionsPanel);
-        Add("Lines (v)", linesPanel);
-        Add("Values", valuesPanel);
-        Add("Routes", routesPanel);
-        Add("Checkpoints", checkpointsPanel);
-        Add("Signs", signsPanel);
-        Add("Decoration", decorPanel);
-        Add("Buildings", buildingsPanel);
-        Add("Floor pieces", piecesPanel);
+        // In the order of the palette's groups, the ones used most first; each chip has the color of the tool that makes it.
+        Add("Points", pointsPanel, EditorTool.Point);
+        Add("Groups of points", groupsPanel, EditorTool.GroupPoint);
+        Add("Areas", areasPanel, EditorTool.Area);
+        Add("Lines (v)", linesPanel, EditorTool.Line);
+        Add("Routes", routesPanel, EditorTool.Route);
+        Add("Signs", signsPanel, EditorTool.Sign);
+        Add("Checkpoints", checkpointsPanel, EditorTool.Checkpoint);
+        Add("Invisible walls", collisionsPanel, EditorTool.Collision);
+        Add("Decoration", decorPanel, ToolGroup.Terrain, Mark.Decoration);
+        Add("Floor pieces", piecesPanel, EditorTool.Floor);
+        Add("Buildings", buildingsPanel, ToolGroup.Content, Mark.Building);
 
         pointsPanel.UseRows(MapRows.Point);
         groupsPanel.UseRows(MapRows.Places);
         areasPanel.UseRows(MapRows.Box);
         collisionsPanel.UseRows(MapRows.Box);
         linesPanel.UseRows(MapRows.Line);
-        valuesPanel.UseRows(MapRows.Value);
         routesPanel.UseRows(MapRows.Route);
         checkpointsPanel.UseRows(MapRows.Point);
         signsPanel.UseRows(MapRows.Sign);
@@ -161,17 +149,12 @@ internal sealed class PointsPage : EditorPage
         areasPanel.EmptyText = L.T("No areas yet. Drag one with the Area tool, or press Add.");
         collisionsPanel.EmptyText = L.T("No invisible walls. Use the Invisible walls tool, or press Add.");
         linesPanel.EmptyText = L.T("No lines. Use the Line tool, or press Add.");
-        valuesPanel.EmptyText = L.T("No values. Add makes one: type the name the script reads.");
         routesPanel.EmptyText = L.T("No routes. Use the Route tool, or press Add.");
         checkpointsPanel.EmptyText = L.T("No checkpoints. Use the Checkpoint tool, or press Add.");
         signsPanel.EmptyText = L.T("No signs. Use the Sign tool, or press Add.");
         decorPanel.EmptyText = L.T("No decoration. Add places one.");
         buildingsPanel.EmptyText = L.T("No buildings. In a dungeon the Storage carrier tool places one; Add makes one by hand.");
         piecesPanel.EmptyText = L.T("No single floor pieces. Add places one.");
-
-        picker = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220, Margin = new Padding(3, 3, 3, 6) };
-        foreach (Section section in sections) picker.Items.Add(section.Title);
-        picker.SelectedIndexChanged += (_, _) => ShowSection(picker.SelectedItem as string);
 
         host = new Panel { Dock = DockStyle.Fill };
         foreach (Section section in sections)
@@ -181,17 +164,39 @@ internal sealed class PointsPage : EditorPage
         }
 
         aboutLabel = Ui.Wrapping("", 340, gray: true);
-        Controls.Add(Stack((Ui.Flow(Ui.Text(L.T("Show")), picker), false), (aboutLabel, false), (host, true)));
+        Controls.Add(Stack((categories, false), (aboutLabel, false), (host, true)));
+        categories.SelectionChanged += ShowSection;
         WireSelection();
-        picker.SelectedIndex = 0;
+        ShowSection();
         Reload();
     }
 
-    private void Add(string title, CollectionPanel panel)
+    private void Add(string title, CollectionPanel panel, EditorTool tool)
     {
-        sections.Add(new Section { Title = L.T(title), Panel = panel, About = L.T(Abouts.TryGetValue(title, out string? about) ? about : "") });
+        Add(title, panel, ToolIcons.GroupOf(tool), (g, box, color) => ToolIcons.Draw(g, tool, box, color));
+    }
+
+    private void Add(string title, CollectionPanel panel, ToolGroup group, Mark mark)
+    {
+        Add(title, panel, group, (g, box, color) => ToolIcons.Draw(g, mark, box, color));
+    }
+
+    private void Add(string title, CollectionPanel panel, ToolGroup group, Action<Graphics, Rectangle, Color> icon)
+    {
+        string about = L.T(Abouts.TryGetValue(title, out string? text) ? text : "");
+        sections.Add(new Section { Id = title, Title = L.T(title), Panel = panel, About = about });
+        categories.Add(new CategoryBar.Category(title, L.T(title), group, icon));
         panel.SizeKey = "points " + title;
-        panel.ListChanged += () => Canvas.Invalidate();
+        panel.ListChanged += () =>
+        {
+            UpdateCounts();
+            Canvas.Invalidate();
+        };
+    }
+
+    private void UpdateCounts()
+    {
+        foreach (Section section in sections) categories.SetCount(section.Id, section.Panel.Count);
     }
 
     // What each kind of data is for, shown under the list that picks it.
@@ -202,7 +207,6 @@ internal sealed class PointsPage : EditorPage
         ["Areas"] = "A rectangle. A room uses an area as the place where its enemies stay and fight.",
         ["Invisible walls"] = "Solid rectangular scenery. These walls are invisible in the game and can also block planes where the map has no floor, such as the Nexus.",
         ["Lines (v)"] = "A height (v) on the map. A room can wake up when the plane crosses its line.",
-        ["Values"] = "Named numbers that scripts and rules can read. The settings of The Dig's drill are values too (the names that start with drill): select one to see what it does, or add it with that exact name. docs/the-dig.md lists them.",
         ["Routes"] = "A path of points that units of a group follow.",
         ["Checkpoints"] = "Where the plane comes back after it falls. A checkpoint works once the plane crosses its line, a height (v) or a column (u); select one to see its line on the map.",
         ["Signs"] = "A text written on the floor, shown when a plane comes near.",
@@ -211,32 +215,26 @@ internal sealed class PointsPage : EditorPage
         ["Floor pieces"] = "Single pieces of floor placed one by one, with their own picture and rotation. They are drawn over the floor you paint with the Floor tool.",
     };
 
-    private void ShowSection(string? title)
+    private void ShowSection()
     {
-        Section? chosen = sections.FirstOrDefault(s => s.Title == title);
+        Section? chosen = sections.FirstOrDefault(s => s.Id == categories.Selected);
         aboutLabel.Text = chosen?.About ?? "";
         foreach (Section section in sections) section.Panel.Visible = ReferenceEquals(section, chosen);
     }
 
-    // The kinds of data a room file does not have: the dungeon decides the lines, the values and the checkpoints, and a room has no signs.
-    private static readonly string[] NotInARoom = { "Invisible walls", "Lines (v)", "Values", "Checkpoints", "Signs" };
+    // The kinds of data a room file does not have: the dungeon decides the lines and the checkpoints, and a room has no signs.
+    private static readonly string[] NotInARoom = { "Invisible walls", "Lines (v)", "Checkpoints", "Signs" };
 
-    // Room mode: the list leaves out what a room does not have.
+    // Room mode: the chips leave out what a room does not have.
     public void SetRoomMode(bool on)
     {
-        string keep = picker.SelectedItem as string ?? "";
-        picker.Items.Clear();
-        foreach (Section section in sections)
-        {
-            if (!on || !NotInARoom.Select(L.T).Contains(section.Title)) picker.Items.Add(section.Title);
-        }
-        int index = picker.Items.IndexOf(keep);
-        picker.SelectedIndex = index >= 0 ? index : 0;
+        categories.ShowOnly(id => !on || !NotInARoom.Contains(id));
     }
 
     public override void Reload()
     {
         foreach (Section section in sections) section.Panel.Reload();
+        UpdateCounts();
     }
 
     // ------------------------------------------------------------------ list <-> canvas
@@ -320,11 +318,10 @@ internal sealed class PointsPage : EditorPage
 
     private bool Show(CollectionPanel panel, Func<CollectionPanel, bool> select)
     {
-        int index = sections.FindIndex(s => ReferenceEquals(s.Panel, panel));
-        if (index < 0) return false;
-        int shownIndex = picker.Items.IndexOf(sections[index].Title);
-        if (shownIndex < 0) return false;                  // a section room mode does not show
-        if (picker.SelectedIndex != shownIndex) picker.SelectedIndex = shownIndex;
+        Section? section = sections.FirstOrDefault(s => ReferenceEquals(s.Panel, panel));
+        if (section == null) return false;
+        categories.Selected = section.Id;
+        if (categories.Selected != section.Id) return false;          // a category room mode does not show
         select(panel);
         return true;
     }

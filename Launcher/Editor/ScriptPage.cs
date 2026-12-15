@@ -4,15 +4,15 @@ using SteambirdsLauncher.UI;
 
 namespace SteambirdsLauncher.Editor;
 
-// "Script" page: what happens in the map. A script is a list of rules (a condition and the actions that run once when it is true) and
-// the spawns (the units that appear). Everything is picked from lists of what the map has, so a name is never typed wrong; "Check script"
-// says what the server would refuse. Format and verbs: docs/map-script.md.
+// "Script" page: how the map plays. A script is a list of rules (a condition and the actions that run once when it is true) and
+// the spawns (the units that appear); the variables (the map's named numbers) are beside them. Everything is picked from lists
+// of what the map has, so a name is never typed wrong; "Check script" says what the server would refuse. Format and verbs:
+// docs/map-script.md.
 internal sealed class ScriptPage : EditorPage
 {
     private sealed class Section
     {
         public string Id = "";
-        public string Title = "";
         public Control Panel = null!;
         public string About = "";
     }
@@ -21,12 +21,14 @@ internal sealed class ScriptPage : EditorPage
     private readonly ScriptRulesPanel rulesPanel;
     private readonly ScriptSpawnsPanel spawnsPanel;
     private readonly ScriptStepsPanel stepsPanel;
+    private readonly ScriptVariablesPanel variablesPanel;
     private readonly JsonForm generalForm;
     private readonly ScriptSpeakersEditor speakersEditor;
     private readonly List<Section> sections = new List<Section>();
-    private readonly ThemedComboBox picker;
+    private readonly CategoryBar categories = new CategoryBar();
     private readonly Label aboutLabel;
     private readonly Label summaryLabel;
+    private readonly Control checkRow;
     private readonly Panel host;
     // The summary checks the whole script: it waits until an edit of the map is finished.
     private readonly SettledRefresh summarySettle;
@@ -41,26 +43,36 @@ internal sealed class ScriptPage : EditorPage
         rulesPanel = new ScriptRulesPanel(context, binder, ListChanged);
         spawnsPanel = new ScriptSpawnsPanel(context, binder, ListChanged);
         stepsPanel = new ScriptStepsPanel(context, binder, ListChanged);
+        variablesPanel = new ScriptVariablesPanel(context, ListChanged);
 
         generalForm = new JsonForm(GeneralFields(), BeforeGeneralChange, _ => Session.Touch()) { Dock = DockStyle.Fill };
         generalForm.Locked = spec => binder.Names.RoomMode && spec.Key != "note";
         speakersEditor = new ScriptSpeakersEditor(binder);
 
-        Add("rules", "Rules", rulesPanel,
+        Add("rules", "Rules", Mark.Rules, rulesPanel,
             "What happens: each rule has a condition and a list of actions. It fires once, the first time its condition is true. The order of the list is the order they are checked.");
-        Add("spawns", "Spawns", spawnsPanel,
+        Add("spawns", "Spawns", EditorTool.Unit, spawnsPanel,
             "The units that appear in the map: where, which group and id the rules know them by, and whether they start asleep.");
-        Add("general", "General", BuildGeneral(),
+        Add("variables", "Variables", Mark.Variables, variablesPanel,
+            "Named numbers that change how the server runs the map: the tier, the drill of The Dig (the names that start with drill) and more. Select one to see what it does, or add it with that exact name. docs/the-dig.md lists the drill's.");
+        Add("general", "General", Mark.Settings, BuildGeneral(),
             "The names of the stages, the rule that means the objective is done, and the portrait each speaker shows.");
-        Add("steps", "Steps", stepsPanel,
+        Add("steps", "Steps", Mark.Steps, stepsPanel,
             "Jumps for the /step command of the tutorial: what is skipped, by number.");
+        categories.SelectionChanged += ShowSection;
 
-        picker = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 160, Margin = new Padding(3, 3, 3, 6) };
-        picker.SelectedIndexChanged += (_, _) => ShowSection(picker.SelectedIndex);
         ThemedButton check = Ui.Button(L.T("Check script"), (_, _) => ShowCheck());
+        check.Anchor = AnchorStyles.Right | AnchorStyles.Top;
         Context.Tip.SetToolTip(check, L.T("Looks for what the server would refuse (a name that does not exist, two rules with the same id...) and for what is probably not wanted."));
-        summaryLabel = Ui.Wrapping("", 340, true);
+        summaryLabel = Ui.Wrapping("", 300, true);
+        summaryLabel.Anchor = AnchorStyles.Left;
         aboutLabel = Ui.Wrapping("", 340, true);
+        var row = new TableLayoutPanel { ColumnCount = 2, RowCount = 1, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(0), Anchor = AnchorStyles.Left | AnchorStyles.Right };
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        row.Controls.Add(summaryLabel, 0, 0);
+        row.Controls.Add(check, 1, 0);
+        checkRow = row;
 
         host = new Panel { Dock = DockStyle.Fill };
         foreach (Section section in sections)
@@ -69,8 +81,9 @@ internal sealed class ScriptPage : EditorPage
             host.Controls.Add(section.Panel);
         }
 
-        Controls.Add(Stack((Ui.Flow(Ui.Text(L.T("Show")), picker, check), false), (summaryLabel, false), (aboutLabel, false), (host, true)));
+        Controls.Add(Stack((categories, false), (checkRow, false), (aboutLabel, false), (host, true)));
         SetRoomMode(false);
+        ShowSection();
         summarySettle = new SettledRefresh(() =>
         {
             if (Visible && IsHandleCreated) RefreshSummary();
@@ -89,31 +102,38 @@ internal sealed class ScriptPage : EditorPage
         base.Dispose(disposing);
     }
 
-    private void Add(string id, string title, Control panel, string about)
+    private void Add(string id, string title, Mark icon, Control panel, string about)
     {
-        sections.Add(new Section { Id = id, Title = L.T(title), Panel = panel, About = L.T(about) });
+        Add(id, title, (g, box, color) => ToolIcons.Draw(g, icon, box, color), panel, about);
+    }
+
+    private void Add(string id, string title, EditorTool icon, Control panel, string about)
+    {
+        Add(id, title, (g, box, color) => ToolIcons.Draw(g, icon, box, color), panel, about);
+    }
+
+    private void Add(string id, string title, Action<Graphics, Rectangle, Color> icon, Control panel, string about)
+    {
+        sections.Add(new Section { Id = id, Panel = panel, About = L.T(about) });
+        categories.Add(new CategoryBar.Category(id, L.T(title), ToolGroup.Logic, icon));
     }
 
     // ------------------------------------------------------------------ sections
 
-    // A room of a procedural dungeon has no steps (the dungeon decides them) and keeps only its note and its speakers in General.
+    // A room of a procedural dungeon has no steps (the dungeon decides them) and no variables (they are the dungeon's), and keeps
+    // only its note and its speakers in General.
     public void SetRoomMode(bool on)
     {
-        string keep = (picker.SelectedIndex >= 0 && picker.SelectedIndex < visible.Count) ? visible[picker.SelectedIndex].Id : "";
-        visible = sections.Where(s => !(on && s.Id == "steps")).ToList();
-        picker.Items.Clear();
-        foreach (Section section in visible) picker.Items.Add(section.Title);
-        int index = visible.FindIndex(s => s.Id == keep);
-        picker.SelectedIndex = index >= 0 ? index : 0;
+        categories.ShowOnly(id => !on || (id != "steps" && id != "variables"));
         generalForm.RefreshValues();
     }
 
-    private List<Section> visible = new List<Section>();
-
-    private void ShowSection(int index)
+    private void ShowSection()
     {
-        Section? chosen = index >= 0 && index < visible.Count ? visible[index] : null;
+        Section? chosen = sections.FirstOrDefault(s => s.Id == categories.Selected);
         aboutLabel.Text = chosen?.About ?? "";
+        // The line about the script and its check is not about the variables.
+        checkRow.Visible = chosen?.Id != "variables";
         foreach (Section section in sections) section.Panel.Visible = ReferenceEquals(section, chosen);
     }
 
@@ -172,6 +192,7 @@ internal sealed class ScriptPage : EditorPage
         rulesPanel.List.Reload();
         spawnsPanel.List.Reload();
         stepsPanel.List.Reload();
+        variablesPanel.List.Reload();
         generalForm.Bind(binder.Names.Script ?? loose);
         speakersEditor.Rebuild();
         RefreshSummary();
@@ -205,6 +226,10 @@ internal sealed class ScriptPage : EditorPage
         JsonObject? script = binder.Names.Script;
         int rules = Json.ArrOrNull(script, "rules")?.Count ?? 0;
         int spawns = Json.ArrOrNull(script, "spawns")?.Count ?? 0;
+        categories.SetCount("rules", rules);
+        categories.SetCount("spawns", spawns);
+        categories.SetCount("variables", Json.ObjOrNull(Document.Root, "values")?.Count ?? 0);
+        categories.SetCount("steps", Json.ObjOrNull(script, "steps")?.Count ?? 0);
         List<MapIssue> issues = Issues();
         int errors = issues.Count(i => i.Level == IssueLevel.Error);
         int warnings = issues.Count - errors;

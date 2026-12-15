@@ -18,14 +18,21 @@ The launcher runs it by itself after it downloads the game from Steam (first-run
    next to the tool is used instead, for PCs without internet) and copies `plugin\QuieterPlugin.dll` to
    `BepInEx\plugins`. Creates `steam_appid.txt`. Switches BepInEx's log window off (`[Logging.Console] Enabled = false` in
    `BepInEx\config\BepInEx.cfg`, `Shared\Game\BepInExConsole.cs`; the launcher does the same before it opens the game).
-4. Starts the server of the package (or uses one already answering on the HTTP port of `network.json`) and opens the
-   game once, like the launcher's *This PC* (`OZY_URL=http://localhost:<port>/ozy`, `-connecttolocal`), with
-   `STEAMBIRDS_EXPORT=<temporary folder>`. The game gets `-locale en-US -skipInitMenu` (no language picker) and the server the tool
-   starts gets `STEAMBIRDS_ACCEPT_LEGAL=1` (it signs the EULA and the privacy policy for the pilot), so nothing waits for a click.
-5. In that mode the plugin (`QuieterPlugin\GameFilesExport.cs`) waits for the game to load, writes the data files to the
+4. Starts the server of the package in its **map test mode** (`--test-map maps\map_maker_terrain.json`, the same as the map
+   editor's *Play test*: one map, this PC only, ports 6543 / 1511 of `Shared\Network\MapTestPorts.cs`, a test pilot in
+   `server\maptest\accounts`), so the host's accounts are never touched and a normal server can stay on. A test server already
+   answering on port 6543 is used as it is. The map is the catalog of terrains: the player can fly around it while the export
+   runs (it has no enemies). A deleted map is taken from `server\defaults\maps`; without one the game opens with no server.
+   It then opens the game once, like the launcher's *This PC* (`OZY_URL=http://localhost:6543/ozy`, `-connecttolocal
+   -connecttolocalport 1511`), with `STEAMBIRDS_EXPORT=<temporary folder>` and `-locale en-US -skipInitMenu` (no language
+   picker). The test mode signs the EULA and the privacy policy for the pilot, so nothing waits for a click.
+5. In that mode the plugin (`QuieterPlugin\GameFilesExport.cs`) waits for the game to load and for the pilot to be in the map
+   (up to 90 s), says in the game's chat that the game will be very slow until it is done, that this is normal and that it closes
+   by itself, then reports the progress there every few seconds (`GameFilesExport.Chat.cs`, plugin 1.37.0). The pictures have a fixed light of their own, so flying
+   around changes nothing in them. It writes the data files to the
    BepInEx folder (`GameFilesExport.Data.cs`: since plugin 1.31.0 only in this mode, a normal game session writes none), draws a top view of every floor piece and unit art with the game's own meshes,
    materials and light, plus one frame of every looping visual effect (`statefulEffects`: its particle systems are played for a
-   moment and drawn with the same top camera), every bullet look a gun mount uses and the shot effects (`GameFilesExport.Bullets.cs`, plugin 1.36.0), writes `thumbs.json` and `export_done.txt`, and closes the game.
+   moment and drawn with the same top camera), every bullet look a gun mount uses and the shot effects (`GameFilesExport.Bullets.cs`, plugin 1.36.0), writes `thumbs.json` and `export_done.txt`, and closes the game 10 seconds later.
 6. Stops the server it started and copies:
 
 | From | To | Used by |
@@ -56,7 +63,7 @@ With `--data <folder>` (or `RECOMPLAUNCHER_DATA`) the tool writes in one data fo
 --editor-assets <folder>  where the map editor pictures go
 --plugin <file>           QuieterPlugin.dll to install (default: plugin\QuieterPlugin.dll next to the tool)
 --copy-only               only copy configBinary and the data files already in BepInEx (does not open the game)
---no-server               open the game without starting the server
+--no-server               open the game without starting the test server (it stays on the title screen)
 --no-pause                never ask or wait for Enter
 --prepare                 setup step of RecompLauncher (see below); implies --no-pause
 ```
@@ -90,7 +97,7 @@ dotnet run --project GameFiles -- --server Server --editor-assets Launcher\edito
 | `Options.cs`, `ToolLayout.cs` | command line and the folders of each package |
 | `GameInstallation.cs` | game folder, Steam, build, architecture, `steam_appid.txt` |
 | `BepInExSetup.cs` | BepInEx download and the plugin |
-| `LocalServer.cs` | starting and stopping the server, ports of `network.json` |
+| `LocalServer.cs` | starting and stopping the server in its map test mode, and finding the map |
 | `ExportRun.cs` | opening the game in export mode and waiting for `export_done.txt` |
 | `GameDataCopy.cs` | copying the files to the server and the editor |
 | `PrepareStamp.cs` | `--prepare`: what the last complete export was made from ("Already built") |

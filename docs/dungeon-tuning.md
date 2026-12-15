@@ -13,13 +13,14 @@ Laser Playground, The Arena and Home for Special Children). On 23/11, with the 4
 | `questPointer` | `true` | The quest arrow points at the mission's target in a dungeon (06/12, `docs/quests.md`). Only the dungeons whose mission quest has a pointer in the game's data get one |
 | `lockBossRooms` | `false` | `true`: the doors of a boss room close behind the player until the boss dies (the original behaviour) |
 | `fireRateScale` | `1` | Multiplies every fire rate of dungeon enemies |
-| `maxBulletsPerSecond` | `10` | Most bullets per second one dungeon unit may put out; its active guns slow down together until it fits (`0` = no limit) |
+| `maxBulletsPerSecond` | `10` | Most bullets per second one dungeon unit may put out; its active guns slow down together until it fits (`0` = no limit). Only for maps without the variable `maxBulletsPerSecond` (the maps of the release have it: `docs/map-format.md`) |
 
 **Units alive at once (14/12).** There is no host setting. A dungeon takes everything its map places (walls of gates and towers under
-turrets included) plus 200 for missiles and summons (`DungeonServer.DungeonUnitCap`), so no map, however big, loses a unit to the limit; what
+turrets, and the pieces of the formations of the placed units, included) plus 200 for missiles and summons (`DungeonServer.DungeonUnitCap`), so no map, however big, loses a unit to the limit; what
 is left of the limit only stops summons that would never end. A map's `values.maxEnemies` still decides instead. Before, the limit was a fixed
 140 (a safety number of this server, not of the game): units past it were silently not created, only logged. The open world has its own rule
-(`docs/open-world.md`).
+(`docs/open-world.md`). In both, the limit is soft: what belongs to a unit already made (formation pieces, boss parts, its wreck)
+is made past it (`docs/open-world.md`). Players' turrets and mines are outside the limit.
 
 Why the bullet limit: the original units picked ONE gun pattern at a time with a state machine that is in no client build
 (only the 190426 build had part of it; see `docs/dungeon-server.md`). The server fires every gun of the template together, so the Slicer (`mazedrawer`, four

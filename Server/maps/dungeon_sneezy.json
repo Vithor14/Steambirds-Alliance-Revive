@@ -89,6 +89,7 @@
     "arena": -36.0
   },
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 10
   },
   "checkpoints": [

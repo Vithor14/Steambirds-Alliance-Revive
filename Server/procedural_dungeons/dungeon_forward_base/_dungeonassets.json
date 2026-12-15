@@ -5,6 +5,7 @@
   "terrain": "Dungeon_tut_03",
   "territory": 62,
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 2
   },
   "floor": {

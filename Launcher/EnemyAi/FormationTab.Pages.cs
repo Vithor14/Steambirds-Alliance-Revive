@@ -16,7 +16,6 @@ internal sealed partial class FormationTab
     private readonly ThemedComboBox leaderAi = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 240 };
     private readonly NumberBox spacing = FormationFields.Number(1.7m, 0.4m, 20m, 0.1m);
     private readonly ThemedCheckBox bindToUnit = new ThemedCheckBox { AutoSize = true };
-    private readonly ThemedCheckBox wholeGroup = new ThemedCheckBox { AutoSize = true };
     private ThemedButton openLeaderButton = null!;
     private CollapsibleSection leaderSection = null!;
     private CollapsibleSection settingsSection = null!;
@@ -123,12 +122,9 @@ internal sealed partial class FormationTab
         TableLayoutPanel settingsGrid = SectionGrid(settingsSection);
         FormationFields.Add(settingsGrid, L.T("Spacing"), spacing, false);
         FormationFields.Add(settingsGrid, L.T("Starts in state"), startState);
-        bindToUnit.Text = L.T("Use this formation for the leader unit when its AI is generic");
+        bindToUnit.Text = L.T("The leader unit always comes with this formation");
         bindToUnit.Margin = new Padding(0, 4, 0, 6);
         settingsSection.Add(bindToUnit);
-        wholeGroup.Text = L.T("In the open world it replaces a group of its own pieces");
-        wholeGroup.Margin = new Padding(0, 0, 0, 6);
-        settingsSection.Add(wholeGroup);
         stack.Add(settingsSection);
 
         aboutSection = new CollapsibleSection(L.T("About")) { MemoryKey = "formation.section.about" };
@@ -140,14 +136,13 @@ internal sealed partial class FormationTab
         FormationFields.Add(aboutGrid, L.T("Description"), descriptionBox);
         stack.Add(aboutSection);
 
-        tip.SetToolTip(wholeGroup, L.T("On: an open-world group with no leader that holds only the leader unit and members of this formation spawns as this formation alone, so none of its pieces comes loose. Off: the group spawns a random mix of its units. Needs the box above."));
         tip.SetToolTip(startState, L.T("The state the formation is born in (States tab). Gray while there are no states."));
         tip.SetToolTip(descriptionBox, L.T("What this formation is, in a few words. Shown to whoever you share the file with."));
         tip.SetToolTip(spacing, L.T("Default gap of a chain, in map units, when a member's Distance is 0. Gray until a member uses place chain. A ring and a slot use their own radius and offsets."));
         tip.SetToolTip(leaderUnit, L.T("The game unit of the leader, the only one a map places. The list is the same as the Enemy AI unit picker."));
         tip.SetToolTip(leaderAi, L.T("The AI file the leader runs. The list is the AIs made for this unit, then the generic ones. What it summons is stored on this AI."));
         tip.SetToolTip(openLeaderButton, L.T("Opens the leader's AI in the Enemy AI tab. What it summons is stored on this AI, not in the formation file."));
-        tip.SetToolTip(bindToUnit, L.T("On: a generic AI, or no AI, on the leader unit still brings this formation. Off: it waits until an AI names it, or a map or a biome picks it."));
+        tip.SetToolTip(bindToUnit, L.T("On: the leader unit is born with this formation wherever it appears, whatever its AI is. A biome of the open world or a unit type can still turn it off. Off: it waits until an AI names it, or a map or a biome picks it."));
 
         descriptionBox.TextChanged += (_, _) =>
         {
@@ -188,14 +183,7 @@ internal sealed partial class FormationTab
         {
             if (filling || current == null) return;
             current.BindToUnit = bindToUnit.Checked;
-            wholeGroup.Enabled = current.BindToUnit;
             UpdateLeaderSummaries();
-            Touch();
-        };
-        wholeGroup.CheckedChanged += (_, _) =>
-        {
-            if (filling || current == null) return;
-            current.WholeGroup = wholeGroup.Checked;
             Touch();
         };
         startState.SelectedIndexChanged += (_, _) =>
@@ -356,8 +344,6 @@ internal sealed partial class FormationTab
         AiFill.Apply(leaderAi, file?.Leader?.Unit ?? "", file?.LeaderAi ?? "");
         FormationFields.SetNumber(spacing, file?.Spacing ?? 1.7f);
         bindToUnit.Checked = file?.BindToUnit ?? true;
-        wholeGroup.Checked = file?.WholeGroup ?? false;
-        wholeGroup.Enabled = on && bindToUnit.Checked;
         openLeaderButton.Enabled = on && file!.LeaderAi.Length > 0;
         UpdateSpacing();
         UpdateLeaderSummaries();
@@ -381,7 +367,7 @@ internal sealed partial class FormationTab
         string unit = current.Leader?.Unit ?? "";
         leaderSection.Summary = (unit.Length > 0 ? unit : L.T("(no unit)")) + " · " + LeaderAiText();
         settingsSection.Summary = L.T("Spacing") + " " + FormationFields.Short(spacing) + " · " +
-                                  (current.BindToUnit ? L.T("used when the leader's AI is generic") : L.T("only when an AI, a map or a biome names it"));
+                                  (current.BindToUnit ? L.T("always with the leader unit") : L.T("only when an AI, a map or a biome names it"));
         string about = (current.Description ?? "").Trim();
         int cut = about.IndexOfAny(new[] { '\r', '\n' });
         aboutSection.Summary = cut >= 0 ? about.Substring(0, cut) : about;

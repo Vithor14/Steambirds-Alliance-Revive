@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "id": "dungeon_rescue_escortturretmissile",
+  "name": "dungeon_rescue_escortturretmissile",
+  "author": "Steambirds Revive",
+  "description": "A turret missile of The Dig: flies at its target (the drill) and blows up on it. A pilot can shoot it down, or set it off by flying into it. A reconstruction.",
+  "units": [
+    "escortturretmissile"
+  ],
+  "excludeFromRoomClear": true,
+  "initial": "fly",
+  "states": [
+    {
+      "id": "fly",
+      "move": {
+        "mode": "approach",
+        "speed": 1,
+        "topSpeed": 1
+      },
+      "fire": {
+        "enabled": false
+      },
+      "contact": {
+        "explodeRadius": 2.8,
+        "pilotRadius": 1.4
+      }
+    }
+  ]
+}

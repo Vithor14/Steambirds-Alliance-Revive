@@ -54,9 +54,9 @@ internal sealed class UnitTypesPage : EditorPage
 
         types.ItemSelected += item =>
         {
-            // A formation already stored with an AI wins: drop the AI so the two fields are not both set.
+            // A formation named on the type wins over its AI: drop the AI so the two are not both set.
             if (item?.Data != null
-                && Json.Str(item.Data, "formation").Trim().Length > 0
+                && NamedFormation(item.Data).Length > 0
                 && Json.Str(item.Data, EnemyAiEditors.AiField).Trim().Length > 0)
             {
                 Session.Checkpoint();
@@ -105,7 +105,7 @@ internal sealed class UnitTypesPage : EditorPage
         var page = new TabPage(L.T("Enemy AI")) { Padding = new Padding(6) };
         Label title = Ui.Bold(L.T("Enemy AI"));
         Label text = Ui.Wrapping(
-            L.T("Pick a formation or an AI, not both. Formation is first. Choosing one turns the AI field off: it overrides an AI picked here or anywhere else, and the leader runs the AI saved on the formation. Clear the formation to pick an AI; picking an AI turns the formation field off. An AI lives in its own file (server\\ai\\brains), not in the map."),
+            L.T("A unit that has a formation always comes with it, whatever its AI is. Formation: empty = the unit's own; an id = that one (the leader runs the AI saved on it, and the AI field turns off); none = the unit comes alone. An AI lives in its own file (server\\ai\\brains), not in the map."),
             400, true);
         var table = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1 };
         table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -125,42 +125,49 @@ internal sealed class UnitTypesPage : EditorPage
 
     private IEnumerable<FieldSpec> AiFieldSpecs()
     {
-        // Formation first. The two fields cannot both be set: a formation overrides any AI chosen here or elsewhere.
+        // Formation first. A formation named by id and an AI are not both set: the leader runs the formation's AI.
         yield return new FieldSpec("formation", "Formation", FieldKind.EditableChoice)
         {
-            Choices = FormationIds,
+            Choices = FormationChoices,
             OnChanged = FormationChosen,
-            EnabledWhen = type => Json.Str(type, "formation").Trim().Length > 0
-                || Json.Str(type, EnemyAiEditors.AiField).Trim().Length == 0,
-            Help = "Id of a formation file in server\\ai\\formations. The unit is born with every piece of that formation, and this choice overrides any AI selected here or elsewhere. The AI field turns off. Empty this to choose an AI instead."
+            Help = "Empty = the formation of the unit, when it has one: the unit is born with every piece of it, whatever its AI is. \"none\" = the unit comes alone. The id of a file in server\\ai\\formations = that formation, and the leader runs the AI saved on it."
         };
         yield return new FieldSpec(EnemyAiEditors.AiField, "AI (file)", FieldKind.EditableChoice)
         {
             Choices = () => EnemyAiEditors.Current?.ApplicableBrainIds(EnemyAiEditors.UnitNamesOf(CurrentType)) ?? Enumerable.Empty<string>(),
             ChoiceLabel = id => UnitLists.AiText(string.Join("|", EnemyAiEditors.UnitNamesOf(CurrentType)), id),
-            OnChanged = AiChosen,
-            EnabledWhen = type => Json.Str(type, "formation").Trim().Length == 0,
-            Help = "Id of an AI file of the server's ai\\brains folder. The list shows the AIs made for this unit first, then the generic ones. Empty = the unit gets the generic chase AI. This field turns off while a formation is chosen. Clear the formation to pick an AI; picking an AI turns the formation field off."
+            EnabledWhen = type => NamedFormation(type).Length == 0,
+            Help = "Id of an AI file of the server's ai\\brains folder. The list shows the AIs made for this unit first, then the generic ones. Empty = the unit gets the generic chase AI. The AI never takes the formation away. This field turns off while a formation is named above."
         };
     }
 
-    private static IEnumerable<string> FormationIds()
+    // "none" first, then every formation file.
+    private static IEnumerable<string> FormationChoices()
     {
+        var choices = new List<string> { FormationLibrary.NoFormation };
         try
         {
-            return FormationLibrary.Load(LauncherPaths.AiFolder).ById.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase).ToList();
+            choices.AddRange(FormationLibrary.Load(LauncherPaths.AiFolder).ById.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase));
         }
         catch (IOException)
         {
-            return Array.Empty<string>();
         }
+        return choices;
     }
 
-    // Picking a formation fills an empty game unit from that formation's leader, and drops any AI on this type.
-    // The formation's own leader AI is what runs; the two fields are not kept together.
+    // The formation the type names by id ("" = none named: empty, or "none", which turns the formation off).
+    private static string NamedFormation(JsonObject type)
+    {
+        string choice = Json.Str(type, "formation").Trim();
+        return FormationLibrary.IsNoFormation(choice) ? "" : choice;
+    }
+
+    // Picking a formation by id fills an empty game unit from that formation's leader, and drops any AI on this type:
+    // the formation's own leader AI is what runs. "none" keeps the AI.
     private void FormationChosen(JsonObject type, string oldId, string newId)
     {
-        if (newId.Length > 0 && !newId.Equals(oldId, StringComparison.OrdinalIgnoreCase))
+        bool named = newId.Trim().Length > 0 && !FormationLibrary.IsNoFormation(newId);
+        if (named && !newId.Equals(oldId, StringComparison.OrdinalIgnoreCase))
         {
             FormationFile? file = null;
             try { file = FormationLibrary.Load(LauncherPaths.AiFolder).Get(newId); }
@@ -176,14 +183,7 @@ internal sealed class UnitTypesPage : EditorPage
                 }
             }
         }
-        if (newId.Length > 0) type.Remove(EnemyAiEditors.AiField);
-        UpdateAiState();
-    }
-
-    // An AI on this type means no formation picked here. A formation the AI file names still applies on its own.
-    private void AiChosen(JsonObject type, string oldId, string newId)
-    {
-        if (newId.Length > 0) type.Remove("formation");
+        if (named) type.Remove(EnemyAiEditors.AiField);
         UpdateAiState();
     }
 
@@ -220,7 +220,7 @@ internal sealed class UnitTypesPage : EditorPage
             return;
         }
         JsonObject? type = CurrentType;
-        string formation = type == null ? "" : Json.Str(type, "formation").Trim();
+        string formation = type == null ? "" : NamedFormation(type);
         // With a formation the button opens the AI of the formation's leader (when it names one).
         aiButton.Enabled = EnemyAiEditors.Available && type != null && (formation.Length == 0 || LeaderAiOf(formation).Length > 0);
         if (type == null)
@@ -250,30 +250,28 @@ internal sealed class UnitTypesPage : EditorPage
                 : behavior.Length > 0
                     ? L.F("This type has no AI. It keeps the built-in behavior \"{0}\" of the map (not edited here). Pick an AI above, or open the AI editor, to control how it moves and shoots.", behavior)
                     : L.T("This type has no AI. Pick one above, or open the AI editor, to control how it moves and shoots.");
-            if (members > 0)
-                aiState.Text += " " + L.F("This AI brings {0} formation member(s).", members);
-            if (EnemyAiEditors.HasAi(type))
-                aiState.Text += " " + L.T("The formation field is off. Clear the AI to choose a formation instead.");
+            string own = FormationIdOf(type);
+            if (FormationLibrary.IsNoFormation(Json.Str(type, "formation")))
+                aiState.Text += " " + L.T("It comes alone: Formation is set to none.");
+            else if (own.Length > 0)
+                aiState.Text += " " + L.F("It comes with the formation of the unit, \"{0}\" ({1} piece(s)). To leave it out, pick none in Formation.", own, members);
         }
         formationButton.Enabled = Context.OpenFormation != null && FormationIdOf(type).Length > 0;
     }
 
-    private static int FormationMembers(JsonObject type)
+    private static int FormationMembers(JsonObject type) => FormationOf(type)?.Expand().Count ?? 0;
+
+    // The formation the type is born with, by the server's rule (FormationLibrary.Of).
+    private static FormationFile? FormationOf(JsonObject type)
     {
         try
         {
-            FormationLibrary library = FormationLibrary.Load(LauncherPaths.AiFolder);
-            string named = Json.Str(type, "formation");
-            FormationFile? file = named.Length > 0 ? library.Get(named) : null;
-            string ai = Json.Str(type, EnemyAiEditors.AiField);
-            file ??= library.ForAi(ai);
-            bool generic = ai.Length == 0 || ai.StartsWith("generic_", StringComparison.OrdinalIgnoreCase);
-            if (file == null && generic) file = library.ForUnit(Json.Str(type, "template"));
-            return file?.Expand().Count ?? 0;
+            return FormationLibrary.Load(LauncherPaths.AiFolder).Of(Json.Str(type, "formation"), Json.Str(type, EnemyAiEditors.AiField),
+                "", Json.Str(type, "template"));
         }
         catch (IOException)
         {
-            return 0;
+            return null;
         }
     }
 
@@ -292,21 +290,8 @@ internal sealed class UnitTypesPage : EditorPage
     private static string FormationIdOf(JsonObject? type)
     {
         if (type == null) return "";
-        string named = Json.Str(type, "formation");
-        if (named.Length > 0) return named;
-        try
-        {
-            FormationLibrary library = FormationLibrary.Load(LauncherPaths.AiFolder);
-            string ai = Json.Str(type, EnemyAiEditors.AiField);
-            FormationFile? file = library.ForAi(ai);
-            bool generic = ai.Length == 0 || ai.StartsWith("generic_", StringComparison.OrdinalIgnoreCase);
-            if (file == null && generic) file = library.ForUnit(Json.Str(type, "template"));
-            return file?.Id ?? "";
-        }
-        catch (IOException)
-        {
-            return "";
-        }
+        string named = NamedFormation(type);
+        return named.Length > 0 ? named : FormationOf(type)?.Id ?? "";
     }
 
     private void OpenFormationEditor()
@@ -324,8 +309,8 @@ internal sealed class UnitTypesPage : EditorPage
         JsonObject real = item.Data;
 
         // A type that brings a formation runs the AI saved on that formation (its leader's): that is the AI to open. The tab gets a copy
-        // of the type with that AI, and what it picks there is copied back (an AI and a formation are not both set, so a pick drops the formation).
-        string leaderAi = Json.Str(real, "formation").Trim().Length > 0 ? LeaderAiOf(Json.Str(real, "formation").Trim()) : "";
+        // of the type with that AI, and what it picks there is copied back (an AI and a named formation are not both set, so a pick drops it).
+        string leaderAi = NamedFormation(real).Length > 0 ? LeaderAiOf(NamedFormation(real)) : "";
         if (leaderAi.Length > 0)
         {
             var copy = (JsonObject)real.DeepClone();
@@ -410,13 +395,14 @@ internal sealed class UnitTypesPage : EditorPage
     private IEnumerable<FieldSpec> CombatFields()
     {
         yield return FieldSpec.Header("Role");
-        yield return new FieldSpec("boss", "Boss", FieldKind.Bool) { Help = "Marks a boss: it gets a boss health bar and counts as a boss kill for the pilot." };
-        yield return new FieldSpec("miniboss", "Mini-boss", FieldKind.Bool) { Help = "Marks a mini-boss: stronger than a normal enemy, with its own health bar." };
-        yield return new FieldSpec("invulnerable", "Invulnerable", FieldKind.Bool) { Help = "The unit takes no damage (walls, decorations, scenery)." };
-        yield return new FieldSpec("opensAfterHitSeconds", "Wakes up when hit", FieldKind.Bool) { Help = "The unit stays idle until a shot hits it, then it wakes up and fights." };
-        yield return new FieldSpec("freeRoam", "Free (no room)", FieldKind.Bool) { Help = "The unit does not belong to a room: it is born at the start and the room logic (waking up, clearing) ignores it." };
+        yield return new FieldSpec("boss", "Boss", FieldKind.Bool) { Paired = true, Help = "Marks a boss: it gets a boss health bar and counts as a boss kill for the pilot." };
+        yield return new FieldSpec("miniboss", "Mini-boss", FieldKind.Bool) { Paired = true, Help = "Marks a mini-boss: stronger than a normal enemy, with its own health bar." };
+        yield return new FieldSpec("invulnerable", "Invulnerable", FieldKind.Bool) { Paired = true, Help = "The unit takes no damage (walls, decorations, scenery)." };
+        yield return new FieldSpec("opensAfterHitSeconds", "Wakes up when hit", FieldKind.Bool) { Paired = true, Help = "The unit stays idle until a shot hits it, then it wakes up and fights." };
+        yield return new FieldSpec("freeRoam", "Free (no room)", FieldKind.Bool) { Paired = true, Help = "The unit does not belong to a room: it is born at the start and the room logic (waking up, clearing) ignores it." };
         yield return new FieldSpec("excludeFromRoomClear", "Does not count to clear the room", FieldKind.Bool)
         {
+            Paired = true,
             Help = "The unit is never needed to clear the room, even when it has weapons."
         };
 
@@ -424,36 +410,24 @@ internal sealed class UnitTypesPage : EditorPage
         // tab of this page opens it). What stays here is what an AI file does not say.
         yield return FieldSpec.Header("Shooting");
         yield return Number("firstShotDelay", "Delay of the first shot (s)", "Seconds the unit waits before its first shot after it wakes up.");
-        yield return new FieldSpec("freeAim", "Free aim", FieldKind.Bool) { Help = "The guns aim at the player on their own instead of pointing where the unit faces." };
-        yield return new FieldSpec("homingBullets", "Homing bullets", FieldKind.Bool) { Help = "The bullets steer toward the player after they are fired." };
-        yield return new FieldSpec("drawsHarmlessGuns", "Shows its harmless guns", FieldKind.Bool) { Help = "The unit also shoots its guns that deal no damage, all the time it is awake: they only draw something, such as the fire behind The Dig's missiles (always on for those)." };
-        yield return new FieldSpec("ignoreBulletLimit", "Ignores the bullet limit", FieldKind.Bool) { Help = "The unit shoots at its guns' own rates: the host's limit of bullets per second in dungeons does not slow it (a beam that has to stay up; always on for the Buried Guardian)." };
+        yield return new FieldSpec("freeAim", "Free aim", FieldKind.Bool) { Paired = true, Help = "The guns aim at the player on their own instead of pointing where the unit faces." };
+        yield return new FieldSpec("homingBullets", "Homing bullets", FieldKind.Bool) { Paired = true, Help = "The bullets steer toward the player after they are fired." };
+        yield return new FieldSpec("drawsHarmlessGuns", "Shows its harmless guns", FieldKind.Bool) { Paired = true, Help = "The unit also shoots its guns that deal no damage, all the time it is awake: they only draw something, such as the fire behind The Dig's missiles." };
+        yield return Number("maxBulletsPerSecond", "Bullets per second", "The most bullets one unit of this type puts out in a second. Empty = the limit of the map (Script tab, variables). -1 = no limit. One placed unit can have its own (Placed unit tab).");
+        yield return Number("shotRange", "Shot range", "How far the unit shoots. Empty = the range of each gun. A state of its AI file may set another.");
+        yield return Number("contactRadius", "Contact radius", "How close a bomb of the built-in flights (kamikaze, mine) gets before it blows up. An AI file has its own (contact of a state).");
 
-        yield return FieldSpec.Header("The Dig");
-        yield return new FieldSpec("drillThreat", "Threat to the drill", FieldKind.Choice)
+        yield return FieldSpec.Header("Attacks another unit");
+        yield return new FieldSpec("attacks", "Instead of the players", FieldKind.Asset)
         {
-            Choices = () => new[] { "shot", "blast", "planted" },
-            AllowEmpty = true,
-            PlainIds = true,
-            ChoiceLabel = DigThreatLabel,
-            Help = "Empty = this unit only hunts players. Shot = while the drill is in range it launches Launches (or the guns hurt the drill, when that is empty). Blast = it flies at the drill and blows up on contact. Planted = a mine: it stays still until the drill comes near (Warning ring, Chase distance), then flies at it and blows up within the contact radius, for Drill fraction of the drill's health."
+            Catalog = Context.MapTypeCatalogOnly, AllowEmpty = true,
+            Help = "A unit type of this map this unit goes for. While one is alive it takes the players' place for everything the unit does: its AI chases it, aims at it and blows up on it. Empty = the players."
         };
-        yield return Number("drillDamage", "Drill damage", "Points one shot or one blast takes off the drill. A planted mine uses Drill fraction of the map instead, when that value is set.");
-        yield return Number("shotRange", "Shot range", "How close the drill has to be before a Shot unit launches missiles. Empty = 16.");
-        yield return Number("contactRadius", "Contact radius", "How close a planted mine or a blast has to be to go off. Empty = the type's own radius.");
-        yield return new FieldSpec("drillWarningEffect", "Warning ring", FieldKind.Effect)
-        {
-            Help = "Planted mine: the effect it wears while the drill is near. Empty = the game's double red ring."
-        };
-        yield return Number("drillWarningDistance", "Ring distance", "Planted mine: how close the drill has to be for the warning ring. Empty = the map's drillMineRingDistance (3.5).");
-        yield return Number("drillChaseDistance", "Chase distance", "Planted mine: how close the drill has to be for it to leave its place and fly at it. Empty = the map's drillMineChaseDistance (3).");
-        yield return Number("drillChaseSpeed", "Chase speed", "Planted mine: how fast it flies at the drill. Empty = the map's drillMineChaseSpeed (3).");
+        yield return Number("targetDamage", "Damage to it", "Points taken from that unit by each blast on it or each shot fired at it. The bullets of an enemy cannot hurt an ally by themselves.");
+        yield return Number("targetDamageShare", "Or share of its health", "The same as a part of its maximum health (0.05 = 5 percent). Used instead of the points when set.");
+
+        yield return FieldSpec.Header("Escort missions");
         yield return Number("drillFollowDistance", "Drill follows at", "A boss that backs down the tunnel on its route: the drill does not stop for its fight, it follows and only waits when it gets this close behind; the unit moves only while the drill is about that close. Empty = the drill stops for it as usual.");
-        yield return new FieldSpec("stand", "Stands on", FieldKind.Asset)
-        {
-            Catalog = Context.TypeCatalog,
-            Help = "Unit type of the stone tower placed at this unit's point when the dungeon starts. The unit itself appears on it with its room. Empty = no tower."
-        };
         yield return new FieldSpec("arrive", "Flies in from", FieldKind.Choice)
         {
             Choices = () => new[] { "end", "start", "ends", "rocket", "pop" },
@@ -462,16 +436,12 @@ internal sealed class UnitTypesPage : EditorPage
             ChoiceLabel = DigArriveLabel,
             Help = "Empty = it waits at its point, like in any dungeon. End = the pack flies in from past the far end of the drill route. Start = from before the entrance. Ends = alternates those two. Rocket = from past the far end, fast. Pop = a short rise just before the point."
         };
-        yield return new FieldSpec("missile", "Launches", FieldKind.Asset)
-        {
-            Catalog = Context.TypeCatalog,
-            Help = "Unit a Shot threat launches at the drill. The pilots can shoot it down on the way. Empty = the guns hurt the drill directly."
-        };
+        yield return Number("arriveSpeed", "Flying in speed", "How fast a unit with Flies in from comes in. Empty = the map's drillFlyInSpeed (10).");
 
         yield return FieldSpec.Header("Escort and patrol (built-in behaviors)");
-        yield return new FieldSpec("route", "Route", FieldKind.EditableChoice) { Choices = Context.RouteNames, Help = "Route (Points tab) a unit with the route flight follows: its behavior, or the built-in route flight of its AI." };
+        yield return new FieldSpec("route", "Route", FieldKind.EditableChoice) { Choices = Context.RouteNames, Help = "Route (Objects tab) a unit with the route flight follows: its behavior, or the built-in route flight of its AI." };
         yield return new FieldSpec("routeStops", "Stops at the route's end", FieldKind.Bool) { Help = "On: the route is flown once, from its first point to its last one, where the unit stays, turned the way it arrived. Off: round and round." };
-        yield return new FieldSpec("target", "Target", FieldKind.Text) { Help = "Name of a point, group or unit type the unit goes for (the built-in escort and patrol behaviors of the map; an AI has no escort or patrol mode)." };
+        yield return new FieldSpec("target", "Target", FieldKind.Text) { Help = "Name of a point, group or unit type the unit goes for (the built-in escort and patrol behaviors of the map; an AI has no escort or patrol mode). A unit whose target is the drill of The Dig is a repair drone that heals it." };
 
         yield return FieldSpec.Header("Health and speed");
         yield return Number("health", "Health", "Starting health. Empty = the health of the game unit.");
@@ -482,14 +452,6 @@ internal sealed class UnitTypesPage : EditorPage
         yield return Number("fireRateMultiplier", "Fire rate multiplier", "Multiplies how often the unit shoots (2 = twice as often).");
         yield return Number("damageMultiple", "Damage multiplier", "Multiplies the damage of its bullets.");
     }
-
-    private static string DigThreatLabel(string id) => id switch
-    {
-        "shot" => L.T("Shot (launches a missile)"),
-        "blast" => L.T("Blast (flies at the drill)"),
-        "planted" => L.T("Planted (waits, then blows up)"),
-        _ => id
-    };
 
     private static string DigArriveLabel(string id) => id switch
     {

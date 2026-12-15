@@ -13,6 +13,9 @@ public static partial class Enemies
     // only: a single player that joined later (the others already have these units). resetFlags: false for that case.
     private static void SendSpawns(Instance inst, List<Enemy> added2, double now, NetConnection? only = null)
     {
+        // New units (not the ones sent again to a player who joins) get their formations first.
+        if (only == null) added2 = WithFormations(inst, added2, now);
+
         // With an interest radius (open world) nobody is told here: UpdateInterest tells each player the units near them.
         if (inst.Filtering) return;
         SendSpawnBatches(inst, added2, now, only);

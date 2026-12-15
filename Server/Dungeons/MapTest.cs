@@ -2,7 +2,8 @@ using Lidgren.Network;
 
 // Map test mode: SteambirdsServer.exe --test-map "<path of a map .json>"
 //
-// Started by the launcher's map editor ("Play test") to try one map in the game, with nothing else around it:
+// Started by the launcher's map editor ("Play test") to try one map in the game, and by SteambirdsGameFiles.exe (on the map
+// catalog of terrains) while the game gives its files, so the host's accounts are never touched. With nothing else around it:
 //   - no Nexus visit: right after the login (and the welcome) the client is sent to the dungeon server with this map;
 //   - only this PC (HTTP and UDP listen on localhost), ports of their own (below) so the normal server can run at the same time;
 //   - the tutorial and the open world servers and the server search are not started;
@@ -19,10 +20,11 @@ public static class MapTest
     public const string FolderName = "maptest";
     private const string WalkerTopWeaponId = "machinegun_apache";
 
-    // Ports of the test server (the launcher uses the same numbers: Launcher\Core\MapTestPorts.cs).
+    // Ports of the test server (shared with the launcher and SteambirdsGameFiles.exe: Shared\Network\MapTestPorts.cs).
     public static readonly NetworkPorts Ports = new NetworkPorts
     {
-        Http = 6543, Nexus = 1511, Tutorial = 1512, Dungeon = 1513, World = 1514, Search = 6544
+        Http = SteambirdsShared.MapTestPorts.Http, Nexus = SteambirdsShared.MapTestPorts.Nexus, Tutorial = SteambirdsShared.MapTestPorts.Tutorial,
+        Dungeon = SteambirdsShared.MapTestPorts.Dungeon, World = SteambirdsShared.MapTestPorts.World, Search = SteambirdsShared.MapTestPorts.Search
     };
 
     public static bool Active { get; private set; }

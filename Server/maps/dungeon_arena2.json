@@ -121,6 +121,7 @@
     "prize": 39.0
   },
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 10
   },
   "checkpoints": [

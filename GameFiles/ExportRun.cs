@@ -4,8 +4,8 @@ namespace SteambirdsGameFiles;
 
 // Opens the game in export mode and waits for the Steambirds Quieter plugin (QuieterPlugin\GameFilesExport.cs) to
 // write export_done.txt. In that mode (environment variable STEAMBIRDS_EXPORT = export folder) the plugin waits for the
-// game to load, writes its data files to the BepInEx folder, draws the map editor pictures into the export folder and
-// closes the game.
+// game to load and the pilot to be in the test map, writes its data files to the BepInEx folder, draws the map editor
+// pictures into the export folder, shows the progress in the game's chat and closes the game.
 internal static class ExportRun
 {
     public const string EnvironmentVariable = "STEAMBIRDS_EXPORT";

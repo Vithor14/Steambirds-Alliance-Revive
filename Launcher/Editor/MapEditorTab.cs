@@ -34,6 +34,7 @@ internal sealed partial class MapEditorTab : UserControl
     private readonly TabPage mapTab;
     private readonly TabPage roomTab;
     private readonly TabPage unitsTab;
+    private readonly TabPage placedTab;
     private readonly TabPage gatesTab;
     private readonly TabPage pointsTab;
     private readonly TabPage scriptTab;
@@ -89,7 +90,9 @@ internal sealed partial class MapEditorTab : UserControl
         var gatesPage = new GatesPage(editor);
         pointsPage = new PointsPage(editor);
         scriptPage = new ScriptPage(editor);
-        pageList.AddRange(new EditorPage[] { pointsPage, gatesPage, roomsPage, typesPage, mapPage, roomPage, scriptPage });
+        var placedPage = new PlacedUnitPage(editor);
+        // The first page that shows the clicked object gets the screen: a placed unit opens on its own page.
+        pageList.AddRange(new EditorPage[] { placedPage, pointsPage, gatesPage, roomsPage, typesPage, mapPage, roomPage, scriptPage });
 
         // The tabs of a map and the tabs of a room (room mode) differ only in the first, "Map" or "Room", and in the title of the second: ApplyMode puts them in.
         pages = new ThemedTabControl { Dock = DockStyle.Fill, Padding = new Point(8, 4) };
@@ -97,9 +100,10 @@ internal sealed partial class MapEditorTab : UserControl
         roomTab = MakeTab(L.T("Room"), roomPage, "The room: its name, type and weight, the wall, the doors and the neighbors the generator could hang on a door.");
         roomsTab = MakeTab(L.T("Rooms"), roomsPage, "The rooms of the dungeon: each one has an area, wakes up by a rule and holds groups of enemies and waves.");
         unitsTab = MakeTab(L.T("Units"), typesPage, "The unit types of this map: a game unit plus what the map changes (health, AI, what it leaves when it dies).");
+        placedTab = MakeTab(L.T("Placed unit"), placedPage, "The enemies selected on the map, one by one: which unit, exact position, delay, bullet limit and a second unit on the same spot.");
         gatesTab = MakeTab(L.T("Gates"), gatesPage, "Gates that close the way until a condition is true.");
-        pointsTab = MakeTab(L.T("Points"), pointsPage, "Points, groups, areas, lines, values, routes, checkpoints, signs, decoration, buildings and single floor pieces.");
-        scriptTab = MakeTab(L.T("Script"), scriptPage, "What happens in the map: rules (a condition and the actions that run when it is true) and the units that appear. Check script looks for what the server would refuse.");
+        pointsTab = MakeTab(L.T("Objects"), pointsPage, "Everything else placed on the map: points, areas, lines, routes, signs, checkpoints, invisible walls, decoration, floor pieces and buildings.");
+        scriptTab = MakeTab(L.T("Script"), scriptPage, "How the map plays: rules (a condition and the actions that run when it is true), the units that appear and the variables. Check script looks for what the server would refuse.");
         pages.SelectedIndexChanged += (_, _) => ReloadStalePage();
 
         // ---- left palette and the bar over the map
@@ -260,7 +264,7 @@ internal sealed partial class MapEditorTab : UserControl
 
         TabPage? keep = pages.SelectedTab;
         allTabs.Clear();
-        allTabs.AddRange(new[] { room ? roomTab : mapTab, roomsTab!, unitsTab, gatesTab, pointsTab, scriptTab });
+        allTabs.AddRange(new[] { room ? roomTab : mapTab, roomsTab!, unitsTab, placedTab, gatesTab, pointsTab, scriptTab });
         UpdateTabTitles();
         roomsTab!.ToolTipText = room
             ? L.T("The encounters of the room: the place its enemies stay in (the area), when they wake up, and the groups of enemies and waves of each.")
@@ -1079,6 +1083,13 @@ internal sealed partial class MapEditorTab : UserControl
     private void OnSessionChanged()
     {
         UpdateFileLabel();
+        // The other pages are read again when they are shown: a change on one page can show on another (the dungeon's tier is
+        // in the Map page and among the variables of the Script page). Only marking them: nothing is read here.
+        EditorPage? shown = PageOf(pages.SelectedTab);
+        foreach (EditorPage page in pageList)
+        {
+            if (!ReferenceEquals(page, shown)) stalePages.Add(page);
+        }
         // A change made on the canvas changes numbers the pages show (a change made in a form already shows in that form).
         if (canvas.Focused || canvas.Capture) canvasEditedForms = true;
         settled.Request();

@@ -182,7 +182,7 @@ internal sealed class ScriptSpawnsPanel : Panel
         {
             Choices = names.Points,
             EnabledWhen = spawn => PlaceOf(spawn) == PointPlace,
-            Help = "A point of the Points tab."
+            Help = "A point of the Objects tab."
         };
         yield return new FieldSpec("atUnit", "Where it was", FieldKind.Choice)
         {
@@ -194,7 +194,7 @@ internal sealed class ScriptSpawnsPanel : Panel
         {
             Choices = names.PointGroups,
             EnabledWhen = spawn => PlaceOf(spawn) == PointsPlace,
-            Help = "A group of the Points tab: one unit appears on each of its points."
+            Help = "A group of the Objects tab: one unit appears on each of its points."
         };
         yield return new FieldSpec("ellipse.center", "Ring: center", FieldKind.Choice)
         {
@@ -243,7 +243,7 @@ internal sealed class ScriptSpawnsPanel : Panel
         yield return new FieldSpec("area", "Area", FieldKind.Choice)
         {
             Choices = names.Areas,
-            Help = "The area the unit's AI flies in (an area of the Points tab). Empty = the AI of the unit type decides."
+            Help = "The area the unit's AI flies in (an area of the Objects tab). Empty = the AI of the unit type decides."
         };
         yield return new FieldSpec("asleep", "Starts asleep", FieldKind.Bool)
         {

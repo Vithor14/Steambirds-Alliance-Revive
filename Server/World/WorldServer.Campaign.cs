@@ -62,12 +62,14 @@ public static partial class WorldServer
         }
         if (!FindCampaignSpot(s, px, py, def.Tier, out float x, out float y, out WorldData.Region? region)) return;
 
-        string key = EnsureBossType(unit.Name, WorldSettingsFile.Current.Enemies, true, region!.Name, Formations.For(unit.Name)?.Id ?? "");
+        string key = EnsureBossType(unit.Name, WorldSettingsFile.Current.Enemies, true, region!.Name);
         string group = "campaign:" + step.QuestId + ":" + (int)now;
         float rotation = (float)(random.NextDouble() * 360.0 - 180.0);
         int id = Enemies.CreateFromScript(s.Server, handle, Role, key, x, y, rotation, group, null, null, now, log);
         if (id == 0) return;
-        int escorts = Enemies.SpawnFormationMembers(handle, id, now, log);
+        var pieces = new List<int>();
+        Enemies.CopyFormationMemberIds(handle, id, pieces);
+        int escorts = pieces.Count;
         target.LeaderId = id;
         target.Group = group;
         // Known at any distance (the arrow on the radar), like an event boss.
@@ -98,6 +100,7 @@ public static partial class WorldServer
             WorldData.Region? found = map.RegionOfPoint(tx, ty);
             if (found == null || found.Tier <= 0 || (attempt < 300 && found.Tier != tier)) continue;
             if (s.Sites.Any(site => site.Arena.Length > 0 && (site.X - tx) * (site.X - tx) + (site.Y - ty) * (site.Y - ty) < 45f * 45f)) continue;
+            if (WorldArenas.At(map, tx, ty, settings.BossArenaSafeZone) != null) continue;
             x = tx;
             y = ty;
             region = found;

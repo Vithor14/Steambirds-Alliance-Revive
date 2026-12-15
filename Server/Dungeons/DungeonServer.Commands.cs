@@ -60,6 +60,8 @@ public static partial class DungeonServer
         room.Spawned = room.Awake = room.Cleared = true;
         room.Wave = room.Encounter.Waves?.Count - 1 ?? -1;
         room.WaveAt = -1;
+        room.Skipped = true;
+        room.Later.Clear();
         s.Deferred.RemoveAll(d => d.Room == room);
     }
 

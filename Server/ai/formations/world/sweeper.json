@@ -5,7 +5,6 @@
   "author": "Steambirds Revive",
   "description": "The Disinfector (sweeper) and its three small Disinfectors, 120 degrees apart around it. All of them face the way it flies, also while they turn. The big one takes no damage while any of them lives. Only one of the three can be hurt, and when it falls the next one opens. They hold ten seconds, then turn 420 degrees in four seconds, so each turn leaves the open one 60 degrees further round. Reconstruction: the original movement is not in the game files.",
   "bindToUnit": true,
-  "wholeGroup": true,
   "leader": {
     "unit": "sweeper",
     "ai": ""

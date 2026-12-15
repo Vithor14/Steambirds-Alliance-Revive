@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "id": "dungeon_rescue_escorthealdrone",
+  "name": "dungeon_rescue_escorthealdrone",
+  "author": "Steambirds Revive",
+  "description": "The repair drone of The Dig: its green circle, and a red cross over it while it heals the drill. The dungeon sends it to the drill.",
+  "units": [
+    "escorthealdrone"
+  ],
+  "initial": "waiting",
+  "states": [
+    {
+      "id": "waiting",
+      "move": {
+        "mode": "builtin",
+        "builtin": "escort"
+      },
+      "effect": "detectionZoneFriendly_1",
+      "transitions": [
+        {
+          "to": "healing",
+          "when": [
+            {
+              "type": "recentlyHealed",
+              "value": 0.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "healing",
+      "move": {
+        "mode": "builtin",
+        "builtin": "escort"
+      },
+      "effect": "detectionZoneFriendly_1",
+      "emote": "Enemy_Health",
+      "transitions": [
+        {
+          "to": "waiting",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

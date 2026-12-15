@@ -159,13 +159,19 @@ public static partial class Enemies
 
     // ================================================================== enemy creation
 
+    // No new unit while the living ones, and the pieces they are still to get, reach the limit. A formation that started under it
+    // may leave the count above; it has to come down before anything else is made. The players' own units are not counted.
+    private static bool IsFull(Instance inst) => inst.Enemies.Values.Sum(e => e.AllyKind == 0 ? 1 + e.PiecesDue : 0) >= inst.MaxEnemies;
+
     // Creates the enemy in the server state. The SpawnUnitsBatch goes out later, in SendSpawns.
     // aiOverride / startState: the AI the unit runs and the state it starts in, when they are not the type's own and its first state
     // (a unit that is born as another unit, below).
+    // companion: a piece of a formation, a part of a boss or the wreck of a unit that died (made even when the instance is full,
+    // the limit being soft, so what belongs together never arrives half made), or a player's turret or mine.
     private static Enemy? CreateEnemy(Instance inst, string key, EnemyType type, float x, float y, bool fromWave, double now,
-        Action<string, string> log, string? aiOverride = null, string startState = "", int birthDepth = 0)
+        Action<string, string> log, string? aiOverride = null, string startState = "", int birthDepth = 0, bool companion = false)
     {
-        if (inst.Enemies.Count >= inst.MaxEnemies)
+        if (!companion && IsFull(inst))
         {
             log("ENEMY", inst.Role + " limit of " + inst.MaxEnemies + " living enemies: '" + key + "' not created");
             return null;
@@ -177,8 +183,12 @@ public static partial class Enemies
         {
             EnemyType? other = BirthBecomes(key, type, aiOverride ?? EffectiveAi(type), startState, log, out string otherKey, out SteambirdsAi.AiCompiledState? turn);
             if (other != null && turn != null)
-                return CreateEnemy(inst, otherKey, other, x, y, fromWave, now, log, turn.BecomesAi.Length > 0 ? turn.BecomesAi : null,
-                    turn.BecomesState, birthDepth + 1);
+            {
+                Enemy? born = CreateEnemy(inst, otherKey, other, x, y, fromWave, now, log, turn.BecomesAi.Length > 0 ? turn.BecomesAi : null,
+                    turn.BecomesState, birthDepth + 1, companion);
+                if (born != null) born.Alone |= SteambirdsAi.FormationLibrary.IsNoFormation(type.Formation);
+                return born;
+            }
         }
 
         GameUnit? model = Resolver(type, out string reason);
@@ -216,6 +226,8 @@ public static partial class Enemies
         };
 
         enemy.Ai = AttachBrain(key, aiOverride ?? EffectiveAi(type), log, startState);
+        // The pieces this unit is still to get count at once: a batch (a wave) cannot fit more heads than the limit has room for.
+        if (!companion) enemy.PiecesDue = ResolveFormation(enemy)?.Expand().Count(slot => !slot.Summoned) ?? 0;
         enemy.Lobbed = enemy.Ai?.State.Move.Mode == "toss";
 
         // Most units spawn facing the player. A steps path and a fixed pattern do not: they are born facing up the map,
@@ -244,7 +256,10 @@ public static partial class Enemies
         foreach (GameGun gun in model.Guns)
             enemy.Guns.Add(new GunState { Model = gun, Ammo = Math.Max(1, gun.Burst) });
         enemy.ActiveGuns = new List<int>(type.Guns ?? new List<int>());
-        enemy.BaseEffect = MonoHash.StatefulEffectId(type.VisualEffect);
+        // The look of the AI's first state shows from the start, also on a unit that waits asleep (its AI is not running yet).
+        string firstLook = enemy.Ai is { Brain.States.Length: > 0 } ai ? ai.State.Effect : "";
+        enemy.BaseEffect = firstLook.Equals("none", StringComparison.OrdinalIgnoreCase) ? (short)0
+            : MonoHash.StatefulEffectId(firstLook.Length > 0 ? firstLook : type.VisualEffect);
         enemy.EffectId = enemy.BaseEffect;
         enemy.StatusFlags = StatusFlagsOf(type.StatusEffect);
 

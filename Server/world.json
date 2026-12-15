@@ -52,6 +52,9 @@
   "bossArenas": true,
   "bossArenaSize": 36,
   "bossArenaMinDistance": 150,
+  // Safe zone around the boss arenas (and a live event boss's): no ordinary enemy group spawns closer than this to the sides
+  // of the square, in units (12 to 300).
+  "bossArenaSafeZone": 60,
   // One boss by its unit name: "size", "tile" (a region of the game's territoryTiles, "none" = no arena) and "layout" (rows
   // of a wall drawing, one character per 3 units: W = wall, o = the center, space = keep, anything else = no wall). Example:
   // "ufo": { "size": 48, "layout": [ "W...W", "..o..", "W...W" ] }

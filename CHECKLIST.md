@@ -21,18 +21,18 @@
 | 5 | Items, inventory and loot | 17 | 0 | 0 |
 | 6 | Rebel City (Nexus) and buildings | 10 | 0 | 2 |
 | 7 | Open world (islands) | 16 | 1 | 1 |
-| 8 | Dungeons and tutorials | 26 | 2 | 1 |
+| 8 | Dungeons and tutorials | 27 | 2 | 1 |
 | 9 | Quests, missions and conversations | 9 | 2 | 1 |
 | 10 | Social: chat, friends, flocks and trade | 9 | 0 | 0 |
 | 11 | Combat Sim | 5 | 0 | 0 |
 | 12 | Server switching | 5 | 0 | 0 |
 | 13 | Audio, interface and extras | 5 | 2 | 0 |
-| 14 | Code and repository | 8 | 0 | 0 |
+| 14 | Code and repository | 9 | 0 | 0 |
 | 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
 | 16 | Launcher — Server tab | 15 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 9 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 40 | 2 | 0 |
-| | **Total** | **241** | **11** | **6** |
+| 18 | Editors: maps, AI and formations | 41 | 2 | 0 |
+| | **Total** | **244** | **11** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -170,7 +170,7 @@ Code in `Server\World`, doc in `docs/open-world.md`.
 - [x] The Open world map draws what the settings do (safe zone, spawn sites per biome, reach at the mouse, world edge, carrier distance; 0.14.1, checked in the launcher window)
 - [x] Enemies of each biome editable (Server > Open world > Enemies of each biome: exact groups, AI, formation and minimum alive per enemy; `world-enemies.json`)
 - [x] Biome boss and carrier requested from the launcher's map (right click)
-- [x] Boss arenas: each world boss's own hidden region of the game stamped in its zone, the boss spawns there (`WorldArenas`, `bossArenas`); size, spot and walls rebuilt
+- [x] Boss arenas: each world boss's own hidden region of the game stamped in its zone, the boss spawns there (`WorldArenas`, `bossArenas`); size, spot and walls rebuilt; safe zone without spawns around them (`bossArenaSafeZone`)
 - [x] View radius of the enemies (`enemies.viewRadius`)
 - [x] Other players as green radar markers at any distance (plugin 1.28.0, `docs/open-world.md`); in every map, dungeons too, through the squads the server sends (`Server\Social\Squads.cs`) and the plugin's `PlayerRadarAnyDistance` (1.31.0)
 - [x] Safe zone at spawn (`spawn.safeZoneRadius`) and teleport (`12006`, heard when the client finishes one)
@@ -206,7 +206,8 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [x] Room mode of the Map editor: a room of a procedural dungeon opens in the Map editor tab (Room and Encounters tabs, Door tool, unit types of the dungeon with only the room's fields open, Check room, Save in the dungeon's folder, Play test, neighbors of a door); the 20 pilot rooms round-trip unchanged (checked in the real window and with a test of all the rooms)
 - [x] Enemy view in the dungeons (`dungeons.json` `enemyView`): a player's game only knows the enemies of the room the plane is in, so the radar arrows do not give the way away
 - [x] Armed invisible units: an invisible unit with no gun is not created. Barrel shooters (`bombbarrelboom`, `firebarrelboom`) fire only from the barrel's `onDeath`. The other named traps stay as placed (`docs/dungeons-190828.md`)
-- [x] The Dig drill (`docs/the-dig.md`): straight route; towers stand from the start and turrets sit on them, firing small shootable missiles; enemies wait in their rooms; mines fly at the drill when it comes near; the last boss backs down the tunnel with its lasers on (not played since 14/12); the green circle calls a drone, which spends its own health; the drill's death fails the run
+- [x] Settings of one placed unit (0.16.1): unit, exact position, delay after the trigger, bullet limit, a second unit on the same spot; a unit type can attack another unit (`docs/map-format.md`; run on the server with a fake pilot, not played)
+- [x] The Dig drill (`docs/the-dig.md`): straight route; towers stand from the start and turrets sit on them, firing small shootable missiles; enemies appear when the drill gets to their room; mines fly at the drill when it comes near; the last boss backs down the tunnel with its lasers on (not played since 14/12); the green circle calls a drone, which spends its own health; the drill's death fails the run
 - [ ] Special mechanics: Horus key and altar (The Vaults), altars with curses (Temple of Bast), ambush (Super Secret Base), conveyors (Venom Compound), nurse rails (Home for Special Children), heat vents
 - [x] The other Training Grounds (`DungeonTutorial`, `DungeonTutorial2`, `DungeonTutorialWalker2`), rebuilt on the walker's course (`docs/tutorial.md`); not played
 - [x] Tutorial missions `tut_02` to `tut_05`: two open-world targets and the Forward Base and Catipede Nest dungeons, listed and editable like any dungeon (optional Nexus carrier and procedural rooms), their units and walls grouped in the editors (`docs/tutorial-campaign.md`); run with a headless client, not played
@@ -280,6 +281,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Update notes of each version in `docs\`: English and Portuguese for 0.5.0 to 0.9.0, English only from 0.10.0
 - [x] Discord community: invite in `README.md`, in `CONTRIBUTING.md` and in the launcher
 - [x] Game files outside GitHub: `SteambirdsGameFiles.exe` takes the `configBinary`, the plugin `.txt` files and the editor pictures from each player's copy of the game
+- [x] The first run explains itself: the export runs on the map test server (terrain catalog map, test pilot, accounts untouched), and the game's chat says it will be slow, shows the progress and closes the game (14/12)
 
 ## 15. Base launcher — Client tab (intermediate goal)
 
@@ -342,6 +344,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [ ] 🟡 Map editor: several enemies selected at once, their room picked from a list, *Auto rooms* by position and enemies of no room (`freeEnemies`, server included); checked with a scripted run of the editor, not played
 - [ ] 🟡 Map and room editors: Destroyable box and Shielded box tools (one box of the dungeon's wall per click); checked in the editor window, not played (the shield was not seen in game)
 - [x] Map editor: invisible collision rectangles can be created, moved, resized and edited in Points; not tested in the game
+- [x] Map editor: Placed unit page for the enemies selected on the map (0.16.1); checked in the editor window with a script, not played
 - [x] World floor of a map (`floor.worldTile`, 0.10.0): the server still reads it; the editor sets a ground by picking a terrain now
 - [x] Map editor: Appearance rebuilt (0.13.0): terrain table with filters, a terrain applies at once (Ctrl+Z), floor piece frequencies (`floor.pieceWeights`); checked in the launcher window, not played
 - [x] Map editor: View > Floor and wall look (0.13.0): fog tint on the floor, wall contrast, shadow, outline and light edge; checked in the launcher window

@@ -6,6 +6,7 @@
   "territory": 36,
   "key": "key_fire",
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 10,
     "bossTerritory": 71
   },

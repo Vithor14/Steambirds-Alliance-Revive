@@ -206,6 +206,7 @@
     "storeroom": -58.5
   },
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 10
   },
   "checkpoints": [

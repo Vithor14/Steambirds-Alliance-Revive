@@ -6,6 +6,7 @@
   "territory": 34,
   "key": "key_snake",
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 10
   },
   "floor": {

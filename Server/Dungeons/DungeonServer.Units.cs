@@ -52,7 +52,6 @@ public static partial class DungeonServer
         int id = Enemies.CreateFromScript(s.Server, s.Connection, Role, s.Data.Key(type), arriving ? fromX : x, arriving ? fromY : y,
             rotation, group, room.Area, null, now, log);
         if (id == 0) return 0;
-        Enemies.SpawnFormationMembers(s.Connection, id, now, log);
         if (arriving) Enemies.BeginArrival(s.Connection, id, x, y, arriveSpeed);
         else if (waiting) Enemies.SetAsleep(s.Connection, id, true, 0f);
         else if (counts) Enemies.ForceAggro(s.Connection, id);   // waves and summons hunt the player at once

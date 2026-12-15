@@ -212,6 +212,7 @@
     "side_treasure": -58.5
   },
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 3
   },
   "checkpoints": [

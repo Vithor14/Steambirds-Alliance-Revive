@@ -6,6 +6,7 @@
   "territory": 45,
   "key": "key_rescue",
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 10
   },
   "floor": {

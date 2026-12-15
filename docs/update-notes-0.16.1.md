@@ -2,45 +2,104 @@
 
 **Status: not released.** Changes for 0.16.1 go here until the release.
 
-Base: 0.16.0 (14/12/2026). Client **201219.1413**. Steambirds Quieter **1.36.0**.
+Base: 0.16.0 (14/12/2026). Client **201219.1413**. Steambirds Quieter **1.37.0**.
 
 The editors of CREATE were redone to be easier to read and use. No feature was removed: some moved or are shown another way. Checked in the launcher window in the dark and light themes, in English and Portuguese. In the game, The Dig was fixed (below); not played yet.
+
+## Preparing the game files (first run)
+
+**It no longer looks like a broken game.**
+`SteambirdsGameFiles.exe` opened the game straight into play (the tutorial or Rebel City) while the plugin drew the pictures, which makes the game run very slowly, so a new player could take it for the game itself. Now the game's chat says that the tool is reading the game's art, that it will be very slow until it is done, that this is normal and only happens while the files are prepared, and that it closes by itself; then it shows the progress (percent and step) every few seconds. When it finishes, the game stays 10 seconds on the last line before closing.
+
+**It does not touch your save.**
+The tool starts the server in the same mode as the map editor's Play test: one map (the terrain catalog, `map_maker_terrain.json`, with no enemies, to fly around while you wait), a test pilot in `server\maptest`, ports of its own and this PC only. The normal server is not started and no account of yours is read or written. A normal server that is running can stay on.
+
+**The pictures do not depend on where you fly.**
+Each terrain has its own light and fog, so the pictures have a fixed light of their own (they come out as before). The game's idle warning, which would cover the chat and send a pilot who only watches back to Rebel City, is held off during this run, and the GIF recorder is off.
+
+(Steambirds Quieter **1.37.0**. Because the plugin changed, `--prepare` opens the game once again.)
 
 ## Dungeons
 
 **No more silent unit limit.**
 An instance could keep 140 units alive and the ones past it were simply not created. A dungeon now takes everything its map places, plus 200 for missiles and summons, so big maps and procedural dungeons do not lose enemies. A map's `values.maxEnemies` still sets another number.
 
+## Formations
+
+**A unit with a formation always comes with it, whatever its AI.**
+It used to depend on the AI and on who created the unit: an AI of the unit's own could leave the formation behind, and map scripts, the arena and summons never asked for it. The server now adds the formation the moment a unit is first shown, so every way of creating an enemy gets it: the open world, dungeons, map scripts, waves, summons and chat commands. Only these leave it out:
+
+- on a unit type (map editor, procedural dungeons), **Formation** set to `none`;
+- on *Server > Open world > Enemies of each biome*, the new **No formation** of the Formation column (it keeps the AI), or picking another AI for the enemy.
+
+In a dungeon or on a map, choosing an AI no longer takes the formation away.
+
+**Open-world groups no longer send pieces out loose.**
+What a formation of the group is born with is not picked as an escort as well (the robot snake's segments, the small Disinfectors). A group may hold several units with a formation, each with all of its pieces. A group with no leader that holds a train's cars is that train. The Ghost Ship and the Advancer now have their formations in their groups, and the Wraith of the Skull group has its summoned Skulls.
+
+**Formations and bosses are no longer born with units missing.**
+A full world refused new units one at a time, so a Time Ghost could come with three of its twelve numbers, or none. The unit limit is now soft: a unit is made only while there is room, and then everything that belongs to it is made too, past the limit: the pieces of its formation (the ones summoned later included), the parts of a boss and the wreck it leaves when it dies. Nothing new is made until the count is under the limit again. A dungeon's limit also makes room for the pieces of what its map places. A pilot's turrets and mines are outside the limit: a full world does not stop them, and they take no enemy's place.
+
+**Removed: "In the open world it replaces a group of its own pieces"** (Formation tab, `wholeGroup`), which the rule above replaces.
+
+## Open world
+
+**Safe zone around the boss arenas.**
+Ordinary groups could spawn 12 units from the side of a boss arena and join the fight. No group now spawns closer than 60 units to the sides of an arena. The host sets the distance in Server > Open world > World settings, **Safe zone around boss arenas** (`world.json` `bossArenaSafeZone`, 12 to 300; an older file gets the key). It covers a live event boss too, with or without a painted arena: groups nobody has woken yet leave when it appears. New event bosses and tutorial targets are not placed inside the zone. Enemies already awake can still chase a pilot in, and a boss spawned by the host goes where the host puts it.
+
+**The Ghost Train has its cars.**
+The head flew alone, with cars sometimes loose around it, on every PC: its own AI (`trainb01_ai`) did not bring the formation, and its open-world group has no leader, so units were picked one by one. It now spawns as the train of 0.16.0, a head and five cars. An install that already has the AI files gets the fix with the new server: no file changes. The third unit of that group (`trainB03`, a car without guns that is not in the formation) no longer flies alone.
+
+**The Ghost Train's track is straight.**
+The bars of the track came out at different angles. The server swung the gun 30 degrees to each side; the game's gun, with no firing arc, stays on its mount. The track is also laid with any AI and at any distance from a pilot. The same fix applies to the second gun of the Convoy Base, and the Enemy AI simulator shows both as the server does.
+
+**Formations no longer stay behind.**
+The pieces of an ordinary group's formation stayed in the world when the players flew away, and counted toward the enemy limit.
+
+## Units placed on a map
+
+**Each unit of a map has its own settings.**
+The map editor has a **Placed unit** page for the enemies selected on the map: which unit it is, its exact position (boxes, arrow buttons with a step, or the arrow keys on the map), where it faces, **Delay after the trigger** (it appears that many seconds after its room wakes up), **Bullets per second** of this one unit, and **Create another unit on this spawn point** (there from the start of the dungeon, or together with the unit). With several units selected one change applies to all, and **Select every unit of this type** picks them.
+
+**A unit type can attack another unit.**
+**Attacks another unit** (Units page) names a type of the map that takes the players' place while it is alive: the AI chases it, aims at it and blows up on it, with the damage set in points or as a share of its health. A pilot can still shoot the attacker down.
+
+**A bullet limit in each map.**
+Dungeon maps carry the variable `maxBulletsPerSecond` (10 in every map of the release and in new ones). A unit type or one placed unit may set its own (-1 = no limit). The host's *Max bullets per second* now applies only to maps without the variable.
+
 ## The Dig
 
 **Enemies and turrets that never appeared.**
 The walls of the drill's gates and the stone towers are units too, and they took most of the 140 an instance may have, so whole rooms came up empty. An instance of The Dig now takes every unit its map places.
 
-**Enemies are placed like in any dungeon.**
-They wait where the map puts them and wake when the drill gets into their room. Grunts, spotters and mines no longer fly or pop in (a unit type can still ask for it with `arrive`).
+**Enemies appear when the drill gets to their room.**
+A room the drill wakes stays empty until the drill is inside it, then its enemies appear where the map puts them. Grunts, spotters and mines no longer fly or pop in (a unit type can still ask for it with `arrive`).
 
-**Mines.**
-No effect on the floor before them. When the drill is within 3.5 a mine shows the game's double red ring; within 3 it flies at the drill and blows up on touching it (new map values `drillMineRingDistance`, `drillMineChaseDistance`, `drillMineChaseSpeed`; `drillMineExplosionDistance` is now 1.5).
+**Its special rules are in the map and in AI files now.**
+The towers, the mines, the turret missiles and the green circle were rules of the server's code, tied to unit names. They are settings of the map and AI files (`server\ai\brains\dungeons\rescue`), so they can be changed and used on other maps. Still in code: the drill (start, stops at gates and bosses, digging), the drones' healing and the lost mission, the chat messages, the rooms that wake when the drill arrives and the block on a procedural version.
+
+**Towers.**
+Every turret position creates a stone tower on the same spot, there from the start, its square top upright.
 
 **Turret missiles.**
-They trail fire again instead of looking like a fireball.
+They trail fire again instead of looking like a fireball, fly at the drill through walls and can be shot down.
+
+**Mines.**
+No effect on the floor before them. When the drill is within 3.5 a mine shows the game's double red ring; within 3 it flies at the drill and blows up on touching it, for 5 percent of its health. A pilot right on top of one sets it off too.
 
 **Healing.**
 The drill and the repair drones show the health cross while the drones heal.
 
 **Buried Guardian.**
-It now backs down the last tunnel, turned toward the drill, with a laser to each side that closes the passage, and stops just before the reward room; the drill follows it instead of stopping for the fight. Its guns are no longer slowed by the host's bullet limit.
+It now backs down the last tunnel, turned toward the drill, with a laser to each side that closes the passage, and stops just before the reward room; the drill follows it instead of stopping for the fight. Its guns are not slowed by the bullet limit.
 
-**Towers.**
-Their square tops are upright on the screen.
-
-**Names.**
-The map values with "Ball" say "Missile" now (`drillTurretMissileSpeed`, `drillSecondsBetweenTurretMissiles`). The older names still load.
-
-**Map editor.**
-The unit type page has the new mine fields, "Shows its harmless guns", "Ignores the bullet limit", "Stops at the route's end" and "Drill follows at", and the route help texts now say that units follow routes.
+**A map of The Dig made or changed with 0.16.0.**
+Its turrets, mines and missiles do not work any more, and the chat says so when the dungeon starts. Updating does not replace a map that is already there: to get the new one, copy `server\defaults\maps\dungeon_rescue.json` over `server\maps\dungeon_rescue.json`. The old map values of the mines and missiles are no longer read.
 
 ## Enemy AI
+
+**New in the AI files.**
+The transition condition **Healed in the last (s)** (`recentlyHealed`); **Also near a pilot** (`contact.pilotRadius`) for a unit that attacks another unit; the state effect `none`, which takes off the effect the unit wears. The effect of an AI's first state now shows from the moment the unit appears, also while it sleeps.
 
 **Fix: a lone Disinfector minion keeps the AI of the Disinfector fight.**
 0.16.0 also shipped `sweeperminion_ai`, an older template for the same unit, so a minion on its own had two AIs and fell back to the generic chase. The older file was removed. Installs that already received it can delete `server\ai\brains\world\sweeperminion_ai.json`.
@@ -93,13 +152,19 @@ They were *Destroyable gate*, *Shielded gate* (the one-box tool) and *Shielded b
 A bar over the map shows the chosen tool, its options (enemy type, room, room of the selected enemies, gate type, wall, group name, snap, rectangle, walls by tile) and one line on how to use it. In room mode it also has **Back to the Room editor**.
 
 **The side panel is shorter to scan.**
-The Map page is split into sections that open and close, each with a summary in its title: Map, Appearance, Floor pieces, Spawn, Floor edge, Dungeon, Exit and ending, Next dungeon, Notes.
+The Map page is split into sections that open and close, each with a summary in its title: Map, Appearance, Floor pieces, Floor edge, Dungeon, Entrance, Exit and ending, Next dungeon, Notes. A map with no entrance says so in the title of its Entrance section.
 The tabs count what the map has ("Rooms (9)", "Gates (6)").
+
+**The tabs on the right follow one idea each.**
+*Points* is now **Objects**, everything placed on the map, and its *Show* drop-down is a row of buttons with icons, the colors of the tool groups and the count of each kind (an empty kind is dimmed).
+The map's values left that tab: they are **Variables** in **Script**, next to Rules, Spawns, General and Steps (the same kind of buttons), with a note on what each known one does (the tier, `maxEnemies`, the drill of The Dig). The exported fields call them *Variables* too.
+Check boxes that go together sit side by side (the room's flags, a unit type's role and shooting, a gate's options), and in a narrow panel the kind of a condition and what it points to stack instead of being cut off.
 The lists draw their rows with what matters: a gate shows its direction, shielded, breakable or locked, and what opens it; a room its enemies, waves and what wakes it; unit types boss, mini-boss and invulnerable; the other lists their places, points, area size or condition in words.
 An empty list says what to do instead of showing an empty box, and the first item of a list is selected.
 The fields a choice does not read are hidden or gray here too, and a condition with no value uses the whole width.
 **Play test (F5)** is a button of its own at the right of the menu.
 The "(nascimento)" word left in the Entrance help is gone.
+In Portuguese, the words left as "terrain" in the Map tab, its help and the terrain picker are "terreno", and the tool palette of a short window keeps the tool names whole, with no sideways scroll bar.
 
 ## Room editor
 

@@ -9,7 +9,7 @@ namespace SteambirdsLauncher.UI;
 
 // The unit types of a procedural dungeon (`types` of the merged settings): the ones the rooms of the folder may name. One panel, two sides, because the two
 // files of the dungeon split a type between two people (Shared\Procedural\DungeonFiles.cs):
-//   host side     Server > Procedural    the AI or the formation of each type (a formation wins over an AI) and, in the text below the table, what the
+//   host side     Server > Procedural    the formation and the AI of each type and, in the text below the table, what the
 //                                        unit leaves when it dies and what it summons. Types are not added or removed here.
 //   creator side  Room editor > Dungeon  the base types: id, name, game unit, add and remove, and every other field in the text below the table.
 // The panel edits the tree it is bound to; the form it sits in saves its own file. The number of rooms says how many rooms name each type.
@@ -68,7 +68,7 @@ internal sealed class DungeonUnitsPanel : UserControl
         addButton = Ui.Button(L.T("Add unit..."), (_, _) => AddUnit());
         removeButton = Ui.Button(L.T("Remove the selected unit"), (_, _) => RemoveUnit());
         Label help = Ui.Wrapping(hostSide
-            ? L.T("What each unit type of the dungeon does, the same in every room: a formation (the unit is born with every piece of it; it wins over an AI) or an AI; empty = the default AI (generic_chase). What a unit leaves when it dies and what it summons are in the text below. The base types (id, name, game unit, health, guns...) are the creator's, in the Room editor.")
+            ? L.T("What each unit type of the dungeon does, the same in every room. A unit that has a formation always comes with it, whatever its AI is. Formation: empty = the unit's own; an id = that one (the leader runs the AI saved on it); none = the unit comes alone. AI: empty = the default AI (generic_chase). What a unit leaves when it dies and what it summons are in the text below. The base types (id, name, game unit, health, guns...) are the creator's, in the Room editor.")
             : L.T("The base unit types the rooms of this dungeon may name; a room may change any field of a type except the host's (the AI, the formation, what it leaves when it dies, what it summons: the host chooses them in Server > Procedural). The number of rooms says how many rooms name each type."), 900, gray: true);
         help.Dock = DockStyle.Top;
 
@@ -187,11 +187,14 @@ internal sealed class DungeonUnitsPanel : UserControl
         string unit = (Convert.ToString(row.Cells["template"].Value) ?? "").Split('|')[0].Trim();
         if (unit.Length == 0) unit = Convert.ToString(row.Cells["id"].Value) ?? "";
 
+        if (FormationLibrary.IsNoFormation(formation)) formation = FormationLibrary.NoFormation;
         var formationCell = new DataGridViewComboBoxCell { FlatStyle = FlatStyle.Flat };
         formationCell.Items.Add("");
+        formationCell.Items.Add(FormationLibrary.NoFormation);
         var formationIds = FormationsLedBy(unit);
         foreach (string id in formationIds) formationCell.Items.Add(id);
-        if (formation.Length > 0 && !formationIds.Contains(formation, StringComparer.OrdinalIgnoreCase)) formationCell.Items.Add(formation);
+        if (formation.Length > 0 && !formationCell.Items.Contains(formation) && !formationIds.Contains(formation, StringComparer.OrdinalIgnoreCase))
+            formationCell.Items.Add(formation);
         row.Cells["formation"] = formationCell;
         formationCell.Value = formation;
 
@@ -203,8 +206,11 @@ internal sealed class DungeonUnitsPanel : UserControl
         row.Cells["ai"] = aiCell;
         aiCell.Value = ai;
 
-        SetAiAvailable(row, formation.Length == 0);
+        SetAiAvailable(row, !Names(formation));
     }
+
+    // A formation named by id: the leader runs its AI, so the AI cell is off. Empty and "none" leave the AI to the host.
+    private static bool Names(string formation) => formation.Length > 0 && !FormationLibrary.IsNoFormation(formation);
 
     private static List<string> FormationsLedBy(string unit)
     {
@@ -220,7 +226,7 @@ internal sealed class DungeonUnitsPanel : UserControl
         }
     }
 
-    // With a formation the AI cell is off: the leader runs the AI of the formation.
+    // With a named formation the AI cell is off: the leader runs the AI of the formation.
     private static void SetAiAvailable(DataGridViewRow row, bool available)
     {
         row.Cells["ai"].ReadOnly = !available;
@@ -243,14 +249,14 @@ internal sealed class DungeonUnitsPanel : UserControl
             case "template": Set("template", Cell("template")); break;
             case "formation":
                 Set("formation", Cell("formation"));
-                if (Cell("formation").Length > 0)
+                if (Names(Cell("formation")))
                 {
                     type.Remove("ai");
                     filling = true;
                     row.Cells["ai"].Value = "";
                     filling = false;
                 }
-                SetAiAvailable(row, Cell("formation").Length == 0);
+                SetAiAvailable(row, !Names(Cell("formation")));
                 break;
             case "ai": Set("ai", Cell("ai")); break;
             default: return;

@@ -6,6 +6,7 @@
   "territory": 42,
   "key": "key_eye",
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 9
   },
   "floor": {

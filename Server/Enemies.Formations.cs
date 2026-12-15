@@ -25,53 +25,44 @@ public static partial class Enemies
         public float PlacedRot;
     }
 
-    // After the leader exists: creates the pieces its AI (or its unit, when the AI is generic) asks for.
-    // Returns how many were created. Safe to call when the leader has no formation.
-    public static int SpawnFormationMembers(NetConnection connection, int leaderId, double now, Action<string, string> log)
+    // Every unit that has a formation gets it here, the first time it is shown (SendSpawns), whatever made it: a world site or
+    // boss, a dungeon room, a map script, a wave, an AI summon, a chat command. No caller asks for it, so a new way of creating
+    // enemies cannot forget it. Pieces of a formation, the players' allies and wrecks bring none of their own.
+    // Returns the units to show: the given ones, plus the pieces made now.
+    private static List<Enemy> WithFormations(Instance inst, List<Enemy> units, double now)
     {
-        FormationFile? file;
-        Enemy? leader;
-        float x, y, rot;
-        string group;
-        Ground.Rect? area;
-        bool freeRoam;
-        float healthMult;
-        NetServer server;
-        string role;
-        lock (Game.Lock)
+        List<Enemy>? all = null;
+        foreach (Enemy leader in units)
         {
-            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return 0;
-            if (!inst.Enemies.TryGetValue(leaderId, out leader) || leader.Formation != null) return 0;
-            file = ResolveFormation(leader);
-            if (file == null) return 0;
-            x = leader.X;
-            y = leader.Y;
-            rot = leader.Rot;
-            group = leader.Group;
-            area = leader.Area;
-            freeRoam = leader.FreeRoam;
-            healthMult = leader.Type.HealthMultiplier;
-            server = inst.Server;
-            role = inst.Role;
-        }
+            leader.PiecesDue = 0;
+            if (leader.Formation != null || leader.Alone || leader.Wreck || leader.AllyKind != 0 || !inst.Enemies.ContainsKey(leader.ShortId)) continue;
+            FormationFile? file = ResolveFormation(leader);
+            if (file == null) continue;
 
-        List<FormationSlot> slots = file.Expand();
-        var made = new List<(int Id, FormationSlot Slot)>();
-        foreach (FormationSlot slot in slots)
-        {
-            // A summoned piece is born later, when a summon line of the leader's AI puts a unit in its place (SummonIntoFormation).
-            if (slot.Summoned) continue;
-            FormationMotion.Pose pose = FormationMotion.Place(slot, x, y, rot, 0f, file.Spacing,
-                Array.Empty<(float, float)>(), file.Points, 0f);
-            string key = EnsureMemberType(leader, slot, freeRoam, healthMult);
-            int id = CreateFromScript(server, connection, role, key, pose.X, pose.Y, pose.Rot, group, area, null, now, log);
-            if (id == 0) continue;
-            made.Add((id, slot));
+            var made = new List<(Enemy Part, FormationSlot Slot)>();
+            foreach (FormationSlot slot in file.Expand())
+            {
+                // A summoned piece is born later, when a summon line of the leader's AI puts a unit in its place (SummonIntoFormation).
+                if (slot.Summoned) continue;
+                FormationMotion.Pose pose = FormationMotion.Place(slot, leader.X, leader.Y, leader.Rot, 0f, file.Spacing,
+                    Array.Empty<(float, float)>(), file.Points, 0f);
+                string key = EnsureMemberType(leader, slot, leader.FreeRoam, leader.Type.HealthMultiplier);
+                EnemyType? type = GetEnemyType(key);
+                if (type == null) continue;
+                Enemy? part = CreateEnemy(inst, key, type, pose.X, pose.Y, leader.FromWave, now, spawnLog, companion: true);
+                if (part == null) continue;
+                part.Rot = NormalizeAngle(pose.Rot);
+                part.Group = leader.Group;
+                part.Area = leader.Area;
+                made.Add((part, slot));
+            }
+            // A formation made only of summoned pieces still exists from the start: its leader needs it for the summon lines to land in.
+            if (made.Count == 0 && !file.HasSummoned) continue;
+            Attach(inst, leader, made, file, now);
+            all ??= new List<Enemy>(units);
+            all.AddRange(made.Select(m => m.Part));
         }
-        // A formation made only of summoned pieces still exists from the start: its leader needs it for the summon lines to land in.
-        if (made.Count == 0 && !file.HasSummoned) return 0;
-        Attach(connection, leaderId, made, file, now);
-        return made.Count;
+        return all ?? units;
     }
 
     // Living pieces of the leader's formation (not the leader itself).
@@ -100,23 +91,29 @@ public static partial class Enemies
         }
     }
 
-    private static FormationFile? ResolveFormation(Enemy leader)
+    // The formation a unit of this type is born with, or null: the rule that attaches it, asked before the unit exists.
+    public static FormationFile? FormationBornWith(string key)
     {
-        string forced = (leader.Type.Formation ?? "").Trim();
-        if (forced.Length > 0)
+        lock (Game.Lock)
         {
-            FormationFile? chosen = Formations.Library.Get(forced);
-            if (chosen != null) return chosen;
+            EnemyType? type = GetEnemyType(key);
+            if (type == null) return null;
+            string ai = EffectiveAi(type) ?? "";
+            return FormationOf(type, ai, aiLibrary.Get(ai)?.Formation ?? "");
         }
-        string ai = leader.Ai?.Brain.Id ?? leader.Type.Ai ?? "";
-        string named = leader.Ai?.Brain.Formation ?? "";
-        bool generic = ai.Length == 0 || ai.StartsWith("generic_", StringComparison.OrdinalIgnoreCase);
-        string template = (leader.Type.Template ?? "").Trim();
+    }
+
+    private static FormationFile? ResolveFormation(Enemy leader) =>
+        FormationOf(leader.Type, leader.Ai?.Brain.Id ?? leader.Type.Ai ?? "", leader.Ai?.Brain.Formation ?? "");
+
+    private static FormationFile? FormationOf(EnemyType type, string ai, string named)
+    {
+        string template = (type.Template ?? "").Trim();
         bool realTemplate = template.Length > 0 && !template.StartsWith("auto:", StringComparison.OrdinalIgnoreCase);
-        string unit = realTemplate ? template : leader.Type.Name;
-        FormationFile? resolved = Formations.Resolve(ai, named, unit, generic);
-        if (resolved == null && generic && realTemplate && !template.Equals(leader.Type.Name, StringComparison.OrdinalIgnoreCase))
-            resolved = Formations.Library.ForUnit(leader.Type.Name);
+        FormationFile? resolved = Formations.Library.Of(type.Formation, ai, named, realTemplate ? template : type.Name);
+        if (resolved == null && realTemplate && !FormationLibrary.IsNoFormation(type.Formation) &&
+            !template.Equals(type.Name, StringComparison.OrdinalIgnoreCase))
+            resolved = Formations.Library.ForUnit(type.Name);
         return resolved;
     }
 
@@ -166,48 +163,41 @@ public static partial class Enemies
         return alt;
     }
 
-    private static void Attach(NetConnection connection, int leaderId, List<(int Id, FormationSlot Slot)> made, FormationFile def, double now)
+    private static void Attach(Instance inst, Enemy leader, List<(Enemy Part, FormationSlot Slot)> made, FormationFile def, double now)
     {
-        lock (Game.Lock)
+        var state = new FormationState { Def = def, Leader = leader, BornAt = now };
+        state.Clock.Start(def, 0);
+        int glued = 0;
+        foreach ((Enemy part, FormationSlot slot) in made)
         {
-            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return;
-            if (!inst.Enemies.TryGetValue(leaderId, out Enemy? leader)) return;
-            var state = new FormationState { Def = def, Leader = leader, BornAt = now };
-            state.Clock.Start(def, 0);
-            int glued = 0;
-            foreach ((int id, FormationSlot slot) in made)
-            {
-                if (!inst.Enemies.TryGetValue(id, out Enemy? part)) continue;
-                part.Formation = state;
-                part.PartIndex = slot.Glued ? glued++ : -1;
-                part.Summoner = leader;
-                part.Leader = leader;
-                // As free as its leader, whatever its type says: a piece that leaves its place (AiMove.LeavePlace) flies by
-                // itself and must not be pulled into the arena square of a room the open world does not have.
-                part.FreeRoam |= leader.FreeRoam;
-                part.SummonUnit = slot.Unit;
-                part.SummonRole = slot.Role;
-                part.FormationMemberId = slot.Id;
-                part.FormationSlot = slot;
-                state.Parts.Add(part);
-            }
-            if (state.Parts.Count == 0 && !def.HasSummoned) return;
-            leader.Formation = state;
-            leader.PartIndex = -1;
-            leader.FormationMemberId = "leader";
-            if (state.Parts.Any(p => p.FormationSlot != null && p.FormationSlot.Kind == "chain"))
-            {
-                float rad = leader.Rot * Rad;
-                float reach = FormationMotion.ChainReach(state.Parts.Select(p => p.FormationSlot!), def.Spacing);
-                if (reach < 0.4f) reach = state.Parts.Count * Math.Max(0.4f, def.Spacing);
-                const float step = 0.5f;
-                int samples = Math.Clamp((int)MathF.Ceiling(reach / step) + 2, 4, 800);
-                for (int i = samples; i >= 1; i--)
-                    state.Trail.Add((leader.X - MathF.Sin(rad) * step * i, leader.Y - MathF.Cos(rad) * step * i));
-            }
-            // The shield links hold from now, not from the next tick: a piece born shielded cannot be hurt in between.
-            UpdateFormation(inst, state, now);
+            part.Formation = state;
+            part.PartIndex = slot.Glued ? glued++ : -1;
+            part.Summoner = leader;
+            part.Leader = leader;
+            // As free as its leader, whatever its type says: a piece that leaves its place (AiMove.LeavePlace) flies by
+            // itself and must not be pulled into the arena square of a room the open world does not have.
+            part.FreeRoam |= leader.FreeRoam;
+            part.SummonUnit = slot.Unit;
+            part.SummonRole = slot.Role;
+            part.FormationMemberId = slot.Id;
+            part.FormationSlot = slot;
+            state.Parts.Add(part);
         }
+        leader.Formation = state;
+        leader.PartIndex = -1;
+        leader.FormationMemberId = "leader";
+        if (state.Parts.Any(p => p.FormationSlot != null && p.FormationSlot.Kind == "chain"))
+        {
+            float rad = leader.Rot * Rad;
+            float reach = FormationMotion.ChainReach(state.Parts.Select(p => p.FormationSlot!), def.Spacing);
+            if (reach < 0.4f) reach = state.Parts.Count * Math.Max(0.4f, def.Spacing);
+            const float step = 0.5f;
+            int samples = Math.Clamp((int)MathF.Ceiling(reach / step) + 2, 4, 800);
+            for (int i = samples; i >= 1; i--)
+                state.Trail.Add((leader.X - MathF.Sin(rad) * step * i, leader.Y - MathF.Cos(rad) * step * i));
+        }
+        // The shield links hold from now, not from the next tick: a piece born shielded cannot be hurt in between.
+        UpdateFormation(inst, state, now);
     }
 
     private static void UpdateFormations(Instance inst, double now)
@@ -428,7 +418,7 @@ public static partial class Enemies
             if (type == null) continue;
             FormationMotion.Pose pose = FormationMotion.Place(slot, state.AnchorX, state.AnchorY, state.AnchorRot, leader.Vel, state.Def.Spacing,
                 state.Trail, state.Def.Points, age, state.Clock.At(state.Def, age));
-            Enemy? fresh = CreateEnemy(inst, key, type, pose.X, pose.Y, leader.FromWave, now, log ?? ((_, _) => { }));
+            Enemy? fresh = CreateEnemy(inst, key, type, pose.X, pose.Y, leader.FromWave, now, log ?? ((_, _) => { }), companion: true);
             if (fresh == null) break;
             fresh.Rot = pose.Rot;
             fresh.Group = leader.Group;

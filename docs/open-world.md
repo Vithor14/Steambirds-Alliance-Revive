@@ -63,6 +63,11 @@ The client has the data structures (`WorldLayout`, `GroundAssetContainer`, `Terr
   square root of the density, so 2 places twice as many sites, and gives each player their own alive count: `maxAlive` times the
   density (100 at density 2 keeps 200 near that player), instead of one cap shared by the whole world. The world stops at 480.
   Server > Open world > Enemies. The sites change the next time the world is built; the count applies at once.
+- **The unit limit is soft** (0.16.1). The count is every living unit of the instance: group members, formation pieces, summons and
+  wrecks. A new unit, or the leader of a formation, is made only while the count is under the limit (the pieces still owed to the
+  units just made count too). What belongs to it is then made even past the limit: formation pieces (summoned ones included), boss
+  parts and death wrecks (`CreateEnemy`, `companion`). Nothing else is made until the count is under the limit again. The players'
+  turrets, mines and other allies are outside it: never refused, never counted.
 - A player within `spawnRadius` makes the site create one
   group (a leader and followers, or one solo) of the region's pool, asleep: it wakes when a player is within `wakeRadius`, or on a hit.
   Farther than `despawnRadius` from every player the group is taken away. After the group dies the site rests
@@ -228,15 +233,22 @@ Code: `Server\World\WorldArenas.cs` (called by `WorldGenerator` after the zones 
   of the client's grid. `W` is a wall, `o` the center (the middle of the drawing when there is none), a space keeps what is
   there, and any other character clears the wall.
 - **Spawns.** Each arena has one spawn site at its center. A boss with an arena in its zone only spawns there (still asleep until
-  a player is within `wakeRadius`). Other kept units and ordinary groups never use it, and no ordinary site is placed within one
-  cell of an arena. Dungeon carriers stay out of arenas.
+  a player is within `wakeRadius`). Other kept units and ordinary groups never use it. Dungeon carriers stay out of arenas.
+- **Safe zone (0.16.1).** No ordinary site is placed within `bossArenaSafeZone` units (60) of the sides of an arena. The distance is
+  to the site, around which the group is made. 60 puts the nearest group farther than `wakeRadius` (75) from a pilot in the middle
+  of a 36-unit arena; the minimum is 12, one floor cell, the only margin before. A live event boss has the same zone around its
+  painted arena (around the spot it appeared at when it has none): no group is made there while it lives, and the groups nobody has
+  woken yet leave when it appears. New event bosses and tutorial targets keep out of the zones of the world arenas. Woken enemies
+  may still follow a pilot in, and the host's own spawns (`Spawn boss here`, `/enemy`) go where they are put. The setting is not in
+  the original game.
 - `world.json`:
   - `bossArenas` (on/off)
   - `bossArenaSize` (side in units, 24 to 240)
   - `bossArenaMinDistance` (0 to 600)
+  - `bossArenaSafeZone` (12 to 300)
   - `bossArenaBosses` (per boss unit: `size`, `tile`, which is another `territoryTiles` name or `none`, and `layout`)
 
-  The first three are on Server > Open world > World settings. A change builds the waiting world again.
+  The first four are on Server > Open world > World settings. A change builds the waiting world again.
   `world-map.json` lists the arenas (`arenas`: boss, tile, zone, x, y, size, cells), and the launcher's World map draws each square
   with the boss's name.
 - Tested 05/12 on seed 201219 (rings, default size), with the squares of 36 units (3 x 3 cells): all 11 arenas were placed inside their zones,
@@ -401,7 +413,7 @@ Launcher: Server > Open world > **Enemies** tab (spawn numbers) and **Enemies of
   boss is the unit with the `generic_chase` AI (type `world/boss/<unit>`) and each part or minion another one with `generic_chase` too
   (`world/part/<unit>`). The host can replace either AI in the biome list. The server writes the groups with their parts in
   `world-enemy-defaults.json` (`bosses`). The *Enemies of each biome* tab (0.15.0) lists what the biome keeps first (bosses, their parts, and any other unit with a minimum), then each spawn group as its own header. The panel on the right, and the right-click menu, edit that enemy: AI, forms (*Duplicate with another formation*), amount in the group, minimum and wait. Delete removes the selection. F2 renames the group. *More* puts the biome, or every biome, back to the game's lists. The AI is stored in `regions.<tile>.ai`, by unit name, and is used for the boss and for its parts when no form is set.
-- **Bosses with units attached (26/11).** Formations live in `Server\ai\formations\` (see `docs/enemy-ai.md`). `shield_convoy` is the train (`trainA01`, cars, tip): everyone but the tip is shielded while the tip lives, with no `tankShield` bubble, and the tip's death kills the convoy. `shield_convoy_2` is the same leader with a short body: the cars are shielded while the head lives, and the head's death destroys the convoy. It is not bound to the unit, so the bound form stays `shield_convoy`; the biome's form list is what spawns the second one. `sergeant_pup` locks four pods in a row; the leader wears `enemyShieldZone_1` (the small purple enemy bubble; `tankShield` is the player tank) until the last pod dies, then `world_podleader` goes to Alone (`summonsAtMost` with `role` `pod`). `five_star` puts five `fivestar` on a pentagon around `fivestarleader` (place `points`, motion `patrol`: a straight line to the next vertex, a pause while they turn, then the next). The pentagon does not turn with the leader, and each star flies to the next vertex at its own speed. If the leader dies they keep walking it around that spot. The leader runs `spin_ignore` (it stays, turns slowly and shoots at any distance). This replaces the random escorts of that world group. A generic AI still picks the formation bound to the unit; a specific AI brings one only when it names it. An old `formations.json` next to the server is still imported. Reconstruction: spacing 1.7, the pod slots and the ring radius are ours.
+- **Bosses with units attached (26/11).** Formations live in `Server\ai\formations\` (see `docs/enemy-ai.md`). `shield_convoy` is the train (`trainA01`, cars, tip): everyone but the tip is shielded while the tip lives, with no `tankShield` bubble, and the tip's death kills the convoy. `shield_convoy_2` is the same leader with a short body: the cars are shielded while the head lives, and the head's death destroys the convoy. It is not bound to the unit, so the bound form stays `shield_convoy`; the biome's form list is what spawns the second one. `sergeant_pup` locks four pods in a row; the leader wears `enemyShieldZone_1` (the small purple enemy bubble; `tankShield` is the player tank) until the last pod dies, then `world_podleader` goes to Alone (`summonsAtMost` with `role` `pod`). `five_star` puts five `fivestar` on a pentagon around `fivestarleader` (place `points`, motion `patrol`: a straight line to the next vertex, a pause while they turn, then the next). The pentagon does not turn with the leader, and each star flies to the next vertex at its own speed. If the leader dies they keep walking it around that spot. The leader runs `spin_ignore` (it stays, turns slowly and shoots at any distance). This replaces the random escorts of that world group. A unit with a formation always comes with it, whatever its AI (0.16.1), from any place in a group. The biome list turns it off with *No formation* (`"formations": {"<unit>": ["none"]}`, the AI is kept) or with an AI picked for the unit. What a formation of the group is born with is not picked as an escort too, and a group with no leader that holds a train's cars is that train (the Ghost Train, a head and five cars; `trainB03` of the same group is not part of it and does not fly alone). With amounts set by the host, a piece nobody gave an amount stays out. The pieces leave with their group when the players fly away. An old `formations.json` next to the server is still imported. Reconstruction: spacing 1.7, the pod slots and the ring radius are ours.
 - **Ambassador (26/11).** A BOS number that contains two boss-marked units (Solaris and the Ambassador) becomes two bosses. A part joins the boss whose name shares the longest start (at least 3 characters); the rest stay with the strongest. The boss AI is the host's pick, else the formation bound to the unit, else the first AI in `ai\brains\world` whose `units` list names that template (`ambassador` for `ufo`), else `generic_chase`. `deathUnit` is `<template>DEATH` when that unit exists (`ufoDEATH`). The spawn ring skips templates the boss AI summons itself (the cats and the diplomat). `ambassador_body` is not used by this fight.
 - **Requests from the launcher.** Right click on the map (a cross marks the point): *Spawn boss here* (submenu with the bosses of the biome
   under the mouse, each with how many parts come along, the biome's boss marked) and *Spawn dungeon carrier here* (submenu with the active
@@ -449,7 +461,7 @@ and how often is rebuilt. The minor set-piece bosses are the bosses each zone ke
   `docs/scheduled-events.md`) are running. A zone fits it when it is in `zones` (zone name, region name or base), or, with no zones, when its
   tier is at least `minRegionTier` (lowlands 2, midlands 3, highlands 4 to 5, mountains 6, highmountains 8; the defaults are Race Boss and
   Treasure Ship 3, Kraken 4, White Spider, Kaiju, Raijin and Lightning Boss 6).
-- The spot is a free place on land 140 to 420 units from a random player, out of the spawn's safe zone and 45 units from any boss arena.
+- The spot is a free place on land 140 to 420 units from a random player, out of the spawn's safe zone, 45 units from the center of any boss arena and out of the arenas' safe zone.
   The boss comes with its parts and minions (the same group as the launcher's "Spawn boss here"), awake, free to roam. Its AI is the one the
   host gave it (Enemy AI tab), else the brain made for that unit in `Server\ai\brains\world` (Kraken, Race Boss, White Spider, Kaiju, Raijin
   and Lightning Boss have one), else the generic one (the Treasure Ship).

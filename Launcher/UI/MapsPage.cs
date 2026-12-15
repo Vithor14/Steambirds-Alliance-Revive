@@ -140,7 +140,7 @@ internal sealed partial class MapsPage : UserControl
         fireRateScale.ValueChanged += (_, _) => MarkDirty();
         maxBullets.ValueChanged += (_, _) => MarkDirty();
         tip.SetToolTip(entryMode, L.T("both: the carriers outside the city and the Mission Transport (the mega carrier at the end of the main ramp, which lists the dungeons as missions). portals: only the carriers. missionTransport: only the mission list."));
-        tip.SetToolTip(maxBullets, L.T("The most bullets per second one dungeon enemy may put out (its guns slow down together until it fits). 0 = no limit. Lower = easier to dodge."));
+        tip.SetToolTip(maxBullets, L.T("The most bullets per second one dungeon enemy may put out (its guns slow down together until it fits). 0 = no limit. Lower = easier to dodge. A map that sets its own limit (maxBulletsPerSecond) uses that one instead; the maps of the release do."));
         tip.SetToolTip(fireRateScale, L.T("Multiplies the fire rate of every dungeon enemy (0.5 = half as fast)."));
 
         // Every setting is a small "name over field" block; the blocks wrap onto as many rows as the width needs. Four cards, one per question:
@@ -155,7 +155,7 @@ internal sealed partial class MapsPage : UserControl
             Field("", modifiers));
         Card enemiesCard = SettingsGroup(L.T("Enemies"),
             Field(L.T("Enemy fire rate ×:"), fireRateScale),
-            Field(L.T("Max bullets per second per enemy (0 = no limit):"), maxBullets));
+            Field(L.T("Max bullets per second per enemy, for maps without their own (0 = no limit):"), maxBullets));
         Card seeCard = SettingsGroup(L.T("What players see"),
             Field("", enemyViewByRoom),
             Field("", fogOfWar));

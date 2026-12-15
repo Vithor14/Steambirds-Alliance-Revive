@@ -126,6 +126,7 @@ internal sealed class ConditionEditor : TableLayoutPanel
     private void Rebuild()
     {
         building = true;
+        builtNarrow = Narrow;
         SuspendLayout();
         try
         {
@@ -157,20 +158,33 @@ internal sealed class ConditionEditor : TableLayoutPanel
         }
     }
 
+    // Too narrow for the kind and what it points to side by side: one goes under the other, so neither is cut off.
+    private bool Narrow => Width > 0 && Width < LogicalToDeviceUnits(380);
+
+    private bool builtNarrow;
+
+    protected override void OnSizeChanged(EventArgs e)
+    {
+        base.OnSizeChanged(e);
+        if (!building && Narrow != builtNarrow) Redraw();
+    }
+
     private Control BuildRow(Part part)
     {
+        bool argued = !part.Kind.NoArgument && part.Kind.Prefix.Length > 0;
+        bool under = argued && builtNarrow;
         var row = new TableLayoutPanel
         {
             ColumnCount = 3,
-            RowCount = 1,
-            Height = 28,
-            Margin = new Padding(0, 1, 0, 1),
+            RowCount = under ? 2 : 1,
+            Height = under ? LogicalToDeviceUnits(56) : LogicalToDeviceUnits(28),
+            Margin = new Padding(0, 1, 0, under ? 5 : 1),
             Dock = DockStyle.Fill
         };
-        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48));
-        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, under ? 100 : 48));
+        row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, under ? 0 : 52));
         row.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, spec.Multiple ? 30 : 0));
-        row.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        for (int i = 0; i < (under ? 2 : 1); i++) row.RowStyles.Add(new RowStyle(SizeType.Percent, under ? 50 : 100));
 
         // The drop-down of the kinds: the ones of the field, and the kind of the part when it is a written-by-hand one.
         var kinds = spec.Kinds.ToList();
@@ -188,12 +202,13 @@ internal sealed class ConditionEditor : TableLayoutPanel
         };
         row.Controls.Add(kindBox, 0, 0);
         // A condition with nothing to point to takes the whole line.
-        if (part.Kind.NoArgument || part.Kind.Prefix.Length == 0) row.SetColumnSpan(kindBox, 2);
+        if (!argued || under) row.SetColumnSpan(kindBox, 2);
 
-        if (!part.Kind.NoArgument && part.Kind.Prefix.Length > 0)
+        if (argued)
         {
             Control argument = BuildArgument(part);
-            row.Controls.Add(argument, 1, 0);
+            row.Controls.Add(argument, under ? 0 : 1, under ? 1 : 0);
+            if (under) row.SetColumnSpan(argument, 2);
         }
 
         if (spec.Multiple)

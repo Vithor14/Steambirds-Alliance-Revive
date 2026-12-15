@@ -151,6 +151,7 @@ internal static class SettingLabels
             "Each world boss (Ambassador, Ra Generator, Noble Politician, Lobbyist, Pharaoh...) lives in its own region of the game, with its own floor, cliffs and colors, inside its zone. Off: the bosses spawn on the zone's normal ground."),
         ["bossArenaSize"] = new SettingInfo("Boss arena size", "Side of each square boss arena in units (24 to 240), rounded to whole 12-unit floor cells. One boss can have its own size in the file (bossArenaBosses)."),
         ["bossArenaMinDistance"] = new SettingInfo("Distance between boss arenas", "The arenas are placed at least this many units apart when the zone has room."),
+        ["bossArenaSafeZone"] = new SettingInfo("Safe zone around boss arenas", "No ordinary enemy group spawns closer than this to the sides of a boss arena, or of a live event boss's arena, in units (12 to 300)."),
         ["meowzaGuardMinTier"] = new SettingInfo("Lowest tier of Meowza's guards",
             "The island mission asks players to kill the remaining bosses guarding Meowza: every boss the zones keep with at least this tier (1 to 10). Each one counts once."),
         ["meowzaTransport"] = new SettingInfo("Go to Meowza when the guards are down",

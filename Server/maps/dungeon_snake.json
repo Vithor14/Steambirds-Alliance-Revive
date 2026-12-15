@@ -193,6 +193,7 @@
     "egg_chamber": -13.5
   },
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 10
   },
   "checkpoints": [

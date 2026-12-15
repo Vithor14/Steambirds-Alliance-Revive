@@ -185,8 +185,11 @@ public static partial class WorldServer
         string leadFormation = SteambirdsShared.WorldFormationVariants.Choose(forms, 0, false, null, random.Next()) ?? "";
         int id = Enemies.CreateFromScript(s.Server, handle, Role, EnsureBossType(bossGroup.Name, settings, true, region.Name, leadFormation), x, y, rotation, group, null, null, now, log);
         if (id == 0) return 0;
-        created = Enemies.SpawnFormationMembers(handle, id, now, log);
-        if (created == 0 && !Enemies.HasFormation(handle, id))
+        var pieces = new List<int>();
+        Enemies.CopyFormationMemberIds(handle, id, pieces);
+        created = pieces.Count;
+        // A boss with a formation file gets its parts from it (or none, when the biome turns it off): never loose ones.
+        if (created == 0 && !Enemies.HasFormation(handle, id) && Formations.For(bossGroup.Name) == null)
         {
             double offset = random.NextDouble() * Math.PI * 2.0;
             // Parts the boss's AI summons itself (the Ambassador's cats and diplomats) are not created up front.
@@ -206,7 +209,7 @@ public static partial class WorldServer
                     py = y;
                 }
                 float partRotation = (float)(random.NextDouble() * 360.0 - 180.0);
-                int partId = Enemies.CreateFromScript(s.Server, handle, Role, EnsureBossType(bossGroup.Parts[i], settings, false, region.Name), px, py, partRotation, group, null, null, now, log);
+                int partId = Enemies.CreateFromScript(s.Server, handle, Role, EnsureBossType(bossGroup.Parts[i], settings, false, region.Name), px, py, partRotation, group, null, null, now, log, companion: true);
                 if (partId != 0) created++;
             }
         }
@@ -219,7 +222,7 @@ public static partial class WorldServer
     private static string EnsureBossType(string template, WorldSettings.EnemySettings settings, bool boss, string regionName, string formation = "")
     {
         string ai = BossAi(regionName, template, boss);
-        formation = boss ? (formation ?? "").Trim() : "";
+        formation = BiomeFormation(regionName, template, boss ? formation : "");
         string key = (boss ? "world/boss/" : "world/part/") + template
             + (ai.Equals(WorldEnemyLists.DefaultAi, StringComparison.OrdinalIgnoreCase) ? "" : "~" + ai)
             + (formation.Length == 0 ? "" : "~f-" + formation);

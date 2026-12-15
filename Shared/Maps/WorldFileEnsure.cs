@@ -9,6 +9,20 @@ namespace SteambirdsShared;
 // both call this: the sliders and the density field show up, and the file says what the server is using.
 public static class WorldFileEnsure
 {
+    // bossArenaSafeZone: no ordinary enemy group spawns closer than this to the sides of a boss arena. 60 puts the nearest one
+    // farther than the wake distance (75) from a pilot in the middle of a 36-unit arena.
+    public const float BossArenaSafeZoneDefault = 60f;
+    // One floor cell: no group spawns inside an arena or against its sides, whatever the host sets.
+    public const float BossArenaSafeZoneMin = 12f;
+
+    private const string ArenaSnippet =
+@"{
+  ""bossArenaMinDistance"": 150,
+  // Safe zone around the boss arenas (and a live event boss's): no ordinary enemy group spawns closer than this to the sides
+  // of the square, in units (12 to 300).
+  ""bossArenaSafeZone"": 60
+}";
+
     private static readonly Regex EnemiesOpen = new Regex(@"""enemies""\s*:\s*\{", RegexOptions.CultureInvariant);
 
     private static readonly JsonDocumentOptions DocumentOptions = new JsonDocumentOptions
@@ -22,6 +36,7 @@ public static class WorldFileEnsure
         if (string.IsNullOrEmpty(path) || !File.Exists(path)) return;
         NetworkFileKeys.AddMissing(path, WorldBiomeScales.Snippet, log, "WORLD");
         NetworkFileKeys.AddMissing(path, CarrierDropRules.Snippet, log, "WORLD");
+        NetworkFileKeys.AddMissing(path, ArenaSnippet, log, "WORLD");
         InsertDensity(path, log);
     }
 

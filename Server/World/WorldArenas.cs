@@ -48,12 +48,15 @@ public static class WorldArenas
         public float Size => Cells * Ground.CellSize;
 
         // True when the point is in the square grown by "extra" units on each side.
-        public bool Contains(float x, float y, float extra)
-        {
-            Ground.ToGrid(x, y, out float a, out float b);
-            float e = extra / Ground.CellSize;
-            return a >= A0 - e && a < A0 + Cells + e && b >= B0 - e && b < B0 + Cells + e;
-        }
+        public bool Contains(float x, float y, float extra) => InSquare(A0, B0, Cells, x, y, extra);
+    }
+
+    // True when the point is in the square of cells A0.. and B0.. grown by "extra" units on each side.
+    public static bool InSquare(int a0, int b0, int cells, float x, float y, float extra)
+    {
+        Ground.ToGrid(x, y, out float a, out float b);
+        float e = extra / Ground.CellSize;
+        return a >= a0 - e && a < a0 + cells + e && b >= b0 - e && b < b0 + cells + e;
     }
 
     // Cells on each side for a size in units (whole cells, 2 to 20).

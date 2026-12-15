@@ -79,7 +79,7 @@
   "groups": {},
   "areas": {"boss arena": {"minU": -15.5, "maxU": 48, "minV": -27, "maxV": 36}},
   "lines": {},
-  "values": {"tier": 10},
+  "values": {"maxBulletsPerSecond": 10, "tier": 10},
   "checkpoints": [{"name": "checkpoint", "activeAtV": -21.5, "u": 4.5, "v": -7.5, "rot": 315}],
   "gates": [],
   "sideGates": [],

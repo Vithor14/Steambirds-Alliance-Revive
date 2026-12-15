@@ -160,13 +160,14 @@ internal sealed partial class AiTab
         mapBefore?.Invoke();
         string formation = Json.Str(mapType, "formation").Trim();
         mapType[EnemyAiEditors.AiField] = doc.Id;
-        // An AI on a type means no formation picked on it (the map editor does the same when the AI field changes).
-        mapType.Remove("formation");
+        // A named formation and an AI are not both set (the map editor does the same). "none" stays: it is about the pieces.
+        bool named = formation.Length > 0 && !FormationLibrary.IsNoFormation(formation);
+        if (named) mapType.Remove("formation");
         mapAfter?.Invoke();
         OpenType(mapTypeName, mapType);
-        if (formation.Length > 0)
+        if (named)
         {
-            followNote = L.F("The formation \"{0}\" is off for this unit now: an AI and a formation are not both set.", formation);
+            followNote = L.F("The formation \"{0}\" is not named on this unit type any more: an AI and a named formation are not both set. The unit still comes with its own formation.", formation);
             UpdateHeader();
         }
         return true;

@@ -55,6 +55,9 @@
       "note": "The client's start button. Waves begin on the server timer; the button is the arena's own unit."
     }
   },
+  "values": {
+    "maxBulletsPerSecond": 10
+  },
   "encounters": [
     {
       "room": "arena",

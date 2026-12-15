@@ -58,6 +58,15 @@ internal sealed partial class MapCanvas
         Invalidate();
     }
 
+    // Selects the units of these positions again, after a page moved them to other groups.
+    public void ReselectUnits(IReadOnlyCollection<JsonObject> positions)
+    {
+        objects = null;
+        List<MapObject> units = Objects().Where(o => o.Kind == ObjectKind.Unit && positions.Contains(o.Data, ReferenceEqualityComparer.Instance)).ToList();
+        SetPicked(units, units.FirstOrDefault(u => selected != null && ReferenceEquals(u.Data, selected.Data)) ?? units.FirstOrDefault());
+        Invalidate();
+    }
+
     // Puts units in rooms (null = no room), one undo step. Returns how many changed.
     public int MoveUnitsToRooms(IReadOnlyList<(MapObject Unit, string? Room)> moves)
     {

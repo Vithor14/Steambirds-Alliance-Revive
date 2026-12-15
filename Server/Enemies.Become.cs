@@ -110,6 +110,9 @@ public static partial class Enemies
         }
         foreach (HashSet<int> known in inst.Known.Values) known.Remove(enemy.ShortId);
 
+        // A unit whose type turned the formation off stays alone in its new body.
+        enemy.Alone |= SteambirdsAi.FormationLibrary.IsNoFormation(enemy.Type.Formation);
+
         // The new body: what CreateEnemy works out from the type, with the health the unit has left as a fraction.
         float fraction = enemy.MaxHp > 0f ? Math.Clamp(enemy.Health / enemy.MaxHp, 0.001f, 1f) : 1f;
         enemy.TypeKey = key;
@@ -174,6 +177,7 @@ public static partial class Enemies
             enemy.RespawnPending = false;
             (due ??= new List<Enemy>()).Add(enemy);
         }
-        if (due != null && !inst.Filtering) SendSpawnBatches(inst, due, now, null);
+        // SendSpawns gives a new unit that has a formation its pieces.
+        if (due != null) SendSpawns(inst, due, now);
     }
 }

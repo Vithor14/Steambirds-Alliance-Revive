@@ -28,7 +28,7 @@ internal sealed class GatesPage : EditorPage
         addColumnButton = Ui.Button(L.T("Add side-corridor gate"), (_, _) => AddColumn());
         Context.Tip.SetToolTip(addColumnButton, L.T("A gate that runs along v, for the corridors at the side of the map (portoesLaterais)."));
 
-        gates = new CollectionPanel(Session, source, CommonFields(), "gate", listHeight: 170, extra: geometry, formHeight: 292) { SizeKey = "gates" };
+        gates = new CollectionPanel(Session, source, CommonFields(), "gate", listHeight: 170, extra: geometry, formHeight: 265) { SizeKey = "gates" };
         gates.ItemSelected += item =>
         {
             bool column = item?.Column ?? false;
@@ -90,14 +90,17 @@ internal sealed class GatesPage : EditorPage
         yield return new FieldSpec("damageable", "Destructible barricade", FieldKind.Bool)
         {
             DefaultBool = true,
+            Paired = true,
             Help = "On: the boxes take damage. Off: the boxes are invulnerable and the gate opens when \"Opens when\" is true."
         };
         yield return new FieldSpec("shielded", "Shielded", FieldKind.Bool)
         {
+            Paired = true,
             Help = "On: the boxes wear the enemy shield and take no damage, whatever \"Destructible barricade\" says. The gate opens only by \"Opens when\"."
         };
         yield return new FieldSpec("breakApart", "Each box dies alone", FieldKind.Bool)
         {
+            Paired = true,
             Help = "Off: breaking one box destroys the whole gate. On: each box keeps its own health, and the gate opens when the last box dies. The Dig's stone walls are on, so the drill breaks the middle rock first and the side rocks as it drives through."
         };
         yield return new FieldSpec("opensWhen", "Opens when", FieldKind.Condition)

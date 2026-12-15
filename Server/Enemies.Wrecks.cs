@@ -29,7 +29,8 @@ public static partial class Enemies
                 RegisterDefaultType(key, type);
             }
         }
-        Enemy? wreck = CreateEnemy(inst, key, type, dead.X, dead.Y, false, now, log);
+        // The wreck takes the place of the unit that died: a full instance does not eat the death.
+        Enemy? wreck = CreateEnemy(inst, key, type, dead.X, dead.Y, false, now, log, companion: true);
         if (wreck == null) return;
         wreck.Rot = dead.Rot;
         wreck.Vel = 0f;

@@ -45,7 +45,9 @@ internal sealed class ThemedCheckBox : CheckBox
         int textWidth = Math.Max(on.Width, off.Width);
         Size glyph = GlyphSize;
         int gap = textWidth == 0 ? 0 : Dpi.Px(this, 8);
-        return new Size(glyph.Width + gap + textWidth + Padding.Horizontal + Dpi.Px(this, 6),Math.Max(glyph.Height + Dpi.Px(this, 6), on.Height + Dpi.Px(this, 4)) + Padding.Vertical);
+        var size = new Size(glyph.Width + gap + textWidth + Padding.Horizontal + Dpi.Px(this, 6),Math.Max(glyph.Height + Dpi.Px(this, 6), on.Height + Dpi.Px(this, 4)) + Padding.Vertical);
+        // a layout places the box by this size, so it must count the minimum too, or the next control covers part of it
+        return new Size(Math.Max(size.Width, MinimumSize.Width), Math.Max(size.Height, MinimumSize.Height));
     }
 
     protected override void OnMouseEnter(EventArgs e)

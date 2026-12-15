@@ -88,6 +88,28 @@ internal sealed class AssetCatalog
         WindowSize = new Size(640, 540)
     };
 
+    // The effects a state of an AI may turn on, and "none": it takes off the one the unit wears.
+    public static AssetCatalog StateEffects { get; } = new AssetCatalog
+    {
+        Key = "effects",
+        Title = "Pick an effect",
+        FilterHint = "Filter effects...",
+        Names = () => new[] { "none" }.Concat(EditorAssets.EffectChoices()),
+        Picture = name => EditorAssets.Current.EffectPicture(name),
+        GroupOf = EffectCatalog.GroupOf,
+        GroupOrder = EffectCatalog.Groups,
+        Info = name =>
+        {
+            if (name == "none") return L.T("none: takes off the effect the unit wears");
+            string reach = EffectCatalog.ReachText(EditorAssets.Current.EffectPicture(name));
+            return name + "\n" + (reach.Length > 0 ? reach : L.T("no picture of this effect"));
+        },
+        HasPictures = () => EditorAssets.Current.HasEffectPictures,
+        NoPicturesHint = "The pictures of the effects are not here yet: run SteambirdsGameFiles.exe again (Set Up) and the game draws them. You can still pick by name.",
+        Well = 80,
+        WindowSize = new Size(640, 540)
+    };
+
     // ------------------------------------------------------------------ the ground assets
 
     public static readonly string[] GroundKinds = { "Floor", "Walls", "Cliffs", "Decoration", "Props", "Other pieces" };

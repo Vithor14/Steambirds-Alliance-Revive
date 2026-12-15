@@ -10,7 +10,7 @@ internal static class FormationHelp
     {
         new HelpTopic("What a formation is",
             "A formation is who is born with a leader, where each piece sits, and the links between them. It is not an AI. Each piece still flies and shoots with its own AI, made in the Enemy AI tab.",
-            "The map, a world site and a dungeon only place the leader. The server adds the other pieces when the leader's AI names this formation, when the AI is generic and \"Use this formation for the leader unit\" is on, or when the map or the biome names this formation on that unit.",
+            "The map, a world site and a dungeon only place the leader. The server adds the other pieces when \"The leader unit always comes with this formation\" is on (whatever the AI is), when the leader's AI names this formation, or when the map or the biome names this formation on that unit. A biome or a unit type set to none, or an AI picked for the unit on a biome, leaves the pieces out.",
             "## On a map and in a biome",
             "- Map editor, Units, Enemy AI: the Formation field. The placed unit is born with every piece of that formation.",
             "- Server, Open world, Enemies of each biome: the Formation box under the list. It applies when that enemy leads the group or spawns alone. The escorts of the group are not also created.",
@@ -60,7 +60,7 @@ internal static class FormationHelp
         new HelpTopic("The leader",
             "The leader is the only unit a map or a spawn site places. The other pieces are born from it.",
             "## Leader unit",
-            "The game unit of the leader, for example trainA01, podleader or fivestarleader. The list is the same as the Enemy AI unit picker. With \"Use this formation for the leader unit when its AI is generic\" on, a generic AI (or no AI) on that unit still brings this formation. Turn it off when the formation must wait until an AI names it, or a map or a biome picks it.",
+            "The game unit of the leader, for example trainA01, podleader or fivestarleader. The list is the same as the Enemy AI unit picker. With \"The leader unit always comes with this formation\" on, that unit is born with it whatever its AI is. Turn it off when the formation must wait until an AI names it, or a map or a biome picks it.",
             "## Leader AI",
             "The AI file the leader runs. The list is the AIs made for that unit, then the generic ones. Open in Enemy AI jumps to that file. What it summons is stored on this AI, not in the formation file.",
             "## Spacing",

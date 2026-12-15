@@ -1,0 +1,81 @@
+{
+  "format": 1,
+  "id": "dungeon_rescue_escortbomb",
+  "name": "dungeon_rescue_escortbomb",
+  "author": "Steambirds Revive",
+  "description": "A magnet bomb of The Dig: a mine that waits where it was placed. Its target is the drill (the unit type \"attacks\" it): at 3.5 it shows the red ring, at 3 it flies at the drill and blows up on it. A reconstruction.",
+  "units": [
+    "escortbomb"
+  ],
+  "initial": "planted",
+  "states": [
+    {
+      "id": "planted",
+      "move": {
+        "mode": "builtin",
+        "builtin": "idle"
+      },
+      "fire": {
+        "enabled": false
+      },
+      "effect": "none",
+      "transitions": [
+        {
+          "to": "armed",
+          "when": [
+            {
+              "type": "playerWithin",
+              "value": 3.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "armed",
+      "move": {
+        "mode": "builtin",
+        "builtin": "idle"
+      },
+      "fire": {
+        "enabled": false
+      },
+      "effect": "weakspot_stateful",
+      "transitions": [
+        {
+          "to": "chase",
+          "when": [
+            {
+              "type": "playerWithin",
+              "value": 3
+            }
+          ]
+        },
+        {
+          "to": "planted",
+          "when": [
+            {
+              "type": "playerBeyond",
+              "value": 3.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chase",
+      "move": {
+        "mode": "approach",
+        "speed": 1,
+        "topSpeed": 3
+      },
+      "fire": {
+        "enabled": false
+      },
+      "effect": "weakspot_stateful",
+      "contact": {
+        "explodeRadius": 1.5
+      }
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 using SteambirdsLauncher.Core;
 using SteambirdsLauncher.UI;
+using SteambirdsShared;
 
 namespace SteambirdsLauncher.Editor;
 

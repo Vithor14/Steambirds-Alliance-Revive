@@ -80,7 +80,12 @@ public static partial class DungeonServer
                 if (da * da + db * db > SpawnAheadTiles * SpawnAheadTiles) continue;
             }
             s.FreePending.RemoveAt(i);
-            int id = SpawnAtGrid(s, free.Units.Type, free.Pos.U, free.Pos.V, free.Pos.Rot, free.Room, !conditional, false, 0, now, log);
+            if (free.Pos.Delay > 0f)
+            {
+                PlaceLater(s, free.Room, free.Units.Type, free.Pos, false, now, log);
+                continue;
+            }
+            int id = Place(s, free.Units.Type, free.Pos, free.Room, !conditional, false, now, log);
             if (id != 0 && !conditional) Enemies.SetAsleep(s.Connection, id, true, FreeWakeDistance(s));
         }
     }

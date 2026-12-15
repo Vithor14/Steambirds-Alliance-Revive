@@ -16,6 +16,8 @@ public struct AiSense
     public float Dt;
     // Time of the last damage the unit took (negative = never).
     public double LastHitAt;
+    // Time the unit last got health back, or gave health to another (0 or less = never): the recentlyHealed condition.
+    public double LastHealedAt;
     // How many of the units this one summoned are still alive (every kind).
     public int SummonsAlive;
     // (unit, role) -> how many of those summons are alive. Empty unit and empty role means all of them.
@@ -98,6 +100,8 @@ public sealed class AiOutput
 
     // The unit must blow up now (contact with the player, or a state with selfDestruct).
     public bool Explode;
+    // The contact circle of the state (0 = none), and the one for pilots of a unit that attacks another unit.
+    public float ExplodeRadius, PilotRadius;
 
     public AiCompiledState State = null!;
     // The state changed this tick: PreviousState is the one it came from.
@@ -267,6 +271,8 @@ public sealed class AiRuntime
             o.OneAtATime = false;
             o.Sweep = false;
             o.Explode = false;
+            o.ExplodeRadius = 0f;
+            o.PilotRadius = 0f;
             o.UseBuiltin = false;
             o.Slide = false;
             o.Thrown = false;
@@ -522,6 +528,9 @@ public sealed class AiRuntime
                 break;
             case "recentlyHit":
                 result = s.LastHitAt >= 0 && s.Now - s.LastHitAt <= value;
+                break;
+            case "recentlyHealed":
+                result = s.LastHealedAt > 0 && s.Now - s.LastHealedAt <= value;
                 break;
             case "hitInState":
                 // Strictly after the state started, so the hit that caused this entry does not fire the transition again
@@ -1225,6 +1234,8 @@ public sealed class AiRuntime
         o.Sweep = f.Sweep;
 
         float radiusExplode = state.Contact.ExplodeRadius;
+        o.ExplodeRadius = radiusExplode;
+        o.PilotRadius = state.Contact.PilotRadius;
         o.Explode = state.SelfDestruct && o.Entered ||
                     (radiusExplode > 0f && s.HasTarget && dist <= radiusExplode);
     }

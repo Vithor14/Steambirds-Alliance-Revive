@@ -6,6 +6,7 @@
   "territory": 58,
   "key": "key_space",
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 10
   },
   "floor": {

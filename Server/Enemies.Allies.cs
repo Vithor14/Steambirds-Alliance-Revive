@@ -136,7 +136,8 @@ public static partial class Enemies
                 float x = centerX + MathF.Cos(angle) * side;
                 float y = centerY - MathF.Sin(angle) * side;
 
-                Enemy? ally = CreateEnemy(inst, template, type, x, y, false, now, log);
+                // A player's turrets and mines are outside the unit limit: it neither stops them nor counts them.
+                Enemy? ally = CreateEnemy(inst, template, type, x, y, false, now, log, companion: true);
                 if (ally == null) continue;
                 ally.AllyKind = kind;
                 ally.OwnerPeer = owner;

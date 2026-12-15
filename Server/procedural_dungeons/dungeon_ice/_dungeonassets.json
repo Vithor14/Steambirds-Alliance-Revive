@@ -6,6 +6,7 @@
   "territory": 31,
   "key": "key_ice",
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 10,
     "bossTerritory": 72
   },

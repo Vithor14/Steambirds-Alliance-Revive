@@ -1,0 +1,50 @@
+{
+  "format": 1,
+  "id": "dungeon_rescue_escortmission",
+  "name": "dungeon_rescue_escortmission",
+  "author": "Steambirds Revive",
+  "description": "The drill of The Dig: flies as the dungeon tells it (its type's behavior \"drill\"), with its green circle. A red cross shows over it while a drone heals it.",
+  "units": [
+    "escortmission"
+  ],
+  "initial": "escorting",
+  "states": [
+    {
+      "id": "escorting",
+      "move": {
+        "mode": "builtin"
+      },
+      "effect": "detectionZoneFriendly_1",
+      "transitions": [
+        {
+          "to": "healing",
+          "when": [
+            {
+              "type": "recentlyHealed",
+              "value": 0.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "healing",
+      "move": {
+        "mode": "builtin"
+      },
+      "effect": "detectionZoneFriendly_1",
+      "emote": "Enemy_Health",
+      "transitions": [
+        {
+          "to": "escorting",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -272,6 +272,7 @@ internal sealed class AiGraphView : Panel
             "healthBelow" => L.T("health") + " ≤ " + Math.Round(v * 100) + "%",
             "healthAbove" => L.T("health") + " ≥ " + Math.Round(v * 100) + "%",
             "recentlyHit" => L.T("hit in the last") + " " + num + "s",
+            "recentlyHealed" => L.T("healed in the last") + " " + num + "s",
             "facingTarget" => L.T("facing") + " ≤ " + num + "°",
             "summonerDead" => L.T("summoner died"),
             "signaled" => L.T("signaled") + " \"" + Json.Str(c, "signal") + "\"",

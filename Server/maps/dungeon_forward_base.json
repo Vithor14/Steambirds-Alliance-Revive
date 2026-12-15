@@ -199,6 +199,7 @@
   },
   "lines": {},
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 2
   },
   "checkpoints": [

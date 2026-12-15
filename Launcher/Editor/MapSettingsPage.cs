@@ -16,7 +16,7 @@ internal sealed class MapSettingsPage : EditorPage
     private readonly CollapsibleSection mapSection;
     private readonly CollapsibleSection appearanceSection;
     private readonly CollapsibleSection piecesSection;
-    private readonly CollapsibleSection spawnSection;
+    private readonly CollapsibleSection entranceSection;
     private readonly CollapsibleSection edgeSection;
     private readonly CollapsibleSection dungeonSection;
     private readonly CollapsibleSection exitSection;
@@ -42,12 +42,13 @@ internal sealed class MapSettingsPage : EditorPage
         appearanceSection.Add(appearance);
         piecesSection = Section("Floor pieces", "map.section.pieces", false);
         piecesSection.Add(appearance.FloorPart);
-        spawnSection = Section("Spawn", "map.section.spawn", true);
-        Form(spawnSection, SpawnFields());
         edgeSection = Section("Floor edge", "map.section.edge", false);
         Form(edgeSection, EdgeFields());
         dungeonSection = Section("Dungeon", "map.section.dungeon", true);
         Form(dungeonSection, DungeonFields());
+        // the two ends of the map together, named as the tools that set them
+        entranceSection = Section("Entrance", "map.section.spawn", true);
+        Form(entranceSection, SpawnFields());
         exitSection = Section("Exit and ending", "map.section.exit", true);
         Form(exitSection, ExitFields());
         CollapsibleSection next = Section("Next dungeon (not available yet)", "map.section.next", false);
@@ -66,7 +67,7 @@ internal sealed class MapSettingsPage : EditorPage
     public override bool ShowObject(MapObject item)
     {
         if (item.Kind != ObjectKind.Entrance) return false;
-        spawnSection.Reveal();
+        entranceSection.Reveal();
         return true;
     }
 
@@ -206,8 +207,10 @@ internal sealed class MapSettingsPage : EditorPage
         piecesSection.Summary = appearance.PiecesSummary;
 
         var spawn = Json.ObjOrNull(root, "spawn");
-        spawnSection.Summary = spawn == null || spawn["u"] == null ? L.T("not set")
-            : "u " + Number(spawn["u"]) + " · v " + Number(spawn["v"]) + (spawn["rot"] != null ? " · " + Number(spawn["rot"]) + "°" : "");
+        bool missing = spawn == null || spawn["u"] == null;
+        entranceSection.Summary = missing ? L.T("not set: use the Entrance tool")
+            : "u " + Number(spawn!["u"]) + " · v " + Number(spawn["v"]) + (spawn["rot"] != null ? " · " + Number(spawn["rot"]) + "°" : "");
+        entranceSection.SummaryRole = missing ? TextRole.Warn : TextRole.Normal;
 
         JsonObject floorJson = Json.ObjOrNull(root, "floor") ?? new JsonObject();
         edgeSection.Summary = Json.Bool(floorJson, "wallsOnEdges", true) ? L.T("automatic walls") : L.T("walls drawn by hand");

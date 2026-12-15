@@ -35,8 +35,9 @@ public static partial class Enemies
     // Creates a script unit at (x, y) and sends the SpawnUnitsBatch at once.
     // rotation: degrees (0 = +Y); NaN = facing the player. invulnerable: null = the type's value.
     // Returns the shortId, or 0 if it could not (type without a template in the catalog, unit limit...).
+    // companion: a part of a boss already made, which the unit limit does not stop (CreateEnemy).
     public static int CreateFromScript(NetServer server, NetConnection connection, string role, string key, float x, float y,
-        float rotation, string group, Ground.Rect? area, bool? invulnerable, double now, Action<string, string> log)
+        float rotation, string group, Ground.Rect? area, bool? invulnerable, double now, Action<string, string> log, bool companion = false)
     {
         lock (Game.Lock)
         {
@@ -49,7 +50,8 @@ public static partial class Enemies
             }
 
             Instance inst = GetInstance(server, connection, role, now);
-            Enemy? enemy = CreateEnemy(inst, key, type, x, y, false, now, log);
+            spawnLog = log;
+            Enemy? enemy = CreateEnemy(inst, key, type, x, y, false, now, log, companion: companion);
             if (enemy == null) return 0;
 
             enemy.Group = group ?? "";
@@ -312,7 +314,11 @@ public static partial class Enemies
         {
             if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return false;
             if (!inst.Enemies.TryGetValue(shortId, out Enemy? enemy)) return false;
-            Remove(inst, new List<Enemy> { enemy }, destroyed ? ReasonDestroyedByDamage : ReasonVanished,
+            var gone = new List<Enemy> { enemy };
+            // A leader that is taken away (not killed) takes its pieces with it, the ones summoned later included.
+            if (!destroyed && enemy.Formation != null && ReferenceEquals(enemy.Formation.Leader, enemy))
+                gone.AddRange(enemy.Formation.Parts.Where(part => inst.Enemies.ContainsKey(part.ShortId)));
+            Remove(inst, gone, destroyed ? ReasonDestroyedByDamage : ReasonVanished,
                 destroyed ? ResultDamage : ResultNone, now);
             return true;
         }
@@ -480,21 +486,6 @@ public static partial class Enemies
             enemy.Aggro = false;
             enemy.ActiveAt = 0;
             enemy.Vel = speed > 0f ? speed : Math.Max(enemy.VelMax, 8f);
-        }
-    }
-
-    // Top and cruise speed of one unit (a missile whose config speed is 0).
-    public static void SetCruise(NetConnection connection, int shortId, float speed)
-    {
-        if (speed <= 0f) return;
-        lock (Game.Lock)
-        {
-            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return;
-            if (!inst.Enemies.TryGetValue(shortId, out Enemy? enemy)) return;
-            enemy.VelMax = speed;
-            enemy.VelMin = speed;
-            enemy.Vel = speed;
-            enemy.ActiveAt = 0;
         }
     }
 

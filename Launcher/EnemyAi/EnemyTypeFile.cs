@@ -95,7 +95,7 @@ internal static class EnemyTypeFile
     }
 
     // Sets the AI of one enemy type without changing the rest of enemies.json or removing comments.
-    // A formation and an AI are alternatives, so setting an AI turns the type's formation field off.
+    // A named formation and an AI are alternatives, so setting an AI drops the type's formation; "none" stays.
     public static void SetAi(string id, string ai)
     {
         string text = Core.TextFiles.ReadKeepingBom(Path, out bool bom);
@@ -107,7 +107,9 @@ internal static class EnemyTypeFile
 
         string typeObject = body.Substring(valueStart, valueEnd - valueStart);
         typeObject = SetProperty(typeObject, "ai", Quote(ai), true);
-        typeObject = RemoveProperty(typeObject, "formation");
+        bool off = TryProperty(typeObject, "formation", out _, out int from, out int to) &&
+                   SteambirdsAi.FormationLibrary.IsNoFormation(typeObject.Substring(from, to - from).Trim().Trim('"'));
+        if (!off) typeObject = RemoveProperty(typeObject, "formation");
         body = body.Substring(0, valueStart) + typeObject + body.Substring(valueEnd);
         Core.TextFiles.WriteAtomic(Path, text.Substring(0, start) + body + text.Substring(end), bom);
     }

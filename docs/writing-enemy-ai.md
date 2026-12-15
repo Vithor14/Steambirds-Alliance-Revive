@@ -180,6 +180,7 @@ Checked in order. `"not": true` flips one condition.
 | `hasTarget` | A live player exists. | nothing |
 | `healthBelow` / `healthAbove` | Health fraction at or under / over `value` (0 to 1). | `value` |
 | `recentlyHit` | Damage in the last `value` seconds. **Includes the hit that just entered the state.** | `value` |
+| `recentlyHealed` | Got health back, or gave health to another unit (a repair drone), in the last `value` seconds. | `value` |
 | `hitInState` | Damage *after* this entry. The entering hit does not count, so a transition back into this state runs once per new hit. | nothing |
 | `facingTarget` | The player is inside `value` degrees of the nose. | `value` |
 | `turned` | Pointing at the `hold` or `dash` heading, within `value` degrees. | `value` |
@@ -253,9 +254,9 @@ A formation is not an AI. It says who is born with the leader, where they sit, a
 }
 ```
 
-`bindToUnit` true means a leader of that unit brings the formation even when its AI is generic (the train, the Sergeant Pup, the Five Star). False means only an AI that names `"formation": "<id>"` brings it (the Ambassador body). Do not both bind a formation and also summon the same pieces from the AI: the Ambassador's cats are summons of `ambassador.json`, and `ambassador_body.json` stays unbound so they are not born twice.
+**A unit with a formation always comes with it, whatever its AI.** `bindToUnit` true binds the formation to the leader's unit: every enemy of that unit is born with it, in the open world, in a dungeon, from a map script, a wave or a summon (the server adds it when the unit is first shown; no spawn path asks for it). So giving a unit a new AI never needs anything done about its formation. Only these leave it out: `"formation": "none"` on a unit type, *No formation* (`"none"`) for the unit on a biome, or an AI picked for it on a biome that no formation runs on. False means only an AI, a map or a biome that names the file brings it (the Ambassador body). Do not both bind a formation and also summon the same pieces from the AI: the Ambassador's cats are summons of `ambassador.json`, and `ambassador_body.json` stays unbound so they are not born twice.
 
-`"wholeGroup": true` (with `bindToUnit`) is for a formation that is a whole open-world group: a group with no leader that holds only the leader unit and members of the formation spawns as the formation alone, instead of a random mix in which pieces come loose.
+In an open-world group, what a formation is born with is not picked as an escort too, and a group with no leader that holds a train's cars is that train. The unit limit never cuts a formation: once the leader is made, every piece is (`docs/open-world.md`).
 
 `points` are x to the right and y in front of the leader. A member `place.kind` of `points` uses `motion`: `patrol` (vertex to vertex, `pause`, `speed`, `spin`), `fixed`, `toward`, `orbit` (`orbitRadius`). `place.point` empty plus `count` spreads the copies across the vertices. A `ring` with `count` 1, repeated by 30 degrees, is a clock face.
 
@@ -303,6 +304,7 @@ A link takes `"inState": ["turn"]` to count only in those states. Outside them a
 | Guards that wander around their summoner, then hunt the player when it dies | A summon line on the boss makes the guards with an AI of two states. `guard`: `wander` with `around` `summoner`, a small `distance` and `interval`. `hunt`: `approach` (or `orbit`). The transition `guard` to `hunt` has one condition, `summonerDead`. With `killSummonsOnDeath` on the boss's AI the guards die with it instead, so leave that off. |
 | Sit still, blow up when a player is close, leave a ring shooter | `bombbarrel_ai.json` and `dungeons\bomb\new_bombbarrelboom_ai.json`. The ring unit has `firstShotDelay` 0, `durationSeconds` 1.5, `excludeFromRoomClear`, `always` fire. |
 | Grenades thrown from an arm into a line, and missiles that stop and burst | `brains\world\flakboss_ai.json` with `formations\world\robo_bomber.json` (the arm and the landing points), `flakbossexploder_ai.json`, `flakblimp2_ai.json` and `flakblimp2exploder_ai.json`. `toss`, a wait, one `always` shot, `selfDestruct`. |
+| Hunt another unit instead of the players: a planted mine that rings, flies and blows up, a turret that launches slow missiles | `brains\dungeons\rescue\dungeon_rescue_escortbomb.json`, `..._escortturret.json` and `..._escortturretmissile.json`. The unit type of the map says `attacks`; inside the AI "the player" is that unit. |
 | A hit starts a straight bolt and each new hit extends it | `brains\world\minelayer_ai.json` and `minelayergrenade_ai.json`. `dash` plus `hitInState`, described below. |
 | An escort that is sent away at half health, a run, a full heal and a new escort, once every 30 s | `brains\world\tunaleader_ai.json` with `tuna_ai.json`: `despawnSummons`, `heal`, `comesAlone`. The 30 s is a state with no `healthBelow` transition. |
 | Walk a shape and leave something at each corner | `gridleader.json` (`steps`, summon `on` `corner`) and `beequeen.json` (a hexagon, summons that walk a smaller one). |

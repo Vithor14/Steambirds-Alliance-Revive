@@ -9,7 +9,7 @@ using UnityEngine;
 [BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", QuieterPlugin.Version)]
 public class QuieterPlugin : BaseUnityPlugin
 {
-    internal const string Version = "1.36.0";
+    internal const string Version = "1.37.0";
 
     private ConfigEntry<bool> hideDebug;
     private ConfigEntry<bool> playLocationMusic;
@@ -46,6 +46,8 @@ public class QuieterPlugin : BaseUnityPlugin
     //  - Kept as a short error log: a message the client could not read or refused (the game only sent those to its error tracker).
     //  - New: GifRecorder. The client's GIF recorder ships disabled on the Main Camera, and only the client can enable it (GifRecorder.cs).
     //    Every death is saved as a GIF with its details next to it, and a server on another PC that keeps death clips gets a copy (GifClips.cs).
+    // 1.37.0: export mode waits for the pilot of the tool's test map, says in the chat that the game will be slow and closes by
+    // itself and how far it is, and draws with a light of its own that flying around does not change.
     // 1.30.0: the friend list's abuse report goes to the host of the server (abuse-reports.txt) instead of the original developer's
     // Sentry project (AbuseReportRelay.cs), and a key opens and closes the vendor's sale stall (StallHotkey.cs).
     // 1.29.0: the open world island mission ("Kill N remaining bosses guarding Meowza") shows again.
@@ -157,8 +159,10 @@ public class QuieterPlugin : BaseUnityPlugin
             ItemDropFix.Apply(harmony, Logger);
 
         GameConfigTweaks.Configure(Logger, islandMission.Value, playerRadarAnyDistance.Value);
-        GifRecorder.Configure(Logger, gifRecorder.Value);
-        if (gifRecorder.Value)
+        // Not while the game gives its files: nothing to record, and the recorder costs frames the export needs.
+        bool recorder = gifRecorder.Value && !GameFilesExport.IsRequested();
+        GifRecorder.Configure(Logger, recorder);
+        if (recorder)
             GifRecorder.Apply(harmony, Logger);
     }
 

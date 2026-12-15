@@ -88,7 +88,11 @@ public static partial class CombatSimServer
                 float x = room.SpawnX + MathF.Sin(angle) * radius;
                 float y = room.SpawnY + MathF.Cos(angle) * radius;
                 int id = Enemies.SpawnTemplate(sample.Server, room.Primary, Role, line.Template, x, y, true, line.Boss, now, log);
-                if (id != 0) room.WaveUnits.Add(id);
+                if (id != 0)
+                {
+                    room.WaveUnits.Add(id);
+                    Enemies.CopyFormationMemberIds(room.Primary, id, room.WaveUnits);
+                }
                 placed++;
             }
         }

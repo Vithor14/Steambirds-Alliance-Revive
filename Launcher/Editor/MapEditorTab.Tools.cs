@@ -25,7 +25,8 @@ internal sealed partial class MapEditorTab
             FlowDirection = FlowDirection.TopDown,
             WrapContents = false,
             AutoScroll = true,
-            Width = LogicalToDeviceUnits(162),
+            // Room for the vertical scroll bar of a short window: without it the names are cut and a horizontal bar shows.
+            Width = LogicalToDeviceUnits(162) + SystemInformation.VerticalScrollBarWidth,
             Padding = new Padding(3, 4, 3, 4)
         };
         List<EditorTool>? group = null;
@@ -62,7 +63,7 @@ internal sealed partial class MapEditorTab
             "Left button paints, right button erases.");
         Tool(EditorTool.Walls, "Walls", "Left button closes a wall cell, right button opens it. Walls only exist on tiles with floor.",
             "Left button closes a wall cell, right button opens it.");
-        Tool(EditorTool.Collision, "Invisible walls", "Drag over the map to add a solid invisible rectangle aligned to 3 u sub-cells. Select one to move or resize it; edit its name and bounds in Points > Invisible walls.",
+        Tool(EditorTool.Collision, "Invisible walls", "Drag over the map to add a solid invisible rectangle aligned to 3 u sub-cells. Select one to move or resize it; edit its name and bounds in Objects > Invisible walls.",
             "Drag to add a solid rectangle that is not drawn.");
         Tool(EditorTool.Door, "Door", "Room mode. Click the outer wall of the room to put a door there, or to take the door that is there away. The generator joins a door to another room or to a corridor.",
             "Click the outer wall to add or take a door.");
@@ -86,7 +87,7 @@ internal sealed partial class MapEditorTab
         Group(ToolGroup.Content, "Enemies and objects");
         Tool(EditorTool.Unit, "Enemy", "Click to place an enemy of the chosen type in the chosen room. Right button removes one.",
             "Left button places the enemy, right button removes one.");
-        Tool(EditorTool.StorageCarrier, "Storage carrier", "Click to place the storage carrier: a small carrier where the players dock to open their storage, like the one in the room before the boss in the original game. It appears when the dungeon starts. Points tab, Buildings, says when it leaves.",
+        Tool(EditorTool.StorageCarrier, "Storage carrier", "Click to place the storage carrier: a small carrier where the players dock to open their storage, like the one in the room before the boss in the original game. It appears when the dungeon starts. Objects tab, Buildings, says when it leaves.",
             "Click to place the storage carrier.");
         autoRoomsButton = new ThemedButton { Text = L.T("Auto rooms"), Glyph = "", Compact = true, AutoSize = false, Margin = new Padding(2, 3, 2, 1) };
         autoRoomsButton.Size = new Size(LogicalToDeviceUnits(148), LogicalToDeviceUnits(28));
@@ -103,14 +104,10 @@ internal sealed partial class MapEditorTab
         Tool(EditorTool.Route, "Route", "Click to add points to a route; Esc ends it.", "Click to add points; Esc ends the route.");
         Tool(EditorTool.Sign, "Sign", "A text on the floor, shown when a plane comes near.", "Click to place a text on the floor.");
 
-        // The buttons take the width left by the scroll bar, when there is one.
-        panel.ClientSizeChanged += (_, _) =>
-        {
-            int width = panel.ClientSize.Width - panel.Padding.Horizontal - 4;
-            if (width <= 0) return;
-            foreach (Control control in panel.Controls)
-                if (control.Width != width) control.Width = width;
-        };
+        // The same width with or without the vertical scroll bar: a button wider than the room left makes a horizontal
+        // bar, and that one stays after the buttons shrink.
+        int width = panel.Width - SystemInformation.VerticalScrollBarWidth - panel.Padding.Horizontal - 4;
+        foreach (Control control in panel.Controls) control.Width = width;
         return panel;
     }
 

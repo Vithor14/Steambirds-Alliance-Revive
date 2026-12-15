@@ -6,6 +6,7 @@
   "territory": 59,
   "key": "key_thief",
   "values": {
+    "maxBulletsPerSecond": 10,
     "tier": 10
   },
   "floor": {

@@ -67,6 +67,9 @@ internal sealed class FieldSpec
     // Tooltip (English text).
     public string Help { get; init; } = "";
 
+    // A checkbox that shares its line with the other paired checkboxes next to it: two to a line, one when the form is narrow.
+    public bool Paired { get; init; }
+
     // Help is already in the language of the launcher (built from translated parts, such as the list of movement modes), so the
     // form shows it as it is instead of looking it up again.
     public bool HelpTranslated { get; init; }
@@ -267,8 +270,43 @@ internal sealed class JsonForm : Panel
 
     // ------------------------------------------------------------------ building
 
+    // The line the paired checkboxes that follow one another go in.
+    private FlowLayoutPanel? pair;
+
+    private void AddPaired(FieldSpec spec)
+    {
+        if (pair == null)
+        {
+            int line = table.RowCount;
+            table.RowCount = line + 1;
+            table.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            pair = new FlowLayoutPanel
+            {
+                AutoSize = true,
+                AutoSizeMode = AutoSizeMode.GrowAndShrink,
+                WrapContents = true,
+                Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top,
+                Margin = new Padding(0)
+            };
+            table.Controls.Add(pair, 0, line);
+            table.SetColumnSpan(pair, 2);
+        }
+        Control box = CreateEditor(spec);
+        box.Margin = new Padding(3, 3, 3, 1);
+        box.MinimumSize = new Size(LogicalToDeviceUnits(200), 0);
+        rows.Add(new Row { Spec = spec, Editor = box });
+        pair.Controls.Add(box);
+        if (spec.Help.Length > 0) tip.SetToolTip(box, spec.HelpTranslated ? spec.Help : L.T(spec.Help));
+    }
+
     private void AddRow(FieldSpec spec)
     {
+        if (spec.Kind == FieldKind.Bool && spec.Paired)
+        {
+            AddPaired(spec);
+            return;
+        }
+        pair = null;
         int rowIndex = table.RowCount;
         table.RowCount = rowIndex + 1;
         table.RowStyles.Add(new RowStyle(SizeType.AutoSize));

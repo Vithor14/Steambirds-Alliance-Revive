@@ -16,8 +16,7 @@ using Lidgren.Network;
 //   - a repair drone (a type whose "target" is the drill) stays put until a pilot comes within drillHealCallRadius,
 //     then flies to the drill and heals it while close. Each point it restores costs it the same health, so it dies when spent;
 //   - when it dies, the mission is lost: the death unit appears, and the players go back to the Nexus.
-// Turrets ("drillThreat": "shot") and magnet bombs ("blast") take its health in Enemies.Ai.cs. The client's
-// AI bullets are not authoritative against a green-team unit, so that damage is applied on the server.
+// What hurts it is in the map and the AI files: a type that "attacks" the drill and its "targetDamage" (Enemies.Target.cs).
 // Settings are numbers in the map's "values": drillDigSeconds (30), drillStartRadius (24, world units), drillStartDelay (5, seconds),
 // drillHealPerSecond (25), drillHealRadius and drillHealCallRadius (4, the green circle detectionZoneFriendly_1),
 // drillHealCost (1 drone health per point restored).
@@ -57,7 +56,6 @@ public static partial class DungeonServer
         public bool ToldAttack;
         public bool ToldHalf;
         public bool Healing;
-        public double HealIconAt;                    // when the health cross goes up again while the drones keep healing
         public bool ToldBehind;                      // said once that the drill waits behind a unit it follows
         public readonly HashSet<int> CalledDrones = new HashSet<int>();
         public float LastX;
@@ -313,8 +311,6 @@ public static partial class DungeonServer
         return null;
     }
 
-    private const double HealIconSeconds = 4.0;   // the health cross is shown again this often while the drones heal
-
     // A type whose "target" is the drill stays where it was placed until a pilot enters its green circle
     // (drillHealCallRadius, the same size as detectionZoneFriendly_3). Then it flies to the drill and heals it while
     // it stays inside the drill's circle. Each point restored costs the drone the same health, so it dies when spent.
@@ -327,7 +323,6 @@ public static partial class DungeonServer
         float cost = DrillValue(s, "drillDroneHealthSpentPerHealPoint", "drillHealCost", 1f);
         bool wasHealing = d.Healing;
         bool healed = false;
-        var healers = new List<int>();
         int healer = 0;
         string healerType = "";
         foreach (Tracked t in s.Units.Values)
@@ -361,14 +356,16 @@ public static partial class DungeonServer
             give = spend / cost;
             if (!Enemies.Heal(s.Connection, d.Id, give)) continue;
             Enemies.TakeDamage(s.Connection, t.Id, spend, now, log);
+            Enemies.MarkHealing(s.Connection, d.Id, now);
+            Enemies.MarkHealing(s.Connection, t.Id, now);
             healed = true;
-            healers.Add(t.Id);
             if (healer == 0)
             {
                 healer = t.Id;
                 healerType = t.Type;
             }
         }
+        // The health cross over them is an emote of their AI files (condition "recentlyHealed").
         if (healed && !wasHealing)
         {
             Bark(s, healer, healerType, "heal");
@@ -376,12 +373,6 @@ public static partial class DungeonServer
             log("DUNGEON", "[dungeon] drill: repair drones are healing it");
         }
         d.Healing = healed;
-
-        // The health cross over the drill and over the drones that are healing it (the icon stays up for 5 seconds).
-        if (!healed || now < d.HealIconAt) return;
-        d.HealIconAt = now + HealIconSeconds;
-        Enemies.Emote(s.Connection, d.Id, "Enemy_Health");
-        foreach (int drone in healers) Enemies.Emote(s.Connection, drone, "Enemy_Health");
     }
 
     private static bool PilotNear(Session s, float x, float y, float radius)
@@ -526,43 +517,20 @@ public static partial class DungeonServer
         }
     }
 
-    // The heading of a stone tower. The floor of a map is turned 45 degrees in the world, so a tower that took its turret's
-    // heading stood corner-on; the original's show a square top, upright on the screen, with the pipes toward the camera.
-    private const float StandHeading = 180f;
-
-    // Stone towers under every turret. They are in the world from the start; the turret appears on one with the rest of
-    // its room. A unit with "stand" names the tower type.
-    private static void SpawnStands(Session s, double now, Action<string, string> log)
-    {
-        if (s.Data == null || s.Drill == null) return;
-        int made = 0;
-        foreach (DungeonMapData.EncounterDef enc in s.Data.Encounters)
-        {
-            if (!s.RoomsByName.TryGetValue(enc.Room, out RoomState? room)) continue;
-            foreach (DungeonMapData.PlacedUnits placed in enc.Enemies ?? new List<DungeonMapData.PlacedUnits>())
-            {
-                if (!s.Data.Types.TryGetValue(placed.Type, out Enemies.EnemyType? type) || type.Stand.Length == 0) continue;
-                foreach (DungeonMapData.PosDef pos in placed.Pos ?? new List<DungeonMapData.PosDef>())
-                {
-                    if (SpawnAtGrid(s, type.Stand, pos.U, pos.V, StandHeading, room, false, false, 0, now, log) != 0) made++;
-                }
-            }
-        }
-        if (made > 0) log("DUNGEON", "[dungeon] drill: " + made + " stone tower(s) in place");
-    }
-
     // Grunts ("end") or spotters ("start") of one room, keeping the gaps between them, so a pack flies as a pack.
-    private static int SpawnPack(Session s, RoomState room, List<(string Type, float U, float V, float Rot)> members, bool fromEnd,
+    private static int SpawnPack(Session s, RoomState room, List<(string Type, DungeonMapData.PosDef Pos)> members, bool fromEnd,
         double now, Action<string, string> log)
     {
-        if (members.Count == 0 || s.Drill == null || s.Drill.Route.Count < 2) return 0;
-        var world = new List<(string Type, float X, float Y, float Rot)>();
+        if (members.Count == 0) return 0;
+        if (s.Drill == null || s.Drill.Route.Count < 2)
+            return members.Count(m => Place(s, m.Type, m.Pos, room, true, false, now, log) != 0); // no route to fly along
+        var world = new List<(string Type, float X, float Y, DungeonMapData.PosDef Pos)>();
         float cx = 0f;
         float cy = 0f;
-        foreach ((string type, float u, float v, float rot) in members)
+        foreach ((string type, DungeonMapData.PosDef pos) in members)
         {
-            Ground.ToWorld(u / Ground.CellSize, v / Ground.CellSize, out float x, out float y);
-            world.Add((type, x, y, rot));
+            Ground.ToWorld(pos.U / Ground.CellSize, pos.V / Ground.CellSize, out float x, out float y);
+            world.Add((type, x, y, pos));
             cx += x;
             cy += y;
         }
@@ -570,11 +538,14 @@ public static partial class DungeonServer
         cy /= world.Count;
         if (!PackBase(s, fromEnd, cx, cy, out float bx, out float by, out float speed)) return 0;
         int made = 0;
-        foreach ((string type, float x, float y, float rot) in world)
+        foreach ((string type, float x, float y, DungeonMapData.PosDef pos) in world)
         {
             float fromX = bx + (x - cx);
             float fromY = by + (y - cy);
-            if (Spawn(s, type, x, y, rot, room, true, false, 0, now, log, false, (fromX, fromY, speed)) != 0) made++;
+            SpawnAlsoWithUnit(s, pos, room, true, now, log);
+            int id = Spawn(s, type, x, y, pos.Rot, room, true, false, 0, now, log, false, (fromX, fromY, speed));
+            LimitBullets(s, id, pos);
+            if (id != 0) made++;
         }
         return made;
     }

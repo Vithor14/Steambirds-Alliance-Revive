@@ -70,6 +70,8 @@ public sealed class WorldSettings
     public bool BossArenas { get; set; } = true;
     public float BossArenaSize { get; set; } = 36f;
     public float BossArenaMinDistance { get; set; } = 150f;
+    // No ordinary enemy group spawns closer than this to the sides of a boss arena, or of a live event boss's (WorldServer.Sites.cs).
+    public float BossArenaSafeZone { get; set; } = SteambirdsShared.WorldFileEnsure.BossArenaSafeZoneDefault;
     public Dictionary<string, ArenaSettings> BossArenaBosses { get; set; } = new Dictionary<string, ArenaSettings>(StringComparer.OrdinalIgnoreCase);
 
     // Island mission ("Kill N remaining bosses guarding Meowza"): every boss the zones keep whose unit tier is at least
@@ -381,6 +383,7 @@ public static class WorldSettingsFile
         s.EdgeNexusDistance = Math.Clamp(s.EdgeNexusDistance, 0f, 300f);
         s.BossArenaSize = Math.Clamp(s.BossArenaSize, 24f, 240f);
         s.BossArenaMinDistance = Math.Clamp(s.BossArenaMinDistance, 0f, 600f);
+        s.BossArenaSafeZone = Math.Clamp(s.BossArenaSafeZone, SteambirdsShared.WorldFileEnsure.BossArenaSafeZoneMin, 300f);
         s.MeowzaGuardMinTier = Math.Clamp(s.MeowzaGuardMinTier, 1, 10);
         s.EventBossChance = Math.Clamp(s.EventBossChance, 0f, 1f);
         s.EventBossCheckSeconds = Math.Clamp(s.EventBossCheckSeconds, 10f, 86400f);

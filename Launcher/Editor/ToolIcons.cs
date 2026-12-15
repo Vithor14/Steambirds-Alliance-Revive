@@ -3,8 +3,12 @@ using SteambirdsLauncher.UI;
 
 namespace SteambirdsLauncher.Editor;
 
-// The groups of the tool palette and their colors, and the small icon of each tool (drawn here on a 16 x 16 grid).
-internal enum ToolGroup { Select, Terrain, Access, Gates, Content, Markers }
+// The groups of the tool palette and their colors, and the small icon of each tool (drawn here on a 16 x 16 grid). Logic is
+// the group of the Script tab: it has no tool, only categories.
+internal enum ToolGroup { Select, Terrain, Access, Gates, Content, Markers, Logic }
+
+// Icons of the categories of the right panel that no tool puts on the map.
+internal enum Mark { Decoration, Building, Rules, Variables, Settings, Steps }
 
 internal static class ToolIcons
 {
@@ -28,9 +32,58 @@ internal static class ToolIcons
             ToolGroup.Gates => Color.FromArgb(226, 110, 96),
             ToolGroup.Content => Color.FromArgb(176, 134, 232),
             ToolGroup.Markers => Color.FromArgb(98, 162, 236),
+            ToolGroup.Logic => Color.FromArgb(76, 190, 180),
             _ => Theme.P.Accent
         };
         return Theme.Dark ? tone : Theme.Blend(tone, Color.Black, 0.2f);
+    }
+
+    public static void Draw(Graphics g, Mark mark, Rectangle box, Color color)
+    {
+        GraphicsState state = g.Save();
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.TranslateTransform(box.X, box.Y);
+        g.ScaleTransform(box.Width / 16f, box.Height / 16f);
+        using var pen = new Pen(color, 1.5f) { LineJoin = LineJoin.Round };
+        using var thin = new Pen(color, 1.1f);
+        using var fill = new SolidBrush(color);
+        using var soft = new SolidBrush(Color.FromArgb(90, color));
+
+        switch (mark)
+        {
+            case Mark.Decoration:                                   // a picture: sun and hills
+                g.DrawRectangle(pen, 1.5f, 2.5f, 13, 11);
+                g.FillEllipse(fill, 9.5f, 4.5f, 3, 3);
+                g.DrawLines(pen, Points(1.5f, 12, 5.5f, 7.5f, 9, 11, 11, 9.5f, 14.5f, 13));
+                break;
+            case Mark.Building:
+                g.FillRectangle(soft, 3, 7, 10, 7.5f);
+                g.DrawRectangle(pen, 3, 7, 10, 7.5f);
+                g.DrawLines(pen, Points(1, 8, 8, 1.5f, 15, 8));
+                g.FillRectangle(fill, 6.6f, 10, 2.8f, 4.5f);
+                break;
+            case Mark.Rules:                                        // a bolt: when this, do that
+                g.FillPolygon(fill, Points(9.5f, 0.5f, 3, 9, 7.4f, 9, 6, 15.5f, 13, 6.5f, 8.4f, 6.5f));
+                break;
+            case Mark.Variables:                                    // x =
+                g.DrawLine(pen, 1.5f, 4.5f, 7, 11.5f);
+                g.DrawLine(pen, 7, 4.5f, 1.5f, 11.5f);
+                g.DrawLine(pen, 9.5f, 6.3f, 15, 6.3f);
+                g.DrawLine(pen, 9.5f, 9.7f, 15, 9.7f);
+                break;
+            case Mark.Settings:                                     // three sliders
+                foreach ((float y, float knob) in new[] { (3.5f, 10f), (8f, 5f), (12.5f, 8.5f) })
+                {
+                    g.DrawLine(thin, 1.5f, y, 14.5f, y);
+                    g.FillEllipse(fill, knob - 2.2f, y - 2.2f, 4.4f, 4.4f);
+                }
+                break;
+            case Mark.Steps:
+                g.FillPolygon(soft, Points(1.5f, 14.5f, 1.5f, 11, 6, 11, 6, 7.2f, 10.5f, 7.2f, 10.5f, 3.4f, 14.5f, 3.4f, 14.5f, 14.5f));
+                g.DrawLines(pen, Points(1.5f, 11, 6, 11, 6, 7.2f, 10.5f, 7.2f, 10.5f, 3.4f, 14.5f, 3.4f));
+                break;
+        }
+        g.Restore(state);
     }
 
     // Draws the icon of a tool in "box" (any size; the drawing is on a 16 x 16 grid).

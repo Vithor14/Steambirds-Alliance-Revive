@@ -270,6 +270,10 @@ public static partial class DungeonServer
         else if (s.Data != null)
             Enemies.SetMaxEnemies(s.Server, s.Connection, Role, DungeonUnitCap(s), now);
 
+        // The map's own bullet limit ("values.maxBulletsPerSecond"; 0 = none). Without it, the host's (dungeons.json).
+        float? bulletLimit = s.Data?.File.Values != null && s.Data.File.Values.TryGetValue("maxBulletsPerSecond", out float limit) ? limit : null;
+        Enemies.SetBulletLimit(s.Server, s.Connection, Role, bulletLimit, now);
+
         int pieces = 0;
         foreach (GateState gate in s.Gates)
         {
@@ -281,10 +285,11 @@ public static partial class DungeonServer
         if (s.Data?.File.Values != null) s.Data.File.Values.TryGetValue("tier", out tier);
         SpawnBuildings(s, now, log);
         SpawnDrill(s, now, log);
-        SpawnStands(s, now, log);
+        SpawnAlsoAtStart(s, now, log);
         s.Script?.Start(now);
         Chat(s, s.Entry.Label + (tier > 0f ? " (tier " + tier.ToString("0", Inv) + ")" : "") + (s.Procedural != null ? ", layout " + s.Procedural.Info.Seed : "") + ". Commands: /dungeonhelp");
         if (s.Notice.Length > 0) Chat(s, s.Notice);
+        if (s.Data?.Notice.Length > 0) Chat(s, s.Data.Notice);
         log("DUNGEON", "[dungeon] " + s.Entry.Label + " started: " + pieces + " wall piece(s) in " + s.Gates.Count + " gate(s)");
         Tick(s, now, log);
     }
@@ -305,8 +310,9 @@ public static partial class DungeonServer
         }
         foreach (DungeonMapData.PlacedUnits placed in groups)
         {
-            bool stands = data.Types.TryGetValue(placed.Type, out Enemies.EnemyType? type) && type.Stand.Length > 0;
-            units += (placed.Pos?.Count ?? 0) * (stands ? 2 : 1);
+            // A unit with a formation is that many units: the cap has room for them, so the map's own units all fit.
+            int size = 1 + (Enemies.FormationBornWith(data.Key(placed.Type))?.Expand().Count(slot => !slot.Summoned) ?? 0);
+            units += placed.Pos?.Sum(pos => pos.Also != null ? size + 1 : size) ?? 0;
         }
         return units;
     }

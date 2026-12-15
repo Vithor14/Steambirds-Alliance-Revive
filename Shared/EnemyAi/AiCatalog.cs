@@ -186,6 +186,8 @@ public static class AiCatalog
         new AiOption("healthBelow", "Health below (0-1)", "True when the health fraction is at or under the value (0.5 = half)."),
         new AiOption("healthAbove", "Health above (0-1)", "True when the health fraction is at or over the value."),
         new AiOption("recentlyHit", "Was hit in the last (s)", "True when the unit took damage in the last value seconds. The hit that just made the unit enter this state still counts, so a transition back into the same state would fire at once. Use \"Hit since this state started\" for a new hit."),
+        new AiOption("recentlyHealed", "Healed in the last (s)",
+            "True when the unit got health back, or gave health to another unit (a repair drone), in the last value seconds."),
         new AiOption("hitInState", "Hit since this state started",
             "True when the unit took damage after this state started. The hit that caused the transition into the state does not count, so a transition back into the same state runs once per new hit (it summons again and the timer starts over)."),
         new AiOption("facingTarget", "Facing the player (degrees)", "True when the player is inside this angle in front of the unit."),

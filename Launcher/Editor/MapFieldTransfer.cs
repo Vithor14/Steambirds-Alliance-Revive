@@ -73,7 +73,7 @@ internal static class MapFieldTransfer
         Dict("areas", "Areas", "areas"),
         Rows("collisions", "Invisible walls", "", new[] { "collisions" }),
         Dict("lines", "Lines (v)", "lines"),
-        Dict("values", "Values", "values"),
+        Dict("values", "Variables", "values"),
         Dict("routes", "Routes", "routes"),
         Rows("checkpoints", "Checkpoints", "name", new[] { "checkpoints" }),
         Rows("signs", "Signs", "", new[] { "signs" }),
