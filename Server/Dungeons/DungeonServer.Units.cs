@@ -17,8 +17,7 @@ public static partial class DungeonServer
     // Creates one unit of a map type. Enemies that must die to clear the room go to the room group; chests, walls,
     // invulnerable and still things go to the extra group. Returns the shortId (0 = not created).
     private static int Spawn(Session s, string type, float x, float y, float rotation, RoomState room, bool waiting,
-        bool forceRoomGroup, int summonedBy, double now, Action<string, string> log, bool neverCounts = false,
-        (float X, float Y, float Speed)? flyFrom = null)
+        bool forceRoomGroup, int summonedBy, double now, Action<string, string> log, bool neverCounts = false)
     {
         if (s.Data == null || !s.Data.HasType(type)) return 0;
         Enemies.EnemyType? t = Enemies.GetEnemyType(s.Data.Key(type));
@@ -39,20 +38,11 @@ public static partial class DungeonServer
             !string.Equals(Enemies.TypeFlight(t), "idle", StringComparison.OrdinalIgnoreCase)));
         string group = counts ? room.Group : room.Extra;
 
-        float fromX = x;
-        float fromY = y;
-        float arriveSpeed = 0f;
-        bool arriving = flyFrom != null || TryDigApproach(s, t, x, y, out fromX, out fromY, out arriveSpeed);
-        if (flyFrom != null)
-        {
-            fromX = flyFrom.Value.X;
-            fromY = flyFrom.Value.Y;
-            arriveSpeed = flyFrom.Value.Speed;
-        }
+        bool arriving = TryArrivalStart(t, x, y, out float fromX, out float fromY);
         int id = Enemies.CreateFromScript(s.Server, s.Connection, Role, s.Data.Key(type), arriving ? fromX : x, arriving ? fromY : y,
             rotation, group, room.Area, null, now, log);
         if (id == 0) return 0;
-        if (arriving) Enemies.BeginArrival(s.Connection, id, x, y, arriveSpeed);
+        if (arriving) Enemies.BeginArrival(s.Connection, id, x, y, ArrivalSpeed(s, t));
         else if (waiting) Enemies.SetAsleep(s.Connection, id, true, 0f);
         else if (counts) Enemies.ForceAggro(s.Connection, id);   // waves and summons hunt the player at once
 
@@ -68,6 +58,25 @@ public static partial class DungeonServer
             NextSummonAt = now + (extras.PeriodicSummon?.Seconds ?? 0f)
         };
         return id;
+    }
+
+    // Where a unit whose type has "arrive" appears: beside its point (x, y), on the side the type says (Shared\Maps\ArriveDirections.cs).
+    private static bool TryArrivalStart(Enemies.EnemyType type, float x, float y, out float fromX, out float fromY)
+    {
+        fromX = x;
+        fromY = y;
+        if (!SteambirdsShared.ArriveDirections.TryOffset(type.Arrive, out float du, out float dv)) return false;
+        Ground.ToWorld(du / Ground.CellSize, dv / Ground.CellSize, out float dx, out float dy);
+        fromX += dx;
+        fromY += dy;
+        return true;
+    }
+
+    private static float ArrivalSpeed(Session s, Enemies.EnemyType type)
+    {
+        if (type.ArriveSpeed > 0f) return type.ArriveSpeed;
+        return s.Data?.File.Values != null && s.Data.File.Values.TryGetValue("flyInSpeed", out float speed) && speed > 0f
+            ? speed : SteambirdsShared.ArriveDirections.DefaultSpeed;
     }
 
     // Positions, deaths and the timed things of the tracked units.

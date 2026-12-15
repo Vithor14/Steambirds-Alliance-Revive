@@ -56,7 +56,7 @@ From the review (the same points the frames agree with):
    - at the end of the route.
    Rooms with `"wakes": "drill"` wake when the drill is inside their area (the map with no drill wakes them when the player comes in, as before).
    The numbers are in the map's `values` (`drillSecondsToBreakOneRock` 30, `drillDistanceBeforeItStarts` 24, `drillSecondsBeforeItStarts` 5, `drillHeadReach` 6, `drillSameWallDistance` 3.2); the speed is the unit's.
-   Since 0.15.0 the keys are spelled out in plain words. A map saved with the older names (`drillDigSeconds`, `drillStartRadius`, `drillStartDelay`, `drillHealPerSecond`, `drillHealRadius`, `drillHealCallRadius`, `drillHealCost`, `drillMissileSpeed`, `drillMissileGap`, `drillFlySpeed`, `drillPopSpeed`, `drillMineRadius`, `drillMineFraction`, `drillTurretBallSpeed`, `drillSecondsBetweenTurretBalls`) still works: the server reads the new name first and the old one when the new one is missing.
+   Since 0.15.0 the keys are spelled out in plain words. A map saved with the older names (`drillDigSeconds`, `drillStartRadius`, `drillStartDelay`, `drillHealPerSecond`, `drillHealRadius`, `drillHealCallRadius`, `drillHealCost`, `drillMissileSpeed`, `drillMissileGap`, `drillPopSpeed`, `drillMineRadius`, `drillMineFraction`, `drillTurretBallSpeed`, `drillSecondsBetweenTurretBalls`) still works: the server reads the new name first and the old one when the new one is missing. The fly-in speed is not one of them: `drillFlyInSpeed` and `drillFlySpeed` are no longer read, units fly in at `flyInSpeed`.
 2. **Threat to the drill (04/12; map settings and AI files since 0.17.0).** Ancient turrets, their missiles and magnet bombs have `attacks: "escortmission"`
    in the map's `types`: the drill takes the players' place for them. The client's AI bullets are not authoritative against a green-team unit, so the
    server applies `targetDamage` / `targetDamageShare`. Every turret position has `also` {`escortturretpillar`, `rot` 180, `atStart`}: the stone tower
@@ -76,7 +76,7 @@ From the review (the same points the frames agree with):
    fly up to the drone; it does not come on its own. The numbers are map `values`, edited in the map editor's Script tab, Variables (only a map that has a drill carries them; selecting one says what it does and what the server uses without it).
 5. **Enemies and mines (14/12).** A room with `"wakes": "drill"` stays empty until the drill is inside its area: then its enemies appear where the map
    puts them and wake, however far ahead the pilots are flying (the stone towers of its turrets stand from the start). A room with `"wakes": "onEnter"`
-   is set up as the pilots come near, like any dungeon's. Nothing flies or pops in unless a type says so (`arrive`). Since the drill passes most rooms by, what is left alive piles up, and the walls and towers are units too: an
+   is set up as the pilots come near, like any dungeon's. Nothing flies in unless a type says so (`arrive`: the side it comes from, `docs/map-format.md`). Since the drill passes most rooms by, what is left alive piles up, and the walls and towers are units too: an
    instance takes every unit its map places (every dungeon does, `docs/dungeon-tuning.md`).
    A mine wears nothing while it waits. Its AI (`dungeon_rescue_escortbomb`): with the drill within 3.5 it shows the game's double red ring
    (`weakspot_stateful`); within 3 it leaves its place and flies at the drill (speed 3), and within 1.5 it blows up for `targetDamageShare` of the

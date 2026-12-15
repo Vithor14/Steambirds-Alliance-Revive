@@ -28,7 +28,7 @@ internal static class VariableHelp
         ["drillGreenCircleOnTheDrill"] = E("Heal radius", "The drill's green circle. The drone heals only while it stays inside this. detectionZoneFriendly_1 is about 4, _2 about 7, _3 about 11. Set the drill's Visual effect to the same ring.", "4"),
         ["drillGreenCircleOnTheDrone"] = E("Call radius", "A repair drone's green circle. A pilot entering it sends the drone to the drill. Use the same size as the drone's Visual effect.", "4"),
         ["drillDroneHealthSpentPerHealPoint"] = E("Heal cost", "Health the drone spends for each point it restores. 1 = it can heal only as much as it has.", "1"),
-        ["drillFlyInSpeed"] = E("Fly-in speed", "How fast grunts and spotters fly from an end of the route to their point.", "10"),
+        ["flyInSpeed"] = E("Fly-in speed", "How fast a unit whose type has Flies in from flies before it slows down. A unit type may set its own.", "30"),
         ["freeWakeDistance"] = E("Free enemy wake distance", "How close a plane has to be, in world units, before an enemy of no room wakes up and fights. A hit wakes it too.", "24"),
         ["tier"] = E("Dungeon tier", "Difficulty tier of the dungeon (1 to 10): the level of its loot and of its enemies. Map tab, Dungeon, edits it too.", "5"),
         ["bossTerritory"] = E("Boss room territory", "Only when the boss room used another territory in the original dungeon. Map tab, Dungeon, edits it too.", ""),
@@ -46,7 +46,6 @@ internal static class VariableHelp
         ["drillHealRadius"] = "drillGreenCircleOnTheDrill",
         ["drillHealCallRadius"] = "drillGreenCircleOnTheDrone",
         ["drillHealCost"] = "drillDroneHealthSpentPerHealPoint",
-        ["drillFlySpeed"] = "drillFlyInSpeed",
     };
 
     // Values of The Dig nothing reads any more: its mines and turret missiles are AI files now (Enemy AI tab).
@@ -57,11 +56,15 @@ internal static class VariableHelp
         "drillMissileGap", "drillSecondsBetweenTurretBalls", "drillPopSpeed", "drillMineRadius", "drillMineFraction"
     };
 
+    // The fly-in speed of The Dig before units flew in from a side of their own point.
+    private static readonly HashSet<string> OldFlyIn = new HashSet<string> { "drillFlyInSpeed", "drillFlySpeed" };
+
     // What to show under the form of the selected value. Empty for a value that is not one of the drill's.
     public static string Describe(string? name)
     {
         if (string.IsNullOrEmpty(name)) return "";
         if (Unread.Contains(name)) return L.T("Nothing reads this value any more: the mines and the turret missiles are AI files now (Enemy AI tab).");
+        if (OldFlyIn.Contains(name)) return L.T("Nothing reads this value any more: units fly in at flyInSpeed.");
         if (Entries.TryGetValue(name, out Entry? entry))
             return L.T(entry.Label) + "\n" + L.T(entry.Help) + (entry.Default.Length > 0 ? "\n" + L.F("Without this value the server uses {0}.", entry.Default) : "");
         if (OlderNames.TryGetValue(name, out string? current))

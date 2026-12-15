@@ -243,8 +243,6 @@ public static partial class DungeonServer
     {
         room.Spawned = true;
         int created = 0;
-        var fromEnd = new List<(string Type, DungeonMapData.PosDef Pos)>();
-        var fromStart = new List<(string Type, DungeonMapData.PosDef Pos)>();
         foreach (DungeonMapData.PlacedUnits p in room.Encounter.Enemies ?? new List<DungeonMapData.PlacedUnits>())
         {
             if (!string.IsNullOrWhiteSpace(p.Wakes))
@@ -252,19 +250,12 @@ public static partial class DungeonServer
                 s.Deferred.Add((room, p));
                 continue;
             }
-            string arrive = "";
-            if (s.Data != null && s.Data.Types.TryGetValue(p.Type, out Enemies.EnemyType? type))
-                arrive = (type.Arrive ?? "").Trim();
             foreach (DungeonMapData.PosDef pos in p.Pos ?? new List<DungeonMapData.PosDef>())
             {
                 if (pos.Delay > 0f) room.Later.Add((p.Type, pos));
-                else if (arrive == "end") fromEnd.Add((p.Type, pos));
-                else if (arrive == "start") fromStart.Add((p.Type, pos));
                 else if (Place(s, p.Type, pos, room, true, false, now, log) != 0) created++;
             }
         }
-        created += SpawnPack(s, room, fromEnd, true, now, log);
-        created += SpawnPack(s, room, fromStart, false, now, log);
         if (created > 0 || room.HasWaves || room.Later.Count > 0)
             log("DUNGEON", "[dungeon] room '" + room.Name + "' set up: " + created + " unit(s) waiting" +
                 (room.Later.Count > 0 ? ", " + room.Later.Count + " to appear later" : "") +

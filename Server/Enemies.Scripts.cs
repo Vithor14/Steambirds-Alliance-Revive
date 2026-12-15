@@ -467,8 +467,8 @@ public static partial class Enemies
         }
     }
 
-    // The Dig: the unit was created at the far point and flies to (destX, destY), its placed point, at "speed".
-    // It does not shoot until it gets there. speed 0 uses its own top speed, or 8 when that is 0.
+    // The unit was created away from its point and flies to (destX, destY), that point, at "speed", slowing down as it gets
+    // there (Enemies.Ai.cs). It does not shoot until then.
     public static void BeginArrival(NetConnection connection, int shortId, float destX, float destY, float speed)
     {
         lock (Game.Lock)
@@ -485,9 +485,13 @@ public static partial class Enemies
             enemy.Asleep = false;
             enemy.Aggro = false;
             enemy.ActiveAt = 0;
-            enemy.Vel = speed > 0f ? speed : Math.Max(enemy.VelMax, 8f);
+            enemy.Vel = speed;
+            enemy.Rot = HeadingTo(destX - enemy.X, destY - enemy.Y);
         }
     }
+
+    // The rotation that points along (dx, dy): 0 = +Y, clockwise.
+    private static float HeadingTo(float dx, float dy) => (MathF.Atan2(dx, dy) * 180f / MathF.PI + 360f) % 360f;
 
     // The destination of a "drill" unit and whether it stands still now (DungeonServer.Drill.cs sets both every tick).
     public static void SetDrillTarget(NetConnection connection, int shortId, float x, float y, bool hold)

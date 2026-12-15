@@ -3,3 +3,11 @@
 **Status: not released.** Changes for 0.17.1 go here until the release.
 
 Base: 0.17.0 (14/12/2026). Client **201219.1413**. Steambirds Quieter **1.37.0**.
+
+## Dungeons and map editor
+
+- **Flies in from** (map editor, unit type) now names a side of the unit's own point: **From V+**, **From V-**, **From U+** or **From U-**. The unit appears 100 units away on that side, flies straight to its point and slows down to its own speed as it gets there, so it takes the same time wherever the point is. Before, it came from an end of The Dig's route, and the time depended on where the point was.
+- It works in every dungeon, not only on a map with a drill, and the fields are now in their own *Flying in* section of the Combat tab.
+- A unit that does not move on its own (a turret) flies in too.
+- The default speed before slowing down is 30 (it was 10). The map value is now `flyInSpeed`; `drillFlyInSpeed` is no longer read.
+- Maps made with 0.17.0: `end` and `rocket` are read as V+, `start` as V-. `ends` (alternating) and `pop` are gone: those units appear at their point.

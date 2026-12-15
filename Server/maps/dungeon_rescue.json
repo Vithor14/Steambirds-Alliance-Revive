@@ -438,7 +438,7 @@
     "drillGreenCircleOnTheDrill": 4,
     "drillGreenCircleOnTheDrone": 4,
     "drillDroneHealthSpentPerHealPoint": 1,
-    "drillFlyInSpeed": 10
+    "flyInSpeed": 30
   },
   "checkpoints": [
     {

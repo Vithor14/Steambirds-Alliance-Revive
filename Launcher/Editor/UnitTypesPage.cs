@@ -419,6 +419,17 @@ internal sealed class UnitTypesPage : EditorPage
         yield return Number("fireRateMultiplier", "Fire rate multiplier", "Multiplies how often the unit shoots (2 = twice as often).");
         yield return Number("damageMultiple", "Damage multiplier", "Multiplies the damage of its bullets.");
 
+        yield return FieldSpec.Header("Flying in");
+        yield return new FieldSpec("arrive", "Flies in from", FieldKind.Choice)
+        {
+            Choices = () => SteambirdsShared.ArriveDirections.All,
+            AllowEmpty = true,
+            PlainIds = true,
+            ChoiceLabel = ArriveLabel,
+            Help = "Empty = it appears at its point. Otherwise it appears 100 units away from that point, on the side chosen (on the editor's map V+ is up, V- down, U+ right and U- left), flies straight to it and slows down to its own speed as it gets there. It does not shoot on the way."
+        };
+        yield return Number("arriveSpeed", "Flying in speed", "How fast it flies before it slows down. Empty = the map's flyInSpeed (30).");
+
         // How the unit moves, when it shoots, which guns and when it blows up are made in the Enemy AI editor (the "Enemy AI"
         // tab of this page opens it). What stays here is what an AI file does not say.
         yield return FieldSpec.Header("Shooting");
@@ -454,29 +465,18 @@ internal sealed class UnitTypesPage : EditorPage
 
         yield return FieldSpec.Fold("Escort missions");
         yield return Number("drillFollowDistance", "Drill follows at", "A boss that backs down the tunnel on its route: the drill does not stop for its fight, it follows and only waits when it gets this close behind; the unit moves only while the drill is about that close. Empty = the drill stops for it as usual.");
-        yield return new FieldSpec("arrive", "Flies in from", FieldKind.Choice)
-        {
-            Choices = () => new[] { "end", "start", "ends", "rocket", "pop" },
-            AllowEmpty = true,
-            PlainIds = true,
-            ChoiceLabel = DigArriveLabel,
-            Help = "Empty = it waits at its point, like in any dungeon. End = the pack flies in from past the far end of the drill route. Start = from before the entrance. Ends = alternates those two. Rocket = from past the far end, fast. Pop = a short rise just before the point."
-        };
-        yield return Number("arriveSpeed", "Flying in speed", "How fast a unit with Flies in from comes in. Empty = the map's drillFlyInSpeed (10).");
-
         yield return FieldSpec.Fold("Built-in behaviors (escort and patrol)");
         yield return new FieldSpec("route", "Route", FieldKind.EditableChoice) { Choices = Context.RouteNames, Help = "Route (Objects tab) a unit with the route flight follows: its behavior, or the built-in route flight of its AI." };
         yield return new FieldSpec("routeStops", "Stops at the route's end", FieldKind.Bool) { Help = "On: the route is flown once, from its first point to its last one, where the unit stays, turned the way it arrived. Off: round and round." };
         yield return new FieldSpec("target", "Target of the behavior", FieldKind.Text) { Help = "Name of a point, group or unit type the unit goes for (the built-in escort and patrol behaviors of the map; an AI has no escort or patrol mode). A unit whose target is the drill of The Dig is a repair drone that heals it." };
     }
 
-    private static string DigArriveLabel(string id) => id switch
+    private static string ArriveLabel(string id) => SteambirdsShared.ArriveDirections.Normalize(id) switch
     {
-        "end" => L.T("From the far end (a pack)"),
-        "start" => L.T("From the entrance"),
-        "ends" => L.T("Alternating ends"),
-        "rocket" => L.T("Rocket from the far end"),
-        "pop" => L.T("Pops up out of the floor"),
+        "v+" => L.T("From V+"),
+        "v-" => L.T("From V-"),
+        "u+" => L.T("From U+"),
+        "u-" => L.T("From U-"),
         _ => id
     };
 

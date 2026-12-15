@@ -234,6 +234,7 @@ internal static class MapEditorHelp
             "## Combat tab",
             "- Role: boss (a boss health bar, counts as a boss kill), mini-boss, invulnerable (scenery, walls), wakes up when hit, free (no room), and does not count to clear the room.",
             "- Health and speed: the starting and the maximum health, and the multipliers of health, speed, turning, fire rate and damage. 2 is double.",
+            "- Flying in: the unit appears 100 units from its point, on the side chosen (V+, V-, U+ or U-), flies to it and slows down as it gets there. Empty = it appears at its point.",
             "- Shooting: the delay of the first shot, free aim (the guns aim at the player by themselves), homing bullets, the bullet limit (inherited, none, or its own), the shot range and the contact radius.",
             "- Attacks another unit: a unit type it goes for instead of the players. With one chosen, say how much it hurts it, in points of health or as a percentage of its health.",
             "- Escort missions, and Built-in behaviors (escort and patrol): closed until you open them, or already open when the type uses them.",

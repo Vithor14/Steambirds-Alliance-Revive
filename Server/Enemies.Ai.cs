@@ -280,6 +280,34 @@ public static partial class Enemies
         if (inst.Tracks.TryGetValue(connection.RemoteUniqueIdentifier, out PlayerTrack? t)) t.HasSample = false;
     }
 
+    private const float ArriveBrakeDistance = 30f;   // the last stretch of a flight in, where it slows down
+    private const float ArriveMinSpeed = 4f;         // a unit that does not move on its own still gets to its point
+
+    // A straight flight to DestX/DestY at ArriveSpeed that slows down to the unit's own speed over the last stretch.
+    private static void FlyIn(Enemy enemy, float dt)
+    {
+        float dx = enemy.DestX - enemy.X;
+        float dy = enemy.DestY - enemy.Y;
+        float left = MathF.Sqrt(dx * dx + dy * dy);
+        float fast = enemy.ArriveSpeed;
+        float own = Math.Min(fast, Math.Max(enemy.VelMax, ArriveMinSpeed));
+        float speed = MathF.Sqrt(own * own + (fast * fast - own * own) * Math.Min(1f, left / ArriveBrakeDistance));
+        if (left <= speed * dt)
+        {
+            enemy.X = enemy.DestX;
+            enemy.Y = enemy.DestY;
+            enemy.Vel = Math.Min(own, enemy.VelMax);
+            enemy.Arriving = false;
+            enemy.HasDest = false;
+            enemy.Aggro = true;
+            return;
+        }
+        enemy.X += dx / left * speed * dt;
+        enemy.Y += dy / left * speed * dt;
+        enemy.Rot = HeadingTo(dx, dy);
+        enemy.Vel = speed;
+    }
+
     // Plane flight: picks a destination point according to the behavior, turns at most MaxTurn degrees
     // per second and accelerates between the minimum and maximum speed. Rotation 0 = +Y, positive = clockwise.
     private static void Think(Instance inst, Enemy enemy, float dt, double now, Action<string, string> log)
@@ -288,6 +316,13 @@ public static partial class Enemies
         {
             // The AI has not started: a shield its first state asks for already holds.
             HoldSpawnShield(enemy, now);
+            return;
+        }
+
+        // Still flying in to its point (before the "idle" test: a turret flies in too). No shooting until it gets there.
+        if (enemy.Arriving)
+        {
+            FlyIn(enemy, dt);
             return;
         }
 
@@ -302,28 +337,6 @@ public static partial class Enemies
         float dx = inst.PlayerX - enemy.X;
         float dy = inst.PlayerY - enemy.Y;
         float dist = MathF.Sqrt(dx * dx + dy * dy);
-
-        // The Dig: still flying in from an end of the route. No shooting until it reaches the placed point.
-        if (enemy.Arriving)
-        {
-            float adx = enemy.DestX - enemy.X;
-            float ady = enemy.DestY - enemy.Y;
-            float ad = MathF.Sqrt(adx * adx + ady * ady);
-            float speed = enemy.ArriveSpeed > 0f ? enemy.ArriveSpeed : Math.Max(enemy.VelMax, 8f);
-            if (ad <= 2.2f)
-            {
-                enemy.X = enemy.DestX;
-                enemy.Y = enemy.DestY;
-                enemy.Vel = 0f;
-                enemy.Arriving = false;
-                enemy.HasDest = false;
-                enemy.Aggro = true;
-                return;
-            }
-            AiMotion.Steer(ref enemy.X, ref enemy.Y, ref enemy.Rot, ref enemy.Vel, enemy.DestX, enemy.DestY, speed,
-                speed, speed, Math.Max(enemy.MaxTurn, 270f), false, dt);
-            return;
-        }
 
         // Waiting in place (pre-placed by the script): does not move, turn or aim.
         if (enemy.Asleep)

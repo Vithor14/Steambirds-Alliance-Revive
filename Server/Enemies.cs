@@ -94,10 +94,10 @@ public static partial class Enemies
         // (a short ring of bullets), so it can hurt. For a mine, pick a "visualEffect" ring (detectionZone_1..3) that matches.
         public float ContactRadius { get; set; } = 1.4f;
         public float ShotRange { get; set; }
-        // The Dig. "ends": flies in from the start or the far end of the route and stops at its point. "rocket": the
-        // same, always from the far end and fast (the mines). Empty = it appears where it was placed.
+        // Dungeons. The side it flies in from to its point: "v+", "v-", "u+" or "u-" (Shared\Maps\ArriveDirections.cs).
+        // Empty = it appears where it was placed.
         public string Arrive { get; set; } = "";
-        // How fast a unit with "arrive" flies in (0 = 10).
+        // How fast a unit with "arrive" flies before it slows down (0 = the map's "flyInSpeed", else 30).
         public float ArriveSpeed { get; set; }
         // The unit also shoots its guns that deal no damage, all the time it is awake: they only draw something (the fire
         // behind The Dig's turret missiles).
@@ -374,7 +374,7 @@ public static partial class Enemies
         public bool DrillHold;
         public float DestX;
         public float DestY;
-        // Flying in to Home (The Dig): from the start or the far end of the route, then it fights from there.
+        // Flying in to Home (a unit type with "arrive"), then it fights from there.
         public bool Arriving;
         public float ArriveSpeed;
         // The unit this one goes for right now (its type "attacks" it); null = the pilots. Set each tick.
