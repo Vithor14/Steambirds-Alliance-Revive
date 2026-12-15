@@ -15,7 +15,7 @@
       "move": {
         "mode": "approach",
         "speed": 1,
-        "topSpeed": 1
+        "topSpeed": 4
       },
       "fire": {
         "enabled": false

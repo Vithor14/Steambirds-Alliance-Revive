@@ -60,6 +60,9 @@ A full world refused new units one at a time, so a Time Ghost could come with th
 
 **Removed: "In the open world it replaces a group of its own pieces"** (Formation tab, `wholeGroup`), which the rule above replaces.
 
+**Robo Bomber.**
+Its five bombs land on an arc that curves to one side, instead of a straight line in front of it.
+
 ## Open world
 
 **Safe zone around the boss arenas.**
@@ -111,7 +114,7 @@ The towers, the mines, the turret missiles and the green circle were rules of th
 Every turret position creates a stone tower on the same spot, there from the start, its square top upright.
 
 **Turret missiles.**
-They trail fire again instead of looking like a fireball, fly at the drill through walls and can be shot down.
+A turret launches one every 7 seconds. They fly at the drill through walls at speed 4, trail fire again instead of looking like a fireball and can be shot down.
 
 **Mines.**
 No effect on the floor before them. When the drill is within 3.5 a mine shows the game's double red ring; within 3 it flies at the drill and blows up on touching it, for 5 percent of its health. A pilot right on top of one sets it off too.

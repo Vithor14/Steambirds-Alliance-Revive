@@ -62,8 +62,8 @@ From the review (the same points the frames agree with):
    server applies `targetDamage` / `targetDamageShare`. Every turret position has `also` {`escortturretpillar`, `rot` 180, `atStart`}: the stone tower
    (art `EnemyAncientTurretPillarPrefab`) is in the world from the start and its square top is upright on the screen. Its rock looks darker than in the
    videos: the colors are in the model and the server cannot change them. A turret does not use its gun (a muzzle marker that deals 0): its AI
-   (`dungeon_rescue_escortturret` / `...strong`) summons `escortturretmissile` every 3.2 seconds while the drill is in reach (16 / 18). The missile's AI
-   flies at 1 unit a second through walls and blows up on the drill for 20. A pilot can shoot it down on the way; the drill then takes nothing. The
+   (`dungeon_rescue_escortturret` / `...strong`) summons `escortturretmissile` every 7 seconds while the drill is in reach (16 / 18). The missile's AI
+   flies at 4 units a second through walls and blows up on the drill for 20. A pilot can shoot it down on the way; the drill then takes nothing. The
    missile's own gun deals no damage: fired all the time (`drawsHarmlessGuns`), it is the fire that trails behind it.
 3. **Defeat and victory (done in code, 04/12).** The drill dies: the death unit appears, the chat says the mission is lost, and after 8 seconds everyone
    goes back to the Nexus. The run is not marked complete, so the Legendary Supplies do not finish it once the drill is dead. While the drill lives,

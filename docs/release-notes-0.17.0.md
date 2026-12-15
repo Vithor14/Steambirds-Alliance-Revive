@@ -14,7 +14,7 @@ On top of 0.16.0. Client **201219.1413** is unchanged. Plugin **Steambirds Quiet
 ## The Dig and dungeons
 
 - Enemies and turrets that never appeared are back; enemies appear when the drill reaches their room.
-- Turrets stand on stone towers, their missiles can be shot down, mines and healing show the game's signs, and the Buried Guardian backs down the last tunnel.
+- Turrets stand on stone towers and launch a faster missile every 7 seconds that can be shot down, mines and healing show the game's signs, and the Buried Guardian backs down the last tunnel.
 - Dungeons no longer lose enemies to the unit limit.
 
 ## Formations and open world
@@ -22,6 +22,7 @@ On top of 0.16.0. Client **201219.1413** is unchanged. Plugin **Steambirds Quiet
 - A unit with a formation always comes with it, and formations and bosses are born whole.
 - No ordinary group spawns next to a boss arena (the host sets the distance).
 - The Ghost Train has its cars and a straight track.
+- The Robo Bomber's bombs land on an arc.
 
 The fights and the rules of The Dig are reconstructions.
 

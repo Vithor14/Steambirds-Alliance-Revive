@@ -11,12 +11,36 @@
   },
   "spacing": 1.7,
   "points": [
-    {"id": "arm", "x": 2.2, "y": 1.9},
-    {"id": "drop1", "x": -4, "y": 5},
-    {"id": "drop2", "x": -2, "y": 5},
-    {"id": "drop3", "x": 0, "y": 5},
-    {"id": "drop4", "x": 2, "y": 5},
-    {"id": "drop5", "x": 4, "y": 5}
+    {
+      "id": "arm",
+      "x": 2.2,
+      "y": 1.9
+    },
+    {
+      "id": "drop1",
+      "x": -3.48,
+      "y": 5.01
+    },
+    {
+      "id": "drop2",
+      "x": -0.49,
+      "y": 6.39
+    },
+    {
+      "id": "drop3",
+      "x": 2.18,
+      "y": 6.67
+    },
+    {
+      "id": "drop4",
+      "x": 4.84,
+      "y": 5.95
+    },
+    {
+      "id": "drop5",
+      "x": 7.75,
+      "y": 3.68
+    }
   ],
   "members": [
     {
@@ -24,15 +48,36 @@
       "unit": "flakblimp2",
       "ai": "flakblimp2_ai",
       "role": "brother",
-      "place": {"kind": "follow", "x": -4.5, "y": 0}
+      "place": {
+        "kind": "follow",
+        "x": -4.5,
+        "y": 0,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "",
+        "point": ""
+      }
     },
     {
       "id": "brother_right",
       "unit": "flakblimp2",
       "ai": "flakblimp2_ai",
       "role": "brother",
-      "place": {"kind": "follow", "x": 4.5, "y": 0}
+      "place": {
+        "kind": "follow",
+        "x": 4.5,
+        "y": 0,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 1,
+        "motion": "",
+        "point": ""
+      }
     }
   ],
-  "links": []
+  "links": [],
+  "leaderAi": "flakboss_ai"
 }
