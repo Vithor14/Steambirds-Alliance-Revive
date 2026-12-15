@@ -323,9 +323,9 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Run the game (PLAY); tested on two PCs on 22/11
 - [x] The launcher updates itself from the latest GitHub release (Settings > General; one question at startup). Programs are replaced; accounts, maps, rooms, AI, loot and host settings stay. Off when `RECOMPLAUNCHER=1`, inside the project folder, or on a build that is not the published exe (`docs\recomplauncher.md`)
 - [x] Detect Steam and the login (folder from the registry, logged-in account); Steam closed does not block Play, the game asks for a username and password (plugin 1.27.0)
-- [x] First-run window (download the game, choose the folder)
+- [x] Setup window on the first run: download the game or pick its folder, then prepare its files, in one window with three steps (0.16.1; the download and the real export were not run again through the new window)
 - [x] Place the files the game needs to log in through Steam (`steam_appid.txt`, plugin in `BepInEx`; BepInEx comes from `SteambirdsGameFiles.exe`)
-- [x] RecompLauncher (`docs\recomplauncher.md`): `recomplauncher.json`, the setup step `SteambirdsGameFiles.exe --prepare`, Play with `gameFolder` already written, settings that are not replaced on update, one data folder (`--data` / `RECOMPLAUNCHER_DATA`, the manifest passes `{data}`), `--game <folder>` on the launcher and game controller navigation (0.13.0; the controller was tested with scripted input, not with a real pad yet). Linux and macOS are out of scope: the launcher and the depot are Windows only
+- [x] RecompLauncher (`docs\recomplauncher.md`): `recomplauncher.json`, Play opening the launcher and its setup window (no Easy Setup since 0.16.1; not tried in RecompLauncher yet), settings that are not replaced on update, one data folder (`--data` / `RECOMPLAUNCHER_DATA`, the manifest passes `{data}`), `--game <folder>` on the launcher and game controller navigation (0.13.0; the controller was tested with scripted input, not with a real pad yet). Linux and macOS are out of scope: the launcher and the depot are Windows only
 - [x] RecompLauncher catalog entry: the project is listed at https://recomplauncher.com/game/steambirds-alliance-revive (`docs\recomplauncher.md`)
 
 ## 18. Editors: maps, AI and formations

@@ -4,33 +4,16 @@
   "name": "Steambirds Alliance Revive",
   "repo": "Vithor14/Steambirds-Alliance-Revive",
 
-  "inputs": [
-    {
-      "id": "game",
-      "label": "Your copy of Steambirds Alliance, build 201219.1413: the folder that has Steambirds.exe. Steam makes it when you paste download_depot 386010 386011 58813776496064724 in its console (steam://open/console); it is steamapps\\content\\app_386010\\depot_386011 in your Steam folder. The game has to be in your Steam library.",
-      "formats": [{ "type": "folder" }],
-      "check": { "file": "Steambirds.exe" }
-    }
-  ],
-
   "start": {
     "program": ["SteambirdsLauncher.exe"],
     "args": ["--data", "{data}"]
-  },
-
-  "prepare": {
-    "program": ["SteambirdsGameFiles.exe"],
-    "args": ["--prepare", "--game", "{input:game}", "--data", "{data}"],
-    "label": "Game data, the Quieter plugin and the map editor pictures from your copy (the game opens once for a few minutes)",
-    "done": ["{data}/server/data/configBinary", "{data}/server/data/units_config.txt"]
   },
 
   "config": [
     {
       "id": "launcher",
       "format": "json",
-      "file": [{ "path": "{data}/launcher.json" }],
-      "game_path": "gameFolder"
+      "file": [{ "path": "{data}/launcher.json" }]
     }
   ],
 

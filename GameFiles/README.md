@@ -7,7 +7,7 @@ release was removed on 23/11/2026: the launcher zip is the only package.)
 
 ## What it does
 
-The launcher runs it by itself after it downloads the game from Steam (first-run window and Client tab: `--game <folder> --no-pause`, with a window that shows the output). It can also be run by hand at any time.
+The launcher runs it by itself from its setup window (step 2, *Set up*: `--prepare --game <folder>`, with a progress bar and the output under *Show details*). It can also be run by hand at any time.
 
 1. Finds the game: `--game`, `STEAMBIRDS_GAME`, then `<Steam>\steamapps\content\app_386010\depot_386011` (the folder of
    `download_depot 386010 386011 58813776496064724`). Without the game it shows the depot command and can open the
@@ -65,18 +65,18 @@ With `--data <folder>` (or `RECOMPLAUNCHER_DATA`) the tool writes in one data fo
 --copy-only               only copy configBinary and the data files already in BepInEx (does not open the game)
 --no-server               open the game without starting the test server (it stays on the title screen)
 --no-pause                never ask or wait for Enter
---prepare                 setup step of RecompLauncher (see below); implies --no-pause
+--prepare                 the launcher's setup window (see below); implies --no-pause
 ```
 
-## `--prepare`: the setup step of RecompLauncher
+## `--prepare`: the launcher's setup window
 
-[RecompLauncher](https://recomplauncher.com) runs `SteambirdsGameFiles.exe --prepare --game <folder> --data <folder>` on its setup screen
-(`recomplauncher.json`, `docs\recomplauncher.md`). Without `--prepare` nothing below happens. With it the tool is `--no-pause` plus:
+The setup window of the launcher runs `SteambirdsGameFiles.exe --prepare --game <folder>` (plus `--data <folder>` when it has
+a data folder; `Launcher\Core\GameFilesTool.cs`). Without `--prepare` nothing below happens. With it the tool is `--no-pause` plus:
 
 - **`progress 0.4 Text` lines**, from 0 to 1. While the game is open for the export, a line every 20 s says how long it has been and how
   many pictures were drawn (the bar creeps toward 0.85: the total is not known).
 - **The reason last.** On a failure the last line printed is the last error ("Steam is not open. Open Steam, sign in, then press Set Up
-  again."): the setup screen shows the last 10 lines. Exit code 0 only when the export ended as `ok`.
+  again."): the setup window shows that line. Exit code 0 only when the export ended as `ok`.
 - **"Already built".** After an export that ended well it writes `server\data\game-files.stamp`: the game build (`version.bytes`) and the
   SHA-256 of the plugin that exported. The next run with the same build and plugin, with every file the export leaves still there and
   BepInEx in the game folder, only updates the plugin in the game folder and prints `progress 1 Already built`: a new release of the

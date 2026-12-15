@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 
 namespace SteambirdsGameFiles;
 
-// --prepare (the setup step of RecompLauncher) runs again after every update of the release. The export opens the game and
+// --prepare (the launcher's setup window) may run again, for instance after the game is downloaded again. The export opens the game and
 // takes minutes, so this file records what the last complete run was made from: the build of the game and the plugin that
 // exported. When both are the same and everything the run leaves is still there, the step only makes sure BepInEx and the
 // plugin are in the game folder and ends with "Already built".

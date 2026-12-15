@@ -6,6 +6,17 @@ Base: 0.16.0 (14/12/2026). Client **201219.1413**. Steambirds Quieter **1.37.0**
 
 The editors of CREATE were redone to be easier to read and use. No feature was removed: some moved or are shown another way. Checked in the launcher window in the dark and light themes, in English and Portuguese. In the game, The Dig was fixed (below); not played yet.
 
+## First-time setup
+
+**One window, three steps.**
+The first-run window, the download window and the window that ran `SteambirdsGameFiles.exe` are one window now: **Download the game**, **Set up**, **Play the game**, with one main button on each step.
+The download command appears once, with the keys to press in the Steam console drawn under it, and the window follows the download and moves on by itself.
+Before it opens the game to prepare the files, it says that the game opens and closes by itself, that it runs very slowly meanwhile and what to do if it asks something. A progress bar replaces the log, which is under **Show details**, and a failure shows its reason and **Try again**.
+The language is picked at the top of the window. It also opens when the game is there and its files were never prepared (also after picking a folder by hand, which did not prepare them before).
+
+**RecompLauncher no longer asks for the game folder.**
+A new player does not have the game yet when they install, so Easy Setup asked for a folder that did not exist. `recomplauncher.json` only names the launcher now: **Play** opens it and its setup window does the download and the preparation. A new release there does not prepare the files by itself any more (PLAY still updates the plugin). Not tried in RecompLauncher yet.
+
 ## Preparing the game files (first run)
 
 **It no longer looks like a broken game.**

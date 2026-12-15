@@ -60,9 +60,10 @@ public sealed class DepotDownloadWatcher
     // Called about once per second by the window.
     public void Poll()
     {
-        if (State == Phase.Done || State == Phase.Failed) return;
+        // A failed download is still followed: the player pastes the command again in the same console.
+        if (State == Phase.Done) return;
         ReadConsole();
-        if (State == Phase.Done || State == Phase.Failed) return;
+        if (State == Phase.Done) return;
 
         // Folder size in the background (thousands of files).
         if (sizeTask == null)
@@ -112,7 +113,7 @@ public sealed class DepotDownloadWatcher
                 if (line.Contains("Depot download complete", StringComparison.OrdinalIgnoreCase)) State = Phase.Done;
                 else if (line.Contains("Depot download failed", StringComparison.OrdinalIgnoreCase) ||
                          line.Contains("download_depot failed", StringComparison.OrdinalIgnoreCase)) State = Phase.Failed;
-                else if (State == Phase.Waiting) State = Phase.Downloading;
+                else if (State is Phase.Waiting or Phase.Failed) State = Phase.Downloading;
             }
         }
         catch

@@ -20,7 +20,7 @@ internal sealed class MainForm : Form
     private readonly LauncherContext context;
     private readonly System.Windows.Forms.Timer refreshTimer;
     private readonly string? settingsWarning;
-    private readonly string? languageWarning;
+    private string? languageWarning;
     private MainNav? nav;
     private bool playLoaded;
     private bool createLoaded;
@@ -73,11 +73,13 @@ internal sealed class MainForm : Form
         LayoutMemory.Attach(settings, context.SaveSettings);
         EditorPrefs.Attach(settings, context.SaveSettings);
 
-        // No game in the game folder: ask how to get it before the main window opens.
-        if (!GameInstall.HasGame(settings.GameFolder))
+        // No game, or its files were never set up: the setup window runs before the main window opens.
+        if (SetupForm.IsNeeded(settings.GameFolder))
         {
-            using var setup = new GameSetupForm(context);
+            using var setup = new SetupForm(context, firstRun: true);
             setup.ShowDialog();
+            // The language can be picked there.
+            L.Load(settings.Language, out languageWarning);
         }
         context.LoadGameDataNow();
         context.OpenSettingsTab = () => nav?.Select("settings");

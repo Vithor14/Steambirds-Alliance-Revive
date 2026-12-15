@@ -11,7 +11,7 @@ internal static class ConsoleUi
     // False with --no-pause: questions take their default answer and the tool never waits for Enter.
     public static bool Interactive { get; set; } = true;
 
-    // True with --prepare (the setup step of RecompLauncher): Progress prints its lines.
+    // True with --prepare (the launcher's setup window): Progress prints its lines.
     public static bool Prepare { get; set; }
 
     // The last error shown: --prepare prints it again as the last line, which is what the player reads.
@@ -66,12 +66,12 @@ internal static class ConsoleUi
 
     public static void Error(string text)
     {
-        // One line: --prepare prints it again last, and the setup screen of RecompLauncher reads it line by line.
+        // One line: --prepare prints it again last, and the launcher's setup window shows that line.
         LastError = text.Replace("\r", " ").Replace("\n", " ").Trim();
         Say("ERROR: " + text, ConsoleColor.Red);
     }
 
-    // "progress 0.4 Text": the line RecompLauncher's setup screen reads (the number goes from 0 to 1). Only with --prepare.
+    // "progress 0.4 Text": the line the launcher's setup window reads (the number goes from 0 to 1). Only with --prepare.
     public static void Progress(double fraction, string text)
     {
         if (!Prepare) return;

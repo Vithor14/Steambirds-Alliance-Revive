@@ -45,8 +45,8 @@ internal static class Program
         }
         catch (Exception e)
         {
-            // The whole exception (with its stack) goes to the log only: on the setup screen of RecompLauncher the player
-            // sees the last 10 lines, and a stack trace would fill them and say nothing they can act on.
+            // The whole exception (with its stack) goes to the log only: in the launcher's setup window the player
+            // reads the last line, and a line of a stack trace would say nothing they can act on.
             ConsoleUi.Write("unexpected error: " + e);
             ConsoleUi.Error("unexpected error: " + e.GetType().Name + ": " + e.Message + " (the full error is in the log named below)");
             code = 1;
@@ -54,7 +54,7 @@ internal static class Program
 
         if (ConsoleUi.LogPath != null) ConsoleUi.Say("Log: " + ConsoleUi.LogPath);
         ConsoleUi.Close();
-        // --prepare: the setup screen shows the last lines of the output, so the reason goes last.
+        // --prepare: the setup window shows the last line of the output, so the reason goes last.
         if (options.Prepare && code != 0 && ConsoleUi.LastError != null) Console.WriteLine(ConsoleUi.LastError);
         ConsoleUi.WaitForEnter("Press Enter to close");
         return code;
@@ -102,7 +102,7 @@ internal static class Program
         }
 
         // ------------------------------------------------------------ 1b. --prepare: already built?
-        // The step runs again after every update. When the last complete run was made from this game build and this plugin
+        // The step may run again. When the last complete run was made from this game build and this plugin
         // (and BepInEx is in the game folder), only the plugin is brought up to date: no need to open the game again.
         string? identity = options.Prepare ? PrepareStamp.Identity(build, layout) : null;
         if (options.Prepare)

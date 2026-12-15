@@ -62,8 +62,8 @@ is connected. To leave later, right-click the network and choose **Leave network
 
 Download the latest `SteambirdsLauncher-<version>-win-x64.zip` from the GitHub Releases page of the project, extract
 it to a folder **you own** (for example `C:\Games\SteambirdsRevive`, not inside `Program Files`) and run
-`SteambirdsLauncher.exe`. On the first run it helps you get the game (the Steam depot download) and installs the
-plugin.
+`SteambirdsLauncher.exe`. On the first run a setup window helps you get the game (the Steam depot download) and prepares
+it, plugin included.
 
 ---
 

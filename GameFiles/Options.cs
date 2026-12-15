@@ -18,7 +18,7 @@ internal sealed class Options
         "                            do not install anything and do not open the game\n" +
         "  --no-server               open the game without starting the server of the package\n" +
         "  --no-pause                never ask or wait for Enter (default answers)\n" +
-        "  --prepare                 setup step of RecompLauncher: like --no-pause, prints \"progress 0.4 Text\" lines, ends\n" +
+        "  --prepare                 the launcher's setup window: like --no-pause, prints \"progress 0.4 Text\" lines, ends\n" +
         "                            with the reason when it fails, and skips the export (\"Already built\") when the last run\n" +
         "                            was made from the same game build and plugin\n" +
         "  --help                    this text";

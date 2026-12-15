@@ -534,14 +534,10 @@ foreach ($hostFile in $hostFilesOfDungeons) {
     if (@($manifest.saves) -notcontains $wanted) { Say "  WARNING: recomplauncher.json has no save for $wanted (an update would put the shipped file back)" Yellow }
 }
 CopyFileTo $manifestSource (Join-Path $stage "recomplauncher.json")
-# Every program the manifest starts must be in the package, or Play and the setup step do nothing.
-foreach ($stepName in @("start", "prepare")) {
-    $step = $manifest.$stepName
-    if ($null -eq $step) { continue }
-    $present = @($step.program | Where-Object { Test-Path -LiteralPath (Join-Path $stage $_) })
-    if ($present.Count -eq 0) { Fail "recomplauncher.json: $stepName.program ($($step.program -join ', ')) is not in the package." }
-}
-Say "  recomplauncher.json (start: $($manifest.start.program -join ', '); setup step: $($manifest.prepare.program -join ', '))"
+# Every program the manifest starts must be in the package, or Play does nothing.
+$present = @($manifest.start.program | Where-Object { Test-Path -LiteralPath (Join-Path $stage $_) })
+if ($present.Count -eq 0) { Fail "recomplauncher.json: start.program ($($manifest.start.program -join ', ')) is not in the package." }
+Say "  recomplauncher.json (start: $($manifest.start.program -join ', '))"
 
 # ---------------------------------------------------------------- no game files, no accounts
 $forbidden = @(FindForbiddenFiles $stage)
@@ -583,8 +579,8 @@ Say ""
 Say "Release ready: $zipPath ($sizeMb MB, $script:copiedFiles files)" Green
 Say "  SHA-256: $hash (also in $(Split-Path -Leaf $hashFile))"
 Say "  Publish it in GitHub: Releases > Draft a new release > attach the zip."
-Say "  On a PC without the project: unzip, run SteambirdsGameFiles.exe once (it needs the game installed from Steam), then open SteambirdsLauncher.exe."
-Say "  RecompLauncher: the zip carries recomplauncher.json at the top (docs\recomplauncher.md). Players who install it there pick their game folder and the setup runs SteambirdsGameFiles.exe --prepare."
+Say "  On a PC without the project: unzip and open SteambirdsLauncher.exe; its setup window downloads the game and prepares its files."
+Say "  RecompLauncher: the zip carries recomplauncher.json at the top (docs\recomplauncher.md). Play opens the launcher, which sets the game up."
 Say "  The zip is in .gitignore (*.zip and /Release/): it never goes in a commit."
 $script:log.Dispose()
 

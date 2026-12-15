@@ -9,26 +9,28 @@ disagree, the guides win for the format, the code and `recomplauncher.json` win 
 The project is not a recompilation: the game is the player's own Unity client from Steam, and what RecompLauncher installs is the
 launcher, the server, `SteambirdsGameFiles.exe` and the Quieter plugin. The manifest fits that shape like this.
 
+**No Easy Setup (0.16.1).** The manifest asks for no game folder. A new player does not have the game when they install: it
+is downloaded afterwards, through the Steam console, so RecompLauncher's Easy Setup asked for a folder that did not exist yet.
+The guides give no way around that: Easy Setup needs the player's copy as a required input, runs no program before it, and its
+setup step has no window and never waits for the player (read on 14/12/2026). So the manifest has `start` only, and the
+launcher's own setup window does the download and the preparation.
+
 ## What the player does
 
 1. Installs the project from RecompLauncher (it takes `SteambirdsLauncher-<version>-win-x64.zip` from the GitHub release).
-2. Picks **the game folder**: the Steam depot folder with `Steambirds.exe` (`steamapps\content\app_386010\depot_386011`, made by the
-   Steam console command `download_depot 386010 386011 58813776496064724`). The setup screen checks that `Steambirds.exe` is there.
-3. The setup step runs `SteambirdsGameFiles.exe --prepare --game <folder>` (see below). Steam has to be open.
-4. **Play** opens `SteambirdsLauncher.exe`, the project's own launcher, which opens the game, hosts the server and holds the
-   editors. RecompLauncher writes the picked folder into `launcher.json` (`gameFolder`) before every start, so the launcher
-   does not ask for the game again.
-
-A player who turns Easy Setup off in RecompLauncher still gets the project's own first-run window (download with Steam, or
-choose the folder): nothing in the launcher depends on RecompLauncher.
+2. Presses **Play**. `SteambirdsLauncher.exe` opens.
+3. The launcher's **setup window** (`Launcher\UI\Setup\`) does the rest when something is missing, in three steps:
+   *Download the game* (opens the Steam console with the command copied, follows the download; or picks a folder that has
+   the game), *Set up* (runs `SteambirdsGameFiles.exe --prepare`, which opens the game once) and *Play the game*. A player who
+   already has the game and its files goes straight to the launcher.
 
 ## What is in `recomplauncher.json`
 
 | Part | Used | How |
 |---|---|---|
-| Launch (`inputs`, `start`) | yes | one folder input `game` (`check.file` = `Steambirds.exe`); `start.program` = `SteambirdsLauncher.exe` |
-| Game path (`config`) | yes | `config[launcher].game_path` = `gameFolder` of `{data}/launcher.json`. No code change in the launcher |
-| Setup step (`prepare`) | yes | `SteambirdsGameFiles.exe --prepare --game {input:game}`; `done` = `server/data/configBinary` and `units_config.txt` |
+| Launch (`start`) | yes | `start.program` = `SteambirdsLauncher.exe`; no `inputs` (see above) |
+| Game path (`config`) | no | the launcher finds the game itself (the Steam depot folder) or the player picks it in the setup window. `config[launcher]` stays for the settings |
+| Setup step (`prepare`) | no | the launcher's setup window runs `SteambirdsGameFiles.exe --prepare` |
 | Settings (`settings`) | yes | four settings of `launcher.json`: start the server with the game, theme, launcher language, Discord Rich Presence |
 | Saves (`saves`) | yes | `{data}/server/accounts`, `flocks.json`, the host settings (`combatsim`, `crafting`, `death-clips`, `dungeons`, `enemies`, `items`, `network`, `progression`, `quests`, `social`, `stores`, `unit-origins`, `world` and each `_dungeonhost.json`; **not** `discord.json`: it holds the host's Discord webhook address, a password, so it is never in a release or in a backup of the saves, and the host pastes it again after a reinstall) and the folders the editors write: `maps`, `procedural_dungeons`, `ai`, `loot_tables` | (all under `{data}/server`)
 | Folders and actions | yes | accounts, maps and logs folders (open buttons) |
@@ -40,26 +42,25 @@ choose the folder): nothing in the launcher depends on RecompLauncher.
 Validated against the official schema (JSON Schema draft 7, `https://recomplauncher.com/schema/recomplauncher.json`) with
 `jsonschema`. The schema is also in RecompLauncher's repo, `docs/recomplauncher.schema.json`.
 
-## The setup step: `SteambirdsGameFiles.exe --prepare`
+## The preparation: `SteambirdsGameFiles.exe --prepare`
 
-`--prepare` is `--no-pause` plus three things that RecompLauncher's setup screen needs. Without it the tool behaves as before
+`--prepare` is `--no-pause` plus three things that a setup screen needs. The launcher's setup window uses them. Without it the tool behaves as before
 (`GameFiles\README.md`).
 
 - **Progress lines.** `progress 0.3 Opening the game once to read its data (a few minutes)` and so on, from 0 to 1. During the
   export (the game is open, the total is unknown) a line every 20 seconds moves the bar toward 0.85 and says how many pictures
   were drawn, so the step never looks stuck.
 - **The reason goes last.** On a failure the last printed line is the error ("Steam is not open. Open Steam, sign in, then press
-  Set Up again."), because the setup screen shows the last 10 lines. Exit code 0 only when the export ended as `ok`.
-- **"Already built".** The step runs again after every update of the release, and an export opens the game for a few minutes.
+  Set Up again."), because the setup window shows that line. Exit code 0 only when the export ended as `ok`.
+- **"Already built".** An export opens the game for a few minutes, so a run that has nothing new to make does not do it.
   After an export that ended well, `server\data\game-files.stamp` records the game build and the SHA-256 of the plugin that
   exported. The next run with the same build and the same plugin, with every file the export leaves still there and BepInEx in
   the game folder, only updates the plugin in the game folder, prints `progress 1 Already built` and exits 0. The stamp is
   removed before a new export starts and written after it, so a run cut short never looks finished. Bump `PrepareStamp.Format`
   when a new version of the tool writes other files.
 
-What the step changes **outside** `{install}`: it works on the player's own game folder, as the launcher's first-run window
-already did. It installs BepInEx 5.4.23.5 there (downloaded from `github.com/BepInEx/BepInEx/releases` after the player pressed
-Set Up; a `BepInEx_win_x64_*.zip` next to the tool is used instead, for PCs without internet), copies
+What it changes **outside** `{install}`: it works on the player's own game folder. It installs BepInEx 5.4.23.5 there (downloaded from `github.com/BepInEx/BepInEx/releases` after the player pressed
+*Set up now*; a `BepInEx_win_x64_*.zip` next to the tool is used instead, for PCs without internet), copies
 `BepInEx\plugins\QuieterPlugin.dll` and creates `steam_appid.txt`. It also opens the game once (the window shows) with
 `STEAMBIRDS_EXPORT` set, and starts the server of the package for that run in its map test mode (the terrain catalog map, a test
 pilot in `server\maptest`, this PC only), so the accounts of the server are not touched. The game's chat says what is happening
@@ -68,12 +69,12 @@ and how far it is. A game that is already open is closed first.
 ## Where everything is written
 
 Everything the launcher, the server and the tool write goes to **one data folder**: RecompLauncher passes it as `--data {data}` (and as `RECOMPLAUNCHER_DATA`), and
-a release unzipped by hand can pass the same (`SteambirdsLauncher.exe --data <folder>`; the option wins over the variable). Without either, everything stays next to the
-programs, as before. The data folder holds `launcher.json`, `logs\`, `editor-assets\` and `server\` (the server's working folder: `accounts`, `data` from the game, the host settings,
+a release unzipped by hand can pass the same (`SteambirdsLauncher.exe --data <folder>`; the option wins over the variable). Without either, the launcher uses a `recompdata` folder
+next to it when there is one (RecompLauncher's data folder, in case a start says nothing), and otherwise everything stays next to the programs. The data folder holds `launcher.json`, `logs\`, `editor-assets\` and `server\` (the server's working folder: `accounts`, `data` from the game, the host settings,
 maps, rooms, AI files and loot tables). The programs (`SteambirdsLauncher.exe`, `SteambirdsGameFiles.exe`, `lang\`, `plugin\`, `server\SteambirdsServer.exe` and `server\defaults\`) stay in `{install}`.
 The three programs read the option the same way (`Shared\Defaults\DataRoot.cs`). Nothing is copied from an older install into the data folder (RecompLauncher's guide forbids
 copying old files over at the first start): the `saves` entries of `recomplauncher.json` moved to `{data}` in place, same count and order, so RecompLauncher's save backups carry
-them across. The game data and the pictures are made again by the setup step. The old files stay in `{install}\server` and the launcher says so in the Server console.
+them across. The game data and the pictures are made again by the setup window. The old files stay in `{install}\server` and the launcher says so in the Server console.
 
 The game client itself (Unity) writes `Player.log` to `%USERPROFILE%\AppData\LocalLow\SpryFox\Steambirds Alliance\` and its
 preferences to the registry. That is the original game, not ours.
@@ -134,9 +135,14 @@ published single-file exe, also refuse to replace themselves.
 ## Testing it
 
 In RecompLauncher: Settings → Developers → turn on Developer tools → **Add a build** → pick `Launcher\dist` (made by
-`Build launcher.ps1`, which copies `recomplauncher.json` next to the exe) or an unzipped release. Read the Developer tab, set it
-up with the depot folder, change a setting and open `launcher.json`: only the keys of `recomplauncher.json` should change. Press Play:
-the project's launcher opens with the game folder already set.
+`Build launcher.ps1`, which copies `recomplauncher.json` next to the exe) or an unzipped release. Read the Developer tab, press
+Play: the project's launcher opens, with its setup window when the game or its files are missing. Change a setting and open
+`launcher.json`: only the keys of `recomplauncher.json` should change.
+
+**Not tried yet:** how RecompLauncher starts a manifest with no `inputs`. Its guides do not say whether `start.args`, the
+settings, the save backups and the folders still work without Easy Setup; its source (read on 14/12/2026, in part) runs the
+`start.program` and counts the game as ready, also for a player who had set the game up before. Check all of it with *Add a build*
+before releasing.
 
 Checks that were run for this change are in `docs/update-notes-0.9.0.md`; what still needs a real run is in `CHECKLIST.md`
 (section 17).
@@ -149,14 +155,14 @@ Checks that were run for this change are in `docs/update-notes-0.9.0.md`; what s
 | `--game <folder>` option in `SteambirdsLauncher.exe` | met (0.13.0): a folder with `Steambirds.exe` is used and remembered in `launcher.json`; a bad folder says why and the launcher still opens |
 | Controller-friendly launcher | met for the PLAY flow (0.13.0): D-pad or left stick moves, A presses, B goes back, LB and RB change tabs, Start opens PLAY and plays, right stick scrolls; only while the launcher is in front (`Launcher\Controller\`). `RECOMPLAUNCHER_MODE=bigpicture` maximizes the window and always shows the hint strip, `RECOMPLAUNCHER_PAD=playstation` renames the buttons. Tested with scripted input (`--controller-selftest`), not yet with a real pad. Typing text (the player name) still needs a keyboard |
 | Linux and macOS builds | out of scope: the launcher and the depot are Windows only |
-| Checking the game build before setup | `check.file` cannot read `version.bytes`; the tool and the launcher warn about another build, the setup screen does not (needs a new `check` in RecompLauncher) |
+| Checking the game build before setup | met by the launcher (0.16.1): the setup window warns about another build when a folder is picked |
 | Recomp Achievements | n/a here: it reports unlocks of recompiled games; this project's own progression lives on the server |
 | Catalog entry | done: listed at https://recomplauncher.com/game/steambirds-alliance-revive (see below) |
 
 ### Catalog entry
 
 The project is in the RecompLauncher catalog (submitted through https://recomplauncher.com/submit?platform=pc, platform PC, Windows only). What the entry describes, for the
-next time it has to be edited or resubmitted: repo `Vithor14/Steambirds-Alliance-Revive`; the parts it supports are `recomplauncher.json` (one folder input, setup step `SteambirdsGameFiles.exe --prepare`,
+next time it has to be edited or resubmitted: repo `Vithor14/Steambirds-Alliance-Revive`; the parts it supports are `recomplauncher.json` (the launcher as the program, no inputs,
 settings, saves, folders), the data folder, `--game`, controller navigation. It is not a recompilation: the player brings their own Steam copy (depot 386011) and the release
 installs the launcher, the server and the Quieter plugin. Players upgrading from a release that kept everything in `{install}` should restore their RecompLauncher save backup
 or copy `server` from the old folder into `recompdata` by hand (say so in the release notes).

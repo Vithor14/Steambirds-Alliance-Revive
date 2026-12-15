@@ -431,9 +431,9 @@ internal static class Theme
 
     private static void ApplyTitleBar(Form form)
     {
-        if (form is MainForm)
+        if (form is MainForm or SetupForm)
         {
-            // The header of the main window is plate black in both themes, so its title bar is dark in both too.
+            // The header of these windows is plate black in both themes, so their title bar is dark in both too.
             NativeTheme.DarkTitleBar(form.Handle, true);
             NativeTheme.ColorTitleBar(form.Handle, P.NavBack, P.NavText, P.NavBack);
             return;

@@ -36,8 +36,8 @@ friends, the default flock, loot, and six dungeons. Whisper, flock chat, telepor
 
 1. Download the latest `.zip` from [Releases](https://github.com/Vithor14/Steambirds-Alliance-Revive/releases/) and
    extract it anywhere.
-2. Run `SteambirdsLauncher.exe`. The first time it helps you download the game with Steam
-   (`download_depot 386010 386011 58813776496064724`, client build 201219.1413).
+2. Run `SteambirdsLauncher.exe`. The first time, a setup window takes you through it: download the game with Steam
+   (`download_depot 386010 386011 58813776496064724`, client build 201219.1413), then prepare its files.
 3. Later versions: **Settings → General → Update**. The launcher downloads the latest release and installs it.
    Your accounts, maps and settings stay. (The first install of a launcher that can do this is still a manual unzip.
    [RecompLauncher](https://recomplauncher.com) updates on its own and the button stays off there.)
@@ -50,8 +50,8 @@ The game's own files are never shared here. `SteambirdsGameFiles.exe` takes the 
 copy of the game.
 
 **RecompLauncher:** the release zip carries a `recomplauncher.json`, the file [RecompLauncher](https://recomplauncher.com)
-reads to set the project up: you pick the game folder (the Steam depot folder from step 2) and it runs
-`SteambirdsGameFiles.exe` for you. See [docs/recomplauncher.md](docs/recomplauncher.md).
+reads to install and update the project. Press Play there and the launcher opens, with the same setup window. See
+[docs/recomplauncher.md](docs/recomplauncher.md).
 
 ## Build from source
 

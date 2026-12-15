@@ -86,6 +86,13 @@ internal static class Program
             Environment.Exit(2);
             return;
         }
+        // RecompLauncher keeps each game's data in "recompdata" inside its folder and passes it in. Should a start of it say
+        // nothing, the accounts and settings there are still the ones to use.
+        if (dataFolder == null)
+        {
+            string recompData = Path.Combine(LauncherPaths.BaseFolder, "recompdata");
+            if (Directory.Exists(recompData)) dataFolder = recompData;
+        }
         if (dataFolder != null) LauncherPaths.UseDataFolder(dataFolder);
 
         // One launcher per folder: two launchers would fight over the same server, ports and settings.

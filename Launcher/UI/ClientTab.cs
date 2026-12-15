@@ -217,7 +217,7 @@ internal sealed partial class ClientTab : UserControl
         tip.SetToolTip(changeLanguage, L.T("The game language is chosen in Settings."));
 
         downloadButton = Ui.Primary(L.T("Download the game with Steam"), (_, _) => OpenDownload());
-        tip.SetToolTip(downloadButton, L.F("Copies the command\n{0}\nopens the Steam console and follows the download.", LauncherInfo.DepotCommand));
+        tip.SetToolTip(downloadButton, L.T("Opens the guided download of the game."));
         downloadRow = Ui.Flow(downloadButton);
         downloadRow.Margin = new Padding(0, 8, 0, 0);
 
@@ -454,7 +454,7 @@ internal sealed partial class ClientTab : UserControl
 
     private void OpenDownload()
     {
-        using var form = new DepotDownloadForm(context);
+        using var form = new SetupForm(context, firstRun: false, startAtDownload: true);
         form.ShowDialog(FindForm());
         nextPluginCheck = DateTime.MinValue;
         RefreshStatus();
