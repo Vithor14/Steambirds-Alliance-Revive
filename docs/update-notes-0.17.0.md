@@ -1,10 +1,10 @@
-# Steambirds Alliance Revive 0.16.1
+# Steambirds Alliance Revive 0.17.0
 
-**Status: not released.** Changes for 0.16.1 go here until the release.
+**Status: released (14/12/2026).**
 
 Base: 0.16.0 (14/12/2026). Client **201219.1413**. Steambirds Quieter **1.37.0**.
 
-The editors of CREATE were redone to be easier to read and use. No feature was removed: some moved or are shown another way. Checked in the launcher window in the dark and light themes, in English and Portuguese. In the game, The Dig was fixed (below); not played yet.
+A one-window first-time setup, updates that bring the release's maps and enemies, formations born whole, The Dig fixed, and the editors of CREATE redone to be easier to read and use (no feature was removed: some moved or are shown another way). The editors were checked in the launcher window in the dark and light themes, in English and Portuguese. The game changes were not played yet.
 
 ## First-time setup
 
@@ -21,7 +21,7 @@ A new player does not have the game yet when they install, so Easy Setup asked f
 
 **Maps, enemy AI, formations, rooms and loot tables follow the release.**
 An update used to add new files and never touch the ones already there, so a fixed map or enemy did not reach whoever already played. Now what a release adds, changes or removes in `maps`, `ai`, `procedural_dungeons` and `loot_tables` is applied the first time the new version opens, whether the update came from the launcher's button or from RecompLauncher.
-Your own files are not touched, and neither is a file you changed while the release does not change it. A copy of a replaced file that differed from the release, and of every removed one, goes to `server\_backup\update-<date>`, and the launcher says where. The first update to 0.16.1 cannot tell your changes from old release files, so every release file that differs is replaced, with its copy there.
+Your own files are not touched, and neither is a file you changed while the release does not change it. A copy of a replaced file that differed from the release, and of every removed one, goes to `server\_backup\update-<date>`, and the launcher says where. The first update to 0.17.0 cannot tell your changes from old release files, so every release file that differs is replaced, with its copy there.
 Accounts and settings are kept as before.
 
 ## Preparing the game files (first run)
@@ -77,10 +77,21 @@ The pieces of an ordinary group's formation stayed in the world when the players
 ## Units placed on a map
 
 **Each unit of a map has its own settings.**
-The map editor has a **Placed unit** page for the enemies selected on the map: which unit it is, its exact position (boxes, arrow buttons with a step, or the arrow keys on the map), where it faces, **Delay after the trigger** (it appears that many seconds after its room wakes up), **Bullets per second** of this one unit, and **Create another unit on this spawn point** (there from the start of the dungeon, or together with the unit). With several units selected one change applies to all, and **Select every unit of this type** picks them.
+Select enemies on the map and a **Selection** tab appears at the end of the side panel (violet, with how many are selected); it goes away with the selection and gives the panel back to the tab that was there. It changes those enemies only, each on its own:
+
+- the unit type (**Edit type** opens it in Units), the **room**, and a button that selects every unit of the type;
+- **Position**: u and v, the heading with 15 degree turns, and arrows laid out as a cross with their step;
+- **When it appears**: what its room, wave or group waits for, in words, and a delay after that;
+- **Bullet limit**: inherited (from its type or the map), none, or a number of its own;
+- **Second unit on the same spot**: there from the start of the dungeon, or together with the unit.
+
+With several enemies one change applies to all, and a field where they differ says so. The room of the selected enemies is chosen here now, no longer in the bar over the map. With the Enemy tool the panel stays on the tab you are using.
 
 **A unit type can attack another unit.**
-**Attacks another unit** (Units page) names a type of the map that takes the players' place while it is alive: the AI chases it, aims at it and blows up on it, with the damage set in points or as a share of its health. A pilot can still shoot the attacker down.
+**Attacks another unit** (Units tab) names a type of the map that takes the players' place while it is alive: the AI chases it, aims at it and blows up on it. The damage fields appear once a unit is chosen, as points or as a percentage of its health. A pilot can still shoot the attacker down.
+
+**The unit type's combat fields are in a clearer order.**
+Role, Health and speed, Shooting (with the same three-way bullet limit), Attacks another unit. **Escort missions** and **Built-in behaviors (escort and patrol)** are closed sections, open only when the type uses them.
 
 **A bullet limit in each map.**
 Dungeon maps carry the variable `maxBulletsPerSecond` (10 in every map of the release and in new ones). A unit type or one placed unit may set its own (-1 = no limit). The host's *Max bullets per second* now applies only to maps without the variable.
@@ -167,7 +178,9 @@ The palette on the left has the groups **Terrain**, **Start and end**, **Gates**
 They were *Destroyable gate*, *Shielded gate* (the one-box tool) and *Shielded boxes* (the drag tool). What each one does and how maps are saved did not change; only the name a new entry gets in the Gates list follows the tool.
 
 **The options of a tool are over the map.**
-A bar over the map shows the chosen tool, its options (enemy type, room, room of the selected enemies, gate type, wall, group name, snap, rectangle, walls by tile) and one line on how to use it. In room mode it also has **Back to the Room editor**.
+A bar over the map shows the chosen tool, its options (enemy type, room, gate type, wall, group name, snap, rectangle, walls by tile) and one line on how to use it. In room mode it also has **Back to the Room editor**.
+
+**Selected enemies have their own tab** (see *Units placed on a map* above). In a narrow panel the tabs drop their counts instead of hiding behind scroll arrows.
 
 **The side panel is shorter to scan.**
 The Map page is split into sections that open and close, each with a summary in its title: Map, Appearance, Floor pieces, Floor edge, Dungeon, Entrance, Exit and ending, Next dungeon, Notes. A map with no entrance says so in the title of its Entrance section.

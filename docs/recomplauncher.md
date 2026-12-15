@@ -9,7 +9,7 @@ disagree, the guides win for the format, the code and `recomplauncher.json` win 
 The project is not a recompilation: the game is the player's own Unity client from Steam, and what RecompLauncher installs is the
 launcher, the server, `SteambirdsGameFiles.exe` and the Quieter plugin. The manifest fits that shape like this.
 
-**No Easy Setup (0.16.1).** The manifest asks for no game folder. A new player does not have the game when they install: it
+**No Easy Setup (0.17.0).** The manifest asks for no game folder. A new player does not have the game when they install: it
 is downloaded afterwards, through the Steam console, so RecompLauncher's Easy Setup asked for a folder that did not exist yet.
 The guides give no way around that: Easy Setup needs the player's copy as a required input, runs no program before it, and its
 setup step has no window and never waits for the player (read on 14/12/2026). So the manifest has `start` only, and the
@@ -97,13 +97,13 @@ folder, so nothing happens there (`Build launcher.ps1` has the same rule for `di
   already got, so a file the player deletes stays deleted until a release changes that file. Removing that list brings every
   missing file back.
 - **The game's content** (maps, AI files and formations, rooms and `_dungeonassets.json`, loot tables;
-  `Shared\Defaults\ReleaseContent.cs`, 0.16.1): what a release adds, changes or removes is applied at the first start after the update, from the button or from
+  `Shared\Defaults\ReleaseContent.cs`, 0.17.0): what a release adds, changes or removes is applied at the first start after the update, from the button or from
   RecompLauncher. `server\defaults-versions.txt` keeps the SHA-256 (line ends and BOM aside) of what was given, so a file the
   player changed stays while the release does not change it, and the player's own files are never touched. A replaced file that
   was not what a release gave, and every removed one, is copied to `server\_backup\update-<time>` first; the launcher says where
   (`server\update-notice.txt`, taken when shown). An update unpacks over the folder, so a dropped file stays in `defaults\`: the
   release lists its content in `defaults\release-content.txt`, and without the list nothing is removed. The first run of an
-  install from before 0.16.1 has no versions file: every release file that differs is replaced, with its copy.
+  install from before 0.17.0 has no versions file: every release file that differs is replaced, with its copy.
 - **New dungeons** (0.13.2): an entry of `defaults\dungeons.json` whose `type` the host's `dungeons.json` lacks is inserted into it
   as text, after the entry that comes before it in the release, keeping the host's values, comments, line ends and BOM
   (`Shared\Defaults\DungeonListDefaults.cs`). Each type is written down once in `defaults-delivered.txt`
@@ -164,7 +164,7 @@ Checks that were run for this change are in `docs/update-notes-0.9.0.md`; what s
 | `--game <folder>` option in `SteambirdsLauncher.exe` | met (0.13.0): a folder with `Steambirds.exe` is used and remembered in `launcher.json`; a bad folder says why and the launcher still opens |
 | Controller-friendly launcher | met for the PLAY flow (0.13.0): D-pad or left stick moves, A presses, B goes back, LB and RB change tabs, Start opens PLAY and plays, right stick scrolls; only while the launcher is in front (`Launcher\Controller\`). `RECOMPLAUNCHER_MODE=bigpicture` maximizes the window and always shows the hint strip, `RECOMPLAUNCHER_PAD=playstation` renames the buttons. Tested with scripted input (`--controller-selftest`), not yet with a real pad. Typing text (the player name) still needs a keyboard |
 | Linux and macOS builds | out of scope: the launcher and the depot are Windows only |
-| Checking the game build before setup | met by the launcher (0.16.1): the setup window warns about another build when a folder is picked |
+| Checking the game build before setup | met by the launcher (0.17.0): the setup window warns about another build when a folder is picked |
 | Recomp Achievements | n/a here: it reports unlocks of recompiled games; this project's own progression lives on the server |
 | Catalog entry | done: listed at https://recomplauncher.com/game/steambirds-alliance-revive (see below) |
 

@@ -34,7 +34,10 @@ internal sealed partial class MapEditorTab : UserControl
     private readonly TabPage mapTab;
     private readonly TabPage roomTab;
     private readonly TabPage unitsTab;
-    private readonly TabPage placedTab;
+    // The tab of the selected enemies, there only while some are (SyncSelectionTab), and the tab to go back to.
+    private readonly TabPage selectionTab;
+    private readonly SelectionPage selectionPage;
+    private TabPage? tabBeforeSelection;
     private readonly TabPage gatesTab;
     private readonly TabPage pointsTab;
     private readonly TabPage scriptTab;
@@ -90,21 +93,27 @@ internal sealed partial class MapEditorTab : UserControl
         var gatesPage = new GatesPage(editor);
         pointsPage = new PointsPage(editor);
         scriptPage = new ScriptPage(editor);
-        var placedPage = new PlacedUnitPage(editor);
-        // The first page that shows the clicked object gets the screen: a placed unit opens on its own page.
-        pageList.AddRange(new EditorPage[] { placedPage, pointsPage, gatesPage, roomsPage, typesPage, mapPage, roomPage, scriptPage });
+        selectionPage = new SelectionPage(editor) { EditType = ShowUnitType };
+        // The first page that shows the clicked object gets the screen: a placed unit opens on the Selection page.
+        pageList.AddRange(new EditorPage[] { selectionPage, pointsPage, gatesPage, roomsPage, typesPage, mapPage, roomPage, scriptPage });
 
         // The tabs of a map and the tabs of a room (room mode) differ only in the first, "Map" or "Room", and in the title of the second: ApplyMode puts them in.
-        pages = new ThemedTabControl { Dock = DockStyle.Fill, Padding = new Point(8, 4) };
+        pages = new ThemedTabControl { Dock = DockStyle.Fill, Padding = new Point(4, 4) };
+        pages.SizeChanged += (_, _) => UpdateTabTitles();
         mapTab = MakeTab(L.T("Map"), mapPage, "Name, terrain, territory, entrance, exit and floor of the map, and the settings of a dungeon.");
         roomTab = MakeTab(L.T("Room"), roomPage, "The room: its name, type and weight, the wall, the doors and the neighbors the generator could hang on a door.");
         roomsTab = MakeTab(L.T("Rooms"), roomsPage, "The rooms of the dungeon: each one has an area, wakes up by a rule and holds groups of enemies and waves.");
         unitsTab = MakeTab(L.T("Units"), typesPage, "The unit types of this map: a game unit plus what the map changes (health, AI, what it leaves when it dies).");
-        placedTab = MakeTab(L.T("Placed unit"), placedPage, "The enemies selected on the map, one by one: which unit, exact position, delay, bullet limit and a second unit on the same spot.");
+        selectionTab = MakeTab(L.T("Selection"), selectionPage, "The enemies selected on the map, one by one: which unit, room, position, delay, bullet limit and a second unit on the same spot. The tab is here only while enemies are selected.");
+        ThemedTabControl.SetTone(selectionTab, () => ToolIcons.Tone(ToolGroup.Content));
         gatesTab = MakeTab(L.T("Gates"), gatesPage, "Gates that close the way until a condition is true.");
         pointsTab = MakeTab(L.T("Objects"), pointsPage, "Everything else placed on the map: points, areas, lines, routes, signs, checkpoints, invisible walls, decoration, floor pieces and buildings.");
         scriptTab = MakeTab(L.T("Script"), scriptPage, "How the map plays: rules (a condition and the actions that run when it is true), the units that appear and the variables. Check script looks for what the server would refuse.");
-        pages.SelectedIndexChanged += (_, _) => ReloadStalePage();
+        pages.SelectedIndexChanged += (_, _) =>
+        {
+            if (pages.SelectedTab != null && !ReferenceEquals(pages.SelectedTab, selectionTab)) tabBeforeSelection = pages.SelectedTab;
+            ReloadStalePage();
+        };
 
         // ---- left palette and the bar over the map
         FlowLayoutPanel palette = BuildPalette();
@@ -264,7 +273,7 @@ internal sealed partial class MapEditorTab : UserControl
 
         TabPage? keep = pages.SelectedTab;
         allTabs.Clear();
-        allTabs.AddRange(new[] { room ? roomTab : mapTab, roomsTab!, unitsTab, placedTab, gatesTab, pointsTab, scriptTab });
+        allTabs.AddRange(new[] { room ? roomTab : mapTab, roomsTab!, unitsTab, gatesTab, pointsTab, scriptTab });
         UpdateTabTitles();
         roomsTab!.ToolTipText = room
             ? L.T("The encounters of the room: the place its enemies stay in (the area), when they wake up, and the groups of enemies and waves of each.")
@@ -1005,11 +1014,12 @@ internal sealed partial class MapEditorTab : UserControl
         }
     }
 
-    // The object picked on the canvas is shown in the tabs that have its fields and the first of them is selected.
-    // Every tab always stays visible.
+    // The object picked on the canvas is shown in the tabs that have its fields and the first of them is selected. The fixed
+    // tabs always stay; the Selection tab is there only while units are selected.
     private void OnCanvasSelection()
     {
         UpdateOptions();
+        SyncSelectionTab();
         MapObject? item = canvas.Selected;
         if (item == null)
         {
@@ -1017,36 +1027,60 @@ internal sealed partial class MapEditorTab : UserControl
             return;
         }
 
+        // While the Enemy tool places units the panel stays on the tab the user chose.
+        bool stay = item.Kind == ObjectKind.Unit && canvas.Tool != EditorTool.Select;
         TabPage? first = null;
-        var related = new HashSet<TabPage>();
         foreach (EditorPage page in pageList)
         {
             // A page that was not on screen yet has no lists: load it before asking it to show the object.
             if (stalePages.Remove(page)) page.Reload();
             if (!page.ShowObject(item)) continue;
-            TabPage? tab = TabOf(page);
-            if (tab == null) continue;
-            related.Add(tab);
-            first ??= tab;
+            first ??= TabOf(page);
         }
-        if (related.Count == 0)
+        ShowTabs(allTabs, stay ? null : first);
+    }
+
+    // The Selection tab is at the end of the strip while units are selected, with how many when more than one. Taking it away
+    // brings back the tab that was shown before it.
+    private void SyncSelectionTab()
+    {
+        if (pages == null || selectionTab == null) return;
+        int count = canvas.SelectedUnits().Count;
+        bool shown = pages.TabPages.Contains(selectionTab);
+        if (count > 0)
         {
-            ShowTabs(allTabs, null);
-            return;
+            // The titles first, with this tab counted, so the strip never overflows on the way.
+            UpdateTabTitles(count);
+            if (!shown && allTabs.Count > 0) pages.TabPages.Add(selectionTab);
         }
-        ShowTabs(allTabs, first);
+        else if (shown)
+        {
+            if (ReferenceEquals(pages.SelectedTab, selectionTab))
+                pages.SelectedTab = tabBeforeSelection != null && pages.TabPages.Contains(tabBeforeSelection) ? tabBeforeSelection : pages.TabPages[0];
+            pages.TabPages.Remove(selectionTab);
+            UpdateTabTitles(0);
+        }
+    }
+
+    // "Edit type" of the Selection tab: the Units tab with that type picked.
+    private void ShowUnitType(string name)
+    {
+        pages.SelectedTab = unitsTab;
+        ReloadVisiblePage();
+        typesPage.SelectType(name);
     }
 
     private TabPage? TabOf(EditorPage? page)
     {
         if (page == null) return null;
-        return allTabs.FirstOrDefault(tab => tab.Controls.Contains(page));
+        return allTabs.Append(selectionTab).FirstOrDefault(tab => tab.Controls.Contains(page));
     }
 
     // Puts exactly these tabs in the tab control (in their usual order) and selects one.
     private void ShowTabs(IReadOnlyList<TabPage> wanted, TabPage? select)
     {
-        bool same = pages.TabPages.Count == wanted.Count && wanted.Select((tab, i) => ReferenceEquals(pages.TabPages[i], tab)).All(x => x);
+        List<TabPage> fixedTabs = pages.TabPages.Cast<TabPage>().Where(tab => !ReferenceEquals(tab, selectionTab)).ToList();
+        bool same = fixedTabs.Count == wanted.Count && wanted.Select((tab, i) => ReferenceEquals(fixedTabs[i], tab)).All(x => x);
         if (!same)
         {
             TabPage? keep = pages.SelectedTab;
@@ -1062,7 +1096,8 @@ internal sealed partial class MapEditorTab : UserControl
                 pages.ResumeLayout(true);
             }
         }
-        if (select != null && !ReferenceEquals(pages.SelectedTab, select)) pages.SelectedTab = select;
+        SyncSelectionTab();
+        if (select != null && pages.TabPages.Contains(select) && !ReferenceEquals(pages.SelectedTab, select)) pages.SelectedTab = select;
         ReloadVisiblePage();
     }
 

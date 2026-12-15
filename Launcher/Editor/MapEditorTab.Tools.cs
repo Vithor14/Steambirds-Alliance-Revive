@@ -141,8 +141,6 @@ internal sealed partial class MapEditorTab
         // end up apart from its box.
         types = TypeOption(bar, "Enemy type", "Unit type the Enemy tool places (the types of this map, Units tab). Click to pick it from pictures.", "type");
         rooms = OptionBox(bar, "Room", "Room that receives the enemies placed with the Enemy tool (Rooms tab).", "room");
-        pickBox = OptionBox(bar, "Room of the enemy", "Room of the selected enemies. Choose another to move them all there. Shift or Ctrl + click selects more, and a drag from an empty place selects the enemies inside the rectangle.", "pick");
-        pickBox.SelectionChangeCommitted += (_, _) => OnRoomPicked();
         gateTypes = TypeOption(bar, "Gate type", "Unit type the gate is made of: the blocks that close the way until the gate opens. Click to pick it from pictures.", "gate");
         wallBox = OptionBox(bar, "Wall", "The destroyable wall of this dungeon that the Destroyable box and Shielded box tools place.", "wall");
         wallBox.DropDownWidth = 340;
@@ -321,13 +319,10 @@ internal sealed partial class MapEditorTab
         EditorTool tool = canvas.Tool;
         bool places = tool is EditorTool.Select or EditorTool.Entrance or EditorTool.Exit or EditorTool.Checkpoint or EditorTool.Point or
             EditorTool.GroupPoint or EditorTool.Sign or EditorTool.Line or EditorTool.Unit or EditorTool.Route or EditorTool.StorageCarrier;
-        IReadOnlyList<MapObject> units = tool == EditorTool.Select ? canvas.SelectedUnits() : Array.Empty<MapObject>();
-        if (units.Count > 0) FillPickBox(units);
         var visible = new Dictionary<string, bool>
         {
             ["type"] = tool == EditorTool.Unit,
             ["room"] = tool == EditorTool.Unit,
-            ["pick"] = units.Count > 0,
             ["gate"] = tool == EditorTool.Gate,
             ["wall"] = tool is EditorTool.DestroyableBox or EditorTool.ShieldedBox,
             ["group"] = tool == EditorTool.GroupPoint,
@@ -371,26 +366,48 @@ internal sealed partial class MapEditorTab
         UpdateToolAvailability();
         UpdateOptions();
         UpdateTabTitles();
+        SyncSelectionTab();
     }
 
-    // The tabs say how many of each the map has.
-    private void UpdateTabTitles()
+    // The tabs say how many of each the map has, and how many enemies are selected, as long as all of them fit: in a narrow
+    // panel the counts go, so no tab ends up behind scroll arrows.
+    private void UpdateTabTitles() => UpdateTabTitles(canvas.SelectedUnits().Count);
+
+    private void UpdateTabTitles(int selected)
     {
-        if (roomsTab == null) return;
+        if (roomsTab == null || allTabs.Count == 0) return;
         JsonObject root = session.Document.Root;
         int Count(string key) => Json.ArrOrNull(root, key)?.Count ?? 0;
-        Title(roomsTab, InRoomMode ? L.T("Encounters") : L.T("Rooms"), Count("encounters"));
-        Title(unitsTab, L.T("Units"), Json.ObjOrNull(root, "types")?.Count ?? 0);
-        Title(gatesTab, L.T("Gates"), Count("gates") + Count("sideGates"));
-        Title(scriptTab, L.T("Script"), Json.ArrOrNull(Json.ObjOrNull(root, "script"), "rules")?.Count ?? 0);
-
-        void Title(TabPage tab, string name, int count)
+        var titles = new List<(TabPage Tab, string Name, int Count)>
         {
-            string text = count > 0 ? name + " (" + count + ")" : name;
-            if (tab.Text == text) return;
-            tab.Text = text;
-            pages.Invalidate();
+            (InRoomMode ? roomTab : mapTab, InRoomMode ? L.T("Room") : L.T("Map"), 0),
+            (roomsTab, InRoomMode ? L.T("Encounters") : L.T("Rooms"), Count("encounters")),
+            (unitsTab, L.T("Units"), Json.ObjOrNull(root, "types")?.Count ?? 0),
+            (gatesTab, L.T("Gates"), Count("gates") + Count("sideGates")),
+            (pointsTab, L.T("Objects"), 0),
+            (scriptTab, L.T("Script"), Json.ArrOrNull(Json.ObjOrNull(root, "script"), "rules")?.Count ?? 0)
+        };
+        if (selected > 0) titles.Add((selectionTab, L.T("Selection"), selected > 1 ? selected : 0));
+
+        static string With(string name, int count) => count > 0 ? name + " (" + count + ")" : name;
+        bool counts = true;
+        if (pages.IsHandleCreated && pages.TabCount > 0)
+        {
+            int Measure(string text) => TextRenderer.MeasureText(text, pages.Font, Size.Empty, TextFormatFlags.NoPrefix).Width;
+            // What a tab takes besides its text, as the control lays it out now.
+            int extra = pages.GetTabRect(0).Width - Measure(pages.TabPages[0].Text);
+            counts = titles.Sum(t => Measure(With(t.Name, t.Count)) + extra) <= pages.Width - 4;
         }
+
+        bool changed = false;
+        foreach ((TabPage tab, string name, int count) in titles)
+        {
+            string text = counts ? With(name, count) : name;
+            if (tab.Text == text) continue;
+            tab.Text = text;
+            changed = true;
+        }
+        if (changed) pages.Invalidate();
     }
 
     // The bar's unit type: the one that was chosen while the map still has it, else the first type of the map.

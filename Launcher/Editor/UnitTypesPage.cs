@@ -19,10 +19,14 @@ internal sealed class UnitTypesPage : EditorPage
     private readonly Button formationButton;
     private readonly Label aiState;
     private readonly ThemedTabControl inner;
+    private string heldKey = "";
+    private long heldAt;
 
     public UnitTypesPage(EditorContext context) : base(context)
     {
         combatForm = new JsonForm(CombatFields(), Session.Checkpoint, TabFieldChanged);
+        // The damage to the attacked unit shows only when one is chosen.
+        combatForm.HideUnread = true;
         deathForm = new JsonForm(DeathFields(), Session.Checkpoint, TabFieldChanged);
 
         aiState = Ui.Wrapping("", 400, true);
@@ -406,6 +410,15 @@ internal sealed class UnitTypesPage : EditorPage
             Help = "The unit is never needed to clear the room, even when it has weapons."
         };
 
+        yield return FieldSpec.Header("Health and speed");
+        yield return Number("health", "Health", "Starting health. Empty = the health of the game unit.");
+        yield return Number("maxHealth", "Maximum health", "Health cap. Empty = the starting health.");
+        yield return Number("healthMultiplier", "Health multiplier", "Multiplies the health of the game unit (2 = double).");
+        yield return Number("speedMultiplier", "Speed multiplier", "Multiplies the speed of the unit (2 = twice as fast).");
+        yield return Number("turnMultiplier", "Turn multiplier", "Multiplies how fast the unit turns.");
+        yield return Number("fireRateMultiplier", "Fire rate multiplier", "Multiplies how often the unit shoots (2 = twice as often).");
+        yield return Number("damageMultiple", "Damage multiplier", "Multiplies the damage of its bullets.");
+
         // How the unit moves, when it shoots, which guns and when it blows up are made in the Enemy AI editor (the "Enemy AI"
         // tab of this page opens it). What stays here is what an AI file does not say.
         yield return FieldSpec.Header("Shooting");
@@ -413,7 +426,14 @@ internal sealed class UnitTypesPage : EditorPage
         yield return new FieldSpec("freeAim", "Free aim", FieldKind.Bool) { Paired = true, Help = "The guns aim at the player on their own instead of pointing where the unit faces." };
         yield return new FieldSpec("homingBullets", "Homing bullets", FieldKind.Bool) { Paired = true, Help = "The bullets steer toward the player after they are fired." };
         yield return new FieldSpec("drawsHarmlessGuns", "Shows its harmless guns", FieldKind.Bool) { Paired = true, Help = "The unit also shoots its guns that deal no damage, all the time it is awake: they only draw something, such as the fire behind The Dig's missiles." };
-        yield return Number("maxBulletsPerSecond", "Bullets per second", "The most bullets one unit of this type puts out in a second. Empty = the limit of the map (Script tab, variables). -1 = no limit. One placed unit can have its own (Placed unit tab).");
+        yield return new FieldSpec("maxBulletsPerSecond", "Bullet limit", FieldKind.Custom)
+        {
+            Captioned = true,
+            Help = "The most bullets one unit of this type puts out in a second. Inherited = the limit of the map (Script tab, variables), else the host's. One selected unit can have its own (Selection tab).",
+            Create = BulletLimitField,
+            Load = (control, data) => ((BulletLimitBox)control).Show(SelectionPage.MapLimit(Context.Root, Document.Room != null),
+                Json.Has(data, "maxBulletsPerSecond") ? Json.Num(data, "maxBulletsPerSecond") : null, false)
+        };
         yield return Number("shotRange", "Shot range", "How far the unit shoots. Empty = the range of each gun. A state of its AI file may set another.");
         yield return Number("contactRadius", "Contact radius", "How close a bomb of the built-in flights (kamikaze, mine) gets before it blows up. An AI file has its own (contact of a state).");
 
@@ -423,10 +443,16 @@ internal sealed class UnitTypesPage : EditorPage
             Catalog = Context.MapTypeCatalogOnly, AllowEmpty = true,
             Help = "A unit type of this map this unit goes for. While one is alive it takes the players' place for everything the unit does: its AI chases it, aims at it and blows up on it. Empty = the players."
         };
-        yield return Number("targetDamage", "Damage to it", "Points taken from that unit by each blast on it or each shot fired at it. The bullets of an enemy cannot hurt an ally by themselves.");
-        yield return Number("targetDamageShare", "Or share of its health", "The same as a part of its maximum health (0.05 = 5 percent). Used instead of the points when set.");
+        yield return new FieldSpec("targetDamage", "Damage to it", FieldKind.Custom)
+        {
+            Captioned = true,
+            EnabledWhen = data => Json.Str(data, "attacks").Length > 0,
+            Help = "What each blast on that unit, or each shot fired at it, takes away: points of health, or a percentage of its maximum health. The bullets of an enemy cannot hurt an ally by themselves.",
+            Create = DamageField,
+            Load = (control, data) => ((DamageBox)control).Show(data)
+        };
 
-        yield return FieldSpec.Header("Escort missions");
+        yield return FieldSpec.Fold("Escort missions");
         yield return Number("drillFollowDistance", "Drill follows at", "A boss that backs down the tunnel on its route: the drill does not stop for its fight, it follows and only waits when it gets this close behind; the unit moves only while the drill is about that close. Empty = the drill stops for it as usual.");
         yield return new FieldSpec("arrive", "Flies in from", FieldKind.Choice)
         {
@@ -438,19 +464,10 @@ internal sealed class UnitTypesPage : EditorPage
         };
         yield return Number("arriveSpeed", "Flying in speed", "How fast a unit with Flies in from comes in. Empty = the map's drillFlyInSpeed (10).");
 
-        yield return FieldSpec.Header("Escort and patrol (built-in behaviors)");
+        yield return FieldSpec.Fold("Built-in behaviors (escort and patrol)");
         yield return new FieldSpec("route", "Route", FieldKind.EditableChoice) { Choices = Context.RouteNames, Help = "Route (Objects tab) a unit with the route flight follows: its behavior, or the built-in route flight of its AI." };
         yield return new FieldSpec("routeStops", "Stops at the route's end", FieldKind.Bool) { Help = "On: the route is flown once, from its first point to its last one, where the unit stays, turned the way it arrived. Off: round and round." };
-        yield return new FieldSpec("target", "Target", FieldKind.Text) { Help = "Name of a point, group or unit type the unit goes for (the built-in escort and patrol behaviors of the map; an AI has no escort or patrol mode). A unit whose target is the drill of The Dig is a repair drone that heals it." };
-
-        yield return FieldSpec.Header("Health and speed");
-        yield return Number("health", "Health", "Starting health. Empty = the health of the game unit.");
-        yield return Number("maxHealth", "Maximum health", "Health cap. Empty = the starting health.");
-        yield return Number("healthMultiplier", "Health multiplier", "Multiplies the health of the game unit (2 = double).");
-        yield return Number("speedMultiplier", "Speed multiplier", "Multiplies the speed of the unit (2 = twice as fast).");
-        yield return Number("turnMultiplier", "Turn multiplier", "Multiplies how fast the unit turns.");
-        yield return Number("fireRateMultiplier", "Fire rate multiplier", "Multiplies how often the unit shoots (2 = twice as often).");
-        yield return Number("damageMultiple", "Damage multiplier", "Multiplies the damage of its bullets.");
+        yield return new FieldSpec("target", "Target of the behavior", FieldKind.Text) { Help = "Name of a point, group or unit type the unit goes for (the built-in escort and patrol behaviors of the map; an AI has no escort or patrol mode). A unit whose target is the drill of The Dig is a repair drone that heals it." };
     }
 
     private static string DigArriveLabel(string id) => id switch
@@ -462,6 +479,44 @@ internal sealed class UnitTypesPage : EditorPage
         "pop" => L.T("Pops up out of the floor"),
         _ => id
     };
+
+    private Control BulletLimitField()
+    {
+        var box = new BulletLimitBox();
+        box.Chosen += value => WriteType("maxBulletsPerSecond", type =>
+        {
+            if (value == null) type.Remove("maxBulletsPerSecond");
+            else type["maxBulletsPerSecond"] = Json.Round(value.Value);
+        });
+        return box;
+    }
+
+    // The damage to the attacked unit is kept as points ("targetDamage") or as a fraction of its health ("targetDamageShare").
+    private Control DamageField()
+    {
+        var box = new DamageBox();
+        box.Chosen += (value, percent) => WriteType("targetDamage", type =>
+        {
+            type.Remove("targetDamage");
+            type.Remove("targetDamageShare");
+            if (value <= 0) return;
+            if (percent) type["targetDamageShare"] = Math.Round(Math.Min(100, value) / 100, 4);
+            else type["targetDamage"] = Json.Round(value);
+        });
+        return box;
+    }
+
+    // A change made by one of those two controls to the type on screen. A held spin button is one undo step.
+    private void WriteType(string key, Action<JsonObject> change)
+    {
+        if (combatForm.Data is not JsonObject type) return;
+        long now = Environment.TickCount64;
+        if (key != heldKey || now - heldAt >= 700 || !SettledRefresh.Editing) Session.Checkpoint();
+        heldKey = key;
+        heldAt = now;
+        change(type);
+        TabFieldChanged(FieldSpec.Header(""));
+    }
 
     private static FieldSpec Number(string key, string label, string help = "")
     {

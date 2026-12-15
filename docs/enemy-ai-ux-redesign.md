@@ -2,7 +2,7 @@
 
 **Status: built (Phase 2, 08/12/2026), in launcher 0.14.0. Sections 3 to 9 are the proposal as approved; section 2 has the
 screens before and after, section 10 the controls and files as they were built, and section 11 the decisions and the one
-change of design made while building. Section 13 is the revision of 14/12/2026 (0.16.1), after the features added since.
+change of design made while building. Section 13 is the revision of 14/12/2026 (0.17.0), after the features added since.
 `docs/enemy-ai.md` and `Launcher\README.md` describe the tabs as they are now.**
 
 The Enemy AI tab and its sister tab Formation grew one feature at a time. Everything works; this redesign only changes
@@ -942,8 +942,8 @@ and the simulator's panels open inline under the bar (section 11).
 | `FormationTab.cs` | fields, constructor, layout, `ShowId` |
 | `FormationTab.Header.cs`, `FormationTab.Files.cs`, `FormationTab.Keys.cs` | the context bar; the formation list and the file actions; menus and shortcuts |
 | `FormationTab.Pages.cs`, `FormationTab.Lists.cs`, `MemberEditor.cs` | the five tabs; the members, links and points lists; the four sections of a member |
-| `FormationTab.Summons.cs` | *Summons* (*Phase summons* until 0.16.1): the summon lines of the leader's AI, read-only, with *Edit in Enemy AI* |
-| `FormationTab.Simulator.cs` | what the formation simulator shows: since 0.16.1 it is `AiSimView` in formation mode (section 13) |
+| `FormationTab.Summons.cs` | *Summons* (*Phase summons* until 0.17.0): the summon lines of the leader's AI, read-only, with *Edit in Enemy AI* |
+| `FormationTab.Simulator.cs` | what the formation simulator shows: since 0.17.0 it is `AiSimView` in formation mode (section 13) |
 | `FormationTab.Problems.cs`, `FormationChecks.cs` | the bottom panel's *Problems* and the checks of a formation |
 
 Removed: `AiBehaviorWindow.cs`, `EnemyTypesForm.cs`. `JsonForm` (shared with the map editor) gained an opt-in to hide the fields
@@ -1014,7 +1014,7 @@ added to `world_podleader`), and the headless `AiSim` harness gave the same line
 
 ---
 
-## 13. Revision of 14/12/2026 (0.16.1)
+## 13. Revision of 14/12/2026 (0.17.0)
 
 The tabs kept growing after the redesign. What the update notes added to them:
 
@@ -1051,6 +1051,6 @@ What changed:
 - **Names**: *Leader* and *Summons*.
 
 Done in the same round, outside these two tabs: the map editor's grouped palette, option bar, sections and drawn lists, and the
-Room editor's header over the selected room (`Launcher\Editor\README.md`, `docs/update-notes-0.16.1.md`).
+Room editor's header over the selected room (`Launcher\Editor\README.md`, `docs/update-notes-0.17.0.md`).
 
 Checked in the launcher window on a scratch copy, dark and light themes, English and Portuguese.

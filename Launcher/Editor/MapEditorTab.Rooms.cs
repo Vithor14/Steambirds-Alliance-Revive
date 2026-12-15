@@ -3,66 +3,11 @@ using SteambirdsLauncher.UI;
 
 namespace SteambirdsLauncher.Editor;
 
-// Which room the enemies belong to: the list "Room of the selection" (the Select tool with enemies selected) and the button
-// "Auto rooms", which gives each enemy the room whose area it stands in (UnitRooms.cs).
+// The button "Auto rooms", which gives each enemy the room whose area it stands in (UnitRooms.cs). The room of the selected
+// enemies is chosen in the Selection tab (SelectionPage.cs).
 internal sealed partial class MapEditorTab
 {
-    // One entry of the list: a room, or null for no room.
-    private sealed record RoomChoice(string? Room, string Text)
-    {
-        public override string ToString() => Text;
-    }
-
-    private ComboBox pickBox = null!;
     private Button autoRoomsButton = null!;
-
-    // A room of a procedural dungeon and a map that is not a dungeon have no enemies of no room.
-    private bool CanBeFree => !InRoomMode && IsDungeonDocument();
-
-    private void FillPickBox(IReadOnlyList<MapObject> units)
-    {
-        var choices = editor.RoomNames().Distinct(StringComparer.OrdinalIgnoreCase).Select(n => new RoomChoice(n, n)).ToList();
-        if (CanBeFree) choices.Add(new RoomChoice(null, L.T("No room (free)")));
-
-        bool same = pickBox.Items.Count == choices.Count;
-        for (int i = 0; same && i < choices.Count; i++) same = choices[i].Equals(pickBox.Items[i] as RoomChoice);
-        if (!same)
-        {
-            pickBox.BeginUpdate();
-            pickBox.Items.Clear();
-            foreach (RoomChoice choice in choices) pickBox.Items.Add(choice);
-            pickBox.EndUpdate();
-        }
-
-        // Blank when the selected enemies are in different rooms.
-        int index = -1;
-        if (units.Count > 0)
-        {
-            MapObject first = units[0];
-            if (units.All(u => u.Free == first.Free && u.Owner.Equals(first.Owner, StringComparison.OrdinalIgnoreCase)))
-                index = choices.FindIndex(c => c.Room == null ? first.Free : !first.Free && c.Room.Equals(first.Owner, StringComparison.OrdinalIgnoreCase));
-        }
-        pickBox.SelectedIndex = index;
-
-        if (pickBox.Parent?.Controls[0] is Label caption)
-            caption.Text = units.Count == 1 ? L.T("Room of the enemy") : L.F("Room of {0} enemies", units.Count);
-    }
-
-    private void OnRoomPicked()
-    {
-        if (pickBox.SelectedItem is not RoomChoice choice) return;
-        // Later: the change fills this list again, which must not happen inside its own event.
-        BeginInvoke(() =>
-        {
-            List<(MapObject, string?)> moves = canvas.SelectedUnits().Select(u => (u, choice.Room)).ToList();
-            int moved = canvas.MoveUnitsToRooms(moves);
-            if (moved > 0)
-                canvas.Notify(choice.Room == null
-                    ? L.F("{0} enemy(ies) now belong to no room.", moved)
-                    : L.F("{0} enemy(ies) moved to the room {1}.", moved, choice.Room));
-            canvas.Focus();
-        });
-    }
 
     private void AutoSetRooms()
     {
@@ -86,7 +31,7 @@ internal sealed partial class MapEditorTab
         bool free = false;
         if (plan.Outside.Count > 0)
         {
-            using var dialog = new OutsideRoomsDialog(plan, CanBeFree);
+            using var dialog = new OutsideRoomsDialog(plan, UnitRooms.CanBeFree(session.Document));
             DialogResult answer = dialog.ShowDialog(FindForm());
             if (answer == DialogResult.Cancel) return;
             free = answer == DialogResult.Yes;

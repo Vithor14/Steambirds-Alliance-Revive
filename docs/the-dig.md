@@ -57,7 +57,7 @@ From the review (the same points the frames agree with):
    Rooms with `"wakes": "drill"` wake when the drill is inside their area (the map with no drill wakes them when the player comes in, as before).
    The numbers are in the map's `values` (`drillSecondsToBreakOneRock` 30, `drillDistanceBeforeItStarts` 24, `drillSecondsBeforeItStarts` 5, `drillHeadReach` 6, `drillSameWallDistance` 3.2); the speed is the unit's.
    Since 0.15.0 the keys are spelled out in plain words. A map saved with the older names (`drillDigSeconds`, `drillStartRadius`, `drillStartDelay`, `drillHealPerSecond`, `drillHealRadius`, `drillHealCallRadius`, `drillHealCost`, `drillMissileSpeed`, `drillMissileGap`, `drillFlySpeed`, `drillPopSpeed`, `drillMineRadius`, `drillMineFraction`, `drillTurretBallSpeed`, `drillSecondsBetweenTurretBalls`) still works: the server reads the new name first and the old one when the new one is missing.
-2. **Threat to the drill (04/12; map settings and AI files since 0.16.1).** Ancient turrets, their missiles and magnet bombs have `attacks: "escortmission"`
+2. **Threat to the drill (04/12; map settings and AI files since 0.17.0).** Ancient turrets, their missiles and magnet bombs have `attacks: "escortmission"`
    in the map's `types`: the drill takes the players' place for them. The client's AI bullets are not authoritative against a green-team unit, so the
    server applies `targetDamage` / `targetDamageShare`. Every turret position has `also` {`escortturretpillar`, `rot` 180, `atStart`}: the stone tower
    (art `EnemyAncientTurretPillarPrefab`) is in the world from the start and its square top is upright on the screen. Its rock looks darker than in the
@@ -68,7 +68,7 @@ From the review (the same points the frames agree with):
 3. **Defeat and victory (done in code, 04/12).** The drill dies: the death unit appears, the chat says the mission is lost, and after 8 seconds everyone
    goes back to the Nexus. The run is not marked complete, so the Legendary Supplies do not finish it once the drill is dead. While the drill lives,
    the end is still the Legendary Supplies and the exit carrier.
-4. **Repair (done in code, 04/12; the circle and the health cross are the AI files since 0.16.1).** The drill and each Repair Drone wear `detectionZoneFriendly_1`, the smaller green circle (about 4
+4. **Repair (done in code, 04/12; the circle and the health cross are the AI files since 0.17.0).** The drill and each Repair Drone wear `detectionZoneFriendly_1`, the smaller green circle (about 4
    world units; `_2` is about 7 and `_3` about 11). A drone stays where it was placed until a pilot enters that circle (`drillGreenCircleOnTheDrone`, 4). Then it
    flies to the drill and heals it while it stays inside the drill's circle (`drillGreenCircleOnTheDrill`, 4), at `drillHealthRestoredEachSecond` (25). While they
    heal, the drill and the drones show the game's health cross (`Enemy_Health`), again every 4 seconds. Each point restored costs

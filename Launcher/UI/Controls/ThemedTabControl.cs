@@ -15,6 +15,7 @@ internal sealed class ThemedTabControl : TabControl
 {
     private static readonly object NotImplementedMarker = new object();
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TabPage, string> PageIcons = new System.Runtime.CompilerServices.ConditionalWeakTable<TabPage, string>();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TabPage, Func<Color>> PageTones = new System.Runtime.CompilerServices.ConditionalWeakTable<TabPage, Func<Color>>();
     private int hot = -1;
 
     public ThemedTabControl()
@@ -40,6 +41,9 @@ internal sealed class ThemedTabControl : TabControl
         page.ImageIndex = 0;
         Invalidate();
     }
+
+    // A tab of its own color, such as one that is there only while something is selected: a tinted plate, title and line.
+    public static void SetTone(TabPage page, Func<Color> tone) => PageTones.AddOrUpdate(page, tone);
 
     public static void MarkNotImplemented(TabPage page, string reason)
     {
@@ -138,6 +142,15 @@ internal sealed class ThemedTabControl : TabControl
             TabPage page = TabPages[i];
             Color fore = IsNotImplemented(page) ? Theme.Blend(back, p.Muted, 0.4f) : selected || i == hot ? p.Text : p.Muted;
             var area = new Rectangle(tab.X, tab.Y, tab.Width, tab.Height - thickness);
+            Color line2 = p.Accent;
+            if (PageTones.TryGetValue(page, out Func<Color>? tone))
+            {
+                line2 = tone();
+                var plate = new Rectangle(tab.X + Dpi.Px(this, 1), tab.Y + Dpi.Px(this, 3), Math.Max(1, tab.Width - Dpi.Px(this, 3)), Math.Max(1, bottom - tab.Y - Dpi.Px(this, 3)));
+                using var tint = new SolidBrush(Theme.Blend(back, line2, selected ? 0.24f : i == hot ? 0.18f : 0.12f));
+                g.FillRectangle(tint, plate);
+                fore = selected || i == hot ? p.Text : Theme.Blend(line2, p.Text, 0.35f);
+            }
             if (PageIcons.TryGetValue(page, out string? glyph))
             {
                 // The icon and the name, centered together.
@@ -155,7 +168,7 @@ internal sealed class ThemedTabControl : TabControl
             }
             if (selected)
             {
-                using var accent = new SolidBrush(p.Accent);
+                using var accent = new SolidBrush(line2);
                 g.FillRectangle(accent, tab.X + Dpi.Px(this, 6), bottom - thickness, Math.Max(2, tab.Width - Dpi.Px(this, 12)), thickness);
             }
         }

@@ -484,7 +484,8 @@ internal sealed partial class MapCanvas : Control
         }
     }
 
-    private void RotateSelected(double degrees)
+    // Turns the selected object, or every selected unit, by this much (Q / E and the Selection tab).
+    public void RotateSelected(double degrees)
     {
         List<MapObject> targets = Targets().Where(t => t.HasRotation).ToList();
         if (targets.Count == 0) return;

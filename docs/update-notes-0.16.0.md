@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive 0.16.0
 
-**Status: released (14/12/2026).** English notes for GitHub: `release-notes-0.16.0.md`. Later changes go to `update-notes-0.16.1.md`.
+**Status: released (14/12/2026).** English notes for GitHub: `release-notes-0.16.0.md`. Later changes go to `update-notes-0.17.0.md`.
 
 Base: 0.15.1 (11/12/2026). Client **201219.1413**. Steambirds Quieter goes from 1.35.0 to **1.36.0** (export of the shot pictures).
 

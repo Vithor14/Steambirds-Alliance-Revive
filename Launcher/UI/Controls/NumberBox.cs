@@ -146,6 +146,31 @@ internal sealed class NumberBox : Control
 
     public override string Text => edit.Text;
 
+    // Shown instead of a number while the field stands for several different ones (empty = off). The first number typed or
+    // stepped to counts, even when it equals Value.
+    private string mixedText = "";
+
+    public string MixedText
+    {
+        get => mixedText;
+        set
+        {
+            mixedText = value ?? "";
+            edit.PlaceholderText = mixedText;
+            WriteText();
+        }
+    }
+
+    // The number typed or stepped to for all of them.
+    private void Settle(decimal wanted)
+    {
+        mixedText = "";
+        edit.PlaceholderText = "";
+        value = Math.Clamp(Math.Round(wanted, decimals, MidpointRounding.AwayFromZero), minimum, maximum);
+        WriteText();
+        ValueChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     // ------------------------------------------------------------------ value
 
     private void SetValue(decimal wanted, bool rewriteText)
@@ -161,7 +186,7 @@ internal sealed class NumberBox : Control
 
     private void WriteText()
     {
-        string text = Format(value);
+        string text = mixedText.Length > 0 ? "" : Format(value);
         if (edit.Text == text) return;
         updatingText = true;
         try
@@ -186,6 +211,11 @@ internal sealed class NumberBox : Control
 
     private void CommitText()
     {
+        if (mixedText.Length > 0)
+        {
+            if (TryParse(edit.Text, out decimal first)) Settle(first);
+            return;
+        }
         if (TryParse(edit.Text, out decimal typed)) SetValue(typed, rewriteText: true);
         else WriteText();
         if (edit.Text != Format(value)) WriteText();
@@ -195,7 +225,8 @@ internal sealed class NumberBox : Control
     {
         if (ReadOnly || !Enabled) return;
         CommitText();
-        SetValue(value + increment * direction, rewriteText: true);
+        if (mixedText.Length > 0) Settle(value + increment * direction);
+        else SetValue(value + increment * direction, rewriteText: true);
         edit.SelectionStart = edit.TextLength;
     }
 

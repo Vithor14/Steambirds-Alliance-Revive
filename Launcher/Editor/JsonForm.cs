@@ -70,6 +70,12 @@ internal sealed class FieldSpec
     // A checkbox that shares its line with the other paired checkboxes next to it: two to a line, one when the form is narrow.
     public bool Paired { get; init; }
 
+    // Custom: the control goes beside the label, in the column of the fields, instead of across the whole form.
+    public bool Captioned { get; init; }
+
+    // Header: the fields under it (up to the next header) open and close with it. Closed unless one of them has a value.
+    public bool Folds { get; init; }
+
     // Help is already in the language of the launcher (built from translated parts, such as the list of movement modes), so the
     // form shows it as it is instead of looking it up again.
     public bool HelpTranslated { get; init; }
@@ -158,6 +164,9 @@ internal sealed class FieldSpec
     public Action<Control, JsonObject?>? Load { get; init; }
 
     public static FieldSpec Header(string label) => new FieldSpec("", label, FieldKind.Header);
+
+    // A header whose fields stay out of the way until they are wanted (FieldSpec.Folds).
+    public static FieldSpec Fold(string label) => new FieldSpec("", label, FieldKind.Header) { Folds = true };
 }
 
 // Property editor made from a list of fields. It shows the values of a JsonObject and writes the changes straight
@@ -174,9 +183,21 @@ internal sealed class JsonForm : Panel
         public Label? Caption;
         public Label? Note;
         public bool Hidden;
+        public FoldState? Fold;
 
         public Control Cell => Holder ?? Editor;
     }
+
+    // A header that opens and closes the rows under it.
+    private sealed class FoldState
+    {
+        public ThemedButton Button = null!;
+        public bool Open;
+    }
+
+    // The fold the rows being added belong to (null = none).
+    private FoldState? fold;
+    private readonly List<FoldState> folds = new List<FoldState>();
 
     private readonly List<Row> rows = new List<Row>();
     private readonly Action beforeChange;
@@ -294,7 +315,7 @@ internal sealed class JsonForm : Panel
         Control box = CreateEditor(spec);
         box.Margin = new Padding(3, 3, 3, 1);
         box.MinimumSize = new Size(LogicalToDeviceUnits(200), 0);
-        rows.Add(new Row { Spec = spec, Editor = box });
+        rows.Add(new Row { Spec = spec, Editor = box, Fold = fold });
         pair.Controls.Add(box);
         if (spec.Help.Length > 0) tip.SetToolTip(box, spec.HelpTranslated ? spec.Help : L.T(spec.Help));
     }
@@ -313,6 +334,12 @@ internal sealed class JsonForm : Panel
 
         if (spec.Kind == FieldKind.Header)
         {
+            fold = null;
+            if (spec.Folds)
+            {
+                AddFold(spec, rowIndex);
+                return;
+            }
             Label header = Ui.Bold(L.T(spec.Label));
             header.Margin = new Padding(3, rowIndex == 0 ? 3 : 12, 3, 2);
             table.Controls.Add(header, 0, rowIndex);
@@ -325,14 +352,28 @@ internal sealed class JsonForm : Panel
             Control custom = spec.Create();
             custom.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
             custom.Margin = new Padding(3, 2, 3, 2);
-            rows.Add(new Row { Spec = spec, Editor = custom });
-            table.Controls.Add(custom, 0, rowIndex);
-            table.SetColumnSpan(custom, 2);
+            var made = new Row { Spec = spec, Editor = custom, Fold = fold };
+            rows.Add(made);
+            if (spec.Captioned)
+            {
+                Label caption = Ui.Text(L.T(spec.Label));
+                caption.Anchor = AnchorStyles.Left;
+                made.Caption = caption;
+                table.Controls.Add(caption, 0, rowIndex);
+                table.Controls.Add(custom, 1, rowIndex);
+                if (spec.Help.Length > 0) tip.SetToolTip(caption, spec.HelpTranslated ? spec.Help : L.T(spec.Help));
+            }
+            else
+            {
+                table.Controls.Add(custom, 0, rowIndex);
+                table.SetColumnSpan(custom, 2);
+            }
+            if (spec.Help.Length > 0) tip.SetToolTip(custom, spec.HelpTranslated ? spec.Help : L.T(spec.Help));
             return;
         }
 
         Control editor = CreateEditor(spec);
-        var row = new Row { Spec = spec, Editor = editor };
+        var row = new Row { Spec = spec, Editor = editor, Fold = fold };
         rows.Add(row);
 
         if (spec.Kind == FieldKind.Bool)
@@ -372,6 +413,29 @@ internal sealed class JsonForm : Panel
             if (spec.Help.Length > 0) tip.SetToolTip(caption, spec.HelpTranslated ? spec.Help : L.T(spec.Help));
         }
         if (spec.Help.Length > 0) tip.SetToolTip(editor, spec.HelpTranslated ? spec.Help : L.T(spec.Help));
+    }
+
+    private void AddFold(FieldSpec spec, int rowIndex)
+    {
+        var state = new FoldState();
+        var button = new ThemedButton { Text = L.T(spec.Label), Kind = ButtonKind.Quiet, Compact = true, Glyph = "\uE76C", Margin = new Padding(0, 10, 3, 2), Anchor = AnchorStyles.Left };
+        button.Click += (_, _) =>
+        {
+            state.Open = !state.Open;
+            ShowFolds();
+        };
+        state.Button = button;
+        folds.Add(state);
+        fold = state;
+        table.Controls.Add(button, 0, rowIndex);
+        table.SetColumnSpan(button, 2);
+    }
+
+    // The chevrons follow the folds, and their rows are shown or hidden.
+    private void ShowFolds()
+    {
+        foreach (FoldState state in folds) state.Button.Glyph = state.Open ? "\uE70D" : "\uE76C";
+        ApplyDependencies();
     }
 
     // The editor of a number with the gray note of the field beside it (FieldSpec.Note): both in one small cell, so the note sits right
@@ -570,8 +634,16 @@ internal sealed class JsonForm : Panel
     // Shows the values of this object (null = nothing selected: the fields are disabled and empty).
     public void Bind(JsonObject? data)
     {
+        bool other = !ReferenceEquals(Data, data);
         Data = data;
         heldSpec = null;
+        // Another object: a fold opens when it has something to show.
+        if (other && folds.Count > 0)
+        {
+            foreach (FoldState state in folds)
+                state.Open = data != null && rows.Any(r => r.Fold == state && r.Spec.Key.Length > 0 && Read(data, r.Spec.Key) != null);
+            foreach (FoldState state in folds) state.Button.Glyph = state.Open ? "\uE70D" : "\uE76C";
+        }
         Refresh_();
     }
 
@@ -610,7 +682,7 @@ internal sealed class JsonForm : Panel
             if (row.Editor is TextBoxBase) Ui.SetRole(row.Editor, row.Editor.Enabled ? TextRole.Normal : TextRole.Muted);
             // A field that is off has nothing to compare its value with: the note goes away with it.
             if (row.Note != null && row.Note.Visible == off) row.Note.Visible = !off;
-            bool hide = hideUnread && unread && !spec.Disabled;
+            bool hide = (hideUnread && unread && !spec.Disabled) || row.Fold is { Open: false };
             if (hide == row.Hidden) continue;
             if (!layout) table.SuspendLayout();
             layout = true;

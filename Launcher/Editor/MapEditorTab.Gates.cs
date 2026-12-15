@@ -57,9 +57,5 @@ internal sealed partial class MapEditorTab
     }
 
     // The Nexus and the tutorial are not dungeons: the server builds no gates of these tools there.
-    private bool IsDungeonDocument()
-    {
-        string terrain = Json.Str(session.Document.Root, "terrain");
-        return !terrain.Equals("Nexus", StringComparison.OrdinalIgnoreCase) && !terrain.StartsWith("DungeonTutorial", StringComparison.OrdinalIgnoreCase);
-    }
+    private bool IsDungeonDocument() => UnitRooms.IsDungeon(session.Document);
 }

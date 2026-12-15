@@ -42,7 +42,7 @@ internal sealed partial class MapCanvas
 
     private void SayPicked()
     {
-        if (picked.Count > 1) Say(L.F("{0} enemies selected: choose their room on the left, or drag or delete them together.", picked.Count));
+        if (picked.Count > 1) Say(L.F("{0} enemies selected: the Selection tab changes them together; drag or delete them on the map.", picked.Count));
     }
 
     // Selects these units (those of "Auto rooms" that stayed outside) and brings one into view when none of them is.

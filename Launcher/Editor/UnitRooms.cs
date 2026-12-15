@@ -2,12 +2,28 @@ using System.Text.Json.Nodes;
 
 namespace SteambirdsLauncher.Editor;
 
+// One entry of a list of rooms: a room, or null for no room.
+internal sealed record RoomChoice(string? Room, string Text)
+{
+    public override string ToString() => Text;
+}
+
 // The room a unit of a dungeon belongs to. A unit is a position of a group {"type", "pos": [...]} in the "enemies" of a room,
 // in one of its waves, or in the "freeEnemies" of the map (no room). Moving it takes its position out of its group and puts it
-// in a group with the same settings in the other place. The "Room" list of the selection and "Auto rooms" use this.
+// in a group with the same settings in the other place. The "Room" list of the Selection tab and "Auto rooms" use this.
 internal static class UnitRooms
 {
     public const string FreeKey = "freeEnemies";
+
+    // A map with a tutorial or Nexus terrain is not a dungeon: it has no enemies of no room.
+    public static bool IsDungeon(MapDocument document)
+    {
+        string terrain = Json.Str(document.Root, "terrain");
+        return !terrain.Equals("Nexus", StringComparison.OrdinalIgnoreCase) && !terrain.StartsWith("DungeonTutorial", StringComparison.OrdinalIgnoreCase);
+    }
+
+    // A room of a procedural dungeon has no enemies of no room either.
+    public static bool CanBeFree(MapDocument document) => document.Room == null && IsDungeon(document);
 
     // Units to move by where they stand (PlanByPosition).
     public sealed class Plan
