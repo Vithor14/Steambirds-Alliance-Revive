@@ -19,10 +19,10 @@ A new player does not have the game yet when they install, so Easy Setup asked f
 
 ## Updates bring the game's content
 
-**Maps, enemy AI, formations and rooms follow the release.**
-An update used to add new files and never touch the ones already there, so a fixed map or enemy did not reach whoever already played. Now what a release adds, changes or removes in `maps`, `ai` and `procedural_dungeons` is applied the first time the new version opens, whether the update came from the launcher's button or from RecompLauncher.
+**Maps, enemy AI, formations, rooms and loot tables follow the release.**
+An update used to add new files and never touch the ones already there, so a fixed map or enemy did not reach whoever already played. Now what a release adds, changes or removes in `maps`, `ai`, `procedural_dungeons` and `loot_tables` is applied the first time the new version opens, whether the update came from the launcher's button or from RecompLauncher.
 Your own files are not touched, and neither is a file you changed while the release does not change it. A copy of a replaced file that differed from the release, and of every removed one, goes to `server\_backup\update-<date>`, and the launcher says where. The first update to 0.16.1 cannot tell your changes from old release files, so every release file that differs is replaced, with its copy there.
-Accounts, settings and loot tables are kept as before.
+Accounts and settings are kept as before.
 
 ## Preparing the game files (first run)
 

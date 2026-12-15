@@ -106,7 +106,7 @@ internal static class Program
         }
 
         // Release packages carry the host settings, maps, rooms, AI files and loot tables in server\defaults: create the ones that do
-        // not exist yet and bring the maps, AI and rooms up to the release, so the launcher's pages find them before the first
+        // not exist yet and bring the maps, AI, rooms and loot tables up to the release, so the launcher's pages find them before the first
         // server start. What an update replaced is told once the window is open (MainForm).
         SteambirdsShared.SettingsDefaults.CopyMissing(LauncherPaths.ServerFolder, LauncherPaths.ServerProgramFolder);
 

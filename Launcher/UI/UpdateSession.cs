@@ -46,7 +46,7 @@ internal static class UpdateText
         if (check is { UpdateAvailable: true, Release: { } available })
             return new UpdateHeadline(
                 L.F("Version {0} is available", available.Version),
-                L.F("You have version {0}. Maps, rooms and enemy AI follow the new version; your settings and your own files stay.", have),
+                L.F("You have version {0}. Maps, rooms, enemy AI and loot tables follow the new version; your settings and your own files stay.", have),
                 TextRole.Warn);
         if (check?.Release != null && SelfUpdate.IsNewer(have, check.Release.Version))
             return new UpdateHeadline(
@@ -82,7 +82,7 @@ internal static class UpdateSession
         try
         {
             if (owner is MainForm main && !main.ConfirmSavedForUpdate()) return;
-            string question = L.F("Download version {0} and install it?\n\nThe launcher closes, replaces its programs and opens again. Your accounts, settings, loot tables and the files you made stay. Maps, rooms and enemy AI that the new version changed or removed are updated too, and a copy of one that differed is kept in server\\_backup. The game folder is not touched. The server of this PC is stopped first. Close the game if it is open.\n\nIf the Client tab then says the plugin is old, use Install plugin.", release.Version);
+            string question = L.F("Download version {0} and install it?\n\nThe launcher closes, replaces its programs and opens again. Your accounts, settings and the files you made stay. Maps, rooms, enemy AI and loot tables that the new version changed or removed are updated too, and a copy of one that differed is kept in server\\_backup. The game folder is not touched. The server of this PC is stopped first. Close the game if it is open.\n\nIf the Client tab then says the plugin is old, use Install plugin.", release.Version);
             if (!Ui.Confirm(owner, question)) return;
 
             using var download = new UpdateDownloadForm(release);

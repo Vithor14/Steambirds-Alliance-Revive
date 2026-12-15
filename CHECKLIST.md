@@ -325,7 +325,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Detect Steam and the login (folder from the registry, logged-in account); Steam closed does not block Play, the game asks for a username and password (plugin 1.27.0)
 - [x] Setup window on the first run: download the game or pick its folder, then prepare its files, in one window with three steps (0.16.1; the download and the real export were not run again through the new window)
 - [x] Place the files the game needs to log in through Steam (`steam_appid.txt`, plugin in `BepInEx`; BepInEx comes from `SteambirdsGameFiles.exe`)
-- [x] Updating delivers the release's maps, AI, formations and rooms, removals included, with copies of what differed (0.16.1; run on a scratch 0.16.0 install, not on a published release)
+- [x] Updating delivers the release's maps, AI, formations, rooms and loot tables, removals included, with copies of what differed (0.16.1; run on a scratch 0.16.0 install, not on a published release)
 - [x] RecompLauncher (`docs\recomplauncher.md`): `recomplauncher.json`, Play opening the launcher and its setup window (no Easy Setup since 0.16.1; not tried in RecompLauncher yet), settings that are not replaced on update, one data folder (`--data` / `RECOMPLAUNCHER_DATA`, the manifest passes `{data}`), `--game <folder>` on the launcher and game controller navigation (0.13.0; the controller was tested with scripted input, not with a real pad yet). Linux and macOS are out of scope: the launcher and the depot are Windows only
 - [x] RecompLauncher catalog entry: the project is listed at https://recomplauncher.com/game/steambirds-alliance-revive (`docs\recomplauncher.md`)
 

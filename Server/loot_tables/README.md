@@ -4,6 +4,9 @@ Each `.json` file in this folder is **one loot table**. To create a new table, j
 the server rereads the folder by itself (every 2 seconds) and nothing in the code has to change. Files may sit in
 subfolders and accept `//` comments.
 
+On an installed release, updating brings the release's tables: one the release changed or removed replaces yours (with a copy in
+`server\_backup`), and your own files stay. A table of yours with a new file name is never touched.
+
 The format is the same `LootTableDef` that the game uses in the unit configs, so tables can be copied from the game
 to here and back.
 

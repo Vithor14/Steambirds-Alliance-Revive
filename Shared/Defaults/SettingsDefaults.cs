@@ -5,9 +5,9 @@ namespace SteambirdsShared;
 // The release zip does not carry the host settings (progression.json, items.json, network.json...), the maps, the rooms of the
 // procedural dungeons, the AI files or the loot tables next to the server: an update that unpacks over the folder would replace
 // what the player made or changed. It carries them in server\defaults\ instead:
-//   - host settings and loot tables are created in server\ only when missing, and never replaced;
-//   - maps, AI files, formations and procedural rooms are the game's content: what a release adds, changes or removes reaches
-//     the installs that update, the player's copies kept in server\_backup (ReleaseContent.cs).
+//   - host settings are created in server\ only when missing, and never replaced;
+//   - maps, AI files, formations, procedural rooms and loot tables are the game's content: what a release adds, changes or
+//     removes reaches the installs that update, the player's copies kept in server\_backup (ReleaseContent.cs).
 // A folder without defaults\ (the project tree, Launcher\dist) is left alone.
 //
 // Compiled into the server, the launcher and SteambirdsGameFiles.exe (Shared\Defaults\*.cs): whichever runs first from a fresh
@@ -18,7 +18,7 @@ public static class SettingsDefaults
     public const string FolderName = "defaults";
 
     // The data files this folder was already given, one path per line (in server\). A map, room, AI file or loot table that the
-    // player deletes afterwards stays deleted (until a release changes that content). Removing this list brings every missing one
+    // player deletes afterwards stays deleted (until a release changes that file). Removing this list brings every missing one
     // back at the next start.
     public const string DeliveredFileName = "defaults-delivered.txt";
 
@@ -26,7 +26,8 @@ public static class SettingsDefaults
     // (defaults\maps\x.json goes to server\maps\x.json), and applies the release's content (ReleaseContent; "changes" gets what
     // was replaced or removed).
     //   - settings (the files in the root of defaults\ and each _dungeonhost.json) come back whenever they are missing;
-    //   - the other files are given once (DeliveredFileName); a file a later release adds is created as any new one;
+    //   - maps, AI files, rooms and loot tables follow the release (ReleaseContent.cs); any other file is given once
+    //     (DeliveredFileName) and a file a later release adds is created as any new one;
     //   - a dungeon a later release adds to dungeons.json is added to the host's dungeons.json too, once (DungeonListDefaults);
     //   - so are the unit groups it adds to unit-origins.json (UnitOriginDefaults).
     // Returns the names created (with the subfolder). Never throws: a file that cannot be copied (locked, no permission, or another
@@ -51,7 +52,7 @@ public static class SettingsDefaults
             foreach (string file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
             {
                 string name = Path.GetRelativePath(source, file);
-                // Maps, AI and rooms follow the release (below); its list of them is not a file of the server.
+                // The game's content follows the release (below); its list of that content is not a file of the server.
                 if (ReleaseContent.IsContent(name) || name.Equals(ReleaseContent.ListFileName, StringComparison.OrdinalIgnoreCase)) continue;
                 string target = Path.Combine(serverFolder, name);
                 bool setting = IsSetting(name);

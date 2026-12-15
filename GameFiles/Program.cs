@@ -74,7 +74,7 @@ internal static class Program
 
         // Release packages carry the host settings and the server's data (maps, rooms, AI files, loot tables) in server\defaults. This
         // tool may be the first program to run from a fresh or an updated package, and the export server needs the data and its map,
-        // so it creates the missing files and brings the maps, AI and rooms up to the release itself (SettingsDefaults).
+        // so it creates the missing files and brings the maps, AI, rooms and loot tables up to the release itself (SettingsDefaults).
         // Without a defaults folder nothing happens.
         var release = new SteambirdsShared.ReleaseContent.Changes();
         List<string> created = SteambirdsShared.SettingsDefaults.CopyMissing(layout.ServerFolder, layout.ServerProgramFolder, release);

@@ -87,17 +87,17 @@ update. The zip therefore carries **nothing a player may change** there: the hos
 `unit-origins.json`), `maps\`, `procedural_dungeons\`, `ai\` and `loot_tables\` are all in `server\defaults\` (the README files of
 those folders stay next to the server). `Shared\Defaults\SettingsDefaults.cs` (compiled into the server, the launcher and
 `SteambirdsGameFiles.exe`) creates each file in `server\`, with its subfolder, when it is not there, at the first start of
-whichever runs first. Settings and loot tables already there are never overwritten; maps, AI files and rooms follow the release
+whichever runs first. Settings already there are never overwritten; maps, AI files, rooms and loot tables follow the release
 (below). In the project tree and in `Launcher\dist` there is no `defaults\`
 folder, so nothing happens there (`Build launcher.ps1` has the same rule for `dist`).
 
 - **Settings** (the root files and each `_dungeonhost.json`) come back whenever they are missing: deleting one goes back to the
   release's values.
-- **Data** (maps, rooms, `_dungeonassets.json`, AI files, loot tables) is given **once**: `server\defaults-delivered.txt` lists
-  what this PC already got, so a file the player deletes stays deleted (until a release changes that map, AI file or room).
-  Removing that list brings every missing file back.
-- **The game's content** (maps, AI files and formations, rooms and `_dungeonassets.json`; `Shared\Defaults\ReleaseContent.cs`,
-  0.16.1): what a release adds, changes or removes is applied at the first start after the update, from the button or from
+- **Data** (maps, rooms, `_dungeonassets.json`, AI files, loot tables): `server\defaults-delivered.txt` lists what this PC
+  already got, so a file the player deletes stays deleted until a release changes that file. Removing that list brings every
+  missing file back.
+- **The game's content** (maps, AI files and formations, rooms and `_dungeonassets.json`, loot tables;
+  `Shared\Defaults\ReleaseContent.cs`, 0.16.1): what a release adds, changes or removes is applied at the first start after the update, from the button or from
   RecompLauncher. `server\defaults-versions.txt` keeps the SHA-256 (line ends and BOM aside) of what was given, so a file the
   player changed stays while the release does not change it, and the player's own files are never touched. A replaced file that
   was not what a release gave, and every removed one, is copied to `server\_backup\update-<time>` first; the launcher says where
@@ -109,8 +109,7 @@ folder, so nothing happens there (`Build launcher.ps1` has the same rule for `di
   (`Shared\Defaults\DungeonListDefaults.cs`). Each type is written down once in `defaults-delivered.txt`
   (`dungeons.json#<type>`), so an entry the host deletes stays deleted. Nothing else of a host setting is ever changed.
 
-What this costs: an update **does not change a host setting or a loot table the player already has**, even when nobody touched
-it. A fix to a shipped loot table reaches only a PC that does not have the file.
+What this costs: an update **does not change a host setting the player already has**, even when nobody touched it.
 
 The first update from a release that still shipped the data next to the server (up to 0.10.x) depends on RecompLauncher. Its
 guide says a file the last release had and the new one lacks "goes with the update, unless the game changed it" (DEVELOPERS.md,
@@ -134,7 +133,7 @@ An update still replaces the programs, `lang\`, `plugin\`, the READMEs and `serv
 A folder where a release was extracted can update itself: Settings > General checks the latest GitHub release and, on Update,
 downloads `SteambirdsLauncher-<version>-win-x64.zip`, checks the SHA-256 GitHub publishes with the file, and copies it over the
 install with the same rule as unpacking a release by hand (programs, `lang\`, `plugin\` and `server\defaults\` are replaced;
-accounts, loot tables, host settings and `launcher.json` are not, and maps, AI and rooms change at the next start as said
+accounts, host settings and `launcher.json` are not, and maps, AI, rooms and loot tables change at the next start as said
 above). The running exe cannot replace itself, so a
 copy of it waits until the launcher has closed, applies the zip and opens the launcher again.
 

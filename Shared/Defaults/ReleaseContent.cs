@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 
 namespace SteambirdsShared;
 
-// The game's content of a release (maps, AI files and formations, procedural rooms) reaches the installs that update. Called by
+// The game's content of a release (maps, AI files and formations, procedural rooms, loot tables) reaches the installs that update. Called by
 // SettingsDefaults.CopyMissing, so by the launcher, the server and SteambirdsGameFiles.exe, whatever brought the release (the
 // launcher's Update button or RecompLauncher).
 //
@@ -26,7 +26,7 @@ public static class ReleaseContent
     // In server\: left for the launcher to tell the player where their copies are (TakeNotice).
     private const string NoticeFileName = "update-notice.txt";
 
-    private static readonly string[] Folders = { "maps", "ai", "procedural_dungeons" };
+    private static readonly string[] Folders = { "maps", "ai", "procedural_dungeons", "loot_tables" };
 
     public sealed class Changes
     {
