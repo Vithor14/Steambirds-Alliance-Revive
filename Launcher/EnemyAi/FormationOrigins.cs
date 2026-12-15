@@ -67,7 +67,7 @@ internal static class FormationOrigins
                     if (entry.Value is not JsonObject type) continue;
                     if (!Uses(Json.Str(type, "template"), unit) && !entry.Key.Equals(unit, StringComparison.OrdinalIgnoreCase)) continue;
                     string name = Path.GetFileNameWithoutExtension(path);
-                    if (name.StartsWith("dungeon_", StringComparison.OrdinalIgnoreCase)) name = name.Substring("dungeon_".Length);
+                    name = UnitOriginsFile.DungeonIdOfMap(name);
                     return AiCatalog.CleanId(name);
                 }
             }

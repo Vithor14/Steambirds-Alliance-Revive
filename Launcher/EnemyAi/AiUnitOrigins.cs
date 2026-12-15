@@ -68,15 +68,23 @@ internal static class AiUnitOrigins
                 if (origins != null) Restrict(tutorial, origins, UnitOriginsFile.TutorialId, armedOnly);
                 if (tutorial.Units.Count > 0) dungeons.Children.Add(tutorial);
             }
-            foreach (string path in Directory.Exists(Path.Combine(serverFolder, "maps"))
+            // One folder per dungeon: two maps of the same one (a community version, "_by_<author>") share it.
+            foreach (IGrouping<string, string> maps in (Directory.Exists(Path.Combine(serverFolder, "maps"))
                          ? Directory.EnumerateFiles(Path.Combine(serverFolder, "maps"), "dungeon_*.json").OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
                          : Enumerable.Empty<string>())
+                     .GroupBy(p => UnitOriginsFile.DungeonIdOfMap(Path.GetFileNameWithoutExtension(p)), StringComparer.OrdinalIgnoreCase))
             {
-                string name = Path.GetFileNameWithoutExtension(path).Substring("dungeon_".Length);
+                string name = maps.Key;
                 seen.Add(name);
                 if (dungeonOnly && !name.Equals(dungeonId, StringComparison.OrdinalIgnoreCase)) continue;
                 var group = new AiUnitGroup(name);
-                foreach (AiUnitChoice type in ReadMapTypes(path, L.T("dungeon") + " " + name, armedOnly)) group.Units.Add(type);
+                foreach (string path in maps)
+                {
+                    foreach (AiUnitChoice type in ReadMapTypes(path, L.T("dungeon") + " " + name, armedOnly))
+                    {
+                        if (!group.Units.Any(u => u.TypeId.Equals(type.TypeId, StringComparison.OrdinalIgnoreCase))) group.Units.Add(type);
+                    }
+                }
                 foreach (AiUnitChoice type in group.Units) type.AiFolder = "dungeons/" + SteambirdsAi.AiCatalog.CleanId(name);
                 if (origins != null) Restrict(group, origins, name, armedOnly);
                 if (group.Units.Count > 0) dungeons.Children.Add(group);

@@ -10,6 +10,8 @@ Base: 0.17.0 (14/12/2026). Client **201219.1413**. Steambirds Quieter **1.37.0**
 - **Strafing runs:** the grunts fly in from the far end and cross the passage against the drill, shooting all the way; the War and Super Relics come from behind, fly beside the drill at its speed and wait when it waits. Both turn 90 degrees away once out of their room and leave the game.
 - The turret missiles trail smoke.
 - The map's values carry every number The Dig reads, under the current names.
+- The map is now `maps\dungeon_rescue_by_ulisesvolador.json` (was `dungeon_rescue.json`). An install whose `dungeons.json` still names the old file is pointed to the new one when the update removes it, unless the host keeps a map of their own under that name.
+- A `_by_<author>` at the end of a map's name is not part of the dungeon's name in the editors.
 - The Dig is still off by default in `dungeons.json`.
 
 ## Other game content

@@ -14,7 +14,7 @@ namespace SteambirdsShared;
 // Each type is written down once in defaults-delivered.txt ("dungeons.json#DungeonOrbitroid"), when it is added or when the host's
 // file already has it: an entry the host deletes by hand afterwards stays deleted. (The launcher never deletes entries; turning a
 // dungeon off is "enabled": false.)
-public static class DungeonListDefaults
+public static partial class DungeonListDefaults
 {
     public const string FileName = "dungeons.json";
     private const string RecordPrefix = FileName + "#";
@@ -28,6 +28,9 @@ public static class DungeonListDefaults
     private sealed class Element
     {
         public string Type = "";
+        public string Map = "";
+        public int MapStart;    // byte index of the value of "map" (its quote)
+        public int MapEnd;      // byte index after it
         public int Start;       // byte index of the "{"
         public int End;         // byte index after the "}"
     }
@@ -175,6 +178,15 @@ public static class DungeonListDefaults
                         else if (open != null && reader.CurrentDepth == 3 && pendingProperty.Equals("type", StringComparison.OrdinalIgnoreCase))
                         {
                             if (reader.Read() && reader.TokenType == JsonTokenType.String) open.Type = reader.GetString() ?? "";
+                        }
+                        else if (open != null && reader.CurrentDepth == 3 && pendingProperty.Equals("map", StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (reader.Read() && reader.TokenType == JsonTokenType.String)
+                            {
+                                open.Map = reader.GetString() ?? "";
+                                open.MapStart = (int)reader.TokenStartIndex;
+                                open.MapEnd = (int)reader.BytesConsumed;
+                            }
                         }
                         break;
                     case JsonTokenType.StartObject:

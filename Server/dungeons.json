@@ -162,7 +162,7 @@
     },
     {
       "type": "DungeonRescue",
-      "map": "dungeon_rescue",
+      "map": "dungeon_rescue_by_ulisesvolador",
       "name": "The Dig",
       "enabled": false,
       "inNexus": true,

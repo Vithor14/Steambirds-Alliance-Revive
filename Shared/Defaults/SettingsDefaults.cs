@@ -83,6 +83,8 @@ public static class SettingsDefaults
             copied.AddRange(DungeonListDefaults.AddNew(source, serverFolder, delivered, added));
             // And the unit groups it adds reach a unit-origins.json the host already has (UnitOriginDefaults.cs).
             copied.AddRange(UnitOriginDefaults.AddNew(source, serverFolder, delivered, added));
+            // A dungeon whose map the release renamed follows it (DungeonListDefaults.Renames.cs).
+            copied.AddRange(DungeonListDefaults.FollowRenames(serverFolder));
 
             if (dropped.Count > 0)
             {

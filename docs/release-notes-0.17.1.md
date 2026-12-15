@@ -10,7 +10,7 @@ On top of 0.17.0. Client **201219.1413** and plugin **Steambirds Quieter 1.37.0*
 - **Grunts and spotters make strafing runs.** Grunts fly down the passage against the drill; War and Super Relics come from behind and fly beside it at its speed. All of them shoot the whole way, then turn away and leave.
 - Turret missiles trail smoke.
 
-The Dig is still off by default: the host turns it on. It is a reconstruction.
+The map file is now `dungeon_rescue_by_ulisesvolador`; existing installs are pointed to it by themselves. The Dig is still off by default: the host turns it on. It is a reconstruction.
 
 ## Other dungeons and enemies
 

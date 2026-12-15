@@ -33,7 +33,7 @@ Written on 15/11/2026, reviewed on 29/11/2026. The maps are in `Server\maps\dung
 | dungeon_temple | Temple of Bast | 10 | 61 | 8 | 2 altar rooms, Bast Statue, High Priestess Tiffany |
 | dungeon_sneezy | Iron Lair | 10 | 67 | 1 | donut arena (rebuilt on 23/11, `docs/dungeon-server.md`): SN-Z circling the ring, big-explosion bombs and a shield phase with bursts at half health |
 | dungeon_arena2 | The Elder Arena | 10 | 65 | 3 | 15 waves, minibosses on the 8th and 15th, Dark Sphinx |
-| dungeon_rescue | The Dig | 10 | 45 | 11 | drill escort, Deep Leviathan, Stone Worm, Buried Guardian, Legendary Supplies |
+| dungeon_rescue_by_ulisesvolador | The Dig | 10 | 45 | 11 | drill escort, Deep Leviathan, Stone Worm, Buried Guardian, Legendary Supplies |
 | dungeon_finalboss | Command Center | 10 | 35 | 3 | Viceroy with an incineration countdown, Meowza phase 1, portal to the Three Brothers |
 | dungeon_3brothers | The Three Brothers | 10 | 73 | 3 | turret corridor, Golden Kai → Jinn → Rei, portal to the Inner Sanctum, Mysterious Spiky Box (a Pain Idol opens a carrier to The Urchin's Sea; 0.13.2) |
 | dungeon_finalboss2 | Inner Sanctum | 10 | 73 | 2 | Meowza phase 2 standing at the center, Defense Grid, souls of the generals |

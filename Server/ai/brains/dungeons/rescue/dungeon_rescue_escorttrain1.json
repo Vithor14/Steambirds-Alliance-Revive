@@ -3,7 +3,7 @@
   "id": "dungeon_rescue_escorttrain1",
   "name": "dungeon_rescue_escorttrain1",
   "author": "Steambirds Revive",
-  "description": "The phases of Stone Worm as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (dungeon_rescue.json).",
+  "description": "The phases of Stone Worm as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (dungeon_rescue.json, the map of The Dig until 0.17.0).",
   "units": ["escorttrain1"],
   "initial": "main",
   "states": [

@@ -216,14 +216,14 @@ def dungeon_places(origins):
     try:
         with open(path, encoding="utf8") as f:
             text = f.read()
-        names = {map_name[len("dungeon_"):]: name for map_name, name in
+        names = {map_name[len("dungeon_"):].split("_by_")[0]: name for map_name, name in
                  re.findall(r'"map"\s*:\s*"(dungeon_[^"]+)"\s*,\s*"name"\s*:\s*"([^"]+)"', text)}
     except OSError:
         pass
 
     ids = ["tutorial"]
     if os.path.isdir(MAPS):
-        ids.extend(os.path.splitext(name)[0][len("dungeon_"):]
+        ids.extend(os.path.splitext(name)[0][len("dungeon_"):].split("_by_")[0]
                    for name in sorted(os.listdir(MAPS), key=str.casefold)
                    if name.startswith("dungeon_") and name.endswith(".json"))
     known = {place.casefold() for place in ids}

@@ -454,7 +454,7 @@ public static class DungeonCatalog
             case "dungeonthief": return "dungeon_thief";
             case "dungeonspace": return "dungeon_space";
             case "dungeontemple": return "dungeon_temple";
-            case "dungeonrescue": return "dungeon_rescue";
+            case "dungeonrescue": return "dungeon_rescue_by_ulisesvolador";
             case "dungeonfinalboss": return "dungeon_finalboss";
             case "dungeonfinalboss2": return "dungeon_finalboss2";
             case "dungeon3brothers": return "dungeon_3brothers";

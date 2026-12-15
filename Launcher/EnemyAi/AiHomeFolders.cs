@@ -48,7 +48,7 @@ internal static class AiHomeFolders
             string maps = Path.Combine(LauncherPaths.ServerFolder, "maps");
             if (Directory.Exists(maps))
                 foreach (string path in Directory.EnumerateFiles(maps, "dungeon_*.json"))
-                    dungeons.Add(AiCatalog.CleanId(Path.GetFileNameWithoutExtension(path).Substring("dungeon_".Length)));
+                    dungeons.Add(AiCatalog.CleanId(UnitOriginsFile.DungeonIdOfMap(Path.GetFileNameWithoutExtension(path))));
         }
         var folders = new List<string> { AiCatalog.GenericFolder, AiCatalog.WorldFolder };
         folders.AddRange(dungeons.Where(d => d.Length > 0).Select(Dungeon));
@@ -67,6 +67,6 @@ internal static class AiHomeFolders
         string name = rooms >= 0 && rooms + 1 < parts.Length ? parts[rooms + 1] : Path.GetFileNameWithoutExtension(parts[^1]);
         if (name.StartsWith("tutorial", StringComparison.OrdinalIgnoreCase)) return UnitOriginsFile.TutorialId;
         if (name.StartsWith("dungeon_map_maker", StringComparison.OrdinalIgnoreCase)) return "";
-        return name.StartsWith("dungeon_", StringComparison.OrdinalIgnoreCase) ? AiCatalog.CleanId(name.Substring("dungeon_".Length)) : "";
+        return name.StartsWith("dungeon_", StringComparison.OrdinalIgnoreCase) ? AiCatalog.CleanId(UnitOriginsFile.DungeonIdOfMap(name)) : "";
     }
 }

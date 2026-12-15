@@ -106,9 +106,10 @@ are only **created** when missing (`docs\recomplauncher.md`):
 | add units of a new group to `Server\unit-origins.json` | a unit their file has no entry for is added, once, when its group is one of `NewPlaces` (`Shared\Defaults\UnitOriginDefaults.cs`: add the new group there) |
 
 So the new default Nexus reaches new installs by itself. Players who already have the project get the map file, and have to
-pick it in *Server > Maps and dungeons*: say so in the release notes. A corrected map keeps its name and reaches everyone. Do not
-rename or remove a map that `dungeons.json` names: the installs keep their `dungeons.json`, which would point at nothing (only the
-Nexus falls back to the default).
+pick it in *Server > Maps and dungeons*: say so in the release notes. A corrected map keeps its name and reaches everyone. The
+installs keep their `dungeons.json`, so **a dungeon map that is renamed goes into `RenamedMaps`**
+(`Shared\Defaults\DungeonListDefaults.Renames.cs`): their entry is pointed to the new name once the old file is gone. Do not remove
+a map that `dungeons.json` names without one in its place (only the Nexus falls back to the default).
 
 ## 7. Release
 

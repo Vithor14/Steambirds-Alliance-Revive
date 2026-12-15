@@ -1,6 +1,6 @@
-# The Dig (`dungeon_rescue`)
+# The Dig (`dungeon_rescue_by_ulisesvolador`)
 
-Written on 02/12/2026 for 0.11.0, layout rebuilt on 03/12/2026 and replaced on 15/12/2026 (0.17.1). The map is `Server\maps\dungeon_rescue.json`. The mechanic is
+Written on 02/12/2026 for 0.11.0, layout rebuilt on 03/12/2026 and replaced on 15/12/2026 (0.17.1). The map is `Server\maps\dungeon_rescue_by_ulisesvolador.json` (`dungeon_rescue.json` until 0.17.0). The mechanic is
 `Server\Dungeons\DungeonServer.Drill.cs`. Status: **the drill, the turret and bomb damage, the repair and the failed run are built and compiled, not played yet**. The Dig is not procedural: the Procedural
 switch is not offered for `DungeonRescue` (`Shared\Procedural\ProceduralRules.cs`), and a host file that still has the flag plays this map.
 
@@ -10,7 +10,7 @@ A tier 10 escort mission ("Defend the Drill"). A giant tunneling drill starts at
 drilling through the stone walls nobody could pass otherwise. The pilots protect it. The pace is the drill's: it does not speed up, so a run takes
 about the same time every time.
 
-The layout in `dungeon_rescue.json` is a reconstruction, first made from the reference videos (03/12/2026). The original dungeon file is empty in every client
+The layout of the map is a reconstruction, first made from the reference videos (03/12/2026). The original dungeon file is empty in every client
 build that was checked, so the shape comes from the runs, not from a server dump. The videos are the Bakery Box review
 (`youtu.be/0C8hNSoqu6o`, with a transcript) and three gameplay runs with no commentary (`youtu.be/i1sG-Dy0rKE`, `youtu.be/h24dC5g7ZEA`,
 `youtu.be/0bEoAr7VEMs`). The positions come from the minimap of the two 720p runs that have one (`h24dC5g7ZEA`, `0bEoAr7VEMs`): the circle was

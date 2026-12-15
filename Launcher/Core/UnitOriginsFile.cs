@@ -223,11 +223,15 @@ internal sealed class UnitOriginsFile
         return places;
     }
 
-    // "dungeon_bomb" -> "bomb"; a map with another name keeps its name.
+    // "dungeon_bomb" -> "bomb"; "dungeon_rescue_by_ulisesvolador" -> "rescue" (a community version is the same dungeon); a map with
+    // another name keeps its name.
     public static string DungeonIdOfMap(string map)
     {
         const string prefix = "dungeon_";
-        return map.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && map.Length > prefix.Length ? map.Substring(prefix.Length) : map;
+        if (!map.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || map.Length <= prefix.Length) return map;
+        string id = map.Substring(prefix.Length);
+        int by = id.IndexOf("_by_", StringComparison.OrdinalIgnoreCase);
+        return by > 0 ? id.Substring(0, by) : id;
     }
 
     // The game units a "template" of a map type names: "a|auto:weak|b" is a and b (an auto: choice is picked while the game runs).

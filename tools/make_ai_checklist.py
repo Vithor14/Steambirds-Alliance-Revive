@@ -223,7 +223,7 @@ def places(units):
     defaults = first_existing(ROOT / "Server/world-enemy-defaults.json", DIST / "world-enemy-defaults.json")
     regions = load_json(defaults)["regions"] if defaults else {}
     dungeon_list = load_json(ROOT / "Server/dungeons.json").get("dungeons", [])
-    dungeon_names = {d["map"][len("dungeon_"):]: d["name"] for d in dungeon_list if str(d.get("map", "")).startswith("dungeon_")}
+    dungeon_names = {d["map"][len("dungeon_"):].split("_by_")[0]: d["name"] for d in dungeon_list if str(d.get("map", "")).startswith("dungeon_")}
     dungeon_names["tutorial"] = "Training Grounds (tutorial)"
 
     by_world, by_dungeon = {}, {}

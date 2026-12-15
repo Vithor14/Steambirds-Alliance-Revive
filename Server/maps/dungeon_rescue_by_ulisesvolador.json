@@ -1,7 +1,7 @@
 {
   "format": "steambirds-map",
   "version": 1,
-  "id": "dungeon_rescue",
+  "id": "dungeon_rescue_by_ulisesvolador",
   "name": "The Dig",
   "terrain": "DungeonRescue",
   "note": "Reconstruction of the last \"The Dig\" dungeon version by Ulisesvolador using vithor's version as a base.",
