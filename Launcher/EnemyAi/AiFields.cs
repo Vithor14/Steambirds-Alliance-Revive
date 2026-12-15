@@ -33,7 +33,7 @@ internal static class AiFields
             EnabledWhen = UsedBy("steps")
         };
         yield return Number("move.speed", "Speed (fraction of top speed)", 0.7, 0, 3, 0.05,
-            "1 = the unit's top speed. Most modes use it.", UsedBy("orbit", "orbitLeader", "approach", "straight", "wander", "flee", "dash", "arc", "home", "steps", "path", "zigzag"),
+            "1 = the unit's top speed. Most modes use it.", UsedBy("orbit", "orbitLeader", "approach", "straight", "wander", "flee", "dash", "arc", "home", "steps", "path", "zigzag", "course"),
             MoveNote("speed", 0.7, (data, fraction) => AiUnitBase.OfTopSpeed(data, fraction, true)));
         yield return new FieldSpec("move.farSpeed", "Speed when far (orbit)", FieldKind.OptionalNumber)
         {
@@ -45,9 +45,18 @@ internal static class AiFields
         };
         yield return Number("move.distance", "Distance", 14, 0, 500, 1,
             "orbit: radius of the circle. wander: radius around the place it wanders around. zigzag: length of one dash. steps: length of one straight step. toss: how far it flies when its summon line names no landing point.", UsedBy("orbit", "orbitLeader", "wander", "zigzag", "steps", "toss"));
+        yield return new FieldSpec("move.side", "Turns (course)", FieldKind.Choice)
+        {
+            Choices = () => AiCatalog.CourseSides.Select(o => o.Id),
+            ChoiceLabel = id => L.T(AiCatalog.CourseSides.FirstOrDefault(o => o.Id == id)?.Label ?? id),
+            AllowEmpty = true,
+            PlainIds = true,
+            Help = "course: the way it turns when the state starts, by Turn angle degrees. Empty flies straight on.",
+            EnabledWhen = UsedBy("course")
+        };
         yield return Number("move.angle", "Turn angle (degrees)", 90, 1, 180, 1,
-            "steps, Custom only: how many degrees the unit turns at each corner. 90 is a square, 60 a hexagon, 120 a triangle.",
-            StepsCustom);
+            "steps, Custom only: how many degrees the unit turns at each corner. 90 is a square, 60 a hexagon, 120 a triangle. course: how far it turns to the side Turns picks.",
+            data => StepsCustom(data) || CourseTurns(data));
         yield return Number("move.deviation", "Deviation (degrees)", 30, 0, 180, 5,
             "orbit: how many degrees ahead along the circle the unit aims. zigzag: degrees off the line to the player each dash.", UsedBy("orbit", "orbitLeader", "zigzag"));
         yield return Number("move.farFactor", "Far factor", 1.6, 1, 20, 0.1, "orbit: \"far\" starts at distance x this value.", UsedBy("orbit", "orbitLeader"));
@@ -111,8 +120,13 @@ internal static class AiFields
             EnabledWhen = UsedBy("hold", "dash", "toss")
         };
         yield return Number("move.curve", "Curve (degrees/s)", 40, 0, 360, 5,
-            "arc: how fast the heading turns while it flies, so the unit draws a circle arc (0 flies straight). Spin picks the side. A state with a summon line leaves a trail of units along the arc. 70 degrees a second at 6 units a second is an arc about 5 units wide.",
-            UsedBy("arc"), _ => AiUnitBase.UnitTurn());
+            "arc: how fast the heading turns while it flies, so the unit draws a circle arc (0 flies straight). Spin picks the side. A state with a summon line leaves a trail of units along the arc. 70 degrees a second at 6 units a second is an arc about 5 units wide. course: how fast it makes its one turn (0 turns at once).",
+            data => ModeOf(data) == "arc" || CourseTurns(data), _ => AiUnitBase.UnitTurn());
+        yield return new FieldSpec("move.keepPace", "Keep pace with the drill", FieldKind.Bool)
+        {
+            Help = "course: the unit flies at the speed the drill of The Dig has at that moment, so it stays beside it and stands when the drill stands. In a dungeon with no drill, and in the simulator, it uses Speed.",
+            EnabledWhen = UsedBy("course")
+        };
         yield return Number("move.waveAngle", "Sway (degrees)", 0, 0, 80, 1,
             "How far, to each side, the heading swings from the straight line to where it is going, so the unit flies a snake instead of a line. 0 = straight. A formation chain follows the head's path, so a swaying head makes a swaying body (the Catipede). Gray for hold, arc, steps, zigzag, builtin and dash.",
             Sways);
@@ -509,6 +523,10 @@ internal static class AiFields
         {
             Help = "The unit explodes (no XP, no loot) as soon as it enters this state: a fuse."
         };
+        yield return new FieldSpec("despawn", "Leaves the game when it starts", FieldKind.Bool)
+        {
+            Help = "The unit vanishes as soon as it enters this state: no explosion, no XP, no loot, no wreck. For a unit that flew off the map."
+        };
         yield return new FieldSpec("despawnSummons", "Its summons vanish", FieldKind.Bool)
         {
             Help = "When the state starts, every unit this one summoned and that is still alive disappears: no explosion, no XP, no loot. Summons of this same state come after. The Slave Driver sends its workers away this way before it runs."
@@ -633,6 +651,9 @@ internal static class AiFields
         if (mode is "orbit" or "orbitLeader" or "arc") return true;
         return mode == "steps" && !ShapeOf(data).Equals("grid", StringComparison.OrdinalIgnoreCase);
     }
+
+    private static bool CourseTurns(JsonObject data) =>
+        ModeOf(data) == "course" && Json.Str(Json.ObjOrNull(data, "move"), "side").Length > 0;
 
     // A movement field is active only for the modes that read it (the list is the "Uses:" of each mode in AiCatalog.MoveModes);
     // for the others it is greyed out.
@@ -923,6 +944,7 @@ internal static class AiFields
         if (Json.Str(state, "bark").Length > 0) parts.Add(L.T("speech"));
         if (Json.Str(state, "emote").Length > 0) parts.Add(L.F("icon {0}", Json.Str(state, "emote")));
         if (Json.Bool(state, "selfDestruct")) parts.Add(L.T("blows up"));
+        if (Json.Bool(state, "despawn")) parts.Add(L.T("leaves"));
         if (Json.Bool(state, "despawnSummons")) parts.Add(L.T("summons vanish"));
         if (Json.Num(state, "heal") > 0) parts.Add(L.F("heals {0}", Json.Num(state, "heal").ToString("0.##", CultureInfo.InvariantCulture)));
         if (Json.Str(state, "becomes").Length > 0) parts.Add(L.F("becomes {0}", Json.Str(state, "becomes")));

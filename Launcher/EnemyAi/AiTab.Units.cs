@@ -251,7 +251,7 @@ internal sealed partial class AiTab
     // The unit the new AIs are made for (the game unit of the type, else its name) and the folder they go to.
     private string UnitForAi() => choice == null ? "" : choice.UnitName.Length > 0 ? choice.UnitName : choice.IsType ? choice.TypeName : "";
 
-    private string FolderForAi() => choice != null && choice.AiFolder.Length > 0 ? choice.AiFolder : AiCatalog.WorldFolder;
+    private string FolderForAi() => choice != null && choice.AiFolder.Length > 0 ? choice.AiFolder : AiHomeFolders.Of(UnitForAi(), "");
 
     private bool IsDungeonChoice() =>
         choice != null && choice.AiFolder.StartsWith("dungeons/", StringComparison.OrdinalIgnoreCase);

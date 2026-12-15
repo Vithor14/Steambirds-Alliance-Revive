@@ -40,7 +40,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Dungeon: Super Secret Base | 33 | 26 | 2 | 0 |
 | Dungeon: Temple of Bast | 28 | 18 | 2 | 0 |
 | Dungeon: The Elder Arena | 22 | 16 | 1 | 0 |
-| Dungeon: The Dig | 30 | 11 | 3 | 0 |
+| Dungeon: The Dig | 30 | 11 | 10 | 0 |
 | Dungeon: The Great Leader's Command Center | 20 | 16 | 1 | 0 |
 | Dungeon: The Three Brothers | 13 | 5 | 4 | 0 |
 | Dungeon: The Great Leader's Inner Sanctum | 16 | 15 | 1 | 0 |
@@ -48,8 +48,8 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Dungeon: Catipede Nest | 12 | 10 | 10 | 3 |
 | Dungeon: Training Grounds (tutorial) | 45 | 7 | 1 | 0 |
 | Open world: event bosses | 7 | 6 | 6 | 0 |
-| Not in any biome or dungeon | 955 | 387 | 7 | 0 |
-| **Whole game (each unit once)** | **1635** | **860** | **158** | **45** |
+| Not in any biome or dungeon | 955 | 387 | 8 | 0 |
+| **Whole game (each unit once)** | **1635** | **860** | **166** | **45** |
 
 ## Open world: City Ruins
 
@@ -925,7 +925,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Dungeon: The Dig
 
-`rescue` - 30 units, 3 of 11 armed units and bosses have an AI.
+`rescue` - 30 units, 10 of 11 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -934,13 +934,13 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 **Armed units** (10)
 
 - [x] `escortgoliath` - Deep Leviathan - AI `dungeon_rescue_escortgoliath`
-- [ ] `escortgrunt1` - Rust Borer
-- [ ] `escortgrunt2` - Stone Crawler
-- [ ] `escortgrunt2fat` - Stone Soldier
-- [ ] `escortgrunt3` - Stone Elite
-- [ ] `escortgrunt3_noxp` - Stone Elite
-- [ ] `escortspotter1` - War Relic
-- [ ] `escortspotter2` - Super Relic
+- [x] `escortgrunt1` - Rust Borer - AI `escortgrunt_strafe_ai`
+- [x] `escortgrunt2` - Stone Crawler - AI `escortgrunt_strafe_ai`
+- [x] `escortgrunt2fat` - Stone Soldier - AI `escortgrunt_strafe_ai`
+- [x] `escortgrunt3` - Stone Elite - AI `escortgrunt_strafe_ai`
+- [x] `escortgrunt3_noxp` - Stone Elite - AI `escortgrunt_strafe_ai`
+- [x] `escortspotter1` - War Relic - AI `escortspotter_escort_ai`
+- [x] `escortspotter2` - Super Relic - AI `escortspotter_escort_ai`
 - [x] `escorttrain1` - Stone Worm - AI `dungeon_rescue_escorttrain1`
 - [ ] `escorttrain2` - Stone Worm Segment
 
@@ -1184,7 +1184,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Not in any biome or dungeon
 
-summons, bullets, mines, allied turrets, tests and leftovers; the long lists are folded - 955 units, 7 of 387 armed units and bosses have an AI.
+summons, bullets, mines, allied turrets, tests and leftovers; the long lists are folded - 955 units, 8 of 387 armed units and bosses have an AI.
 
 **Bosses** (5)
 
@@ -1366,7 +1366,7 @@ summons, bullets, mines, allied turrets, tests and leftovers; the long lists are
 - [ ] `electricfenceC_NW`
 - [ ] `electricfenceD`
 - [ ] `electricfenceD_NW`
-- [ ] `escortgrunt1fat` - Steel Borer
+- [x] `escortgrunt1fat` - Steel Borer - AI `escortgrunt_strafe_ai`
 - [ ] `escortlasergate` - Laser Gate
 - [ ] `evo3fireball` - Monstrous Orphan
 - [ ] `explodertemplate`

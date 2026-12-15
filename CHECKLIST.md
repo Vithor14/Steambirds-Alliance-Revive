@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
 | 16 | Launcher — Server tab | 15 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 10 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 41 | 2 | 0 |
-| | **Total** | **245** | **11** | **6** |
+| 18 | Editors: maps, AI and formations | 42 | 2 | 0 |
+| | **Total** | **246** | **11** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -362,6 +362,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Enemy AI and Formation tabs redesigned (0.14.0, revised 0.17.0): context bar, folding panels, state cards, one simulator for both (the Formation tab runs the real AIs), states graph, problems panel, layout remembered; checked in the launcher window
 - [x] Enemy AI and Formation: new generic options (0.14.1): arc move, hold facing, sway, unit swap (`becomes`, also at birth), `turned` and `summonerInState` conditions, formation `killBehind`; the Rhino, Bomb Kitten, Catipede and Pufferfish are made with them (`docs\enemy-ai.md`); checked in the simulator and the launcher window, not played in the game
 - [x] Enemy AI: a summon line can keep its timer when the state is left and entered again (0.15.0, `keepTimer`); off still summons at once on every entry
+- [x] Enemy AI: straight course that ignores room, walls and neighbours, **Outside its room**, **Leaves the game** and keeping pace with the drill (0.17.1); checked in a harness on the server code and in the simulator, not played
 - [x] Enemy AI: a state can make the guns take turns, one at a time (0.16.0, `fire.oneAtATime`); checked in a headless simulator run and in the launcher window, not played
 - [x] Enemy AI: a state can send its summons away and heal, an AI can come without its group, and summons can die at random times after their leader (0.16.0, `despawnSummons`, `heal`, `comesAlone`, `killSummonsAfterMax`); the Slave Driver and its workers; checked in the simulator and the launcher window, not played
 - [x] Enemy AI: thrown units (0.16.0): the `toss` move and a landing point on the summon line; the Robo Bomber and its Brother Bombers are made with them; checked in the simulator and the launcher window, not played

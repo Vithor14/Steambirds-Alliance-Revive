@@ -31,6 +31,34 @@ internal static class AiPrompt
         return form.ShowDialog(owner) == DialogResult.OK ? box.Text.Trim() : null;
     }
 
+    // Pick one of a list. Null = cancelled.
+    public static string? AskChoice(IWin32Window owner, string title, string label, IReadOnlyList<string> choices, string initial)
+    {
+        using var form = new Form
+        {
+            Text = title,
+            FormBorderStyle = FormBorderStyle.FixedDialog,
+            StartPosition = FormStartPosition.CenterParent,
+            MinimizeBox = false,
+            MaximizeBox = false,
+            ShowInTaskbar = false,
+            ClientSize = new Size(380, 112),
+            AutoScaleMode = AutoScaleMode.Dpi
+        };
+        var caption = new Label { Text = label, AutoSize = false, Left = 12, Top = 12, Width = 356, Height = 20 };
+        var box = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Left = 12, Top = 36, Width = 356, MaxDropDownItems = 20 };
+        foreach (string choice in choices) box.Items.Add(choice);
+        int at = choices.ToList().FindIndex(c => c.Equals(initial, StringComparison.OrdinalIgnoreCase));
+        if (box.Items.Count > 0) box.SelectedIndex = Math.Max(0, at);
+        var ok = new ThemedButton { Text = L.T("OK"), DialogResult = DialogResult.OK, Left = 212, Top = 72, Width = 75 };
+        var cancel = new ThemedButton { Text = L.T("Cancel"), DialogResult = DialogResult.Cancel, Left = 293, Top = 72, Width = 75 };
+        form.Controls.AddRange(new Control[] { caption, box, ok, cancel });
+        form.AcceptButton = ok;
+        form.CancelButton = cancel;
+        Theme.AttachWindow(form);
+        return form.ShowDialog(owner) == DialogResult.OK ? box.SelectedItem as string : null;
+    }
+
     // "Repeat this piece": how many more copies, how many degrees each one is turned from the one before (a ring), and whether
     // the number at the end of the id and of the unit name goes up by one in each copy (number01, number02...). Null = cancelled.
     public static (int Copies, float Step, bool CountUp)? AskRepeat(IWin32Window owner, string title, string hint, int copies, float step)

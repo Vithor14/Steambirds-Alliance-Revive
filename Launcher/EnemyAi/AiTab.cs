@@ -122,6 +122,8 @@ internal sealed partial class AiTab : Panel
         mapBefore = beforeChange ?? mapBefore;
         mapAfter = afterChange ?? mapAfter;
         mapChoice = AiUnits.FromType(typeName, type, IsWorldEnemy ? L.T("world enemy") : L.T("map type"));
+        // A new AI for this unit goes to the folder of the dungeon it was sent from.
+        mapChoice.AiFolder = IsWorldEnemy ? AiCatalog.WorldFolder : AiHomeFolders.Of(mapChoice.UnitName, EnemyAiEditors.OpenMapFile?.Invoke() ?? "");
         FillUnits(false, mapChoice.Label);
         AiDoc? own = OwnDoc();
         if (own != null) SelectNode(own);

@@ -377,6 +377,8 @@ public sealed class AiSimUnit
         if (!Dead) StepBody(dt);
     }
 
+    private const float SimRoomHalf = 15f;   // half the side of the square that stands for the room (outsideRoom)
+
     private bool IsSummon => Role == RoleSummon;
 
     private void StepBody(float dt)
@@ -405,7 +407,10 @@ public sealed class AiSimUnit
                 CountSiblings = name => world.CountSiblings(this, name),
                 SummonerState = Summoner != null && !Summoner.Dead ? Summoner.StateId : "",
                 SummonerDied = Summoner != null && Summoner.Dead,
-                HasSpot = HasSpot, SpotX = SpotX, SpotY = SpotY, Signals = Signals
+                HasSpot = HasSpot, SpotX = SpotX, SpotY = SpotY, Signals = Signals,
+                // The simulator has no rooms: a square around where the unit was born stands for one.
+                HasRoom = true, RoomX = HomeX, RoomY = HomeY,
+                RoomOutside = AiMath.Distance(0f, 0f, Math.Max(0f, Math.Abs(X - HomeX) - SimRoomHalf), Math.Max(0f, Math.Abs(Y - HomeY) - SimRoomHalf))
             };
             o = runtime.Step(sense);
             if (o.Entered)
@@ -436,6 +441,14 @@ public sealed class AiSimUnit
                         Log("heals " + (entered.Heal * 100f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "% of its health");
                     }
                 }
+            }
+            // A state with "despawn": the unit leaves. It comes back like a dead one when the simulator brings units back.
+            if (o.Despawn)
+            {
+                Log("leaves");
+                Vanish();
+                respawnAt = world.Time + 1.5;
+                return;
             }
             // A state that turns the unit into another unit: the new body and AI start next tick.
             if (o.BecomeState != null && ApplyBecome(o.BecomeState, false)) return;
@@ -494,7 +507,7 @@ public sealed class AiSimUnit
                 velMax = o.TopSpeed;
                 velMin = Math.Min(velMin, velMax);
             }
-            float turn = maxTurn * Math.Max(0.05f, o.TurnMult);
+            float turn = Math.Max(maxTurn * Math.Max(0.05f, o.TurnMult), o.MinTurn);
             if (o.Slide)
                 AiMotion.Slide(ref X, ref Y, ref Rot, ref Vel, out _, o.TargetX, o.TargetY, o.Hold ? 0f : o.TargetVel, velMax, turn,
                     AiMotion.ScaledSpin(o.SpinRate, o.TurnMult, Tuning.TurnMult), o.FaceRot, dt);

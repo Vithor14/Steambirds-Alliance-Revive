@@ -46,6 +46,8 @@ public static class AiCatalog
             "Does not move, only turns. Facing says where to: the player (a turret), away from the player, or a heading picked at random each time the state starts. Uses: facing (or face)."),
         new AiOption("arc", "Fly an arc",
             "Flies on a heading that keeps turning: curve degrees per second, to the side spin picks (spin 0 tosses a coin each time the state starts). It starts on the heading the unit has, so a state before it (a hold that points somewhere) aims the arc. Uses: curve, spin, speed."),
+        new AiOption("course", "Fly a straight course",
+            "Flies one straight line that nothing bends: the room, the walls and the other enemies do not hold it back, so it can cross a dungeon and leave it. The line is the way the unit points when the state starts (the way it flew in), turned by Turn angle to the side Turns picks. The turn is a curve of Curve degrees per second. Keep pace with the drill copies the drill's speed, stopping when it stops. Uses: side, angle, curve, speed, keepPace."),
         new AiOption("flee", "Run away",
             "Flies away from the player. The direction updates every moment, so the unit keeps turning as the player moves. Uses: speed."),
         new AiOption("dash", "Dash on a locked heading",
@@ -91,6 +93,18 @@ public static class AiCatalog
     };
 
     public static bool IsHoldFacing(string? id) => HoldFacings.Any(o => string.Equals(o.Id, (id ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
+
+    // course: the side the unit turns to when the state starts (AiMove.Side).
+    public static readonly AiOption[] CourseSides =
+    {
+        new AiOption("", "straight on", "No turn: it keeps the way it points when the state starts."),
+        new AiOption("left", "to its left", "Turns Turn angle degrees to its left."),
+        new AiOption("right", "to its right", "Turns Turn angle degrees to its right."),
+        new AiOption("out", "away from the middle of its room",
+            "Turns Turn angle degrees to the side that leads away from the middle of its room, so a unit on the left of the passage leaves to the left and one on the right leaves to the right. In the open world, away from where it was born.")
+    };
+
+    public static bool IsCourseSide(string? id) => CourseSides.Any(o => string.Equals(o.Id, (id ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
 
     // Where a summon line puts its units (AiSummonEntry.Place). The label is the short text the editor shows next to the id; the
     // places of a formation (point:<formation>/<id>, member:<id>) are not listed here, the editor adds them from the formation files.
@@ -205,6 +219,8 @@ public static class AiCatalog
             "For a summoned unit: the other live units its summoner summoned number at most this value. Unit, when set, counts only that summon type. True when this unit was not summoned."),
         new AiOption("legsDone", "Dashes done at least",
             "True after this many zigzag dashes in the state, after a path has reached this many points, or after a steps move has finished this many straight steps."),
+        new AiOption("outsideRoom", "Outside its room by (units)",
+            "True once the unit is more than this many units outside the room it was placed in (0 = as soon as it crosses the edge). A unit with no room (the open world) is never outside. In the simulator the room is a square of 30 by 30 units around where the unit was born."),
         new AiOption("chance", "Chance per second (0-1)", "Every second the transition happens with this probability (0.5 = about once every two seconds).")
     };
 

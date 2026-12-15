@@ -302,6 +302,8 @@ Unsaved AI files and formations are kept when the language changes (the tabs are
 
 The simulator overlay (24/11/2026, `Launcher\EnemyAi\AiSimOverlay.cs`): *Ways out* draws the transitions of the current state (`AiSim.CurrentState`, with the random time of `timeInState` from `AiRuntime.Rolled`) and a legend; *Facing the player* is a cone N degrees to each side of the unit's nose, labelled with its angle and, while a player is in sight, how far off the nose the player is now (a dotted line points at the player); *not facing* is the rest of the circle, dashed (0.14.1, `AiSimOverlay.DrawFacing`). *Range* draws the reach of `AiSim.ActiveGuns()` (`AiSim.WeaponRange`) and the area where the player must be for a mount to fire (`AiGunAim.FiringHalfWidth`, the same limits as `TryAim`).
 
+**Strafing runs (0.17.1).** `course` (`AiRuntime.StartCourse`, `AiOutput.Free`) is a straight line with at most one curved turn that the server does not correct: `Think` treats it as on rails (no room limit, no separation, no walls) and sends its heading as the unit's course. `outsideRoom` reads `AiSense.RoomOutside` (the server: the room rectangle of the unit; the simulator: a 30 by 30 square around its birth point). A state with `despawn` removes the unit with no death (`Enemies.Despawn`, `TakeDespawned` so the dungeon does not count a kill). `keepPace` reads the drill's speed (`AiSense.PaceSpeed`). The folder a new AI goes to is `AiHomeFolders.Of` (the launcher).
+
 ## Where each unit comes from: Settings > Units (`unit-origins.json`)
 
 `server\unit-origins.json` (format `steambirds-unit-origins`, version 1; comments accepted, unknown keys kept when the launcher saves) says which units

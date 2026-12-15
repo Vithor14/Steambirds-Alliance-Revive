@@ -36,7 +36,7 @@ internal static class AiStateStyle
     public static bool HasEvents(JsonObject state)
     {
         return Json.Str(state, "message").Length > 0 || Json.Str(state, "bark").Length > 0 || Json.Str(state, "emote").Length > 0 ||
-               Json.Bool(state, "selfDestruct") || Json.Bool(state, "despawnSummons") || Json.Num(state, "heal") > 0 ||
+               Json.Bool(state, "selfDestruct") || Json.Bool(state, "despawn") || Json.Bool(state, "despawnSummons") || Json.Num(state, "heal") > 0 ||
                Json.Str(state, "becomes").Length > 0;
     }
 

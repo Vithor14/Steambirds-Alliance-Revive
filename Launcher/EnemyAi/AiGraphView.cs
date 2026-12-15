@@ -238,6 +238,7 @@ internal sealed class AiGraphView : Panel
         var parts = new List<string>();
         string summon = Json.Str(state, "summon");
         if (summon.Length > 0) parts.Add(L.T("summons") + " " + Math.Max(1, (int)Json.Num(state, "summonCount", 1)) + "x " + summon);
+        if (Json.Bool(state, "despawn")) parts.Add(L.T("leaves"));
         if (Json.Bool(state, "despawnSummons")) parts.Add(L.T("summons vanish"));
         if (Json.Num(state, "heal") > 0) parts.Add(L.F("heals {0}", Json.Num(state, "heal").ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)));
         if (Json.Bool(state, "shield")) parts.Add(L.T("shield") + (Json.Num(state, "shieldSeconds") > 0 ? " " + Json.Num(state, "shieldSeconds").ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "s" : ""));

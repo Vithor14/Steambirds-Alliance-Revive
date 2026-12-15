@@ -180,15 +180,10 @@ internal sealed partial class AiTab
     {
         if (picked == null || picked.Kind != AiKind.Brain) return;
         if (Protected(picked)) return;
-        string? typed = AiPrompt.Ask(this, L.T("Move to folder"),
-            L.T("Folder: generic, world or dungeons/<name> (the tutorial is a dungeon):"), picked.Origin.Length > 0 ? picked.Origin : AiCatalog.GenericFolder);
-        if (string.IsNullOrWhiteSpace(typed)) return;
-        string? origin = AiStore.NormalizeOrigin(typed);
-        if (origin == null)
-        {
-            Ui.ShowError(this, L.T("Use generic, world, or dungeons/<name> (for example dungeons/arena)."));
-            return;
-        }
+        string now = picked.Origin.Length > 0 ? picked.Origin : AiCatalog.GenericFolder;
+        string? chosen = AiPrompt.AskChoice(this, L.T("Move to folder"), L.T("Folder in ai\\brains:"), AiHomeFolders.All(store.BrainsFolder), now);
+        string? origin = chosen == null ? null : AiStore.NormalizeOrigin(chosen);
+        if (origin == null || origin == picked.Origin) return;
         try
         {
             store.Move(picked, origin);
@@ -352,7 +347,15 @@ internal sealed partial class AiTab
         {
             // Opening the folder reports it.
         }
-        Ui.OpenFolder(this, store.Folder);
+        // The folder the open file is in, with the file selected; a file not saved yet shows the folder it will be written to.
+        AiDoc? doc = picked ?? current;
+        if (doc == null)
+        {
+            Ui.OpenFolder(this, store.Folder);
+            return;
+        }
+        string path = doc.SourcePath.Length > 0 && File.Exists(doc.SourcePath) ? doc.SourcePath : store.PathOf(doc);
+        Ui.ShowFile(this, path);
     }
 
     private void ExportCurrent()

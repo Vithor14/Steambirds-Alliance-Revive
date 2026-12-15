@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "id": "escortspotter_escort_ai",
+  "name": "escortspotter_escort_ai",
+  "author": "Steambirds Revive",
+  "description": "A War Relic or Super Relic of The Dig flying beside the drill: one straight line the way it came in (put Flies in from V- on the unit type, so it comes from behind), at the drill's speed, waiting when the drill waits, shooting all the time. Out of its room it turns 90 degrees away from the middle, flies off and leaves the game. No shipped map uses it yet: pick it on a unit type of a map. A reconstruction: the original AI is lost.",
+  "units": ["escortspotter1", "escortspotter2"],
+  "initial": "escort",
+  "states": [
+    {
+      "id": "escort",
+      "move": {"mode": "course", "speed": 0.5, "keepPace": true},
+      "fire": {"enabled": true, "always": true},
+      "transitions": [{"to": "leave", "when": [{"type": "outsideRoom", "value": 0}]}]
+    },
+    {
+      "id": "leave",
+      "move": {"mode": "course", "side": "out", "angle": 90, "curve": 45, "speed": 1},
+      "fire": {"enabled": true},
+      "transitions": [
+        {"to": "gone", "when": [{"type": "outsideRoom", "value": 25}]},
+        {"to": "gone", "when": [{"type": "timeInState", "value": 40}]}
+      ]
+    },
+    {"id": "gone", "move": {"mode": "hold", "face": false}, "fire": {"enabled": false}, "despawn": true}
+  ]
+}

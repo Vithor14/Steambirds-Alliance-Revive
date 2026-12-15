@@ -85,7 +85,7 @@ internal sealed class FormationStore
     }
 
     // The file this formation is in now: where it was read from (a file renamed by hand can be called anything), else where its id puts it.
-    private string FileOf(FormationFile file)
+    public string FileOf(FormationFile file)
     {
         if (file.SourcePath.Length > 0 && File.Exists(file.SourcePath)) return file.SourcePath;
         return File.Exists(PathOf(file)) ? PathOf(file) : "";

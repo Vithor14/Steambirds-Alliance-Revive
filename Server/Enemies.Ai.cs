@@ -71,6 +71,7 @@ public static partial class Enemies
         // dictionary live throws "Collection was modified" and drops the rest of the tick.
         List<Enemy>? exploded = null;
         List<Enemy>? expired = null;
+        List<Enemy>? leaving = null;
         foreach (Enemy enemy in inst.Enemies.Values.ToList())
         {
             if (!inst.Enemies.ContainsKey(enemy.ShortId)) continue;
@@ -95,6 +96,13 @@ public static partial class Enemies
             Looking pilot = target != null ? LookAt(inst, target) : default;
             bool blows = false;
             Think(inst, enemy, dt, now, log);
+            // A state with "despawn": the unit leaves before it shoots or blows up on anybody.
+            if (enemy.Ai != null && enemy.Ai.Out.Despawn)
+            {
+                if (target != null) LookBack(inst, pilot);
+                (leaving ??= new List<Enemy>()).Add(enemy);
+                continue;
+            }
             if (!enemy.Arriving) Fire(inst, enemy, now, log);
             if (enemy.Type.DrawsHarmlessGuns) DrawHarmlessGuns(inst, enemy, now);
 
@@ -141,6 +149,8 @@ public static partial class Enemies
             foreach (Enemy enemy in expired)
                 log("ENEMY", inst.Role + " " + Describe(enemy) + " lived its " + Num(enemy.Ai!.Brain.DurationSeconds) + " s and blew up");
         }
+
+        if (leaving != null) Despawn(inst, leaving, now, log);
 
         // Summons whose summoner died, when its AI takes them along (killSummonsOnDeath).
         KillOrphanedSummons(inst, now, log);
@@ -351,6 +361,10 @@ public static partial class Enemies
             WakeGroupInternal(inst, enemy, now);
         }
 
+        // Set again below while the state flies a course: nothing holds the unit then.
+        bool onCourse = enemy.OnCourse;
+        enemy.OnCourse = false;
+
         // A unit with an AI file: the AI decides when it fights (aggroRadius does not apply), unless the state flies the unit
         // with a built-in flight: then the unit type's aggroRadius decides, as it does without an AI.
         bool builtinState = enemy.Ai != null && enemy.Ai.Out.UseBuiltin;
@@ -424,8 +438,17 @@ public static partial class Enemies
                 targetVel = brain.TargetVel;
                 brainHold = brain.Hold;
                 slide = brain.Slide;
+                if (brain.MinTurn > 0f) turnRate = Math.Max(turnRate, brain.MinTurn);
+                if (brain.Free)
+                {
+                    // The client is told the heading of the line, not only the way the body points.
+                    enemy.OnCourse = true;
+                    enemy.Course = brain.Course;
+                }
             }
         }
+
+        if (onCourse && !enemy.OnCourse) enemy.Course = null;
 
         // Thrown (the toss move): the AI says where it is. No steering, no separation, and it flies over walls.
         if (enemy.Ai != null && enemy.Ai.Out.Thrown)
@@ -566,7 +589,8 @@ public static partial class Enemies
 
         // A route flown once ("routeStops") is a path the map drew: no room holds the unit back on it, and the units it goes
         // past do not push it aside.
-        bool onRails = mode == "route" && enemy.Type.RouteStops;
+        // A course move is one too: a straight line that no room, wall or neighbour bends (AiCatalog "course").
+        bool onRails = (mode == "route" && enemy.Type.RouteStops) || (mode == "brain" && enemy.OnCourse);
 
         // Separation: enemies do not stack. A unit that slides (a locked guard, a dash) keeps the place its AI gives it, and one
         // that holds does not move anyway: the push would only swing its nose off where its state points it.
@@ -646,7 +670,22 @@ public static partial class Enemies
         }
 
         // The walls inside the room (pillars, narrowings, the sides of a corridor): the unit stops at them and slides along.
-        if (mode != "drill") KeepOutOfWalls(inst, enemy, prevX, prevY);
+        if (mode != "drill" && !enemy.OnCourse) KeepOutOfWalls(inst, enemy, prevX, prevY);
+    }
+
+    // Units whose AI state has "despawn": they vanish (no explosion, no XP, no loot, no wreck), a leader with its formation.
+    private static void Despawn(Instance inst, List<Enemy> leaving, double now, Action<string, string> log)
+    {
+        var gone = new List<Enemy>(leaving);
+        foreach (Enemy enemy in leaving)
+        {
+            if (enemy.Formation == null || !ReferenceEquals(enemy.Formation.Leader, enemy)) continue;
+            gone.AddRange(enemy.Formation.Parts.Where(part => inst.Enemies.ContainsKey(part.ShortId) && !gone.Contains(part)));
+        }
+        if (inst.Despawned.Count > 500) inst.Despawned.Clear();
+        foreach (Enemy enemy in gone) inst.Despawned.Add(enemy.ShortId);
+        Remove(inst, gone, ReasonVanished, ResultNone, now);
+        foreach (Enemy enemy in gone) log("ENEMY", inst.Role + " " + Describe(enemy) + " left at (" + Num(enemy.X) + ", " + Num(enemy.Y) + ")");
     }
 
     // A piece of a formation flies on its own while the state of its AI says so (AiMove.LeavePlace): it leaves the place it was

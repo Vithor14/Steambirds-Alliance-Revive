@@ -27,6 +27,8 @@ public sealed class AiCompiledState
     public AiFire Fire = new AiFire();
     public AiContact Contact = new AiContact();
     public bool SelfDestruct;
+    // AiStateFile.Despawn: the unit vanishes when the state starts.
+    public bool Despawn;
     // AiStateFile.DespawnSummons / Heal (the fraction, 0 to 1), applied when the state starts.
     public bool DespawnSummons;
     public float Heal;
@@ -70,6 +72,8 @@ public sealed class AiBrain
     public int Initial;
     // Some state summons units or a condition counts them: the caller must fill AiSense.SummonsAlive.
     public bool NeedsSummonCount;
+    // Some state keeps pace with the drill: the caller must fill AiSense.PaceSpeed.
+    public bool NeedsPace;
     // When the unit dies, what it summoned dies KillSummonsAfter seconds later (AiBrainFile.KillSummonsOnDeath).
     public bool KillSummonsOnDeath;
     public float KillSummonsAfter;
@@ -455,6 +459,8 @@ public sealed class AiLibrary
             if (shape.Length > 0 && !AiCatalog.IsStepShape(shape))
                 problems.Add(new AiProblem(true, where, "unknown step shape \"" + shape + "\""));
         }
+        if (string.Equals(move.Mode, "course", StringComparison.Ordinal) && !AiCatalog.IsCourseSide(move.Side))
+            problems.Add(new AiProblem(true, where, "unknown \"side\" \"" + move.Side + "\""));
         string around = (move.Around ?? "").Trim();
         if (around.Length > 0 && !AiCatalog.IsAroundPlace(around) &&
             (string.Equals(move.Mode, "orbit", StringComparison.Ordinal) || string.Equals(move.Mode, "wander", StringComparison.Ordinal)))
@@ -543,6 +549,7 @@ public sealed class AiLibrary
                 Id = s.Id ?? "",
                 BehaviorId = s.Behavior ?? "",
                 SelfDestruct = s.SelfDestruct,
+                Despawn = s.Despawn,
                 DespawnSummons = s.DespawnSummons,
                 Heal = Math.Clamp(s.Heal, 0f, 1f),
                 Message = s.Message ?? "",
@@ -641,6 +648,7 @@ public sealed class AiLibrary
         }
 
         brain.NeedsSummonCount = brain.States.Any(st => st.Summons.Length > 0 || st.Transitions.Any(tr => tr.When.Any(c => c.Type == "summonsAtMost")));
+        brain.NeedsPace = brain.States.Any(st => st.Move.KeepPace);
         brain.Initial = brain.IndexOf(file.Initial ?? "");
         if (brain.Initial < 0)
         {

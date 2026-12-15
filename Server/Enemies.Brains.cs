@@ -112,8 +112,21 @@ public static partial class Enemies
         Action<string, string>? log)
     {
         AiRuntime ai = enemy.Ai!;
+        // The room, for the outsideRoom condition and the "out" turn of a course move; the drill, for a move that keeps pace with it.
+        float roomX = 0f, roomY = 0f, roomOutside = 0f;
+        if (enemy.Area is Ground.Rect room)
+        {
+            Ground.ToWorld(room.CenterA, room.CenterB, out roomX, out roomY);
+            Ground.ToGrid(enemy.X, enemy.Y, out float a, out float b);
+            float da = Math.Max(0f, Math.Max(room.MinA - a, a - room.MaxA));
+            float db = Math.Max(0f, Math.Max(room.MinB - b, b - room.MaxB));
+            roomOutside = MathF.Sqrt(da * da + db * db) * Ground.CellSize;
+        }
+        Enemy? drill = ai.Brain.NeedsPace ? DrillOf(inst) : null;
         var sense = new AiSense
         {
+            HasRoom = enemy.Area.HasValue, RoomX = roomX, RoomY = roomY, RoomOutside = roomOutside,
+            HasPace = drill != null, PaceSpeed = drill?.Vel ?? 0f,
             X = enemy.X, Y = enemy.Y, Rot = enemy.Rot, Vel = enemy.Vel,
             VelMin = velMin, VelMax = velMax,
             HomeX = enemy.HomeX, HomeY = enemy.HomeY,

@@ -11,3 +11,12 @@ Base: 0.17.0 (14/12/2026). Client **201219.1413**. Steambirds Quieter **1.37.0**
 - A unit that does not move on its own (a turret) flies in too.
 - The default speed before slowing down is 30 (it was 10). The map value is now `flyInSpeed`; `drillFlyInSpeed` is no longer read.
 - Maps made with 0.17.0: `end` and `rocket` are read as V+, `start` as V-. `ends` (alternating) and `pop` are gone: those units appear at their point.
+
+## Enemy AI
+
+- New movement **Fly a straight course**: one straight line that the room, the walls and the other enemies do not bend, along the way the unit flew in, with an optional single turn (left, right or away from the middle of its room) and **Keep pace with the drill**. *Keep going straight* stayed as it was: it is held inside the room and every push of a neighbour stays, which is why units made with it curved in the air.
+- New condition **Outside its room by** and new state option **Leaves the game when it starts** (the unit vanishes: no XP, no loot, no wreck).
+- Two AIs made with them for The Dig: `escortgrunt_strafe_ai` and `escortspotter_escort_ai` (not used by the shipped map).
+- Saving a new AI of a dungeon unit goes to the folder of that dungeon, also when the unit was sent from the map editor or picked in *All game units* (it went to `world`).
+- *Move to folder* is a list of the folders, not a text box.
+- *Open folder* shows the folder of the open file with the file selected, in Enemy AI and in Formation.

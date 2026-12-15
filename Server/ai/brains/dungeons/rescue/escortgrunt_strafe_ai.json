@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "id": "escortgrunt_strafe_ai",
+  "name": "escortgrunt_strafe_ai",
+  "author": "Steambirds Revive",
+  "description": "A grunt of The Dig on a strafing run: it flies one straight line the way it came in (put Flies in from V+ on the unit type, so it comes down the passage against the drill), shooting all the time. Out of its room it turns 90 degrees away from the middle, flies off and leaves the game. No shipped map uses it yet: pick it on a unit type of a map. A reconstruction: the original AI is lost.",
+  "units": ["escortgrunt1", "escortgrunt1fat", "escortgrunt2", "escortgrunt2fat", "escortgrunt3", "escortgrunt3_noxp"],
+  "initial": "strafe",
+  "states": [
+    {
+      "id": "strafe",
+      "move": {"mode": "course", "speed": 0.3},
+      "fire": {"enabled": true, "always": true},
+      "transitions": [{"to": "leave", "when": [{"type": "outsideRoom", "value": 0}]}]
+    },
+    {
+      "id": "leave",
+      "move": {"mode": "course", "side": "out", "angle": 90, "curve": 60, "speed": 0.6},
+      "fire": {"enabled": true},
+      "transitions": [
+        {"to": "gone", "when": [{"type": "outsideRoom", "value": 25}]},
+        {"to": "gone", "when": [{"type": "timeInState", "value": 30}]}
+      ]
+    },
+    {"id": "gone", "move": {"mode": "hold", "face": false}, "fire": {"enabled": false}, "despawn": true}
+  ]
+}

@@ -78,6 +78,7 @@ From the review (the same points the frames agree with):
    puts them and wake, however far ahead the pilots are flying (the stone towers of its turrets stand from the start). A room with `"wakes": "onEnter"`
    is set up as the pilots come near, like any dungeon's. Nothing flies in unless a type says so (`arrive`: the side it comes from, `docs/map-format.md`). Since the drill passes most rooms by, what is left alive piles up, and the walls and towers are units too: an
    instance takes every unit its map places (every dungeon does, `docs/dungeon-tuning.md`).
+   **Strafing runs (0.17.1).** A unit type that flies in (`arrive`) and runs `escortgrunt_strafe_ai` (grunts, V+) or `escortspotter_escort_ai` (War and Super Relics, V-) flies a straight line down the passage or beside the drill, turns away out of its room and leaves (`Server\ai\brains\dungeons\rescue\`). The shipped map does not use them yet.
    A mine wears nothing while it waits. Its AI (`dungeon_rescue_escortbomb`): with the drill within 3.5 it shows the game's double red ring
    (`weakspot_stateful`); within 3 it leaves its place and flies at the drill (speed 3), and within 1.5 it blows up for `targetDamageShare` of the
    drill's health (0.05, five percent: the game data has no damage for this bomb). A pilot within 1.4 sets it off too (`contact.pilotRadius`). The

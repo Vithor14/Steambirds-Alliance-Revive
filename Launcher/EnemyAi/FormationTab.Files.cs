@@ -415,6 +415,9 @@ internal sealed partial class FormationTab
         {
             // Opening the folder reports it.
         }
-        Ui.OpenFolder(this, store.Folder);
+        // The folder the open formation is in, with its file selected.
+        string path = current == null ? "" : store.FileOf(current);
+        if (path.Length == 0) Ui.OpenFolder(this, store.Folder);
+        else Ui.ShowFile(this, path);
     }
 }

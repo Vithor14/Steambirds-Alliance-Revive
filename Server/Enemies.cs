@@ -289,6 +289,8 @@ public static partial class Enemies
         public float SpinAngle;
         // Heading a glued formation piece or a thrown unit moves on when it is not the way it faces. Null = Rot.
         public float? Course;
+        // Flying a course move this tick: Course is its heading, and no room, wall or neighbour holds it.
+        public bool OnCourse;
         // Where the summon line that made it said it lands (AiSummonEntry.To), for the toss move; and whether it is in the air.
         public bool HasSpot;
         public float SpotX, SpotY;
@@ -436,6 +438,8 @@ public static partial class Enemies
         public long Peer;
         // Units that went off on a player (bombs, mines) and whose death the dungeon server has not read yet.
         public readonly HashSet<int> SelfDestructed = new HashSet<int>();
+        // Units that vanished by their own AI ("despawn"): not a death (TakeDespawned).
+        public readonly HashSet<int> Despawned = new HashSet<int>();
         // Units that died (not vanished) with an AI that leaves units where it dies: SummonOnDeath creates them on the next tick.
         public readonly List<Enemy> DeathSummonsDue = new List<Enemy>();
         public NetServer Server = null!;

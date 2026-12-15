@@ -307,6 +307,15 @@ public static partial class Enemies
         }
     }
 
+    // True (once) if the unit left by itself (an AI state with "despawn"): it was not killed.
+    public static bool TakeDespawned(NetConnection connection, int shortId)
+    {
+        lock (Game.Lock)
+        {
+            return instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst) && inst.Despawned.Remove(shortId);
+        }
+    }
+
     // Removes one unit. destroyed = true: explodes (DestroyedFromDamage, no XP); false: disappears (Fizzled).
     public static bool RemoveUnit(NetConnection connection, int shortId, bool destroyed, double now)
     {

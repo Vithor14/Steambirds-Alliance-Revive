@@ -257,6 +257,26 @@ internal static class Ui
         }
     }
 
+    // Explorer on the folder of a file, with the file selected. A file that is not there yet opens the closest folder that is.
+    public static void ShowFile(IWin32Window? owner, string path)
+    {
+        if (!File.Exists(path))
+        {
+            string? folder = Path.GetDirectoryName(path);
+            while (folder != null && !Directory.Exists(folder)) folder = Path.GetDirectoryName(folder);
+            OpenFolder(owner, folder ?? path);
+            return;
+        }
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + Path.GetFullPath(path) + "\"") { UseShellExecute = true });
+        }
+        catch (Exception e)
+        {
+            ShowError(owner, L.F("Could not open the folder: {0}", e.Message));
+        }
+    }
+
     public static void OpenFolder(IWin32Window? owner, string path)
     {
         try

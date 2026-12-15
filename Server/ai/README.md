@@ -66,6 +66,7 @@ Files accept `//` comments and trailing commas. Unknown fields are ignored (and 
 | `hold` | does not move; with `face` it turns to look at the player (a turret). `facing` says where it turns: `player`, `away` (its back to the player) or `random` (a new heading each time the state starts; the `turned` condition waits until the unit points there). With `spinRate` it turns around by itself | `face`, `facing`, `spinRate` |
 | `arc` | flies forward on a heading that keeps turning, `curve` degrees a second (0 to 360) to the side `spin` picks (1 right, -1 left, 0 tosses a coin each time the state starts), from the heading it has when the state starts. A summon line on a timer (`every`) in the same state leaves a trail of units along the arc (the Bomb Kitten's bombs) | `curve`, `spin`, `speed` |
 | `flee` | flies away from the player; the direction updates every moment, so it keeps turning as the player moves | `speed` |
+| `course` | one straight line that nothing bends: no room limit, no walls, no pushing by other enemies, so it can cross a dungeon and leave it. The line is the way the unit points when the state starts (the way it flew in). `side` bends it once: empty (straight on), `left`, `right` or `out` (away from the middle of its room; in the open world, away from where it was born), by `angle` degrees (0 = 90) in a curve of `curve` degrees a second (0 = at once). `keepPace` copies the speed of the drill of The Dig, standing when it stands (no drill, and in the simulator: `speed`). One course state after another goes on from the heading already flown | `side`, `angle`, `curve`, `speed`, `keepPace` |
 | `dash` | flies straight on a heading chosen once when the state starts, and slides along it while the body turns to face it (a slow turn does not eat the distance). `facing` is `away` (away from the player), `player` (toward the player), `random` (a new heading each entry) or empty (the way it already points). Entering the state again picks the heading again. The `turned` condition waits until the body points along it | `facing`, `speed` |
 | `toss` | thrown: flies once from where it is to a spot, fast at first and slowing to a stop there after `duration` seconds (a grenade, a missile). The spot is the `to` of the summon line that made the unit; without one it is `distance` units along `facing` (as for `dash`). Nothing steers it: no walls, no separation, and a unit whose AI starts with it pushes nobody. It points along the flight, or tumbles with `spinRate`. The state that follows makes it explode | `duration`, `distance`, `facing`, `spinRate` |
 | `home` | goes back to where it was born and circles there | `speed` |
@@ -150,6 +151,7 @@ A state may also act on the unit when it starts, before the state's own summons 
 
 | field | what it does |
 |---|---|
+| `despawn` | `true`: the unit itself vanishes: no explosion, no XP, no loot, no wreck, no `deathSummons`. In a dungeon it does not count as a kill. For a unit that flew off the map |
 | `despawnSummons` | `true`: every unit this one summoned and that is still alive vanishes. No explosion, no XP, no loot, no `deathSummons` of theirs |
 | `heal` | health given back, as a fraction of the maximum (`1` = all of it). 0 or missing = none |
 
@@ -215,6 +217,7 @@ any more). Fire rate and guns of a phase are the state's `fire.rateMult` / `fire
 | `siblingsAtMost` | for a summoned unit, the other live units its summoner summoned number at most `value`. Optional `unit` counts one summon type. True when this unit was not summoned |
 | `legsDone` | this many zigzag dashes have finished in the state, a path has reached this many points, or a `steps` move has finished this many straight steps. It resets when the state starts |
 | `chance` | random: `value` is the probability per second |
+| `outsideRoom` | the unit is more than `value` units outside the room it was placed in (0 = as soon as it crosses the edge). A unit with no room (the open world) is never outside; the simulator uses a square of 30 by 30 units around where the unit was born |
 | `recentlyHealed` | the unit got health back, or gave health to another unit (a repair drone), in the last `value` seconds |
 | `signaled` | for a piece of a formation: the formation is telling it the word named in `signal` right now (a `signal` link of the formation file). With `"not": true` the signal stopped. It reads no `value` |
 

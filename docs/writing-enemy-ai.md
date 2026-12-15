@@ -132,6 +132,7 @@ The other fields of a state:
 | `effect` | A `statefulEffects` look from this state on. |
 | `homing` | `"on"` / `"off"`: homing bullets from this state on. |
 | `message`, `bark`, `emote` | A chat line, a speech key of the client, an icon over the head (`AiCatalog.Emotes`; `Enemy_Exclamation` is the red "!" of the original enemies). |
+| `despawn` | The unit itself vanishes (no XP, no loot, no wreck): it flew off the map. |
 | `despawnSummons` | Its live summons vanish (no explosion, XP or loot) when the state starts, before the state's own summons. |
 | `heal` | Health given back when the state starts, as a fraction of the maximum. A state entered again heals again. |
 | `becomes`, `becomesAi`, `becomesState` | The unit turns into another game unit. |
@@ -149,6 +150,7 @@ A behavior only this AI uses can be written inside the file, in `"behaviors": [ 
 | `wander` | Random points around a place: `around` is empty or `home` (where it was born), `player`, `summoner` or `leader`. The points follow the place when it moves; with `absolute` true each point is picked around the place as it is at that moment and stays where it is on the map (the next one is picked around the place's new position). A place that is not there (no player, the summoner died, no leader) is replaced by home. | `around`, `absolute`, `distance` (radius), `interval`, `speed` |
 | `hold` | Does not move. Turns to `facing`: empty (the Face switch), `player`, `away`, `random`. | `face`, `facing`, `spinRate` |
 | `flee` | Away from the player, retargeted every tick. | `speed` |
+| `course` | One straight line that ignores the room, the walls and the other enemies, along the heading of entry, bent once to `side` (`left`, `right`, `out`) in a curve. For strafing runs and for leaving the map. `straight` cannot do this: the room holds it in and every push of a neighbour stays. | `side`, `angle`, `curve`, `speed`, `keepPace` |
 | `dash` | Heading locked at entry: `away`, `player`, `random`, or empty for the way it already points. Slides along it; the body turns to face it. Re-entry locks again. | `facing`, `speed` |
 | `straight` | Keeps the heading it has now. It is not locked: if the body is turned, the path follows. | `speed` |
 | `arc` | Heading turns `curve` degrees per second. `spin` 1 right, -1 left, 0 tosses a coin at entry. Starts from the heading it has, so a `hold` before it aims it. | `curve`, `spin`, `speed` |
@@ -191,6 +193,7 @@ Checked in order. `"not": true` flips one condition.
 | `siblingsAtMost` | For a summoned unit, its summoner's *other* live summons number at most `value`. | `value`, `unit` |
 | `legsDone` | That many zigzag dashes, path points or `steps` corners in this state. | `value` |
 | `chance` | Probability per second. | `value` |
+| `outsideRoom` | More than `value` units outside the room it was placed in. Never in the open world. | `value` |
 
 The trap: a state entered *because* of `recentlyHit` still sees `recentlyHit` on the next lines of the same tick. A transition from that state back to itself on `recentlyHit` chains until the guard stops it and drops a summon on every hop. `hitInState` is the condition that means "a hit since I arrived". Put it above the timer. The timer is what happens when the second runs out with no new hit.
 
@@ -304,6 +307,7 @@ A link takes `"inState": ["turn"]` to count only in those states. Outside them a
 | Guards that wander around their summoner, then hunt the player when it dies | A summon line on the boss makes the guards with an AI of two states. `guard`: `wander` with `around` `summoner`, a small `distance` and `interval`. `hunt`: `approach` (or `orbit`). The transition `guard` to `hunt` has one condition, `summonerDead`. With `killSummonsOnDeath` on the boss's AI the guards die with it instead, so leave that off. |
 | Sit still, blow up when a player is close, leave a ring shooter | `bombbarrel_ai.json` and `dungeons\bomb\new_bombbarrelboom_ai.json`. The ring unit has `firstShotDelay` 0, `durationSeconds` 1.5, `excludeFromRoomClear`, `always` fire. |
 | Grenades thrown from an arm into a line, and missiles that stop and burst | `brains\world\flakboss_ai.json` with `formations\world\robo_bomber.json` (the arm and the landing points), `flakbossexploder_ai.json`, `flakblimp2_ai.json` and `flakblimp2exploder_ai.json`. `toss`, a wait, one `always` shot, `selfDestruct`. |
+| Strafing runs: a straight line down the passage or beside the drill, out of the room a turn away, and gone | `brains\dungeons\rescue\escortgrunt_strafe_ai.json` and `escortspotter_escort_ai.json`: `course`, `outsideRoom`, `despawn`, `keepPace`. The unit type says where it flies in from (`arrive`). |
 | Hunt another unit instead of the players: a planted mine that rings, flies and blows up, a turret that launches slow missiles | `brains\dungeons\rescue\dungeon_rescue_escortbomb.json`, `..._escortturret.json` and `..._escortturretmissile.json`. The unit type of the map says `attacks`; inside the AI "the player" is that unit. |
 | A hit starts a straight bolt and each new hit extends it | `brains\world\minelayer_ai.json` and `minelayergrenade_ai.json`. `dash` plus `hitInState`, described below. |
 | An escort that is sent away at half health, a run, a full heal and a new escort, once every 30 s | `brains\world\tunaleader_ai.json` with `tuna_ai.json`: `despawnSummons`, `heal`, `comesAlone`. The 30 s is a state with no `healthBelow` transition. |

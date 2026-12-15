@@ -38,6 +38,13 @@ public struct AiSense
     public float SpotX, SpotY;
     // The words the unit's formation is telling it now (signal links): the signaled condition. Null when it is in none.
     public ICollection<string>? Signals;
+    // The room the unit was placed in: its middle and how far outside it the unit is (0 = inside). The outsideRoom condition and
+    // the "out" turn of a course move. HasRoom false = no room (the open world).
+    public bool HasRoom;
+    public float RoomX, RoomY, RoomOutside;
+    // The speed of the drill of the dungeon right now (0 while it stands), for a course move that keeps pace with it.
+    public bool HasPace;
+    public float PaceSpeed;
 }
 
 // A summon the AI asks for: the caller creates "Count" units of the type near the summoner.
@@ -100,6 +107,13 @@ public sealed class AiOutput
 
     // The unit must blow up now (contact with the player, or a state with selfDestruct).
     public bool Explode;
+    // A state with "despawn" was entered: the unit vanishes now.
+    public bool Despawn;
+    // A course move: nothing holds the unit (no room limit, walls or separation). Course is the heading it flies on.
+    public bool Free;
+    public float Course;
+    // The body turns at least this fast (degrees per second), so it keeps up with the curve of a course move. 0 = as it can.
+    public float MinTurn;
     // The contact circle of the state (0 = none), and the one for pilots of a unit that attacks another unit.
     public float ExplodeRadius, PilotRadius;
 
@@ -208,6 +222,9 @@ public sealed class AiRuntime
     private float wantedHeading = float.NaN;
     // dash: the heading locked when the state started. NaN until then.
     private float dashHeading = float.NaN;
+    // course: the heading flown now and the one it curves to (NaN = not on a course).
+    private float courseNow = float.NaN;
+    private float courseGoal = float.NaN;
     // toss: the flight chosen when the state started.
     private float tossFromX, tossFromY, tossToX, tossToY, tossHeading;
 
@@ -258,6 +275,7 @@ public sealed class AiRuntime
         o.EnteredStates.Clear();
         o.Summons.Clear();
         o.BecomeState = null;
+        o.Despawn = false;
 
         if (stateIndex < 0 || stateIndex >= Brain.States.Length)
         {
@@ -280,6 +298,8 @@ public sealed class AiRuntime
             o.ShieldOn = false;
             o.Trail = "";
             o.LeavePlace = false;
+            o.Free = false;
+            o.MinTurn = 0f;
             return o;
         }
 
@@ -338,8 +358,12 @@ public sealed class AiRuntime
         AiCompiledState state = Brain.States[index];
         Out.EnteredStates.Add(state);
         if (!string.IsNullOrEmpty(state.Becomes)) Out.BecomeState = state;
+        if (state.Despawn) Out.Despawn = true;
 
         AiMove entering = state.Move;
+        // course: the heading is chosen now. One course state after another goes on from the heading already flown.
+        if (entering.Mode == "course") StartCourse(entering, s);
+        else courseNow = courseGoal = float.NaN;
         // arc: the side it turns to (the move's spin, or a coin toss each time the state starts).
         arcSide = entering.Spin > 0 ? 1f : entering.Spin < 0 ? -1f : rng.Next(2) == 0 ? -1f : 1f;
         // hold facing "random": a new heading each time the state starts.
@@ -500,6 +524,34 @@ public sealed class AiRuntime
         if (!next.States[index].Shield) shieldUntil = 0.0;
     }
 
+    private void StartCourse(AiMove m, in AiSense s)
+    {
+        float from = float.IsNaN(courseNow) ? s.Rot : courseNow;
+        float angle = m.Angle > 0f ? m.Angle : 90f;
+        float turn = 0f;
+        switch ((m.Side ?? "").Trim().ToLowerInvariant())
+        {
+            case "left":
+                turn = -angle;
+                break;
+            case "right":
+                turn = angle;
+                break;
+            case "out":
+            {
+                // The side that leads away from the middle of the room (of where it was born, with no room). Dead center: a coin toss.
+                float cx = s.HasRoom ? s.RoomX : s.HomeX;
+                float cy = s.HasRoom ? s.RoomY : s.HomeY;
+                float right = (from + 90f) * AiMath.Rad;
+                float dot = (s.X - cx) * MathF.Sin(right) + (s.Y - cy) * MathF.Cos(right);
+                turn = Math.Abs(dot) < 0.5f ? arcSide * angle : dot > 0f ? angle : -angle;
+                break;
+            }
+        }
+        courseNow = from;
+        courseGoal = AiMath.NormalizeAngle(from + turn);
+    }
+
     private bool Evaluate(AiCondition c, float value, in AiSense s, float dist)
     {
         bool result;
@@ -516,6 +568,9 @@ public sealed class AiRuntime
                 break;
             case "playerBeyond":
                 result = s.HasTarget && dist > value;
+                break;
+            case "outsideRoom":
+                result = s.HasRoom && s.RoomOutside > Math.Max(0f, value);
                 break;
             case "hasTarget":
                 result = s.HasTarget;
@@ -825,6 +880,8 @@ public sealed class AiRuntime
         o.UseBuiltin = false;
         o.Builtin = "";
         o.SpeedMult = 1f;
+        o.Free = false;
+        o.MinTurn = 0f;
 
         // Periodic summons of the state, one clock per line.
         for (int i = 0; i < state.Summons.Length && i < summonAt.Length; i++)
@@ -1098,6 +1155,27 @@ public sealed class AiRuntime
                 o.TargetVel = top * speed;
                 o.Slide = true;
                 o.FaceRot = arcHeading;
+                break;
+            }
+
+            case "course":
+            {
+                if (float.IsNaN(courseNow)) StartCourse(m, s);
+                float curve = Math.Clamp(m.Curve, 0f, 360f);
+                if (curve <= 0f) courseNow = courseGoal;
+                else
+                {
+                    float step = curve * s.Dt;
+                    courseNow = AiMath.NormalizeAngle(courseNow + Math.Clamp(AiMath.AngleDifference(courseNow, courseGoal), -step, step));
+                }
+                o.TargetX = s.X + MathF.Sin(courseNow * AiMath.Rad) * 40f;
+                o.TargetY = s.Y + MathF.Cos(courseNow * AiMath.Rad) * 40f;
+                o.TargetVel = m.KeepPace && s.HasPace ? Math.Max(0f, s.PaceSpeed) : top * speed;
+                o.Slide = true;
+                o.FaceRot = courseNow;
+                o.Course = courseNow;
+                o.MinTurn = curve <= 0f ? 360f : curve;
+                o.Free = true;
                 break;
             }
 

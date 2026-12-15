@@ -75,6 +75,12 @@ public sealed class AiMove
     // place, and goes back to the place when a state without this begins (the Irish Setters stop to aim their lasers). The other
     // places (chain, slot, ring, points) are bolted on and ignore it, as does a unit that is in no formation.
     public bool LeavePlace { get; set; }
+    // course: the side it turns to when the state starts (AiCatalog.CourseSides); Angle is how much (0 = 90 degrees). Empty = straight on.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Side { get; set; }
+    // course: fly at the speed the drill of the dungeon has right now (The Dig). Without a drill, Speed.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool KeepPace { get; set; }
     // Random shove of the destination, in units. 0 = none.
     public float Jitter { get; set; }
     // Seconds of coasting between dashes (zigzag and any other mode). 0 = never.
@@ -379,6 +385,9 @@ public sealed class AiStateFile
     public AiContact? Contact { get; set; }
     // The unit blows up when it enters the state (a fuse).
     public bool SelfDestruct { get; set; }
+    // The unit itself vanishes when it enters the state: no explosion, no XP, no loot (it flew off the map).
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Despawn { get; set; }
     // The units this one summoned, and that are still alive, vanish when the state starts: no explosion, no XP, no loot and no
     // death summons (the Slave Driver's workers before it runs away). Summons of the same state come after.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

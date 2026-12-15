@@ -93,6 +93,8 @@ public static partial class DungeonServer
                 continue;
             }
             t.Gone = true;
+            // A unit that left by itself (AI "despawn") is not a death: no wreck, no kill, no line.
+            if (Enemies.TakeDespawned(s.Connection, t.Id)) t.Removed = true;
             if (!t.Removed) OnUnitDied(s, t, now, log);
         }
         List<int> gone = s.Units.Values.Where(t => t.Gone).Select(t => t.Id).ToList();
