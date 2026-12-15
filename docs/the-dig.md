@@ -1,6 +1,6 @@
 # The Dig (`dungeon_rescue`)
 
-Written on 02/12/2026 for 0.11.0, layout rebuilt on 03/12/2026. The map is `Server\maps\dungeon_rescue.json`. The mechanic is
+Written on 02/12/2026 for 0.11.0, layout rebuilt on 03/12/2026 and replaced on 15/12/2026 (0.17.1). The map is `Server\maps\dungeon_rescue.json`. The mechanic is
 `Server\Dungeons\DungeonServer.Drill.cs`. Status: **the drill, the turret and bomb damage, the repair and the failed run are built and compiled, not played yet**. The Dig is not procedural: the Procedural
 switch is not offered for `DungeonRescue` (`Shared\Procedural\ProceduralRules.cs`), and a host file that still has the flag plays this map.
 
@@ -10,20 +10,24 @@ A tier 10 escort mission ("Defend the Drill"). A giant tunneling drill starts at
 drilling through the stone walls nobody could pass otherwise. The pilots protect it. The pace is the drill's: it does not speed up, so a run takes
 about the same time every time.
 
-The layout in `dungeon_rescue.json` is a reconstruction from the reference videos (03/12/2026). The original dungeon file is empty in every client
+The layout in `dungeon_rescue.json` is a reconstruction, first made from the reference videos (03/12/2026). The original dungeon file is empty in every client
 build that was checked, so the shape comes from the runs, not from a server dump. The videos are the Bakery Box review
 (`youtu.be/0C8hNSoqu6o`, with a transcript) and three gameplay runs with no commentary (`youtu.be/i1sG-Dy0rKE`, `youtu.be/h24dC5g7ZEA`,
 `youtu.be/0bEoAr7VEMs`). The positions come from the minimap of the two 720p runs that have one (`h24dC5g7ZEA`, `0bEoAr7VEMs`): the circle was
 cropped out of each frame and the frames were laid along the direction the player moved. `i1sG-Dy0rKE` has no minimap, only static, and was not used.
 The minimap is a straight diagonal (the world's +v), the same width the whole way.
 
-What those runs show, and what the map now is:
+What those runs show, and what the first layout (03/12) was built from:
 
-- One straight corridor. The drill's route is the line `u = 0` from the entrance to the destination: every waypoint has the same `u`, so the drill never turns. The rock walls on both sides are parallel to that line.
-- The floor is one shaft of constant width (8 floor cells, `si` -4..3). Two minimap-only clips from different runs, measured on 04/12/2026, keep that width for the whole clip; the side bays from the earlier stitch are gone. The rooms stay in order along the shaft: a repair stretch, the Deep Leviathans (two of them, one each side of the line, inside the shaft), the Stone Worm, two more repair stretches, and the Buried Guardian.
-- Three stone walls (`stone wall 1`, `2`, `3`) seal the corridor, one in front of each fight. The old vault door after the guardian opens when it dies.
-- The repair drones stand just off the line, inside the shaft, on the three repair stretches. Abandoned Supplies sit on the line in front of the later walls. The Legendary Supplies are only at the end, after the guardian.
+- One straight corridor of the same width the whole way; the drill never turns.
+- The fights, the repair drones, the stone walls and the doors stay in order along the line, with the Legendary Supplies at the end, after the Buried Guardian.
 - Mines on the line, turrets by the walls, and the grunt packs in the narrow stretches.
+
+**The map since 0.17.1** is a reconstruction by Ulisesvolador that uses that first one as its base:
+
+- The drill's route is the straight line `u = 1.5`, from v -334.5 to 306, in a passage with much more room on both sides of the drill.
+- 18 rooms in order: the entrance (with a storage carrier), a tunnel, a first cave in two halves, the other caves with their turrets, mines and grunts, six checkpoints with Repair Drones and supplies between them, the Deep Leviathans (`cave_4_miniboss_goliath`), the Stone Worm (`cave_5_stone_snake`), the Buried Guardian and the treasure room.
+- 31 wall blocks (`escort_wallgate` with `breakApart`) close the passage. A pilot comes back at the entrance or at `checkpoint_1`.
 
 From the review (the same points the frames agree with):
 
@@ -48,7 +52,7 @@ From the review (the same points the frames agree with):
 ## Phases
 
 1. **The drill (done in code, 02/12; the route replaced 03/12).** A unit with `"behavior": "drill"` flies along its `route` at its top speed (the speed of the unit in the game's
-   config: 1 unit per second). The route is the straight line `u = 0`, about 56 world units, so about a minute of travel. The dungeon server holds it:
+   config: 1 unit per second). The route is a straight line, about 640 world units in the shipped map, so about eleven minutes of travel. The dungeon server holds it:
    - until a pilot is within `drillDistanceBeforeItStarts` and `drillSecondsBeforeItStarts` seconds have passed;
    - in front of a closed gate on the route (4 units before it). A gate with `breakApart` (the stone walls) stops the drill only while a rock is still on the route. The drill chews an area: every rock of that wall inside the head's reach (`drillHeadReach`, 6 units from the nose) takes the same damage, so the one in front is reached first and breaks first, and the others follow. A rock more than `drillSameWallDistance` (3.2) further along the route is the next wall and is left alone. One broken rock does not drop the others. A gate without `breakApart` still falls when any box breaks. A rock inside the reach lasts `drillSecondsToBreakOneRock` divided by 8. The next wall is a row further on, so it is not in the area.
      The pilots' shots add to it. A locked gate (the old vault door) is waited for;
@@ -78,7 +82,7 @@ From the review (the same points the frames agree with):
    puts them and wake, however far ahead the pilots are flying (the stone towers of its turrets stand from the start). A room with `"wakes": "onEnter"`
    is set up as the pilots come near, like any dungeon's. Nothing flies in unless a type says so (`arrive`: the side it comes from, `docs/map-format.md`). Since the drill passes most rooms by, what is left alive piles up, and the walls and towers are units too: an
    instance takes every unit its map places (every dungeon does, `docs/dungeon-tuning.md`).
-   **Strafing runs (0.17.1).** A unit type that flies in (`arrive`) and runs `escortgrunt_strafe_ai` (grunts, V+) or `escortspotter_escort_ai` (War and Super Relics, V-) flies a straight line down the passage or beside the drill, turns away out of its room and leaves (`Server\ai\brains\dungeons\rescue\`). The shipped map does not use them yet.
+   **Strafing runs (0.17.1).** A unit type that flies in (`arrive`) and runs `escortgrunt_strafe_ai` (grunts, V+) or `escortspotter_escort_ai` (War and Super Relics, V-) flies a straight line down the passage or beside the drill, turns away out of its room and leaves (`Server\ai\brains\dungeons\rescue\`). The shipped map's grunts and War and Super Relics run them.
    A mine wears nothing while it waits. Its AI (`dungeon_rescue_escortbomb`): with the drill within 3.5 it shows the game's double red ring
    (`weakspot_stateful`); within 3 it leaves its place and flies at the drill (speed 3), and within 1.5 it blows up for `targetDamageShare` of the
    drill's health (0.05, five percent: the game data has no damage for this bomb). A pilot within 1.4 sets it off too (`contact.pilotRadius`). The
@@ -90,7 +94,7 @@ From the review (the same points the frames agree with):
    (`Server\ai\brains\dungeons\rescue\dungeon_rescue_escortevilorb.json`, `topSpeed` 1). The drill does not stop for this fight: the type's
    `drillFollowDistance` (10) makes it follow, waiting only when it gets that close behind, and the boss moves only while the drill is about that close.
    Its heading is the way it goes (315, down the tunnel), which shows its head toward the drill. Its guns are not slowed by the host's bullet limit
-   (`maxBulletsPerSecond: -1` on its position). In the shipped map the route ends before the vault door (v 222); in the fixed map, before the walls of the reward room (v 288).
+   (`maxBulletsPerSecond: -1` on its position). The boss's route ends before the walls of the reward room (v 288).
 6. **Bosses, boxes and loot.** The Abandoned Supplies before the walls, the loot tables, the Drill Operator barks, the quest `dungeon_rescue_01` and the mission text.
 7. **Launcher and docs.** Host settings in `dungeons.json` (speed, health, dig time, repair), the map editor check, the checklist.
 
@@ -98,6 +102,6 @@ Out of this plan: the dungeon modifiers. The Dig is a fixed map. The drill's rou
 
 ## Calibration to do in the game
 
-- Total time of a run (the review says 10 to 12 minutes): the route is about 56 world units at the unit's speed (about a minute of travel), plus 3 walls of 30 seconds and 3 boss fights. The absolute length is not in the minimap (a clip shows only the part the player flew through); if a run is much shorter than the review, the line can be stretched without reordering the rooms.
-- The drill does not turn. Every waypoint is on `u = 0`, and the centerline of the floor is open from the entrance to the destination, including the rows the gates stand on.
+- Total time of a run (the review says 10 to 12 minutes): the route is about 640 world units at the unit's speed (about eleven minutes of travel), plus the walls and the boss fights. The absolute length is not in the minimap (a clip shows only the part the player flew through).
+- The drill does not turn. Every waypoint of its route is on `u = 1.5`.
 - Whether the walls open at the same time the drill reaches them (30 seconds of digging against the time it takes the pilots).

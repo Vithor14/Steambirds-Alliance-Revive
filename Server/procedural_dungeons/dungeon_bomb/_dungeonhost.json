@@ -1,6 +1,7 @@
 {
   "format": "steambirds-dungeon-host",
   "version": 1,
+  "note": "What the units of this dungeon do, and the shape of the dungeons it makes: the host's file (Server > Maps and dungeons > Procedural). The AI, the formation, what a unit leaves when it dies and what it summons are the same in every room. The creator's side is in _dungeonassets.json.",
   "types": {
     "fatblimp": {
       "ai": "generic_circle",
@@ -111,7 +112,7 @@
       "ai": "generic_turret"
     },
     "bombfactoryworker": {
-      "ai": "generic_chase"
+      "ai": "generic_turret"
     },
     "bombguard": {
       "ai": "generic_turret"
@@ -128,12 +129,22 @@
   },
   "doors": {
     "gates": {
-      "mode": "bosses",
+      "mode": "random",
       "density": 0.35
     },
     "lootGate": true
   },
   "generator": {
+    "corridors": {
+      "chance": 0.7,
+      "oneTile": false
+    },
+    "loops": {
+      "min": 0,
+      "max": 3,
+      "touching": true,
+      "reconnectChance": 0.5
+    },
     "mainPath": {
       "min": 4,
       "max": 6
@@ -173,16 +184,6 @@
         "max": 3
       },
       "perRoom": 2
-    },
-    "corridors": {
-      "chance": 0.25
-    },
-    "loops": {
-      "min": 0,
-      "max": 3,
-      "touching": true,
-      "reconnectChance": 0.5
     }
-  },
-  "note": "What the units of this dungeon do, and the shape of the dungeons it makes: the host's file (Server > Maps and dungeons > Procedural). The AI, the formation, what a unit leaves when it dies and what it summons are the same in every room. The creator's side is in _dungeonassets.json."
+  }
 }

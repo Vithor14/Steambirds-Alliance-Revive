@@ -13,16 +13,9 @@
       "move": {"mode": "builtin", "builtin": "chase"},
       "fire": {"enabled": true},
       "transitions": [
-        {"to": "spread", "when": [{"type": "timeInState", "value": 15}, {"type": "playerWithin", "value": 20}]}
+        {"to": "spread", "when": [{"type": "timeInState", "value": 20}, {"type": "playerWithin", "value": 20}]}
       ]
     },
-    {
-      "id": "spread",
-      "move": {"mode": "builtin", "builtin": "chase"},
-      "fire": {"enabled": true},
-      "summons": [
-        {"count": 8, "place": "member:second"}
-      ]
-    }
+    {"id": "spread", "move": {"mode": "builtin", "builtin": "chase"}, "fire": {"enabled": true}, "summons": [{"count": 8, "place": "member:second"}]}
   ]
 }
