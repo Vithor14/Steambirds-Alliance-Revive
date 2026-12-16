@@ -4,6 +4,16 @@
 
 Base: 0.17.1 (15/12/2026). Client **201219.1413**. Steambirds Quieter **1.37.0**.
 
+## The Dig and dungeons
+
+- **Deep Leviathan flies like the spotters.** It comes in from behind (the unit type flies in from V-), flies one straight line beside the drill at the drill's speed, waiting when the drill waits, and when it leaves its room it turns 90 degrees away from the middle and is gone. The three Leviathan missiles under half health stay. A miniboss that leaves is not killed: the room counts it as gone.
+- **The Deep Leviathan and the Stone Worm launch the turrets' missile at the drill** every 7 seconds (20 damage, goes through walls, can be shot down). Checked on the server code with a drill: a Leviathan alone costs the drill about 20 health every 7 seconds.
+- **The Stone Worm is a formation** (`escorttrain1_stone_worm`: the head and six chained segments that blow up with it) instead of loose segments in the map; its head circles slowly at first.
+- **The map's numbers** (the maker's tuning): a rock takes 17 seconds (30), the drill's head reaches 5 (6), a drone heals 50 a second (25) and spends 0.3 of its health per point (1). Mines show their ring at 5 and fly at 3.5 (3.5 and 3). A Steel Borer waits at the entrance and a drone in the second half of the first cave.
+- **Strafing grunts and spotters shoot only at pilots in reach** (they fired all the time).
+- **Time Ghost:** the minute hand's second state fires its gun 4 only (it fired guns 0 to 3).
+- **Ambassador body (optional formation):** its leader runs `ambassador` and its pieces `ambassador_cat_inner` and `ambassador_cat_outer`, patrolling.
+
 ## Fixes
 
 - **Open world, first biome: the trains no longer freeze.** The head of the shield convoy (`world_train_head`) had a state that turned the unit into its own body ("becomes" trainA01, same AI, same state). The swap hid the unit, showed it again, and the new AI started in that same state and swapped it again, about once a second: the train stood still with its front shaking. The state no longer has "becomes", and the server now ignores any "becomes" that points at the unit's own body (same game unit, same AI) and says so once in the log.

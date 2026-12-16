@@ -40,7 +40,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Dungeon: Super Secret Base | 33 | 26 | 2 | 0 |
 | Dungeon: Temple of Bast | 28 | 18 | 2 | 0 |
 | Dungeon: The Elder Arena | 22 | 16 | 1 | 0 |
-| Dungeon: The Dig | 30 | 11 | 10 | 0 |
+| Dungeon: The Dig | 30 | 11 | 11 | 1 |
 | Dungeon: The Great Leader's Command Center | 20 | 16 | 1 | 0 |
 | Dungeon: The Three Brothers | 13 | 5 | 4 | 0 |
 | Dungeon: The Great Leader's Inner Sanctum | 16 | 15 | 1 | 0 |
@@ -49,7 +49,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Dungeon: Training Grounds (tutorial) | 45 | 7 | 1 | 0 |
 | Open world: event bosses | 7 | 6 | 6 | 0 |
 | Not in any biome or dungeon | 955 | 387 | 8 | 0 |
-| **Whole game (each unit once)** | **1635** | **860** | **166** | **45** |
+| **Whole game (each unit once)** | **1635** | **860** | **167** | **46** |
 
 ## Open world: City Ruins
 
@@ -925,7 +925,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Dungeon: The Dig
 
-`rescue` - 30 units, 10 of 11 armed units and bosses have an AI.
+`rescue` - 30 units, 11 of 11 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -941,8 +941,8 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [x] `escortgrunt3_noxp` - Stone Elite - AI `escortgrunt_strafe_ai`
 - [x] `escortspotter1` - War Relic - AI `escortspotter_escort_ai`
 - [x] `escortspotter2` - Super Relic - AI `escortspotter_escort_ai`
-- [x] `escorttrain1` - Stone Worm - AI `dungeon_rescue_escorttrain1`
-- [ ] `escorttrain2` - Stone Worm Segment
+- [x] `escorttrain1` - Stone Worm - AI `dungeon_rescue_escorttrain1` - **leads formation** `escorttrain1_stone_worm`
+- [x] `escorttrain2` - Stone Worm Segment - AI `world_formation_turret` - **part of formation** `escorttrain1_stone_worm`
 
 **Walls and scenery** (2)
 

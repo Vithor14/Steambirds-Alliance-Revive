@@ -3,43 +3,33 @@
   "id": "dungeon_rescue_escorttrain1",
   "name": "dungeon_rescue_escorttrain1",
   "author": "Steambirds Revive",
-  "description": "The phases of Stone Worm as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (dungeon_rescue.json, the map of The Dig until 0.17.0).",
+  "description": "Stone Worm of The Dig, the head of the formation escorttrain1_stone_worm (the segments come with it): it circles the pilots, slowly at first, shooting, and every 7 s it launches a turret missile at the drill. Under 90 percent health it circles at its own speed and shouts. A reconstruction: the original AI is lost.",
   "units": ["escorttrain1"],
   "initial": "main",
   "states": [
     {
       "id": "main",
-      "move": {
-        "mode": "builtin",
-        "builtin": "circle"
-      },
-      "fire": {
-        "enabled": true
-      },
+      "move": {"mode": "builtin", "builtin": "circle", "turnMult": 0.3},
+      "fire": {"enabled": true},
       "transitions": [
         {
           "to": "phase1",
-          "when": [
-            {
-              "type": "healthBelow",
-              "value": 0.9
-            }
-          ]
+          "when": [{"type": "healthBelow", "value": 0.9}]
         }
+      ],
+      "summons": [
+        {"unit": "escortturretmissile", "place": "near", "distance": 0, "facing": "same", "every": 7, "keepTimer": true}
       ]
     },
     {
       "id": "phase1",
-      "move": {
-        "mode": "builtin",
-        "builtin": "circle"
-      },
-      "fire": {
-        "enabled": true
-      },
-      "summon": "escorttrain2",
+      "move": {"mode": "builtin", "builtin": "circle"},
+      "fire": {"enabled": true},
       "summonCount": 4,
-      "message": "Stone Worm!"
+      "message": "Stone Worm!",
+      "summons": [
+        {"unit": "escortturretmissile", "place": "near", "distance": 0, "facing": "same", "every": 7, "keepTimer": true}
+      ]
     }
   ]
 }

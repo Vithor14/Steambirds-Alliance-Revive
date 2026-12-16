@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "id": "escorttrain1_stone_worm",
+  "name": "escorttrain1_stone_worm",
+  "author": "Steambirds Revive",
+  "description": "The Stone Worm of The Dig: the head and six chained segments that follow its path. When the head dies every segment blows up. A reconstruction.",
+  "bindToUnit": true,
+  "leader": {
+    "unit": "escorttrain1",
+    "ai": "dungeon_rescue_escorttrain1"
+  },
+  "spacing": 1.7,
+  "points": [],
+  "members": [
+    {
+      "id": "m1",
+      "unit": "escorttrain2",
+      "ai": "world_formation_turret",
+      "role": "m1",
+      "place": {
+        "kind": "chain",
+        "x": 0,
+        "y": -4,
+        "radius": 8,
+        "spin": 0,
+        "angle": 0,
+        "count": 6,
+        "distance": 1.5,
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
+      }
+    }
+  ],
+  "links": [
+    {
+      "when": {
+        "died": "leader"
+      },
+      "do": {
+        "kind": "killAll",
+        "delay": 0.5,
+        "delayMax": 1
+      }
+    }
+  ],
+  "leaderAi": "dungeon_rescue_escorttrain1"
+}

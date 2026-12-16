@@ -3,42 +3,63 @@
   "id": "dungeon_rescue_escortgoliath",
   "name": "dungeon_rescue_escortgoliath",
   "author": "Steambirds Revive",
-  "description": "The phases of Deep Leviathan as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (dungeon_rescue.json, the map of The Dig until 0.17.0).",
+  "description": "Deep Leviathan of The Dig, a miniboss that flies like the War and Super Relics: it comes in from behind (put Flies in from V- on the unit type) and flies one straight line beside the drill at the drill's speed, waiting when the drill waits. Every 7 s it launches a turret missile at the drill. Under half health it also sends three Leviathan missiles. Out of its room it turns 90 degrees away from the middle, flies off and leaves the game. A reconstruction: the original AI is lost.",
   "units": ["escortgoliath"],
-  "initial": "main",
+  "initial": "escort",
   "states": [
     {
-      "id": "main",
-      "move": {
-        "mode": "builtin",
-        "builtin": "charge"
-      },
-      "fire": {
-        "enabled": true
-      },
+      "id": "escort",
+      "move": {"mode": "course", "topSpeed": 2, "speed": 0.5, "keepPace": true},
+      "fire": {"enabled": true},
+      "summons": [
+        {"unit": "escortturretmissile", "place": "near", "distance": 0, "facing": "same", "every": 7, "keepTimer": true}
+      ],
       "transitions": [
         {
           "to": "phase1",
-          "when": [
-            {
-              "type": "healthBelow",
-              "value": 0.5
-            }
-          ]
+          "when": [{"type": "healthBelow", "value": 0.5}]
+        },
+        {
+          "to": "leave",
+          "when": [{"type": "outsideRoom", "value": 0}]
         }
       ]
     },
     {
       "id": "phase1",
-      "move": {
-        "mode": "builtin",
-        "builtin": "charge"
-      },
-      "fire": {
-        "enabled": true
-      },
-      "summon": "escortgoliathmissile",
-      "summonCount": 3
+      "move": {"mode": "course", "topSpeed": 2, "speed": 0.5, "keepPace": true},
+      "fire": {"enabled": true},
+      "summons": [
+        {"unit": "escortgoliathmissile", "count": 3},
+        {"unit": "escortturretmissile", "place": "near", "distance": 0, "facing": "same", "every": 7, "keepTimer": true}
+      ],
+      "transitions": [
+        {
+          "to": "leave",
+          "when": [{"type": "outsideRoom", "value": 0}]
+        }
+      ]
+    },
+    {
+      "id": "leave",
+      "move": {"mode": "course", "side": "out", "angle": 90, "curve": 45, "topSpeed": 2, "speed": 1},
+      "fire": {"enabled": true},
+      "transitions": [
+        {
+          "to": "gone",
+          "when": [{"type": "outsideRoom", "value": 25}]
+        },
+        {
+          "to": "gone",
+          "when": [{"type": "timeInState", "value": 40}]
+        }
+      ]
+    },
+    {
+      "id": "gone",
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": false},
+      "despawn": true
     }
   ]
 }

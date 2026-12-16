@@ -59,7 +59,7 @@ From the review (the same points the frames agree with):
    - while the boss or miniboss of a room that wakes with `"drill"` is alive (the milestones);
    - at the end of the route.
    Rooms with `"wakes": "drill"` wake when the drill is inside their area (the map with no drill wakes them when the player comes in, as before).
-   The numbers are in the map's `values` (`drillSecondsToBreakOneRock` 30, `drillDistanceBeforeItStarts` 24, `drillSecondsBeforeItStarts` 5, `drillHeadReach` 6, `drillSameWallDistance` 3.2); the speed is the unit's.
+   The numbers are in the map's `values` (the server's own are `drillSecondsToBreakOneRock` 30, `drillDistanceBeforeItStarts` 24, `drillSecondsBeforeItStarts` 5, `drillHeadReach` 6, `drillSameWallDistance` 3.2; the shipped map sets 17 and 5 for the first and the fourth); the speed is the unit's.
    Since 0.15.0 the keys are spelled out in plain words. A map saved with the older names (`drillDigSeconds`, `drillStartRadius`, `drillStartDelay`, `drillHealPerSecond`, `drillHealRadius`, `drillHealCallRadius`, `drillHealCost`, `drillMissileSpeed`, `drillMissileGap`, `drillPopSpeed`, `drillMineRadius`, `drillMineFraction`, `drillTurretBallSpeed`, `drillSecondsBetweenTurretBalls`) still works: the server reads the new name first and the old one when the new one is missing. The fly-in speed is not one of them: `drillFlyInSpeed` and `drillFlySpeed` are no longer read, units fly in at `flyInSpeed`.
 2. **Threat to the drill (04/12; map settings and AI files since 0.17.0).** Ancient turrets, their missiles and magnet bombs have `attacks: "escortmission"`
    in the map's `types`: the drill takes the players' place for them. The client's AI bullets are not authoritative against a green-team unit, so the
@@ -74,7 +74,7 @@ From the review (the same points the frames agree with):
    the end is still the Legendary Supplies and the exit carrier.
 4. **Repair (done in code, 04/12; the circle and the health cross are the AI files since 0.17.0).** The drill and each Repair Drone wear `detectionZoneFriendly_1`, the smaller green circle (about 4
    world units; `_2` is about 7 and `_3` about 11). A drone stays where it was placed until a pilot enters that circle (`drillGreenCircleOnTheDrone`, 4). Then it
-   flies to the drill and heals it while it stays inside the drill's circle (`drillGreenCircleOnTheDrill`, 4), at `drillHealthRestoredEachSecond` (25). While they
+   flies to the drill and heals it while it stays inside the drill's circle (`drillGreenCircleOnTheDrill`, 4), at `drillHealthRestoredEachSecond` (25; the shipped map sets 50). While they
    heal, the drill and the drones show the game's health cross (`Enemy_Health`), again every 4 seconds. Each point restored costs
    the drone `drillDroneHealthSpentPerHealPoint` of its own health (1), so a drone only heals as much as it has (100 in the game data) and then it is destroyed. The pilot has to
    fly up to the drone; it does not come on its own. The numbers are map `values`, edited in the map editor's Script tab, Variables (only a map that has a drill carries them; selecting one says what it does and what the server uses without it).
@@ -83,8 +83,9 @@ From the review (the same points the frames agree with):
    is set up as the pilots come near, like any dungeon's. Nothing flies in unless a type says so (`arrive`: the side it comes from, `docs/map-format.md`). Since the drill passes most rooms by, what is left alive piles up, and the walls and towers are units too: an
    instance takes every unit its map places (every dungeon does, `docs/dungeon-tuning.md`).
    **Strafing runs (0.17.1).** A unit type that flies in (`arrive`) and runs `escortgrunt_strafe_ai` (grunts, V+) or `escortspotter_escort_ai` (War and Super Relics, V-) flies a straight line down the passage or beside the drill, turns away out of its room and leaves (`Server\ai\brains\dungeons\rescue\`). The shipped map's grunts and War and Super Relics run them.
-   A mine wears nothing while it waits. Its AI (`dungeon_rescue_escortbomb`): with the drill within 3.5 it shows the game's double red ring
-   (`weakspot_stateful`); within 3 it leaves its place and flies at the drill (speed 3), and within 1.5 it blows up for `targetDamageShare` of the
+   **The Deep Leviathan and the Stone Worm (0.17.2).** The Deep Leviathan flies like the spotters: the unit type flies in from V-, and its AI (`dungeon_rescue_escortgoliath`) is the spotters' own states (`course` at the drill's speed, then out of the room and gone), with the Leviathan missiles it sends under half health kept. The Stone Worm is a formation (`escorttrain1_stone_worm`: the head and six chained segments) whose head runs `dungeon_rescue_escorttrain1`. Both launch the turrets' own missile (`escortturretmissile`) at the drill every 7 seconds, from the unit itself: the missile's type is the one that "attacks" the drill, so the summoner needs nothing. A miniboss that leaves is not killed: the room counts it as gone, so the drill waits for the rest of the room.
+   A mine wears nothing while it waits. Its AI (`dungeon_rescue_escortbomb`): with the drill within 5 it shows the game's double red ring
+   (`weakspot_stateful`); within 3.5 it leaves its place and flies at the drill (speed 3), and within 1.5 it blows up for `targetDamageShare` of the
    drill's health (0.05, five percent: the game data has no damage for this bomb). A pilot within 1.4 sets it off too (`contact.pilotRadius`). The
    distances and speeds are edited in the Enemy AI tab, the damage on the map editor's unit type page. No rule of the code is tied to a unit's name:
    a map of The Dig from 0.16.0 (the fields `drillThreat`, `stand`, `missile`) starts with a chat warning and its turrets and mines do nothing.

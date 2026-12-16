@@ -17,10 +17,9 @@
       ]
     },
     {
-      // A top speed of 2.5 and 36 degrees a second: turns about 4 units wide.
       "id": "chase",
       "move": {"mode": "approach", "speed": 1, "topSpeed": 2.5, "turnMult": 0.1, "leavePlace": true},
-      "fire": {"enabled": true, "always": true, "guns": [0, 1, 2, 3]}
+      "fire": {"enabled": true, "always": true, "guns": [4]}
     }
   ]
 }

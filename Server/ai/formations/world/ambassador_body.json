@@ -7,7 +7,7 @@
   "bindToUnit": false,
   "leader": {
     "unit": "ufo",
-    "ai": ""
+    "ai": "ambassador"
   },
   "spacing": 1.7,
   "points": [],
@@ -15,7 +15,7 @@
     {
       "id": "inner",
       "unit": "ufosaucer",
-      "ai": "world_formation_turret",
+      "ai": "ambassador_cat_inner",
       "role": "inner",
       "place": {
         "kind": "ring",
@@ -25,14 +25,15 @@
         "spin": 20,
         "angle": 0,
         "count": 3,
-        "motion": "",
-        "point": ""
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
       }
     },
     {
       "id": "outer",
       "unit": "ufosaucermini",
-      "ai": "world_formation_turret",
+      "ai": "ambassador_cat_outer",
       "role": "outer",
       "place": {
         "kind": "ring",
@@ -42,8 +43,9 @@
         "spin": -15,
         "angle": 30,
         "count": 6,
-        "motion": "",
-        "point": ""
+        "motion": "patrol",
+        "point": "",
+        "speed": 4
       }
     }
   ],
@@ -56,5 +58,5 @@
       "effect": "tankShield"
     }
   ],
-  "leaderAi": ""
+  "leaderAi": "ambassador"
 }
