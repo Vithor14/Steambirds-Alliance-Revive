@@ -34,7 +34,7 @@
   "links": [
     {
       "when": {
-        "died": "m1"
+        "died": "any"
       },
       "do": "killBehind"
     }

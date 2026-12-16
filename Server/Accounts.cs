@@ -605,8 +605,6 @@ public static class Accounts
 
     private static void WriteAtomic(string path, string text)
     {
-        string temp = path + ".tmp";
-        File.WriteAllText(temp, text);
-        File.Move(temp, path, true);
+        AtomicFile.Write(path, text);
     }
 }

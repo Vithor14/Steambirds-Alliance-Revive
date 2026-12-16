@@ -200,9 +200,7 @@ public static class InventoryStore
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            string temp = path + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(data, Options));
-            File.Move(temp, path, true);
+            AtomicFile.Write(path, JsonSerializer.Serialize(data, Options));
         }
         catch (Exception e)
         {

@@ -49,6 +49,8 @@ internal sealed partial class WorldBiomeEnemiesPage : UserControl
     private readonly NumberBox amountBox;
     private readonly NumberBox minimumBox;
     private readonly NumberBox waitBox;
+    private readonly NumberBox frequencyBox;
+    private readonly Control frequencyRow;
     private readonly Control amountRow;
     private readonly Control minimumRow;
     private readonly Control waitRow;
@@ -79,7 +81,7 @@ internal sealed partial class WorldBiomeEnemiesPage : UserControl
         ToolTip tip = context.ToolTip;
 
         notice = new NoticeStrip();
-        notice.Set(L.T("A spawn site picks one group. A unit with more than one form is born as one of them at random, or the biome keeps one of each when the minimum covers every form."), TextRole.Muted);
+        notice.Set(L.T("A spawn site picks one group. A unit with more than one form is born as one of them at random, or the biome keeps one of each when the minimum covers every form. Frequency sets how often each enemy is picked: weak ones can be common and strong ones rare."), TextRole.Muted);
 
         regionBox = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 240 };
         regionBox.SelectedIndexChanged += (_, _) =>
@@ -123,7 +125,7 @@ internal sealed partial class WorldBiomeEnemiesPage : UserControl
         bar.End.Controls.Add(undoButton);
         bar.End.Controls.Add(saveButton);
 
-        list = Ui.Grid((L.T("Enemy"), 260), (L.T("Role"), 88), (L.T("Formation"), 220), (L.T("Amount"), 80), (L.T("Min in biome"), 96));
+        list = Ui.Grid((L.T("Enemy"), 260), (L.T("Role"), 88), (L.T("Formation"), 220), (L.T("Amount"), 80), (L.T("Min in biome"), 96), (L.T("Frequency"), 100));
         list.MultiSelect = true;
         list.PictureColumn = 0;
         list.PictureOf = UnitThumb;
@@ -202,6 +204,18 @@ internal sealed partial class WorldBiomeEnemiesPage : UserControl
         amountBox.ValueChanged += (_, _) => { if (!fillingInspector) CommitAmount(); };
         minimumBox.ValueChanged += (_, _) => { if (!fillingInspector) CommitMinimum(); };
         waitBox.ValueChanged += (_, _) => { if (!fillingInspector) CommitWait(); };
+        frequencyBox = new NumberBox
+        {
+            Minimum = 0,
+            Maximum = (decimal)SteambirdsShared.WorldEnemyFrequency.Max,
+            DecimalPlaces = 2,
+            Increment = 0.25m,
+            Value = 1,
+            Width = 84,
+            Height = 26
+        };
+        frequencyBox.ValueChanged += (_, _) => { if (!fillingInspector) CommitFrequency(); };
+        frequencyRow = NumberRow(L.T("Frequency"), frequencyBox, L.T("How often a spawn site picks this enemy. 1 is the normal chance, 0.25 a quarter as often, 3 three times as often, 0 never. Make weak enemies common and strong ones rare. A group is picked by the mean frequency of the enemies that start it (its leaders, or its solo enemies); inside a group each enemy is picked by its own frequency. The pieces of a formation are not listed: they come with their leader."));
         amountRow = NumberRow(L.T("Amount in this group"), amountBox, L.T("How many of this enemy the group creates each time. Random takes the amounts off and the group size comes from the Enemies tab."));
         minimumRow = NumberRow(L.T("Min in biome"), minimumBox, L.T("How many of this unit the biome keeps alive while a player is nearby. 0 means no minimum. City Ruins keeps 2 Five Star leaders and 2 trains."));
         waitRow = NumberRow(L.T("Wait time for spawn"), waitBox, L.T("Seconds after one dies before the next appears. 0 replaces it at once. A boss waits 120. The Five Star and the train wait 0."));
@@ -241,7 +255,7 @@ internal sealed partial class WorldBiomeEnemiesPage : UserControl
         inspectorBlocks.AddRange(new Control[]
         {
             hintLabel, pictureRow, metaLabel, usedLabel, aiButton, aiNote, formsTitle, formsHost, addFormButton, ruleLabel,
-            amountRow, minimumRow, waitRow, actionRow, groupNameRow, soloBox, randomButton
+            amountRow, frequencyRow, minimumRow, waitRow, actionRow, groupNameRow, soloBox, randomButton
         });
         foreach (Control block in inspectorBlocks) stack.Controls.Add(block);
 
@@ -513,8 +527,10 @@ internal sealed partial class WorldBiomeEnemiesPage : UserControl
             bool partMatch = boss.Parts.Any(part => Matches(filter, part, region));
             if (filter.Length > 0 && !bossMatch && !partMatch) continue;
             rows.Add(UnitItem(region, new Row { Kind = RowKind.Unit, Unit = boss.Name, Leader = true, Boss = true }, L.T("Boss"), ""));
+            HashSet<string> bossPieces = SteambirdsShared.WorldFormationPieces.Of(new[] { boss.Name }, Array.Empty<string>(), unit => FormationsOfUnit(region, unit));
             foreach (string part in boss.Parts.Distinct(StringComparer.OrdinalIgnoreCase))
             {
+                if (bossPieces.Contains(part)) continue;
                 if (filter.Length > 0 && !bossMatch && !Matches(filter, part, region)) continue;
                 var row = UnitItem(region, new Row { Kind = RowKind.Unit, Unit = part, Part = true }, L.T("Part"), "");
                 row.IndentCount = 2;
@@ -539,10 +555,14 @@ internal sealed partial class WorldBiomeEnemiesPage : UserControl
     private void AddGroups(WorldEnemyRegion region, string filter)
     {
         List<WorldEnemyGroup> groups = EffectiveGroups(region);
+        string[] chances = GroupChances(region, groups);
         var blocks = new List<List<ListViewItem>>();
         for (int g = 0; g < groups.Count; g++)
         {
             WorldEnemyGroup group = groups[g];
+            // The pieces of a formation come with their leader: they are not listed (unless the host gave them an amount of their own).
+            HashSet<string> pieces = PiecesOfGroup(region, group);
+            bool Hidden(string unit) => pieces.Contains(unit) && !(group.Counts != null && group.Counts.Keys.Any(k => k.Equals(unit, StringComparison.OrdinalIgnoreCase)));
             bool nameMatch = filter.Length == 0 || GroupName(group, g).IndexOf(filter, StringComparison.OrdinalIgnoreCase) >= 0;
             var units = new List<ListViewItem>();
             if (group.Leaders.Count == 0 && group.Members.Count == 0)
@@ -553,6 +573,7 @@ internal sealed partial class WorldBiomeEnemiesPage : UserControl
             {
                 foreach (string leader in group.Leaders)
                 {
+                    if (Hidden(leader)) continue;
                     if (!nameMatch && !Matches(filter, leader, region)) continue;
                     var item = UnitItem(region, new Row { Kind = RowKind.Unit, Group = g, Unit = leader, Leader = true }, L.T("Leader"), CountText(group, leader));
                     item.IndentCount = 1;
@@ -560,6 +581,7 @@ internal sealed partial class WorldBiomeEnemiesPage : UserControl
                 }
                 foreach (string member in group.Members)
                 {
+                    if (Hidden(member)) continue;
                     if (!nameMatch && !Matches(filter, member, region)) continue;
                     var item = UnitItem(region, new Row { Kind = RowKind.Unit, Group = g, Unit = member, Leader = false }, group.Solo ? L.T("Alone") : L.T("Follower"), CountText(group, member));
                     item.IndentCount = 1;
@@ -573,7 +595,8 @@ internal sealed partial class WorldBiomeEnemiesPage : UserControl
             var header = Header(title, "group");
             header.Tag = new Row { Kind = RowKind.Group, Group = g };
             header.SubItems[1].Text = L.T("Group");
-            header.SubItems[3].Text = (group.Leaders.Count + group.Members.Count).ToString();
+            header.SubItems[3].Text = (group.Leaders.Concat(group.Members).Count(unit => !Hidden(unit))).ToString();
+            header.SubItems[5].Text = chances[g];
             var block = new List<ListViewItem> { header };
             block.AddRange(units);
             blocks.Add(block);
@@ -600,6 +623,7 @@ internal sealed partial class WorldBiomeEnemiesPage : UserControl
         item.SubItems.Add("");
         item.SubItems.Add("");
         item.SubItems.Add("");
+        item.SubItems.Add("");
         return item;
     }
 
@@ -612,6 +636,7 @@ internal sealed partial class WorldBiomeEnemiesPage : UserControl
         item.SubItems.Add(FormationText(region, row.Unit));
         item.SubItems.Add(amount);
         item.SubItems.Add(MinimumText(region, row.Unit));
+        item.SubItems.Add(row.Group >= 0 && !row.Part && !row.Boss ? FrequencyText(region, row.Unit) : "");
         return item;
     }
 
@@ -672,6 +697,7 @@ internal sealed partial class WorldBiomeEnemiesPage : UserControl
         ruleLabel.Visible = unit;
         amountRow.Visible = unit && row!.Group >= 0;
         minimumRow.Visible = unit;
+        frequencyRow.Visible = unit && row!.Group >= 0 && !row.Part && !row.Boss;
         waitRow.Visible = unit;
         openAiButton.Parent!.Visible = unit;
         groupNameBox.Parent!.Visible = group;
@@ -706,6 +732,7 @@ internal sealed partial class WorldBiomeEnemiesPage : UserControl
                     int amount = row.Group < groups.Count && groups[row.Group].Counts != null ? groups[row.Group].CountOf(name) : 1;
                     amountBox.Value = Math.Clamp(amount, 0, WorldEnemyGroup.MaxCount);
                 }
+                frequencyBox.Value = (decimal)SteambirdsShared.WorldEnemyFrequency.Of(EditOf(region!)?.Frequency, name);
                 bool boss = BossOfBiome(region!, name);
                 minimumBox.Value = SteambirdsShared.WorldBiomeMinimum.Resolve(region!.Key, name, EditOf(region)?.Minimum, boss);
                 waitBox.Value = SteambirdsShared.WorldBiomeMinimum.ResolveWait(name, EditOf(region)?.Wait, boss);

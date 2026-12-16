@@ -88,6 +88,8 @@ internal sealed class WorldMapPage : UserControl
             L.T("The edge of the world. Wall is the orange dashed ring. Nexus is the red ring."));
         AddLayer(layers, L.T("Carrier distance"), WorldMapOverlays.Carriers, MapStroke.Carriers(),
             L.T("The amber dashed ring where a dungeon carrier can appear, measured from the spawn."));
+        AddLayer(layers, L.T("Arena safe zone"), WorldMapOverlays.ArenaSafe, MapStroke.ArenaSafe(),
+            L.T("The pink dashed square around each boss arena. No ordinary spawn site is placed inside it. It is the arena grown by the distance of \"Safe zone around boss arenas\"."));
         ApplyOverlayChoice(context.Settings.WorldMapOverlays);
 
         answerClock = new System.Windows.Forms.Timer { Interval = 300 };
@@ -341,7 +343,10 @@ internal sealed class WorldMapPage : UserControl
             if (settingsPage.TryRaw("edgeNexusDistance", out string nexusRaw) && JsonFloat(nexusRaw, out float parsedNexus)) nexus = parsedNexus;
             overlaySettings.ApplyEdge(JsonText(mode), margin, nexus);
         }
+        if (settingsPage.TryRaw("bossArenaSafeZone", out string arenaRaw) && JsonFloat(arenaRaw, out float parsedArena))
+            overlaySettings.ApplyArenaSafe(parsedArena);
         view.Settings = overlaySettings;
+        view.ArenaSafeUnsaved = settingsPage.IsKeyChanged("bossArenaSafeZone");
         view.SafeUnsaved = enemiesPage.FieldDirty("safeZoneRadius");
         view.ReachUnsaved = enemiesPage.FieldDirty("spawnRadius") || enemiesPage.FieldDirty("despawnRadius")
             || enemiesPage.FieldDirty("wakeRadius") || enemiesPage.FieldDirty("viewRadius");

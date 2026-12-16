@@ -39,8 +39,31 @@ public static partial class Enemies
                 log("ENEMY", "the AI '" + brain.Id + "' turns the unit into '" + first.Becomes + "', which does not exist");
             return null;
         }
+        // A state that turns the unit into its own body (same game unit, same AI) changes nothing: the unit is born as it is.
+        if (BecomesItself(owner, brain.Id, other, first.BecomesAi.Length > 0 ? first.BecomesAi : EffectiveAi(other) ?? "", first.BecomesState, brain.States[index].Id))
+        {
+            ReportSelfBecome(typeKey, brain.Id, log);
+            return null;
+        }
         state = first;
         return InheritFrom(owner, other, ref key);
+    }
+
+    // True when "becomes" would hand the unit to a body it already has: the same game unit running the same AI, in the state it is in
+    // (or the AI's first one when none is named). Such a swap hides the unit and shows it again, and as the new AI starts in that same
+    // state, it swaps again, for ever: the units froze with their front shaking (the open world's train heads had one of these).
+    private static bool BecomesItself(EnemyType from, string? fromAi, EnemyType to, string toAi, string toState, string fromState)
+    {
+        if (!string.Equals((from.Template ?? "").Trim(), (to.Template ?? "").Trim(), StringComparison.OrdinalIgnoreCase)) return false;
+        string wanted = aiLibrary.Get(toAi)?.Id ?? toAi;
+        if (!string.Equals(fromAi ?? "", wanted, StringComparison.OrdinalIgnoreCase)) return false;
+        return toState.Length == 0 || string.Equals(toState, fromState, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static void ReportSelfBecome(string typeKey, string aiId, Action<string, string>? log)
+    {
+        if (log != null && reportedBrainFailures.Add("becomes-self|" + typeKey + "|" + aiId))
+            log("ENEMY", "the AI '" + aiId + "' turns the unit '" + typeKey + "' into itself (same unit, same AI): ignored. Remove \"becomes\" from that state");
     }
 
     // The type of the unit a swap makes. A type the host wrote for it (enemies.json) or one of the open world's ("world/...", it already
@@ -85,6 +108,12 @@ public static partial class Enemies
         {
             if (log != null && reportedBrainFailures.Add("becomes|" + enemy.TypeKey + "|" + state.Becomes))
                 log("ENEMY", "the AI of '" + enemy.TypeKey + "' turns the unit into '" + state.Becomes + "', which does not exist");
+            return false;
+        }
+        string aiId = state.BecomesAi.Length > 0 ? state.BecomesAi : EffectiveAi(type) ?? "";
+        if (BecomesItself(enemy.Type, enemy.Ai?.Brain.Id, type, aiId, state.BecomesState, enemy.Ai?.State.Id ?? ""))
+        {
+            ReportSelfBecome(enemy.TypeKey, enemy.Ai?.Brain.Id ?? aiId, log);
             return false;
         }
         type = InheritFrom(enemy.Type, type, ref key);
@@ -152,7 +181,6 @@ public static partial class Enemies
         enemy.FlagsChanged = true;
         enemy.ShieldUntil = 0.0;
 
-        string aiId = state.BecomesAi.Length > 0 ? state.BecomesAi : EffectiveAi(type) ?? "";
         enemy.Ai = AttachBrain(key, aiId, say, state.BecomesState);
 
         // Hidden for a moment, then shown as the new unit; it does nothing while the new body is not there (Think waits for ActiveAt).

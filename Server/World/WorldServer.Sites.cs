@@ -160,29 +160,39 @@ public static partial class WorldServer
         // Summons left without their summoner, far from everybody (the sites do not track them).
         Enemies.RemoveStrandedSummons(handle, players.Select(p => (p.X, p.Y)).ToList(), settings.DespawnRadius, now);
 
-        int playerCount = Math.Max(1, players.Count);
+        // Players close together are one owner: they share one count instead of each getting a full one.
+        Dictionary<long, long> groupOf = GroupPlayers(players, settings.SpawnRadius);
+        int groups = Math.Max(1, groupOf.Values.Distinct().Count());
         int perPlayer = SteambirdsShared.WorldEnemyDensity.PerPlayer(settings.MaxAlive, settings.Density);
-        int worldCap = SteambirdsShared.WorldEnemyDensity.WorldCap(settings.MaxAlive, settings.Density, playerCount);
-        // The instance starts at 140. Density lets one player keep more than that, so the cap has to rise before anything is created.
-        Enemies.SetMaxEnemies(s.Server, handle, Role, worldCap, now);
+        int worldCap = SteambirdsShared.WorldEnemyDensity.WorldCap(settings.MaxAlive, settings.Density, groups);
+        // The instance starts at 140. The limit is what the spawn sites may keep plus room for what the units make themselves
+        // (summons, formation pieces, event bosses), so a full world does not refuse a Zookeeper's fence or a boss's minions.
+        Enemies.SetMaxEnemies(s.Server, handle, Role, worldCap + SteambirdsShared.WorldEnemyDensity.SummonHeadroom, now);
 
         int alive = AliveAtSites(s);
         // Minimums first, so a full world of ordinary groups cannot crowd out the units the biome keeps.
         alive += KeepMinimums(s, handle, players, settings, now, log, spawn2, alive, worldCap);
 
-        Dictionary<long, int> owned = CountOwned(s, players);
+        Dictionary<long, int> owned = CountOwned(s, players, groupOf);
+        int regionCap = settings.MaxAlivePerRegion;
+        Dictionary<string, int> inRegion = CountRegions(s);
         foreach (Site site in s.Sites)
         {
             if (site.Active || site.Arena.Length > 0 || NearEventBoss(s, site.X, site.Y)) continue;
             if (now < site.ReadyAt || alive >= worldCap) continue;
-            long owner = NearestPlayer(site, players, out float nearest2);
+            long nearest = NearestPlayer(site, players, out float nearest2);
             if (nearest2 > spawn2) continue;
+            long owner = groupOf.TryGetValue(nearest, out long group) ? group : nearest;
             owned.TryGetValue(owner, out int have);
             if (have >= perPlayer) continue;
+            string region = site.Region.Name;
+            inRegion.TryGetValue(region, out int regionHave);
+            if (regionCap > 0 && regionHave >= regionCap) continue;
             int created = SpawnSite(s, handle, site, settings, now, log);
             if (created <= 0) continue;
             alive += created;
             owned[owner] = have + created;
+            inRegion[region] = regionHave + created;
         }
     }
 
@@ -232,8 +242,53 @@ public static partial class WorldServer
         return owner;
     }
 
-    // Enemies already alive, counted for the player they are closest to, so each player fills their own budget.
-    private static Dictionary<long, int> CountOwned(Session s, List<(NetConnection Connection, float X, float Y)> players)
+    // Which group each player belongs to: players within "radius" of each other, directly or through another player, are one group
+    // (the id is the smallest connection id of the group). They share the count of enemies kept around them.
+    private static Dictionary<long, long> GroupPlayers(List<(NetConnection Connection, float X, float Y)> players, float radius)
+    {
+        var group = new Dictionary<long, long>();
+        float radius2 = radius * radius;
+        var parent = new int[players.Count];
+        for (int i = 0; i < parent.Length; i++) parent[i] = i;
+        int Find(int i)
+        {
+            while (parent[i] != i) i = parent[i] = parent[parent[i]];
+            return i;
+        }
+        for (int i = 0; i < players.Count; i++)
+        {
+            for (int j = i + 1; j < players.Count; j++)
+            {
+                float dx = players[i].X - players[j].X, dy = players[i].Y - players[j].Y;
+                if (dx * dx + dy * dy <= radius2) parent[Find(i)] = Find(j);
+            }
+        }
+        var smallest = new Dictionary<int, long>();
+        for (int i = 0; i < players.Count; i++)
+        {
+            int root = Find(i);
+            long id = players[i].Connection.RemoteUniqueIdentifier;
+            smallest[root] = smallest.TryGetValue(root, out long known) ? Math.Min(known, id) : id;
+        }
+        for (int i = 0; i < players.Count; i++) group[players[i].Connection.RemoteUniqueIdentifier] = smallest[Find(i)];
+        return group;
+    }
+
+    // Enemies from spawn sites alive in each map region.
+    private static Dictionary<string, int> CountRegions(Session s)
+    {
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (Site site in s.Sites)
+        {
+            if (!site.Active || site.Units.Count == 0) continue;
+            counts.TryGetValue(site.Region.Name, out int count);
+            counts[site.Region.Name] = count + site.Units.Count;
+        }
+        return counts;
+    }
+
+    // Enemies already alive, counted for the group of players they are closest to, so each group fills its own budget.
+    private static Dictionary<long, int> CountOwned(Session s, List<(NetConnection Connection, float X, float Y)> players, Dictionary<long, long> groupOf)
     {
         var owned = new Dictionary<long, int>();
         if (players.Count == 0) return owned;
@@ -242,6 +297,7 @@ public static partial class WorldServer
             if (!site.Active || site.Units.Count == 0) continue;
             long owner = NearestPlayer(site, players, out _);
             if (owner == 0) continue;
+            if (groupOf.TryGetValue(owner, out long group)) owner = group;
             owned.TryGetValue(owner, out int count);
             owned[owner] = count + site.Units.Count;
         }
@@ -463,6 +519,39 @@ public static partial class WorldServer
     }
 
     // Creates the group of a site (asleep). Returns how many units were created.
+    // The group a spawn site creates: by the mean frequency of the units that start it (WorldEnemyFrequency). Null when every group has 0.
+    private static WorldEnemyPools.Family? PickFamily(List<WorldEnemyPools.Family> pool, Func<string, float> frequency, string regionName,
+        WorldSettings.EnemySettings settings)
+    {
+        var weights = new float[pool.Count];
+        double total = 0;
+        // With no frequency set in the biome every group weighs the same, as it always did: the pieces need not be looked up.
+        bool weighed = WorldEnemyLists.Of(regionName)?.Frequency is { Count: > 0 };
+        var none = new HashSet<string>();
+        for (int i = 0; i < pool.Count; i++)
+        {
+            weights[i] = SteambirdsShared.WorldEnemyFrequency.GroupWeight(pool[i].Solo, pool[i].Leaders, pool[i].Members,
+                weighed ? PiecesOf(pool[i], settings, regionName) : none, frequency);
+            total += weights[i];
+        }
+        if (total <= 0) return null;
+        double at = random.NextDouble() * total;
+        for (int i = 0; i < pool.Count; i++)
+        {
+            if (weights[i] <= 0f) continue;
+            if (at < weights[i]) return pool[i];
+            at -= weights[i];
+        }
+        for (int i = pool.Count - 1; i >= 0; i--)
+            if (weights[i] > 0f) return pool[i];
+        return null;
+    }
+
+    // The units of the group that are pieces of another unit's formation (SteambirdsShared.WorldFormationPieces).
+    private static HashSet<string> PiecesOf(WorldEnemyPools.Family family, WorldSettings.EnemySettings settings, string regionName) =>
+        SteambirdsShared.WorldFormationPieces.Of(family.Leaders, family.Members, unit =>
+            Enemies.FormationBornWith(EnsureType(unit, settings, regionName, "")) is FormationFile own ? new[] { own } : Array.Empty<FormationFile>());
+
     private static int SpawnSite(Session s, NetConnection handle, Site site, WorldSettings.EnemySettings settings, double now,
         Action<string, string> log)
     {
@@ -473,23 +562,22 @@ public static partial class WorldServer
             site.ReadyAt = now + 20.0;
             return 0;
         }
-        WorldEnemyPools.Family family = pool[random.Next(pool.Count)];
+        string regionName = site.Region.Name;
+        Func<string, float> frequency = unit => WorldEnemyLists.FrequencyOf(regionName, unit);
+        WorldEnemyPools.Family? pickedFamily = PickFamily(pool, frequency, regionName, settings);
+        if (pickedFamily == null)
+        {
+            // Every group of the region has a frequency of 0: nothing to spawn here until the host changes it.
+            site.ReadyAt = now + 20.0;
+            return 0;
+        }
+        WorldEnemyPools.Family family = pickedFamily;
+        string PickUnit(IReadOnlyList<string> units) =>
+            SteambirdsShared.WorldEnemyFrequency.Pick(units, frequency, random.NextDouble()) ?? units[random.Next(units.Count)];
 
         // What a formation of a unit of this group is born with does not spawn loose beside it (the train's cars, the snake's
         // segments, the small Disinfectors): a unit with a formation always comes whole, from whatever place in the group.
-        var formations = new Dictionary<string, FormationFile>(StringComparer.OrdinalIgnoreCase);
-        foreach (string unit in family.Leaders.Concat(family.Members).Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            if (Enemies.FormationBornWith(EnsureType(unit, settings, site.Region.Name, "")) is FormationFile own) formations[unit] = own;
-        }
-        var pieces = formations.Values.SelectMany(f => f.Expand()).Where(slot => !slot.Summoned)
-            .SelectMany(slot => slot.Unit.Split('|')).Select(unit => unit.Trim())
-            .Where(unit => !formations.ContainsKey(unit)).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        // A group with no leader that holds a train's cars is that train: its other units are cars too (the Ghost Train's
-        // last one), not escorts.
-        if (family.Leaders.Count == 0 && formations.Values.Any(f => f.Expand().Any(slot => !slot.Summoned && slot.Kind == "chain" &&
-                slot.Unit.Split('|').Any(unit => family.Members.Contains(unit.Trim(), StringComparer.OrdinalIgnoreCase)))))
-            pieces.UnionWith(family.Members.Where(unit => !formations.ContainsKey(unit)));
+        HashSet<string> pieces = PiecesOf(family, settings, regionName);
 
         // The units of the group, the leader first. "Leader" ones are the group's leader (the others escort it).
         var templates = new List<(string Template, bool Leader)>();
@@ -499,12 +587,12 @@ public static partial class WorldServer
             int Count(string unit) => family.Counts.TryGetValue(unit, out int n) ? Math.Clamp(n, 0, WorldEnemyLists.MaxCount) : 1;
             if (!family.Solo && family.Leaders.Count > 0)
             {
-                string leader = family.Leaders[random.Next(family.Leaders.Count)];
+                string leader = PickUnit(family.Leaders);
                 for (int i = Count(leader); i > 0; i--) templates.Add((leader, true));
             }
             if (family.Solo && family.Members.Count > 0)
             {
-                string alone = family.Members[random.Next(family.Members.Count)];
+                string alone = PickUnit(family.Members);
                 for (int i = Count(alone); i > 0; i--) templates.Add((alone, false));
             }
             else
@@ -517,9 +605,9 @@ public static partial class WorldServer
         else
         {
             int size = family.Solo ? 1 : random.Next(Math.Min(2, settings.GroupSizeMax), settings.GroupSizeMax + 1);
-            if (!family.Solo && family.Leaders.Count > 0) templates.Add((family.Leaders[random.Next(family.Leaders.Count)], true));
+            if (!family.Solo && family.Leaders.Count > 0) templates.Add((PickUnit(family.Leaders), true));
             List<string> picks = family.Members.Where(m => !pieces.Contains(m)).ToList();
-            while (templates.Count < size && picks.Count > 0) templates.Add((picks[random.Next(picks.Count)], false));
+            while (templates.Count < size && picks.Count > 0) templates.Add((PickUnit(picks), false));
             if (templates.Count == 0 && family.Leaders.Count > 0) templates.Add((family.Leaders[0], true));
         }
 

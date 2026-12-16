@@ -35,6 +35,7 @@ public static partial class Enemies
             reportedBrainFailures.Clear();
             log("ENEMY", folder + ": " + fresh.Brains.Count + " AI(s), " + fresh.Behaviors.Count + " behavior(s)");
             foreach (AiProblem problem in fresh.Problems) log("ENEMY", "ai: " + problem);
+            foreach (string problem in Formations.Library.Problems) log("ENEMY", "formation: " + problem);
             ValidateAiReferences(log);
         }
         catch (Exception e)
@@ -477,6 +478,10 @@ public static partial class Enemies
             // that square dropped every summon on the starting beach, and a ring of one always on the same point.
             bool roam = enemy.FreeRoam || type.FreeRoam;
             ConfineTo(enemy.Area, roam, ref x, ref y, DestMargin);
+            // A unit left on the spot the summoner stands on (the Zookeeper's Laser Fence at each corner) is not left again on top of
+            // one of its own kind that is still there: the Zookeeper walks its square again and again, and every lap used to stack
+            // another fence on the same corner. A summon by a death is left as asked.
+            if (!fromDeath && AiSummonEntry.IsHere(order.Place) && SameKindStandsNear(inst, key, x, y, summoned)) continue;
             Enemy? fresh = CreateEnemy(inst, key, type, x, y, enemy.FromWave, now, log ?? ((_, _) => { }));
             if (fresh == null) continue;
             fresh.Group = enemy.Group;
@@ -514,6 +519,22 @@ public static partial class Enemies
         SendSpawns(inst, summoned, now);
         log?.Invoke("ENEMY", inst.Role + " " + Describe(enemy) + (fromDeath ? " left " : " summoned ") + summoned.Count + " x " + key +
             (fromDeath ? " where it died" : ""));
+    }
+
+    // How close (units) a living unit of the same type has to be for a unit left "here" not to be left again.
+    private const float SameSpotGap = 2.5f;
+
+    private static bool SameKindStandsNear(Instance inst, string key, float x, float y, List<Enemy> madeNow)
+    {
+        float gap2 = SameSpotGap * SameSpotGap;
+        foreach (Enemy other in inst.Enemies.Values)
+        {
+            if (other.Wreck || other.AllyKind != 0 || !string.Equals(other.TypeKey, key, StringComparison.Ordinal)) continue;
+            if (madeNow.Contains(other)) continue;
+            float dx = other.X - x, dy = other.Y - y;
+            if (dx * dx + dy * dy <= gap2) return true;
+        }
+        return false;
     }
 
     private static void SummonOffset(Enemy enemy, AiSummonOrder order, int index, int count, int ringSlot, int ringSlots, out float x, out float y)

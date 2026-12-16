@@ -200,8 +200,11 @@ public sealed class WorldSettings
         // How full the world is around each player (WorldEnemyDensity). 2 places twice the sites and lets each player keep
         // twice MaxAlive enemies nearby. 1 keeps the spacing and gives each player MaxAlive, instead of one shared cap.
         public float Density { get; set; } = WorldEnemyDensity.Default;
-        // Enemies one player keeps alive before density multiplies it. Each player has their own count.
+        // Enemies one player keeps alive before density multiplies it. Each player has their own count, except players close together
+        // (within SpawnRadius of each other): they share one.
         public int MaxAlive { get; set; } = 100;
+        // Most enemies from spawn sites one map region (a biome zone) keeps alive at once, whoever is in it. 0 = no limit.
+        public int MaxAlivePerRegion { get; set; } = WorldEnemyDensity.RegionDefault;
         // Most enemies in a group (a leader and its followers).
         public int GroupSizeMax { get; set; } = 4;
         // A sleeping enemy wakes up when a player comes this close (units).
@@ -419,7 +422,8 @@ public static class WorldSettingsFile
         e.ViewRadius = e.ViewRadius <= 0f ? 0f : Math.Clamp(e.ViewRadius, 40f, 800f);
         e.SiteSpacingTiles = Math.Clamp(e.SiteSpacingTiles, 1.5f, 30f);
         e.Density = WorldEnemyDensity.Clamp(e.Density);
-        e.MaxAlive = Math.Clamp(e.MaxAlive, 1, 130);
+        e.MaxAlive = Math.Clamp(e.MaxAlive, 1, WorldEnemyDensity.MaxAliveLimit);
+        e.MaxAlivePerRegion = Math.Clamp(e.MaxAlivePerRegion, 0, WorldEnemyDensity.RegionMax);
         e.GroupSizeMax = Math.Clamp(e.GroupSizeMax, 1, 8);
         e.WakeRadius = Math.Clamp(e.WakeRadius, 10f, 300f);
         e.RespawnScale = Math.Clamp(e.RespawnScale, 0.05f, 100f);
@@ -573,6 +577,9 @@ public static class WorldSettingsFile
     ""viewRadius"": 90,
     ""siteSpacingTiles"": 4,
     ""maxAlive"": 100,
+    // Most enemies from spawn sites one map region (a biome zone) keeps alive at once, whoever is in it. Players close together (within
+    // spawnRadius of each other) share one maxAlive count. 0 = no regional limit.
+    ""maxAlivePerRegion"": 400,
     ""groupSizeMax"": 4,
     ""wakeRadius"": 75,
     ""respawnScale"": 1.0,

@@ -123,6 +123,9 @@
     "viewRadius": 90,
     "siteSpacingTiles": 4,
     "maxAlive": 100,
+    // Most enemies from spawn sites one map region (a biome zone) keeps alive at once, whoever is in it. Players close together (within
+    // spawnRadius of each other) share one maxAlive count. 0 = no regional limit.
+    "maxAlivePerRegion": 400,
     "groupSizeMax": 4,
     "wakeRadius": 75,
     "respawnScale": 1.0,

@@ -68,7 +68,13 @@
     },
     {
       "when": {
-        "died": "leader,m2"
+        "died": "leader"
+      },
+      "do": "killAll"
+    },
+    {
+      "when": {
+        "died": "m2"
       },
       "do": "killAll"
     }

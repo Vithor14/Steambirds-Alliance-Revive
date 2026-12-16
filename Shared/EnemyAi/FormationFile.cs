@@ -52,6 +52,43 @@ public sealed class FormationFile
     [JsonIgnore]
     public bool HasSummoned => Members != null && Members.Any(m => m != null && m.Summoned && !string.IsNullOrWhiteSpace(m.Unit));
 
+    // The pieces a link names that this formation does not have: "died" a member id that does not exist, "shield" a piece that is not
+    // there... A member with a count has no piece of its own id: its pieces are "m1#1", "m1#2" and so on, so a link that says "m1"
+    // never hears anything (the ghost train's pieces stayed alive when its leader fell). Link is the 0-based row of the link; Hint lists
+    // the pieces the name was probably meant for ("m1#1, m1#2"), empty when there are none.
+    public List<(int Link, string Name, string Hint)> UnknownLinkPieces()
+    {
+        var found = new List<(int, string, string)>();
+        if (Links == null || Links.Count == 0) return found;
+        var ids = new List<string> { "leader" };
+        foreach (FormationSlot slot in Expand()) ids.Add(slot.Id);
+        var known = new HashSet<string>(ids, StringComparer.OrdinalIgnoreCase);
+
+        for (int i = 0; i < Links.Count; i++)
+        {
+            FormationLink link = Links[i];
+            if (link == null) continue;
+            void Check(string? raw)
+            {
+                string name = (raw ?? "").Trim();
+                if (name.Length == 0 || known.Contains(name)) return;
+                if (name.Equals("next", StringComparison.OrdinalIgnoreCase) || name.Equals(FormationWhen.AnyPiece, StringComparison.OrdinalIgnoreCase)) return;
+                if (name.StartsWith("role:", StringComparison.OrdinalIgnoreCase)) return;
+                string hint = string.Join(", ", ids.Where(id => id.StartsWith(name + "#", StringComparison.OrdinalIgnoreCase)).Take(4));
+                if (!found.Any(f => f.Item1 == i && f.Item2.Equals(name, StringComparison.OrdinalIgnoreCase))) found.Add((i, name, hint));
+            }
+            Check(link.When?.Died);
+            Check(link.When?.Member);
+            Check(link.WhileAlive);
+            foreach (string name in link.WhileAnyAlive ?? new List<string>()) Check(name);
+            foreach (string name in link.Shield ?? new List<string>()) Check(name);
+            foreach (string name in link.To ?? new List<string>()) Check(name);
+            string kind = (link.Do?.Kind ?? "").Trim().ToLowerInvariant();
+            if (kind == "unshield" || kind == "heal") Check(link.Do?.Target);
+        }
+        return found;
+    }
+
     // One entry per piece that is actually spawned (a ring member with count 5 becomes five slots).
     public List<FormationSlot> Expand()
     {
@@ -472,6 +509,9 @@ public sealed class FormationLibrary
                     file.SourcePath = path;
                     file.Origin = AiLibrary.OriginOf(dir, path);
                     library.Add(file);
+                    foreach ((int link, string name, string hint) in file.UnknownLinkPieces())
+                        library.Problems.Add(Path.GetFileName(path) + ": link " + (link + 1) + " names the piece \"" + name + "\", which this formation does not have" +
+                            (hint.Length > 0 ? " (its pieces are " + hint + "...)" : "") + ": the link never fires");
                 }
                 catch (Exception e) when (e is JsonException || e is IOException)
                 {

@@ -70,7 +70,9 @@ internal sealed class WorldEnemiesPage : UserControl
             new Field("viewRadius", L.T("A player sees enemies within (0 = all)"),
                 L.T("A client is only told about the enemies within this distance of its plane, so the radar does not fill with arrows. 0 tells every player about every enemy. Keep it above the wake distance."), 0, 800, 0, 10, 90),
             new Field("maxAlive", L.T("Enemies per player, before density"),
-                L.T("How many enemies from spawn sites one player keeps alive, before Enemy density multiplies it. Each player has their own count. 100 at density 2 keeps 200 near that player."), 1, 130, 0, 5, 100),
+                L.T("How many enemies from spawn sites one player keeps alive, before Enemy density multiplies it. Each player has their own count, but players close together (within the spawn distance of each other) share one. 100 at density 2 keeps 200 near that player or that group."), 1, SteambirdsShared.WorldEnemyDensity.MaxAliveLimit, 0, 5, 100),
+            new Field("maxAlivePerRegion", L.T("Enemies in one map region (0 = no limit)"),
+                L.T("The most enemies from spawn sites one map region (a biome zone) keeps alive at once, however many players are in it. Players close together already share one count; this limit is for the whole region. 0 turns it off."), 0, SteambirdsShared.WorldEnemyDensity.RegionMax, 0, 25, SteambirdsShared.WorldEnemyDensity.RegionDefault),
             new Field("siteSpacingTiles", L.T("Distance between spawn sites (tiles)"),
                 L.T("A tile is 12 units, before Enemy density. Smaller = more spawn sites. Density 2 places twice as many (the distance is divided by the square root of the density). Applies the next time the world is built."), 1.5m, 30, 1, 0.5m, 4),
             new Field("safeZoneRadius", L.T("No spawn site closer to the spawn point than (units)"),
@@ -124,7 +126,8 @@ internal sealed class WorldEnemiesPage : UserControl
             FieldRow(Of("density"), MapStroke.Sites(), L.T("Density")),
             FieldRow(Of("siteSpacingTiles"), MapStroke.Sites(), L.T("Spacing")));
         Card counts = FieldGroup(L.T("Counts"),
-            FieldRow(Of("maxAlive"), null, L.T("Per player")),
+            FieldRow(Of("maxAlive"), null, L.T("Per player or group")),
+            FieldRow(Of("maxAlivePerRegion"), null, L.T("Per region")),
             FieldRow(Of("groupSizeMax"), null, L.T("Group size")),
             FieldRow(Of("respawnScale"), null, L.T("Respawn")),
             FieldRow(Of("healthMultiplier"), null, L.T("Health")));

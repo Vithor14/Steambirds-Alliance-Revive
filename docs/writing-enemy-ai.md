@@ -299,6 +299,8 @@ A link takes `"inState": ["turn"]` to count only in those states. Outside them a
 
 `killAll` and `killBehind` take `delay` and `delayMax`: `"do": {"kind": "killAll", "delay": 0.5, "delayMax": 1.5}` makes every piece blow up on its own, between half a second and a second and a half later.
 
+A member with a `count` above 1 has no piece called by its own id: its pieces are `m1#1`, `m1#2`... A link that says `died: "m1"` for a counted member never fires (the Ghost Train's cars stayed alive that way). Name one of the numbered pieces, or use `died: "any"` to hear every piece and the leader. The Formation tab's Problems list and the server log (`formation: ...`) report a link that names a piece the formation does not have.
+
 ## Examples to copy from
 
 | Shape of the fight | Read |

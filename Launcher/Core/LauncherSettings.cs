@@ -59,8 +59,8 @@ public sealed class LauncherSettings
     public bool ShowServerInfoLines { get; set; }
 
     // Server > Open world > Map: which drawings of the settings are on the picture (WorldMapOverlays flags). Default: the safe zone,
-    // the spawn sites and the reach of a plane at the mouse.
-    public int WorldMapOverlays { get; set; } = 7;
+    // the spawn sites, the reach of a plane at the mouse and the safe zone of the boss arenas.
+    public int WorldMapOverlays { get; set; } = 39;
 
     // Writes logs\server-report.txt every time the server stops.
     public bool ReportOnServerStop { get; set; } = true;

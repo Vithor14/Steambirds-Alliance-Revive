@@ -39,6 +39,10 @@ internal static class FormationChecks
             else if (place.Point.Trim().Length > 0 && !file.Points.Any(p => p.Id.Equals(place.Point.Trim(), StringComparison.OrdinalIgnoreCase)))
                 found.Add(new Finding(where, L.F("It uses the point \"{0}\", which this formation does not have.", place.Point.Trim()), "members", i));
         }
+        foreach ((int link, string name, string hint) in file.UnknownLinkPieces())
+            found.Add(new Finding(L.F("Link {0}", (link + 1).ToString()), hint.Length > 0
+                ? L.F("It names the piece \"{0}\", which this formation does not have, so it never fires. A member with a count has the pieces {1}.", name, hint)
+                : L.F("It names the piece \"{0}\", which this formation does not have, so it never fires.", name), "links", link));
         CheckStates(file, found);
         return found;
     }

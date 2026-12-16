@@ -199,6 +199,16 @@ public static class ServerNetworkSettingsFile
             int search = ValidPort(s.SearchPort, NetworkPorts.DefaultSearch, "searchPort");
 
             // The UDP game ports and the search port must be different (TCP and UDP can share a number).
+            // A port another one already holds falls back to its own default when that is free (an older network.json had the Combat Sim
+            // on the dungeon port): only that port changes, the others stay as the host wrote them.
+            var heldPorts = new HashSet<int>();
+            nexus = FreeUdpPort(nexus, NetworkPorts.DefaultNexus, heldPorts, "nexusPort", log);
+            tutorial = FreeUdpPort(tutorial, NetworkPorts.DefaultTutorial, heldPorts, "tutorialPort", log);
+            dungeon = FreeUdpPort(dungeon, NetworkPorts.DefaultDungeon, heldPorts, "dungeonPort", log);
+            world = FreeUdpPort(world, NetworkPorts.DefaultWorld, heldPorts, "worldPort", log);
+            combatSim = FreeUdpPort(combatSim, NetworkPorts.DefaultCombatSim, heldPorts, "combatSimPort", log);
+            search = FreeUdpPort(search, NetworkPorts.DefaultSearch, heldPorts, "searchPort", log);
+
             var udp = new[] { nexus, tutorial, dungeon, world, combatSim, search };
             if (udp.Distinct().Count() != udp.Length)
             {
@@ -269,6 +279,19 @@ public static class ServerNetworkSettingsFile
     {
         if (port >= 1 && port <= 65535) return port;
         log("NETWORK", key + " = " + port + " is not a valid port (1 to 65535): using " + fallback);
+        return fallback;
+    }
+
+    // The port itself while no earlier UDP port holds it, else the default of this one when that is free (it is then the one in use).
+    private static int FreeUdpPort(int port, int fallback, HashSet<int> held, string key, Action<string, string> log)
+    {
+        if (held.Add(port)) return port;
+        if (!held.Add(fallback))
+        {
+            // The default is held too: leave the clash to the check below, which puts every port back to its default.
+            return port;
+        }
+        log("NETWORK", key + " = " + port + " is already another UDP port of this server: using " + fallback);
         return fallback;
     }
 

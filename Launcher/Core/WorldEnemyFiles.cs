@@ -74,6 +74,9 @@ public sealed class WorldEnemyRegion
     public Dictionary<string, int>? Minimum { get; set; }
     // Seconds after a kept unit dies before another is spawned. Missing = 120 for a boss, 0 for the Five Star and the train.
     public Dictionary<string, int>? Wait { get; set; }
+    // How often a spawn site picks each unit (unit name -> number; 1 = the normal chance, 0 = never). Missing = 1
+    // (SteambirdsShared.WorldEnemyFrequency).
+    public Dictionary<string, float>? Frequency { get; set; }
 }
 
 public sealed class WorldEnemyFiles
@@ -144,6 +147,7 @@ public sealed class WorldEnemyFiles
         public Dictionary<string, List<string>>? Formations { get; set; }
         public Dictionary<string, int>? Minimum { get; set; }
         public Dictionary<string, int>? Wait { get; set; }
+        public Dictionary<string, float>? Frequency { get; set; }
     }
 
     // The AI every open-world unit runs unless one is picked for it (Server\World\WorldEnemyLists.DefaultAi).
@@ -251,6 +255,17 @@ public sealed class WorldEnemyFiles
                 }
                 if (wait.Count == 0) wait = null;
             }
+            Dictionary<string, float>? frequency = null;
+            if (pair.Value.Frequency != null)
+            {
+                frequency = new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+                foreach (KeyValuePair<string, float> number in pair.Value.Frequency)
+                {
+                    if (!string.IsNullOrWhiteSpace(number.Key))
+                        frequency[number.Key.Trim()] = SteambirdsShared.WorldEnemyFrequency.Clean(number.Value);
+                }
+                if (frequency.Count == 0) frequency = null;
+            }
             result[pair.Key] = new WorldEnemyRegion
             {
                 Key = pair.Key,
@@ -259,7 +274,8 @@ public sealed class WorldEnemyFiles
                 Ai = pair.Value.Ai,
                 Formations = formations,
                 Minimum = minimum != null && minimum.Count > 0 ? minimum : null,
-                Wait = wait
+                Wait = wait,
+                Frequency = frequency
             };
         }
         return result;
@@ -354,7 +370,8 @@ public sealed class WorldEnemyFiles
         (region.Ai != null && region.Ai.Count > 0) ||
         (region.Formations != null && region.Formations.Count > 0) ||
         (region.Minimum != null && region.Minimum.Count > 0) ||
-        (region.Wait != null && region.Wait.Count > 0);
+        (region.Wait != null && region.Wait.Count > 0) ||
+        (region.Frequency != null && region.Frequency.Count > 0);
 
     // Writes the file (a region that is back to the game's lists is simply not in "edits").
     public static void SaveEdits(Dictionary<string, WorldEnemyRegion> edits)
@@ -372,7 +389,8 @@ public sealed class WorldEnemyFiles
                 Ai = pair.Value.Ai != null && pair.Value.Ai.Count > 0 ? pair.Value.Ai : null,
                 Formations = pair.Value.Formations != null && pair.Value.Formations.Count > 0 ? pair.Value.Formations : null,
                 Minimum = pair.Value.Minimum != null && pair.Value.Minimum.Count > 0 ? pair.Value.Minimum : null,
-                Wait = pair.Value.Wait != null && pair.Value.Wait.Count > 0 ? pair.Value.Wait : null
+                Wait = pair.Value.Wait != null && pair.Value.Wait.Count > 0 ? pair.Value.Wait : null,
+                Frequency = pair.Value.Frequency != null && pair.Value.Frequency.Count > 0 ? pair.Value.Frequency : null
             };
         TextFiles.WriteAtomic(EditsPath, JsonSerializer.Serialize(file, Options), false);
     }

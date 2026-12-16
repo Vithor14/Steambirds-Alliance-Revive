@@ -13,7 +13,8 @@ internal enum WorldMapOverlays
     Sites = 2,      // the places enemy groups spawn (the server's own list, saved with the map)
     Reach = 4,      // around the mouse: how far a plane there creates, wakes, shows and removes enemies (enemies.*Radius)
     Edge = 8,       // the edge of the world (edgeMode, edgeMargin)
-    Carriers = 16   // where a dungeon carrier can appear (carriers.minDistance and maxDistance from the spawn)
+    Carriers = 16,  // where a dungeon carrier can appear (carriers.minDistance and maxDistance from the spawn)
+    ArenaSafe = 32  // around each boss arena: no ordinary spawn site closer than bossArenaSafeZone to its sides
 }
 
 // The picture of the open world with the players and carriers on it. Hovering a player (or a carrier) shows its data; hovering the
@@ -43,6 +44,7 @@ internal sealed class WorldMapView : Control
     public bool ReachUnsaved { get; set; }
     public bool EdgeUnsaved { get; set; }
     public bool CarriersUnsaved { get; set; }
+    public bool ArenaSafeUnsaved { get; set; }
 
     // A preview built with the server closed: the picture is not world-map.json.
     public bool ShowPreview { get; set; }
@@ -364,7 +366,8 @@ internal sealed class WorldMapView : Control
             (L.F("Reach {0}", settings.SpawnRadius.ToString("0")), SpawnReachLine, ReachUnsaved),
             (reachFollows ? L.T("At the pointer") : L.T("At the last point"), null, false),
             (edge, Color.FromArgb(255, 120, 40), EdgeUnsaved),
-            (carriers, Color.FromArgb(255, 170, 30), CarriersUnsaved)
+            (carriers, Color.FromArgb(255, 170, 30), CarriersUnsaved),
+            (L.F("Arena safe zone {0}", settings.BossArenaSafeZone.ToString("0")), Color.FromArgb(255, 90, 200), ArenaSafeUnsaved)
         };
 
         float width = 0f;
@@ -493,6 +496,18 @@ internal sealed class WorldMapView : Control
                 Circle(g, rect, settings.SpawnX, settings.SpawnY, settings.SafeZoneRadius, fill, pen);
             }
 
+            if (Overlays.HasFlag(WorldMapOverlays.ArenaSafe) && settings.BossArenaSafeZone > 0f)
+            {
+                using var fill = new SolidBrush(Color.FromArgb(52, 255, 70, 190));
+                using var pen = new Pen(Color.FromArgb(235, 255, 90, 200), 2f) { DashStyle = DashStyle.Dash };
+                foreach (WorldMapData.ArenaEntry arena in map.Arenas)
+                {
+                    PointF[] zone = ArenaSafeZoneCorners(arena, settings.BossArenaSafeZone, rect);
+                    g.FillPolygon(fill, zone);
+                    g.DrawPolygon(pen, zone);
+                }
+            }
+
             PointF reachAt = ReachAnchor(rect);
             if (Overlays.HasFlag(WorldMapOverlays.Sites) && map.Sites != null)
             {
@@ -567,6 +582,18 @@ internal sealed class WorldMapView : Control
         if (Overlays.HasFlag(WorldMapOverlays.Sites) && map?.Sites != null)
             rows.Add(new ReachLegendRow(L.T("Spawn site inside the blue circle"), SiteInReach, 1f, DashStyle.Solid, false, true));
         return rows;
+    }
+
+    // The zone around a boss arena where no ordinary spawn site is placed: the arena's square grown by "extra" units on each side
+    // (WorldArenas.Contains), so it is the same diamond, bigger, with the same sharp corners.
+    private PointF[] ArenaSafeZoneCorners(WorldMapData.ArenaEntry arena, float extra, RectangleF rect)
+    {
+        float h = (arena.Size + 2f * extra) / MathF.Sqrt(2f);
+        return new[]
+        {
+            ToScreen(arena.X, arena.Y + h, rect), ToScreen(arena.X + h, arena.Y, rect),
+            ToScreen(arena.X, arena.Y - h, rect), ToScreen(arena.X - h, arena.Y, rect)
+        };
     }
 
     // A boss arena: its square (the sides run along the floor grid, so it shows as a diamond here) and the boss's unit name.
@@ -761,6 +788,21 @@ internal sealed class WorldMapView : Control
             lines.Add((fromSpawn <= settings.SafeZoneRadius
                 ? L.F("Safe zone: no spawn site here ({0} of {1} units from the spawn)", fromSpawn.ToString("0"), settings.SafeZoneRadius.ToString("0"))
                 : L.F("{0} units from the spawn (safe zone {1})", fromSpawn.ToString("0"), settings.SafeZoneRadius.ToString("0")), false));
+        }
+        if (Overlays.HasFlag(WorldMapOverlays.ArenaSafe) && settings.BossArenaSafeZone > 0f && map != null)
+        {
+            foreach (WorldMapData.ArenaEntry arena in map.Arenas)
+            {
+                // The square is along the floor grid (45 degrees on the map): the distance to its sides is measured in that frame.
+                float dx = world.X - arena.X, dy = world.Y - arena.Y;
+                float along = MathF.Abs(dx + dy) / MathF.Sqrt(2f), across = MathF.Abs(dx - dy) / MathF.Sqrt(2f);
+                float half = arena.Size / 2f;
+                if (MathF.Max(along, across) > half + settings.BossArenaSafeZone) continue;
+                lines.Add((MathF.Max(along, across) <= half
+                    ? L.F("In the arena of {0}", arena.Boss)
+                    : L.F("Safe zone of the arena of {0}: no spawn site here ({1} units)", arena.Boss, settings.BossArenaSafeZone.ToString("0")), false));
+                break;
+            }
         }
         if (Overlays.HasFlag(WorldMapOverlays.Reach))
         {

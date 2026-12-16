@@ -410,6 +410,22 @@ internal sealed partial class WorldBiomeEnemiesPage
         MarkDirty();
     }
 
+    private void CommitFrequency()
+    {
+        Row? row = PrimaryRow();
+        WorldEnemyRegion? region = Current;
+        if (row == null || region == null || row.Unit.Length == 0 || row.Group < 0) return;
+        float value = SteambirdsShared.WorldEnemyFrequency.Clean((float)frequencyBox.Value);
+        float before = SteambirdsShared.WorldEnemyFrequency.Of(EditOf(region)?.Frequency, row.Unit);
+        if (Math.Abs(before - value) < 0.0001f) return;
+        WorldEnemyRegion edit = EnsureEdit(region);
+        edit.Frequency ??= new Dictionary<string, float>(StringComparer.OrdinalIgnoreCase);
+        if (Math.Abs(value - SteambirdsShared.WorldEnemyFrequency.Default) < 0.0001f) edit.Frequency.Remove(row.Unit);
+        else edit.Frequency[row.Unit] = value;
+        if (edit.Frequency.Count == 0) edit.Frequency = null;
+        MarkDirty();
+    }
+
     private void CommitWait()
     {
         Row? row = PrimaryRow();
@@ -517,7 +533,8 @@ internal sealed partial class WorldBiomeEnemiesPage
                          (p.Value.Ai == null || p.Value.Ai.Count == 0) &&
                          (p.Value.Formations == null || p.Value.Formations.Count == 0) &&
                          (p.Value.Minimum == null || p.Value.Minimum.Count == 0) &&
-                         (p.Value.Wait == null || p.Value.Wait.Count == 0)).Select(p => p.Key).ToList())
+                         (p.Value.Wait == null || p.Value.Wait.Count == 0) &&
+                         (p.Value.Frequency == null || p.Value.Frequency.Count == 0)).Select(p => p.Key).ToList())
                 edits.Remove(key);
             WorldEnemyFiles.SaveEdits(edits);
             listsDirty = false;
@@ -636,6 +653,57 @@ internal sealed partial class WorldBiomeEnemiesPage
         if (region.Bosses.Any(b => b.Name.Equals(unit, StringComparison.OrdinalIgnoreCase))) return true;
         if (region.BossChoices.Any(n => n.Equals(unit, StringComparison.OrdinalIgnoreCase))) return true;
         return ChosenBoss(region).Equals(unit, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string FrequencyNumber(float value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
+    // The frequency of a unit as the list shows it: "1" is the normal chance.
+    private string FrequencyText(WorldEnemyRegion region, string unit) =>
+        "×" + FrequencyNumber(SteambirdsShared.WorldEnemyFrequency.Of(EditOf(region)?.Frequency, unit));
+
+    // The formations a unit may be born as in this biome (the ones that exist).
+    private IReadOnlyList<FormationFile> FormationsOfUnit(WorldEnemyRegion region, string unit)
+    {
+        var files = new List<FormationFile>();
+        foreach (string id in ShownForms(region, unit))
+        {
+            if (FormationLibrary.IsNoFormation(id)) continue;
+            FormationFile? file = Formations().Get(id);
+            if (file != null) files.Add(file);
+        }
+        return files;
+    }
+
+    // The units of a group that are pieces of another unit's formation: they come with their leader and are not listed.
+    private HashSet<string> PiecesOfGroup(WorldEnemyRegion region, WorldEnemyGroup group) =>
+        SteambirdsShared.WorldFormationPieces.Of(group.Leaders, group.Members, unit => FormationsOfUnit(region, unit));
+
+    // The chance each group has of being the one a spawn site picks, as the server weighs them (WorldEnemyFrequency.GroupWeight).
+    // "" for a group that has no enemy to pick.
+    private string[] GroupChances(WorldEnemyRegion region, List<WorldEnemyGroup> groups)
+    {
+        var weights = new float[groups.Count];
+        float total = 0f;
+        for (int i = 0; i < groups.Count; i++)
+        {
+            WorldEnemyGroup group = groups[i];
+            // The server's own reading of a group: a solo group, or one that has only leaders, has its units as members.
+            List<string> leaders = group.Leaders.ToList();
+            List<string> members = group.Members.ToList();
+            if (group.Solo || (members.Count == 0 && leaders.Count > 0))
+            {
+                members.AddRange(leaders);
+                leaders.Clear();
+            }
+            if (members.Count == 0 && leaders.Count == 0) continue;
+            weights[i] = SteambirdsShared.WorldEnemyFrequency.GroupWeight(group.Solo, leaders, members, PiecesOfGroup(region, group),
+                unit => SteambirdsShared.WorldEnemyFrequency.Of(EditOf(region)?.Frequency, unit));
+            total += weights[i];
+        }
+        var texts = new string[groups.Count];
+        for (int i = 0; i < groups.Count; i++)
+            texts[i] = total <= 0f || (groups[i].Leaders.Count == 0 && groups[i].Members.Count == 0) ? "" : (weights[i] / total * 100f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " %";
+        return texts;
     }
 
     private string MinimumText(WorldEnemyRegion region, string unit)

@@ -43,6 +43,11 @@ public sealed class WorldOverlaySettings
         EdgeMargin = Math.Max(0f, margin);
         EdgeNexusDistance = Math.Max(0f, nexusDistance);
     }
+    // The safe zone around the boss arenas (bossArenaSafeZone): the same default and limits as the server.
+    public float BossArenaSafeZone { get; private set; } = WorldFileEnsure.BossArenaSafeZoneDefault;
+
+    // The arena zone follows the World settings tab before it is saved.
+    public void ApplyArenaSafe(float distance) => BossArenaSafeZone = Math.Clamp(distance, 0f, 300f);
     public string EdgeMode { get; private set; } = "wall";
     public float EdgeMargin { get; private set; } = 24f;
     public float EdgeNexusDistance { get; private set; } = 20f;
@@ -87,6 +92,7 @@ public sealed class WorldOverlaySettings
                 result.EdgeMode = (mode.GetString() ?? "wall").Trim().ToLowerInvariant();
             else if (root.TryGetProperty("edgeWall", out JsonElement oldWall) && oldWall.ValueKind == JsonValueKind.False)
                 result.EdgeMode = "none"; // a world.json from before the edgeMode key
+            result.BossArenaSafeZone = Math.Clamp(Number(root, "bossArenaSafeZone", result.BossArenaSafeZone), 0f, 300f);
             result.EdgeMargin = Math.Max(0f, Number(root, "edgeMargin", result.EdgeMargin));
             result.EdgeNexusDistance = Math.Max(0f, Number(root, "edgeNexusDistance", result.EdgeNexusDistance));
             if (root.TryGetProperty("carriers", out JsonElement carriers) && carriers.ValueKind == JsonValueKind.Object)

@@ -30,6 +30,7 @@ internal sealed class MapStroke : Control
     public static MapStroke Sites() => new MapStroke(Color.FromArgb(255, 255, 255), DashStyle.Solid, filled: false, dot: true);
     public static MapStroke Edge() => new MapStroke(Color.FromArgb(255, 120, 40), DashStyle.Dash, filled: false, dot: false);
     public static MapStroke NexusEdge() => new MapStroke(Color.FromArgb(255, 80, 60), DashStyle.Solid, filled: false, dot: false);
+    public static MapStroke ArenaSafe() => new MapStroke(Color.FromArgb(255, 90, 200), DashStyle.Dash, filled: true, dot: false);
     public static MapStroke Carriers() => new MapStroke(Color.FromArgb(255, 170, 30), DashStyle.Dash, filled: false, dot: false);
 
     // The world-settings key that draws this stroke, or null when the key is not a circle on the map.
@@ -39,6 +40,8 @@ internal sealed class MapStroke : Control
             return Edge();
         if (key.Equals("edgeNexusDistance", StringComparison.OrdinalIgnoreCase))
             return NexusEdge();
+        if (key.Equals("bossArenaSafeZone", StringComparison.OrdinalIgnoreCase))
+            return ArenaSafe();
         return null;
     }
 

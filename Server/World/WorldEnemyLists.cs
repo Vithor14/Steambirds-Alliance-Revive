@@ -18,6 +18,8 @@ using System.Text.Json.Serialization;
 //   "minimum": {unit: count}: how many of that unit the biome keeps alive while a player is nearby. A unit that is not in it uses
 //             the built-in count (Shared\Maps\WorldBiomeMinimum.cs: City Ruins keeps 2 Five Star leaders and 2 trains; every
 //             other boss of a biome stays at 1). 0 = none.
+//   "frequency": {unit: number}: how often a spawn site picks that unit (Shared\Maps\WorldEnemyFrequency.cs). 1 = the normal chance
+//             (a unit that is not in it), 0.25 = a quarter as often, 3 = three times, 0 = never. It works on the game's groups too.
 //   "wait":   {unit: seconds}: after one of those dies, how long before the next. A boss waits 120. fivestarleader and
 //             trainA01 wait 0. The host's number replaces that. 0 = the next one appears at once.
 // The server also writes world-enemy-defaults.json (the game's lists, the boss choices and the zone names) so the launcher can show
@@ -58,7 +60,13 @@ public static class WorldEnemyLists
         // Seconds after a kept unit dies before another is spawned. Missing = the built-in wait (120 for a boss, 0 for the
         // Five Star and the train). 0 = at once.
         public Dictionary<string, int>? Wait { get; set; }
+        // How often a spawn site picks each unit (WorldEnemyFrequency). Missing unit = 1.
+        public Dictionary<string, float>? Frequency { get; set; }
     }
+
+    // How often a spawn site of this biome picks the unit: 1 is the normal chance, 0 never.
+    public static float FrequencyOf(string regionName, string unit) =>
+        SteambirdsShared.WorldEnemyFrequency.Of(Of(regionName)?.Frequency, unit);
 
     // Seconds to wait after this kept unit dies. The host's number wins over the built-in wait.
     public static int WaitSeconds(string regionName, string unit)
@@ -225,6 +233,9 @@ public static class WorldEnemyLists
                 if (entry.Minimum != null)
                     entry.Minimum = entry.Minimum.Where(p => !string.IsNullOrWhiteSpace(p.Key))
                         .ToDictionary(p => p.Key.Trim(), p => Math.Clamp(p.Value, 0, SteambirdsShared.WorldBiomeMinimum.Max), StringComparer.OrdinalIgnoreCase);
+                if (entry.Frequency != null)
+                    entry.Frequency = entry.Frequency.Where(p => !string.IsNullOrWhiteSpace(p.Key))
+                        .ToDictionary(p => p.Key.Trim(), p => SteambirdsShared.WorldEnemyFrequency.Clean(p.Value), StringComparer.OrdinalIgnoreCase);
                 if (entry.Wait != null)
                     entry.Wait = entry.Wait.Where(p => !string.IsNullOrWhiteSpace(p.Key))
                         .ToDictionary(p => p.Key.Trim(), p => Math.Clamp(p.Value, 0, SteambirdsShared.WorldBiomeMinimum.MaxWait), StringComparer.OrdinalIgnoreCase);

@@ -102,9 +102,7 @@ public static class SocialStore
         {
             Directory.CreateDirectory(folder);
             string path = Path.Combine(folder, FileName);
-            string temp = path + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(save, Options));
-            File.Move(temp, path, true);
+            AtomicFile.Write(path, JsonSerializer.Serialize(save, Options));
         }
         catch (Exception e)
         {

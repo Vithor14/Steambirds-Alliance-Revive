@@ -716,6 +716,11 @@ public static class LootTables
                 continue;
             }
             string? id = PickItem(item, baseTier - 1, usable, ensure, ctx);
+            if (!string.IsNullOrEmpty(id) && !CanBeDrawn(id))
+            {
+                SkipUndrawable(id, source);
+                continue;
+            }
             if (!string.IsNullOrEmpty(id))
             {
                 drawn.Items.Add(id);
@@ -723,6 +728,26 @@ public static class LootTables
             }
         }
         if (any) drawn.Sources.Add(source);
+    }
+
+    // The game's own config gives some items no art (the dungeon portal items, "portal_*"): the client cannot draw their bag and
+    // throws (ItemIcon.Render, an ArgumentNullException on the art name) every time one lands, so a bag of one is never made.
+    private static bool CanBeDrawn(string id)
+    {
+        if (!ItemCatalog.Loaded) return true;
+        ItemDef? def = ItemCatalog.Get(id);
+        return def == null || def.Icon.Length > 0;
+    }
+
+    private static readonly HashSet<string> undrawableReported = new HashSet<string>(StringComparer.Ordinal);
+
+    private static void SkipUndrawable(string id, string source)
+    {
+        lock (undrawableReported)
+        {
+            if (!undrawableReported.Add(id)) return;
+        }
+        log("LOOT", source + ": item '" + id + "' has no art in the game (the client cannot draw its bag): it is not dropped");
     }
 
     // RandomPlus.PickRandomWeighted.
