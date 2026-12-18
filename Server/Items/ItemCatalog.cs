@@ -124,8 +124,20 @@ public sealed class PlaneClassInfo
     public Dictionary<string, string> VariantUnlocks = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); // variant -> unlock item
     public Dictionary<string, ConfigNode> VariantDecorations = new Dictionary<string, ConfigNode>(StringComparer.OrdinalIgnoreCase); // variant -> its decoration (colors, livery, trails; read from the variant node itself)
 
+    // PlayerClassConfig: how many of one stat a plane upgrade may add (defaultUpgradeCap, or one upgradeCaps entry).
+    public const int DefaultUpgradeCapValue = 50;
+    public int DefaultUpgradeCap = DefaultUpgradeCapValue;
+    public Dictionary<string, int> UpgradeCaps = new Dictionary<string, int>(StringComparer.Ordinal);
+
     // PlayerClassConfig.DoesAllowItemTag: an item without tag fits every class.
     public bool AllowsTag(string tag) => string.IsNullOrEmpty(tag) || AllowedItemTags.Contains(tag);
+
+    // PlayerClassConfig.GetUpgradeCap: the cap named for this stat, else the class default.
+    public int UpgradeCap(string stat)
+    {
+        if (stat.Length > 0 && UpgradeCaps.TryGetValue(stat, out int cap)) return cap;
+        return DefaultUpgradeCap;
+    }
 }
 
 public sealed class IngredientInfo
@@ -394,6 +406,13 @@ public static class ItemCatalog
                 info.VariantUnlocks[vid] = variant["unlockItemId"].AsString("");
                 // Colors, livery and trails sit on the variant itself (extraColor1..3, livery, normalTrail...), not in a sub-block.
                 info.VariantDecorations[vid] = variant;
+            }
+            info.DefaultUpgradeCap = Math.Max(0, c["defaultUpgradeCap"].AsInt(PlaneClassInfo.DefaultUpgradeCapValue));
+            foreach (ConfigNode cap in c["upgradeCaps"].Items)
+            {
+                string stat = cap["statName"].AsString("");
+                if (stat.Length == 0) continue;
+                info.UpgradeCaps[stat] = Math.Max(0, cap["cap"].AsInt(info.DefaultUpgradeCap));
             }
             result[pair.Key] = info;
         }

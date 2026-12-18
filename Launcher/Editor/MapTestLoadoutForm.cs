@@ -3,7 +3,8 @@ using SteambirdsLauncher.UI;
 
 namespace SteambirdsLauncher.Editor;
 
-// "Test loadout" of the map editor: the plane the Play test flies and what it wears. The window has the five places of the equipment
+// "Test loadout" of the map editor: the plane the Play test flies and what it wears. God items and plane upgrades are on unless
+// the switches say otherwise. The window has the five places of the equipment
 // as cards on the left (main gun, alternate main gun, secondary attack, engine, armor), each showing what is picked, and the list of
 // the selected place on the right: EVERY item the plane can wear there, with search, filters and sorting (Editor\LoadoutItemPicker.cs).
 // The alternate main gun is the second gun of a plane, the one the swap key changes to. The lists come from the server
@@ -54,6 +55,8 @@ internal sealed class MapTestLoadoutForm : Form
     private readonly MapTestLoadoutFile.Loadout loadout;
     private readonly ThemedComboBox planeBox;
     private readonly ThemedCheckBox godModeBox;
+    private readonly ThemedCheckBox godItemsBox;
+    private readonly ThemedCheckBox maxUpgradesBox;
     private readonly NumberBox speedBox;
     private readonly LoadoutSlotList slotList;
     private readonly List<Place> places = new List<Place>();
@@ -77,7 +80,7 @@ internal sealed class MapTestLoadoutForm : Form
         MinimumSize = new Size(900, 600);
         Padding = new Padding(12);
 
-        Label note = Ui.Wrapping(L.T("The plane and the equipment the Play test uses. Click a slot on the left, then search its list: it has every item the plane can wear there. \"Default\" is the equipment the test pilot always had (tier 10), and no alternate gun. God mode prevents health loss; plane speed can be raised up to 5x. These settings apply the next time the game is opened with Play test."), 1080, gray: true);
+        Label note = Ui.Wrapping(L.T("The plane and the equipment the Play test uses. Click a slot on the left, then search its list: it has every item the plane can wear there. \"Default\" is tier 10, and no alternate gun. God items (on by default) wear engine_god and armor_god and stack upgrade_god to the class cap. Plane upgrades (on by default) stack every other plane upgrade to that cap. Turn either off, and save, to test ordinary equipment. God mode prevents health loss; plane speed can be raised up to 5x. These settings apply the next time the game is opened with Play test."), 1080, gray: true);
         note.Dock = DockStyle.Top;
 
         // ---- plane, God mode and speed
@@ -87,6 +90,14 @@ internal sealed class MapTestLoadoutForm : Form
         planeBox.SelectedIndexChanged += (_, _) => { if (!filling) ApplyPlane(); };
 
         godModeBox = new ThemedCheckBox { Text = L.T("On"), OffText = L.T("Off"), Switch = true, Checked = loadout.GodMode };
+        godItemsBox = new ThemedCheckBox { Text = L.T("On"), OffText = L.T("Off"), Switch = true, Checked = loadout.GodItems };
+        maxUpgradesBox = new ThemedCheckBox { Text = L.T("On"), OffText = L.T("Off"), Switch = true, Checked = loadout.MaxUpgrades };
+        godItemsBox.CheckedChanged += (_, _) =>
+        {
+            if (filling) return;
+            if (godItemsBox.Checked) ShowGodItems();
+            else HideGodItems();
+        };
         speedBox = new NumberBox
         {
             Minimum = (decimal)MapTestLoadoutFile.MinimumSpeedMultiplier,
@@ -97,10 +108,22 @@ internal sealed class MapTestLoadoutForm : Form
             Width = 110,
             Anchor = AnchorStyles.Left
         };
-        FlowLayoutPanel topBar = Ui.WrapFlow(Ui.Bold(L.T("Plane")), planeBox, Ui.Bold(L.T("God mode")), godModeBox,
+        FlowLayoutPanel row1 = Ui.WrapFlow(Ui.Bold(L.T("Plane")), planeBox, Ui.Bold(L.T("God mode")), godModeBox,
             Ui.Bold(L.T("Plane speed multiplier")), speedBox);
-        topBar.Dock = DockStyle.Top;
-        topBar.Padding = new Padding(0, 0, 0, 8);
+        FlowLayoutPanel row2 = Ui.WrapFlow(Ui.Bold(L.T("God items")), godItemsBox, Ui.Bold(L.T("Plane upgrades")), maxUpgradesBox);
+        var topBar = new TableLayoutPanel
+        {
+            Dock = DockStyle.Top,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1,
+            Padding = new Padding(0, 0, 0, 8)
+        };
+        topBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        topBar.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        topBar.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        topBar.Controls.Add(row1, 0, 0);
+        topBar.Controls.Add(row2, 0, 1);
 
         // ---- the five places of the equipment
         slotList = new LoadoutSlotList { Dock = DockStyle.Fill };
@@ -168,10 +191,11 @@ internal sealed class MapTestLoadoutForm : Form
         foreach (Place place in places)
         {
             loadout.Items.TryGetValue(place.Key, out string? wanted);
-            place.Picker.ChoiceChanged += () => RefreshCard(place);
+            place.Picker.ChoiceChanged += () => OnPlaceChoice(place);
             place.Picker.SetItems(OptionsFor(place), wanted ?? "");
             RefreshCard(place);
         }
+        if (loadout.GodItems) ShowGodItems();
         slotList.Select(places[0].Key);
         ShowPlace(places[0].Key);
         Shown += (_, _) => PickerOf(slotList.SelectedKey)?.FocusSearch();
@@ -217,6 +241,48 @@ internal sealed class MapTestLoadoutForm : Form
     private void ShowPlace(string key)
     {
         foreach (Place place in places) place.Picker.Visible = place.Key == key;
+    }
+
+    // God items picks engine_god and armor_god. Changing either of those slots away from the god item turns the switch off
+    // without clearing the other slot.
+    private void OnPlaceChoice(Place place)
+    {
+        RefreshCard(place);
+        if (filling || !godItemsBox.Checked || place.Alternate) return;
+        string godId = GodIdFor(place.Slot);
+        if (godId.Length == 0 || string.Equals(place.Picker.Choice, godId, StringComparison.OrdinalIgnoreCase)) return;
+        filling = true;
+        godItemsBox.Checked = false;
+        filling = false;
+    }
+
+    private static string GodIdFor(string slot)
+    {
+        if (slot == "Engine") return MapTestLoadoutFile.GodEngineId;
+        if (slot == "Armor") return MapTestLoadoutFile.GodArmorId;
+        return "";
+    }
+
+    private void ShowGodItems()
+    {
+        SetGodSlot("Engine", MapTestLoadoutFile.GodEngineId, true);
+        SetGodSlot("Armor", MapTestLoadoutFile.GodArmorId, true);
+    }
+
+    private void HideGodItems()
+    {
+        SetGodSlot("Engine", MapTestLoadoutFile.GodEngineId, false);
+        SetGodSlot("Armor", MapTestLoadoutFile.GodArmorId, false);
+    }
+
+    // on: wear the god item. off: a slot that still wears it goes back to the default.
+    private void SetGodSlot(string slot, string id, bool on)
+    {
+        Place? place = places.FirstOrDefault(p => !p.Alternate && p.Slot == slot);
+        if (place == null) return;
+        if (on) place.Picker.SetChoice(id);
+        else if (string.Equals(place.Picker.Choice, id, StringComparison.OrdinalIgnoreCase)) place.Picker.SetChoice("");
+        RefreshCard(place);
     }
 
     // The card of a place says what is picked there.
@@ -283,6 +349,8 @@ internal sealed class MapTestLoadoutForm : Form
         planeBox.SelectedIndex = IndexOfPlane(DefaultPlane);
         filling = false;
         godModeBox.Checked = false;
+        godItemsBox.Checked = true;
+        maxUpgradesBox.Checked = true;
         speedBox.Value = (decimal)MapTestLoadoutFile.MinimumSpeedMultiplier;
         loadout.Items.Clear();
         foreach (Place place in places)
@@ -290,6 +358,7 @@ internal sealed class MapTestLoadoutForm : Form
             place.Picker.SetItems(OptionsFor(place), "");
             RefreshCard(place);
         }
+        ShowGodItems();
         statusLabel.Text = L.T("Everything is back to the default. Save to keep it.");
     }
 
@@ -297,6 +366,8 @@ internal sealed class MapTestLoadoutForm : Form
     {
         loadout.Plane = (planeBox.SelectedItem as Option)?.Id ?? "";
         loadout.GodMode = godModeBox.Checked;
+        loadout.GodItems = godItemsBox.Checked;
+        loadout.MaxUpgrades = maxUpgradesBox.Checked;
         loadout.SpeedMultiplier = (float)speedBox.Value;
         loadout.Items.Clear();
         foreach (Place place in places)
@@ -304,7 +375,8 @@ internal sealed class MapTestLoadoutForm : Form
             if (place.Picker.Choice.Length > 0) loadout.Items[place.Key] = place.Picker.Choice;
         }
         // The default plane with the default equipment is no choice at all: the file goes away.
-        if (loadout.Items.Count == 0 && !loadout.GodMode && loadout.SpeedMultiplier <= MapTestLoadoutFile.MinimumSpeedMultiplier &&
+        if (loadout.Items.Count == 0 && !loadout.GodMode && loadout.GodItems && loadout.MaxUpgrades &&
+            loadout.SpeedMultiplier <= MapTestLoadoutFile.MinimumSpeedMultiplier &&
             string.Equals(loadout.Plane, DefaultPlane, StringComparison.OrdinalIgnoreCase)) loadout.Plane = "";
         DialogResult = DialogResult.OK;
     }

@@ -14,10 +14,12 @@ using System.Text.Json.Nodes;
 //                                              slots that have a second (swap) slot, which is the main gun for every plane.
 //                                          The window filters and searches this list; nothing is cut down here.
 //   maptest\loadout.json                   what the window saved: plane and equipment for the test server, plus client-only
-//                                          godMode and speedMultiplier settings (read by the launcher when it opens the game).
+//                                          godMode and speedMultiplier settings (read by the launcher when it opens the game),
+//                                          and godItems / maxUpgrades (the server applies both at every login).
+//                                          A missing file, or a file that does not say, means god items and max plane upgrades are on.
 //                                          The server reads plane and equipment at every login; a slot left out keeps the
-//                                          default (tier 10 equipment, and no alternate gun). The key of an alternate item is the slot
-//                                          name behind "Alternate" ("AlternateMainGun").
+//                                          default (tier 10 equipment, and no alternate gun), unless god items replace the engine and armor.
+//                                          The key of an alternate item is the slot name behind "Alternate" ("AlternateMainGun").
 //
 // "Strongest" is an estimate: the highest tier first (obsolete items, cosmetic trails and the tier 999 engines never count), then the
 // damage per second of the guns, plus the size of the stat mods for items that are not weapons.
@@ -30,6 +32,12 @@ public static class MapTestLoadout
 
     // The key of the item of a slot's second (swap) place in the loadout file: "AlternateMainGun".
     public const string AlternatePrefix = "Alternate";
+
+    // Debug equipment the game ships and then marks obsolete (engine_god, armor_god) or as a nameless upgrade (upgrade_god).
+    // The same ids are in Launcher\Core\MapTestLoadoutFile.cs, which only uses them to show the choice.
+    public const string GodEngineId = "engine_god";
+    public const string GodArmorId = "armor_god";
+    public const string GodUpgradeId = "upgrade_god";
 
     private static readonly string[] Elements = { "fire", "ice", "lightning", "poison", "water" };
     private const int HighestNormalTier = 10;
@@ -45,6 +53,10 @@ public static class MapTestLoadout
     {
         public string Plane = "";
         public Dictionary<string, string> Items = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        // Missing in the file: on. God items wear engine_god and armor_god and stack upgrade_god to the class cap.
+        public bool GodItems = true;
+        // Missing in the file: on. Every other plane upgrade is stacked to the class cap.
+        public bool MaxUpgrades = true;
     }
 
     // The items of a loadout the plane can really wear, by slot name: the ones in the slots and the ones in the alternate (swap) places.
@@ -127,11 +139,12 @@ public static class MapTestLoadout
     }
 
     // Every item of the slot the class can wear, strongest first, and the one that counts as the strongest. Obsolete and pre-release
-    // items are not offered (the game does not give them out either); everything else is, special tiers and cosmetic pieces included.
+    // items are not offered (the game does not give them out either), except the god equipment (engine_god, armor_god), which is
+    // listed first; everything else is offered, special tiers and cosmetic pieces included.
     private static List<Scored> SlotItems(PlaneClassInfo info, int slot, Dictionary<string, Scored> cache, out Scored? strongest)
     {
         List<Scored> usable = ItemCatalog.All
-            .Where(d => d.SlotValue == slot && !d.Obsolete && !d.PreRelease && info.AllowsTag(d.Tag))
+            .Where(d => d.SlotValue == slot && !d.PreRelease && info.AllowsTag(d.Tag) && (!d.Obsolete || IsGodEquipment(d)))
             .Select(d => Score(d, cache)).ToList();
 
         // Strongest: the guns can come from the special tier 100 (the Apache of the walker); engines and armor only from the normal tiers,
@@ -142,7 +155,8 @@ public static class MapTestLoadout
 
         // An item with no name in the game's texts (its name is its id: "wasp_forward_10", an unfinished piece with a clip of a million shots)
         // is still offered, but comes after the named ones and is never the strongest.
-        List<Scored> ordered = usable.OrderByDescending(s => HasGameName(s.Def)).ThenByDescending(rank).ThenByDescending(s => s.Score)
+        List<Scored> ordered = usable.OrderByDescending(s => IsGodEquipment(s.Def)).ThenByDescending(s => HasGameName(s.Def))
+            .ThenByDescending(rank).ThenByDescending(s => s.Score)
             .ThenByDescending(s => s.Grade).ThenBy(s => s.Def.Tier).ThenBy(s => s.Def.Id, StringComparer.Ordinal).ToList();
         strongest = ordered.FirstOrDefault(s => rank(s) >= 0 && HasGameName(s.Def));
         return ordered;
@@ -210,6 +224,8 @@ public static class MapTestLoadout
             if (JsonNode.Parse(File.ReadAllText(LoadoutPath), null, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip }) is not JsonObject root)
                 return choice;
             choice.Plane = root["plane"]?.GetValue<string>()?.Trim() ?? "";
+            if (root["godItems"] is JsonValue godItems && godItems.TryGetValue(out bool godOn)) choice.GodItems = godOn;
+            if (root["maxUpgrades"] is JsonValue maxUpgrades && maxUpgrades.TryGetValue(out bool upgradesOn)) choice.MaxUpgrades = upgradesOn;
             if (root["items"] is JsonObject items)
             {
                 foreach (KeyValuePair<string, JsonNode?> pair in items)
@@ -250,5 +266,61 @@ public static class MapTestLoadout
             (alternate ? result.Alternate : result.Equipped)[def.Slot] = def;
         }
         return result;
+    }
+
+    // engine_god and armor_god. upgrade_god is a plane upgrade, not a worn item.
+    public static bool IsGodEquipment(ItemDef def) =>
+        string.Equals(def.Id, GodEngineId, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(def.Id, GodArmorId, StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsGodItem(ItemDef def) =>
+        IsGodEquipment(def) || string.Equals(def.Id, GodUpgradeId, StringComparison.OrdinalIgnoreCase);
+
+    // How many of each plane upgrade the test pilot holds. Empty when both switches are off (the caller clears what was there).
+    // upgrade_god, when asked for, is stacked to the cap of its stats and fills those stats by itself: a weaker upgrade of the
+    // same stat is left out, so dictionary order cannot spend the cap before the god bonus. Every other upgrade is stacked to
+    // the cap of its own stat. The client (GameStatModifiers.ResolveUpgradesForStat) stops at that cap.
+    public static Dictionary<string, int> UpgradeCounts(string planeClass, bool godItems, bool maxUpgrades)
+    {
+        var result = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (!godItems && !maxUpgrades) return result;
+
+        PlaneClassInfo? info = ItemCatalog.GetClass(planeClass);
+        int Cap(string stat) => info != null ? info.UpgradeCap(stat) : PlaneClassInfo.DefaultUpgradeCapValue;
+
+        ItemDef? god = null;
+        var godStats = new HashSet<string>(StringComparer.Ordinal);
+        if (godItems && ItemCatalog.Get(GodUpgradeId) is ItemDef found && found.SlotValue == ItemCatalog.SlotUpgrade)
+        {
+            god = found;
+            foreach (ItemStatMod mod in god.StatMods)
+                if (mod.Name.Length > 0) godStats.Add(mod.Name);
+            int count = CountFor(god, Cap);
+            if (count > 0) result[god.Id] = count;
+        }
+
+        if (!maxUpgrades) return result;
+        foreach (ItemDef def in ItemCatalog.All
+            .Where(d => d.SlotValue == ItemCatalog.SlotUpgrade && !d.Obsolete && !d.PreRelease && !IsGodItem(d))
+            .OrderBy(d => d.Id, StringComparer.Ordinal))
+        {
+            if (godStats.Count > 0 && def.StatMods.Any(m => m.Name.Length > 0 && godStats.Contains(m.Name))) continue;
+            int count = CountFor(def, Cap);
+            if (count > 0) result[def.Id] = count;
+        }
+        return result;
+    }
+
+    // The most copies that still fit every stat this upgrade changes. An upgrade with no stat still counts as one.
+    private static int CountFor(ItemDef def, Func<string, int> cap)
+    {
+        int count = int.MaxValue;
+        bool any = false;
+        foreach (string stat in def.StatMods.Select(m => m.Name).Where(n => n.Length > 0).Distinct(StringComparer.Ordinal))
+        {
+            any = true;
+            count = Math.Min(count, Math.Max(0, cap(stat)));
+        }
+        return any ? count : 1;
     }
 }

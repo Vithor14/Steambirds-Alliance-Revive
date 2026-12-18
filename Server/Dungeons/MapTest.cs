@@ -9,7 +9,8 @@ using Lidgren.Network;
 //   - the tutorial and the open world servers and the server search are not started;
 //   - the accounts live in "maptest\accounts" (never in "accounts"): a new one gets a walker with strong equipment,
 //     the EULA and the privacy policy already accepted, and the tutorial counts as done, so there is nothing to set up; a plane that dies is replaced by a new one at the next arrival;
-//     the editor's "Test loadout" window can choose the plane and the items instead (maptest\loadout.json, MapTestLoadout.cs);
+//     the editor's "Test loadout" window can choose the plane and the items instead (maptest\loadout.json, MapTestLoadout.cs).
+//     With nothing saved, the pilot also wears the god items (engine_god, armor_god, upgrade_god) and every plane upgrade at the class cap;
 //     the launcher also passes its client-only God mode and plane-speed settings to the plugin when opening the test;
 //   - dungeons.json is ignored: the only dungeon is this map, whatever its terrain (the "terrain" of the map file).
 // The map file is read from the path given (not from the maps folder), and read again when it changes: save in the editor and
@@ -108,7 +109,7 @@ public static class MapTest
         foreach (Accounts.SavedPlane plane in Accounts.Planes())
         {
             bool isTestPlane = chosenClass.Length > 0 && string.Equals(plane.Class, chosenClass, StringComparison.OrdinalIgnoreCase);
-            EquipTierTen(plane, isTestPlane ? chosenItems : null, log);
+            EquipTierTen(plane, isTestPlane ? chosenItems : null, loadout.GodItems, loadout.MaxUpgrades, log);
         }
     }
 
@@ -140,10 +141,12 @@ public static class MapTest
     // Complete tier 10 equipment: main weapon, secondary attack, engine and armor, whatever the class can use. Items already
     // equipped stay; the rest is replaced. For walker, the main weapon slot gets machinegun_apache when available.
     // The alternate (swap) main gun is whatever the loadout says and empty otherwise: a gun left there by an earlier test goes away.
+    // godItems replaces the engine and the armor with engine_god and armor_god, and stacks upgrade_god to the class cap.
+    // maxUpgrades stacks every other plane upgrade to that cap. Both off clears the plane upgrades left by an earlier test.
     private const int EquipmentTier = 10;
 
     // overrides: the items of the loadout window for this plane, or null for the default tier 10 set (and no alternate gun).
-    private static void EquipTierTen(Accounts.SavedPlane plane, MapTestLoadout.WornItems? overrides, Action<string, string> log)
+    private static void EquipTierTen(Accounts.SavedPlane plane, MapTestLoadout.WornItems? overrides, bool godItems, bool maxUpgrades, Action<string, string> log)
     {
         PlaneClassInfo? info = ItemCatalog.GetClass(plane.Class);
         if (info == null) return;
@@ -166,14 +169,22 @@ public static class MapTest
             }
         }
 
-        // What the loadout window picked wins over the default set, slot by slot.
+        // What the loadout window picked wins over the default set, slot by slot. God items then replace the engine and the armor.
         if (overrides != null)
         {
             foreach (ItemDef def in overrides.Equipped.Values) chosenBySlot[def.Slot] = def.Id;
         }
+        if (godItems)
+        {
+            ForceGod(chosenBySlot, MapTestLoadout.GodEngineId, info);
+            ForceGod(chosenBySlot, MapTestLoadout.GodArmorId, info);
+        }
+
+        Dictionary<string, int> upgrades = MapTestLoadout.UpgradeCounts(plane.Class, godItems, maxUpgrades);
 
         var chosen = chosenBySlot.Values.ToList();
         var alternates = new Dictionary<string, string>(StringComparer.Ordinal);
+        bool upgradesChanged = false;
         if (overrides != null)
         {
             foreach (ItemDef def in overrides.Alternate.Values) alternates[def.Slot] = def.Id;
@@ -206,12 +217,40 @@ public static class MapTest
                 inv.Alternative.Remove(slotName);
                 count++;
             }
+            if (!SameCounts(inv.Accumulated, upgrades))
+            {
+                upgradesChanged = true;
+                inv.Accumulated.Clear();
+                foreach (KeyValuePair<string, int> pair in upgrades) inv.Accumulated[pair.Key] = pair.Value;
+                count++;
+            }
             return count;
         });
         if (changed > 0)
         {
+            string upgradeNote = !upgradesChanged ? ""
+                : upgrades.Count > 0
+                    ? ", upgrades (" + string.Join(", ", upgrades.Select(p => p.Key + " x" + p.Value)) + ")"
+                    : ", plane upgrades cleared";
             log("MAPTEST", plane.Class + " " + plane.CharacterId + ": equipment (" + string.Join(", ", chosen) + ")" +
-                (alternates.Count > 0 ? ", alternate (" + string.Join(", ", alternates.Values) + ")" : ""));
+                (alternates.Count > 0 ? ", alternate (" + string.Join(", ", alternates.Values) + ")" : "") + upgradeNote);
         }
+    }
+
+    private static void ForceGod(Dictionary<string, string> chosenBySlot, string id, PlaneClassInfo info)
+    {
+        ItemDef? def = ItemCatalog.Get(id);
+        if (def == null || !def.IsEquippable || !info.AllowsTag(def.Tag)) return;
+        chosenBySlot[def.Slot] = def.Id;
+    }
+
+    private static bool SameCounts(Dictionary<string, int> current, Dictionary<string, int> wanted)
+    {
+        if (current.Count != wanted.Count) return false;
+        foreach (KeyValuePair<string, int> pair in wanted)
+        {
+            if (!current.TryGetValue(pair.Key, out int count) || count != pair.Value) return false;
+        }
+        return true;
     }
 }
