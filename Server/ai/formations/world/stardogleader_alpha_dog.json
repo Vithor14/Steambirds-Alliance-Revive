@@ -36,9 +36,7 @@
       "shield": [
         "leader"
       ],
-      "whileAnyAlive": [
-        "m1"
-      ],
+      "whileRole": "m1",
       "effect": ""
     }
   ],

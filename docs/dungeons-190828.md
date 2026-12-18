@@ -5,7 +5,7 @@ Written on 15/11/2026, reviewed on 29/11/2026. The maps are in `Server\maps\dung
 ## What was found in the configBinary
 
 - The 21 files `Dungeons/dungeon_*` of 190828.2045 are **empty** (`{}`), like those of 201219. Also checked in the old builds the user downloaded (folder `VersoesAntigas`, outside git): 190426.2227, 190609.2106, 190709.0120 and 190911.1941, all empty. The room layout only lived on the official server.
-- Only 190426 still brings AI layers in the units (`additionalStates` of 53 units, `includedStates` 74, `namedUnitStates`, `difficultyTable` 114; the export `ia_190426.json` left the repository together with the scripts). From them came the SN-Z shield ("toggle_safety": 10 s at 90/70/50/30/10% of health).
+- Of these local builds only 190426 still brings AI layers in the units (`additionalStates` of 53 units, `includedStates` 74, `namedUnitStates`, `difficultyTable` 114; the export `ia_190426.json` left the repository together with the scripts). Older and slightly newer config versions have more: `docs/original-boss-ai.md`. From them came the SN-Z shield ("toggle_safety": 10 s at 90/70/50/30/10% of health).
 - What exists and was used:
   - Units per dungeon (`Units/60D..999D`, 883 units in 20 folders): name, health, speed, weapons and role (boss, miniboss, chest, wall, wreck). All the templates used exist in the 201219 client.
   - Names and tiers (`Texts/en-US/dungeons`), `key_*` keys (`Items/Consumables/dungeonkey`) and portal items (`Items/Consumables/dungeon`).

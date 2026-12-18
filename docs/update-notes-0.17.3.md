@@ -6,6 +6,7 @@ Base: 0.17.2 (16/12/2026). Client **201219.1413**. Steambirds Quieter **1.38.0**
 
 ## Fixes
 
+- **Alpha Dog shield.** The Star Dog leader's formation shielded him while a piece named `m1` was alive. A counted member has no piece of that name (the dogs are `m1#1` through `m1#8`), so the link never fired and the leader had no shield. The shield now holds while any dog of that role is alive.
 - **Spanish and French Mission Transport sign.** The game's own translation wrote a text tag as `<size = 100%>`, which the game cannot read, so the sign over the carrier showed the tag itself. Steambirds Quieter 1.38.0 puts such tags right as the game reads its texts (`TextTagFix.cs`). Every player needs the new plugin.
 - **Settings pages cut off without a scroll bar.** With the launcher opened maximized, Server > Network and multiplayer showed no scroll bar and cut off its last part (*Other*). The settings pages now work the scroll bar out again when they come on screen.
 
@@ -17,7 +18,7 @@ Base: 0.17.2 (16/12/2026). Client **201219.1413**. Steambirds Quieter **1.38.0**
 
 ## The Dig
 
-- **Spawn times follow the drill.** In a room that wakes when the drill enters it, the clock starts at the room's `minV`. The drill moves at 1 unit a second straight up +v, so the seconds until it reaches a point are that point's v minus the room's start. Grunts appear 8 seconds before that, spotters as the drill draws level with them, and mines and turrets 15 seconds before. A wait that would be negative is left off, so the unit appears when the room wakes. Grunts, spotters and mines that were listed on the Entrance (that room wakes when a pilot comes in) and stood in a later cave now belong to the cave they stand in, so their clock is the drill. The time the drill spends chewing a wall is not part of the wait.
+- **Spawn times follow the drill.** In a room that wakes when the drill enters it, the clock starts at the room's `minV`. The drill moves at 1 unit a second straight up +v, so the seconds until it reaches a point are that point's v minus the room's start. Grunts appear 14 seconds before that, spotters 2 seconds before the drill draws level with them, and mines and turrets 20 seconds before. A wait that would be negative is left off, so the unit appears when the room wakes. Grunts, spotters and mines that were listed on the Entrance (that room wakes when a pilot comes in) and stood in a later cave now belong to the cave they stand in, so their clock is the drill. The time the drill spends chewing a wall is not part of the wait.
 
 ## Open world
 
