@@ -106,6 +106,15 @@ public static partial class WorldServer
     // The portal of the Nexus: one id for everybody.
     private static int nexusPortalId;
 
+    // The name players read: the written one, or the generated island name of the world that is up (its built seed,
+    // so a settings seed of 0 follows the world that was actually rolled).
+    public static string ShownName()
+    {
+        WorldSettings settings = WorldSettingsFile.Current;
+        int seed = session != null && session.Map != null ? session.Seed : settings.Seed;
+        return settings.ShownName(seed);
+    }
+
     // ================================================================== public entry points
 
     // Once, when the server starts (the configBinary and the enemy catalog are already loaded).
@@ -494,9 +503,10 @@ public static partial class WorldServer
         if (!settings.Enabled || !settings.NexusPortal.Enabled) return false;
         if (nexusPortalId == 0) nexusPortalId = WorldObjects.NewShortId();
         Ground.ToWorld(settings.NexusPortal.U / Ground.CellSize, settings.NexusPortal.V / Ground.CellSize, out float x, out float y);
+        string name = ShownName();
         WorldObjects.SendWorldPortal(server, connection, nexusPortalId, x, y, settings.NexusPortal.Rot, worldEndpoint, worldHostId,
-            settings.Name, gameVersion, Terrain, settings.MaxPlayers, now);
-        log("WORLD", "[nexus] portal of the open world (" + nexusPortalId + ") at u " + settings.NexusPortal.U + ", v " + settings.NexusPortal.V);
+            name, gameVersion, Terrain, settings.MaxPlayers, now);
+        log("WORLD", "[nexus] portal of the open world (" + nexusPortalId + ", " + name + ") at u " + settings.NexusPortal.U + ", v " + settings.NexusPortal.V);
         return true;
     }
 

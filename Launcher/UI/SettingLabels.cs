@@ -129,7 +129,9 @@ internal static class SettingLabels
         // ---------------------------------------------------------------- world.json (open world)
         // "enabled" and "name" are generic keys: only world.json shows them through a settings page.
         ["enabled"] = new SettingInfo("Open world on", "Off: no portal in the Nexus and /world refuses."),
-        ["name"] = new SettingInfo("World name", "Name on the Nexus portal and in the island mission (\"Free <name> from Imperial control\")."),
+        ["name"] = new SettingInfo("World name", "Name on the Nexus portal and in the island mission (\"Free <name> from Imperial control\"). Used when Generated island name is off."),
+        ["generatedName"] = new SettingInfo("Generated island name",
+            "On: the Nexus portal and the island mission use a name built from the world seed, in the style of the original islands (Albatross Island, Cassin's Guyot, Graham Peninsula). The same seed always gives the same name, and a new seed gives a new name. Players see it as Name (players/limit). Off: the World name above is used. The name of the current seed is shown under the map."),
         ["seed"] = new SettingInfo("World seed", "The same seed always makes the same world. 0 = a new random world every time it is built. \"Reroll world\" writes a new random seed."),
         ["sizeScale"] = new SettingInfo("World size", "1× = the game's own size (radius 650 units), 2× = twice as wide. The zones grow with it. The default is 1.33×. Drag the slider."),
         ["biomeSizes"] = new SettingInfo("Biome sizes",

@@ -50,7 +50,7 @@ public static partial class WorldServer
         }
         fresh.Pregenerated = true;
         session = fresh;
-        WorldLive.WriteStandby(fresh.Radius, fresh.Seed, fresh.Sites.Count, settings.Name, log);
+        WorldLive.WriteStandby(fresh.Radius, fresh.Seed, fresh.Sites.Count, settings.ShownName(fresh.Seed), log);
         log("WORLD", "[world] the world is ready (seed " + fresh.Seed + ") and waits for the first player");
     }
 }

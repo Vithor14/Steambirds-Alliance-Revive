@@ -5,7 +5,13 @@
   "enabled": true,
 
   // Name on the Nexus portal and in the island mission ("Free <name> from Imperial control").
+  // Used when generatedName is false.
   "name": "Open World",
+
+  // true: the portal and the island mission use a name built from the world seed, in the style of the original
+  // islands (Albatross Island, Graham Peninsula). The same seed always gives the same name. Players see
+  // "Name (players/limit)". false: the name above is used.
+  "generatedName": false,
 
   // Players in the world at the same time.
   "maxPlayers": 16,

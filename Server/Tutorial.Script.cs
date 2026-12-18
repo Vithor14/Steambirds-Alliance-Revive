@@ -69,7 +69,7 @@ public static partial class Tutorial
             {
                 destination = WorldServer.Address;
                 hostId = WorldServer.HostId;
-                hostName = WorldSettingsFile.Current.Name;
+                hostName = WorldServer.ShownName();
                 tags = Array.Empty<string>();
             }
         }

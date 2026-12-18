@@ -14,7 +14,21 @@ public sealed class WorldSettings
     public bool Enabled { get; set; } = true;
 
     // Name of the world on the portal of the Nexus and in the island mission (procName of the welcome).
+    // Used when GeneratedName is off. ShownName is what players actually read.
     public string Name { get; set; } = "Open World";
+
+    // On: the portal and the island mission use a name built from the world seed (IslandNames), in the style of the
+    // original islands. The same seed always gives the same name. Off: Name is used.
+    public bool GeneratedName { get; set; }
+
+    // What the portal, the island mission and the friend list show. "seed" is the seed the world was built with
+    // (a settings seed of 0 is replaced when the world is built). With no seed yet, the written name is kept.
+    public string ShownName(int seed)
+    {
+        if (!GeneratedName) return Name;
+        int used = seed != 0 ? seed : Seed;
+        return used == 0 ? Name : IslandNames.FromSeed(used);
+    }
 
     // Players in the world at the same time (shown as (n/max) on the Nexus portal).
     public int MaxPlayers { get; set; } = 16;
@@ -340,7 +354,8 @@ public static class WorldSettingsFile
             if (read == null) return;
             Fix(read);
             current = read;
-            log("WORLD", (atStart ? "" : "read again: ") + FilePath + ": " + (read.Enabled ? "on" : "OFF") + ", '" + read.Name + "', seed " +
+            log("WORLD", (atStart ? "" : "read again: ") + FilePath + ": " + (read.Enabled ? "on" : "OFF") + ", '" +
+                read.ShownName(read.Seed) + "'" + (read.GeneratedName ? " (generated)" : "") + ", seed " +
                 (read.Seed == 0 ? "random" : read.Seed.ToString()) + ", " + read.MaxPlayers + " player(s), enemies " +
                 (read.Enemies.Enabled ? "on" : "off") + ", carriers " + (read.Carriers.Enabled ? "on" : "off"));
             if (read.UnknownKeys != null && read.UnknownKeys.Count > 0)
@@ -462,7 +477,13 @@ public static class WorldSettingsFile
   ""enabled"": true,
 
   // Name on the Nexus portal and in the island mission (""Free <name> from Imperial control"").
+  // Used when generatedName is false.
   ""name"": ""Open World"",
+
+  // true: the portal and the island mission use a name built from the world seed, in the style of the original
+  // islands (Albatross Island, Graham Peninsula). The same seed always gives the same name. Players see
+  // ""Name (players/limit)"". false: the name above is used.
+  ""generatedName"": false,
 
   // Players in the world at the same time.
   ""maxPlayers"": 16,

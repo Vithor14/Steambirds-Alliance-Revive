@@ -111,7 +111,7 @@ public static class Presence
         switch (here.Role)
         {
             case RoleNexus: return Nexus.Name + (NexusRooms.Several ? " (" + NexusRooms.Label(here.NexusIndex) + ")" : "");
-            case RoleWorld: return WorldSettingsFile.Current.Name;
+            case RoleWorld: return WorldServer.ShownName();
             case RoleDungeon: return "Dungeon";
             case RoleCombatSim: return "Combat Sim";
             default: return "Training Grounds";

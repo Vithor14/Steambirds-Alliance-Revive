@@ -56,6 +56,8 @@ public sealed class WorldOverlaySettings
     public bool CarriersFromKillsOnly { get; private set; }
     public float CarrierMinDistance { get; private set; } = 120f;
     public float CarrierMaxDistance { get; private set; } = 900f;
+    // world.json generatedName: the portal uses a name built from the seed (IslandNames).
+    public bool GeneratedName { get; private set; }
 
     public static string FilePath => LauncherPaths.ServerFile("world.json");
 
@@ -93,6 +95,7 @@ public sealed class WorldOverlaySettings
             else if (root.TryGetProperty("edgeWall", out JsonElement oldWall) && oldWall.ValueKind == JsonValueKind.False)
                 result.EdgeMode = "none"; // a world.json from before the edgeMode key
             result.BossArenaSafeZone = Math.Clamp(Number(root, "bossArenaSafeZone", result.BossArenaSafeZone), 0f, 300f);
+            result.GeneratedName = Flag(root, "generatedName", result.GeneratedName);
             result.EdgeMargin = Math.Max(0f, Number(root, "edgeMargin", result.EdgeMargin));
             result.EdgeNexusDistance = Math.Max(0f, Number(root, "edgeNexusDistance", result.EdgeNexusDistance));
             if (root.TryGetProperty("carriers", out JsonElement carriers) && carriers.ValueKind == JsonValueKind.Object)

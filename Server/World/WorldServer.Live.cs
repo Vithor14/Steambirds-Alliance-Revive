@@ -15,7 +15,7 @@ public static partial class WorldServer
         var live = new WorldLive.LiveFile
         {
             Active = true,
-            Name = WorldSettingsFile.Current.Name,
+            Name = ShownName(),
             Seed = s.Seed,
             Radius = s.Radius,
             UptimeSeconds = (int)Math.Max(0, now - s.CreatedAt),

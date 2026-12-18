@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using SteambirdsLauncher.Core;
 using SteambirdsLauncher.Editor;
+using SteambirdsShared;
 
 namespace SteambirdsLauncher.UI;
 
@@ -202,7 +203,7 @@ internal sealed class WorldMapPage : UserControl
         generation.CustomEditors["biomeSizes"] = BiomeSizeSliders.Editor;
         return new SettingsPage(context.ToolTip,
             L.T("Settings of the open world (world.json). Saving updates the map beside this form. If nobody is in the world, the server builds it at once; with players inside it starts when the world is empty. With the server closed the picture is a preview and only these settings are saved. How enemies spawn is in the Enemies tab and which enemies live in each biome in the Enemies of each biome tab; dungeon carriers are in Maps and dungeons, Open world carriers; the spawn point is in the file itself (Settings tab, Files)."),
-            SettingsSection.Part(L.T("The world"), "world.json", new[] { "enabled", "name", "maxPlayers" }, savedNote),
+            SettingsSection.Part(L.T("The world"), "world.json", new[] { "enabled", "name", "generatedName", "maxPlayers" }, savedNote),
             generation,
             SettingsSection.Part(L.T("World edge"), "world.json", new[] { "edgeMode", "edgeMargin", "edgeNexusDistance" }, savedNote),
             SettingsSection.Part(L.T("Boss arenas and guidance"), "world.json",
@@ -522,7 +523,17 @@ internal sealed class WorldMapPage : UserControl
         else
             text = L.F("Seed {0}  ·  radius {1} units  ·  open for {2}\nEnemies alive: {3}  ·  spawn sites with enemies: {4} of {5}  ·  sites cleared: {6}",
                 live.Seed, live.Radius.ToString("0"), WorldMapView.Duration(live.UptimeSeconds), live.EnemiesAlive, live.ActiveSites, live.Sites, live.SitesCleared);
+        string title = IslandTitle(live);
+        if (title.Length > 0) text = title + "  ·  " + text;
         if (summary.Text != text) summary.Text = text;
+    }
+
+    // The generated island name of this seed, or nothing when the host uses the written world name.
+    private string IslandTitle(WorldLiveData? live)
+    {
+        if (map == null || !WorldOverlaySettings.Load().GeneratedName) return "";
+        int seed = live != null && live.Seed != 0 ? live.Seed : map.Seed;
+        return seed == 0 ? "" : IslandNames.FromSeed(seed);
     }
 
     private void BuildLegend()

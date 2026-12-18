@@ -15,6 +15,17 @@ public static class WorldFileEnsure
     // One floor cell: no group spawns inside an arena or against its sides, whatever the host sets.
     public const float BossArenaSafeZoneMin = 12f;
 
+    // generatedName sits after name. An older file keeps the name the host wrote and gains the switch, off.
+    private const string NameSnippet =
+@"{
+  ""name"": ""Open World"",
+
+  // true: the portal and the island mission use a name built from the world seed, in the style of the original
+  // islands (Albatross Island, Graham Peninsula). The same seed always gives the same name. Players see
+  // ""Name (players/limit)"". false: the name above is used.
+  ""generatedName"": false
+}";
+
     private const string ArenaSnippet =
 @"{
   ""bossArenaMinDistance"": 150,
@@ -37,6 +48,7 @@ public static class WorldFileEnsure
         NetworkFileKeys.AddMissing(path, WorldBiomeScales.Snippet, log, "WORLD");
         NetworkFileKeys.AddMissing(path, CarrierDropRules.Snippet, log, "WORLD");
         NetworkFileKeys.AddMissing(path, ArenaSnippet, log, "WORLD");
+        NetworkFileKeys.AddMissing(path, NameSnippet, log, "WORLD");
         InsertDensity(path, log);
     }
 

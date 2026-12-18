@@ -486,7 +486,7 @@ public static class PlayerData
         buf.Write(procId);                     // procId
         // procName: the island's name. The client shows it in the open world's mission ("Free <name> from Imperial control",
         // QuestManager.GetConnectedIslandServerName), and keeps the world's one when the player goes on to Meowza.
-        buf.Write(serverRole == 1 ? WorldSettingsFile.Current.Name : "revive");
+        buf.Write(serverRole == 1 ? WorldServer.ShownName() : "revive");
         buf.Write(scenario ?? "");             // scenario
         buf.Write(1);                          // clientHostSpace (guess)
         // The active quest the account saved (Quests\ActiveQuests.cs); never chosen = the island mission in the open world.

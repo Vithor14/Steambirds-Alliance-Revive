@@ -34,7 +34,7 @@ public static class PlayerStatus
             case "tutorial":
                 return ("tutorial", "Training Grounds");
             case "world":
-                return ("world", WorldSettingsFile.Current.Name);
+                return ("world", WorldServer.ShownName());
             case DungeonServer.Role:
                 return ("dungeon", DungeonServer.LabelOfPeer(peer));
         }

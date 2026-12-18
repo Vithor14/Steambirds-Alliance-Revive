@@ -36,6 +36,12 @@ The client has the data structures (`WorldLayout`, `GroundAssetContainer`, `Terr
 6. **Other players:** the relay (`PlayerRelay`, room `world`) already sends every plane to every client, at any distance. The green markers on the ring around the local plane are the client's radar (`Radar`). Outside the Nexus the client hides a player who is not in the squad (`GameClient.IsUnitSquadVisible`) and anyone past `radarPlayerCutoff`, and it caps how many non-friends it draws. The server puts the players of a room in one squad (`Server\Social\Squads.cs`), which is the game's own way past the first filter, and the plugin (1.28.0 as `WorldPlayerRadar.cs`, since 1.31.0 `QuieterPlugin\GameConfigTweaks.cs`, `[Fixes] PlayerRadarAnyDistance`) sets the distance cutoff and the cap in the game's config to "no limit" in every map, so every player on the map is a green marker in the direction they are. A player who is on the screen is still the plane itself. A friend keeps the game's star and a flockmate keeps the game's other color. Dungeons keep the game's own rules. Off with `Fixes` / `OpenWorldPlayerRadar`.
 7. **Way out:** the menu's "Return to Rebel City" (`ServerSendMeToNexus`) or `/leave`. While the first mission is open (`tut_01`, kill 3 Scavenger Convoys; `docs/tutorial.md`, `docs/quests.md`) that request is sent back to the world, and the Nexus login is too: Rebel City opens when the mission is done.
 
+## Island name (`generatedName`)
+
+The original islands were separate servers. The client does not store their names (the `island` file of every build is empty). The portal of a server that is not a dungeon draws `hostName (numPlayers/maxPlayers)`, which is how "Graham Peninsula (6/60)" was a name plus the players and the limit. This server has one open world, so that name is the world's.
+
+`world.json` > `generatedName` (off by default; Server > Open world > World settings > Generated island name) builds it from the world seed with `Shared\Maps\IslandNames.cs`. The words are the original list: mostly a bird and a landform (Albatross Island, Cassin's Guyot), sometimes a place (Graham Peninsula, Cape Fray, Joonastown) or a word coined from those. The same seed always gives the same name. A settings seed of 0 takes the seed the world was actually built with. Players read it on the Nexus portal, on the tutorial's exit when the first mission sends them to the world, in the island mission ("Free <name> from Imperial control", `procName` of the welcome) and on the friend list. The written `name` is what they read while the switch is off. The line under the map on Server > Open world shows the name of the current seed.
+
 ## The map (`WorldGenerator`)
 
 - `sizeScale` of `world.json` (default 2) sets the radius: 650 x scale, so 1300 units and 217 x 217 cells of 12 units. The client sizes its tile grid from the radius of the welcome message (`WorldServer.RadiusFor`), and every region band grows with the scale (elevation uses distance / scale), so the layout is the same, only bigger, with more islands. The grid is the client's (rotated 45 degrees, `Ground.cs`); only the cells whose center is inside the
@@ -276,7 +282,7 @@ mission never draws. The plugin (1.29.0 as `IslandMission.cs`, since 1.31.0 `Qui
 sends `Q-island-revive-world-1` (`WorldServer.IslandQuestId`); `[-]` (`CyclePlayerActiveQuest`) still switches quests. The game's
 requirements stay: `questIslandQuestRequirements` asks for a finished tutorial and `tut_complete` (sent in `prevQuests` once a
 tutorial is done). The zone in the title is `procName` of the welcome (`GetConnectedIslandServerName`; in Meowza the previous one), so the
-world sends its `name` from `world.json` ("Open World"); the other servers still send "revive".
+world sends its shown name (`generatedName` builds one from the seed, otherwise `name` of `world.json`, "Open World"); the other servers still send "revive".
 
 **Rebuilt:**
 
@@ -378,7 +384,7 @@ change. The legend counts the sites per biome.
   standby is built at once (a new random seed when `seed` is 0). If the map settings of `world.json` change (seed, size, layout,
   biome scale, land fraction, spawn point, site spacing, skipped units) while nobody is in the world, the standby is built again.
   With players inside nothing changes until the world is empty.
-- **Launcher, Server > Open world** (0.7.1; the page was called World map until 0.13.0; the map and its settings share one screen since 0.15.0): the Map tab holds the square picture and, beside it, Legend, Enemies (spawn numbers) and World settings. Enemies of each biome is the other tab (a grouped list and a panel since 0.15.0). World settings edits the scalar keys of `world.json` (on/off, name,
+- **Launcher, Server > Open world** (0.7.1; the page was called World map until 0.13.0; the map and its settings share one screen since 0.15.0): the Map tab holds the square picture and, beside it, Legend, Enemies (spawn numbers) and World settings. Enemies of each biome is the other tab (a grouped list and a panel since 0.15.0). World settings edits the scalar keys of `world.json` (on/off, name, generated island name,
   maximum players, how it is generated, size, seed, build in advance, island size and land fraction for the random layout, what happens at the edge of the world).
   The nested keys (enemies, carriers, spawn point, Nexus portal) stay in the file (Settings tab, Files), except the enemy numbers, which are the Enemies tab. **Reroll world** writes a new random
   seed in `world.json`. With the server running and the world empty, the server rebuilds the standby world within a second and the map shows it. With the server closed, the map shows a preview and does not write `world-map.json`. With players inside it asks first and the picture stays until the world is empty.

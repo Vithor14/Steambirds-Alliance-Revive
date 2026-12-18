@@ -124,7 +124,7 @@ public static partial class Program
         string? characterId = Game.GetPlaneCharacterId(connection);
         Accounts.SavedPlane? plane = Accounts.GetPlane(characterId);
         IPEndPoint destination = PlayerSessions.AddressFor(connection, WorldAddress);
-        string name = WorldSettingsFile.Current.Name;
+        string name = WorldServer.ShownName();
 
         var swap = server.CreateMessage();
         if (plane != null)
