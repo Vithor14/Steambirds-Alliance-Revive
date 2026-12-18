@@ -96,11 +96,15 @@ public static partial class Enemies
             Looking pilot = target != null ? LookAt(inst, target) : default;
             bool blows = false;
             Think(inst, enemy, dt, now, log);
-            // A state with "despawn": the unit leaves before it shoots or blows up on anybody.
-            if (enemy.Ai != null && enemy.Ai.Out.Despawn)
+            // A state with "despawn", or a repair drone that reached the start of the route: it leaves before it shoots
+            // or blows up on anybody. No explosion, no loot.
+            bool vanished = enemy.Ai != null && enemy.Ai.Out.Despawn;
+            if (!vanished && enemy.Departing && Distance(enemy.X, enemy.Y, enemy.DepartX, enemy.DepartY) <= DepartArrival)
+                vanished = true;
+            if (vanished || enemy.Departing)
             {
                 if (target != null) LookBack(inst, pilot);
-                (leaving ??= new List<Enemy>()).Add(enemy);
+                if (vanished) (leaving ??= new List<Enemy>()).Add(enemy);
                 continue;
             }
             if (!enemy.Arriving) Fire(inst, enemy, now, log);
@@ -341,6 +345,14 @@ public static partial class Enemies
             return;
         }
 
+        // The repair drone, once the drill is full: straight to the start of the route, through whatever is in the way,
+        // and the update above takes it away when it arrives. It does not shoot on the way.
+        if (enemy.Departing)
+        {
+            FlyDeparting(enemy, dt);
+            return;
+        }
+
         bool validTarget = inst.HasPlayer && inst.PlayerAlive;
         float dx = inst.PlayerX - enemy.X;
         float dy = inst.PlayerY - enemy.Y;
@@ -550,20 +562,30 @@ public static partial class Enemies
             case "escort":
                 if (enemy.HasDest)
                 {
-                    // Goes to the destination and circles there (shows the way to the player).
+                    // Goes to the destination and circles there (shows the way to the player). A unit that shoots another
+                    // one (the repair drone) stops at the spot and faces that unit, so its gun can hit.
                     float until = Distance(enemy.X, enemy.Y, enemy.DestX, enemy.DestY);
-                    if (until > 3f)
+                    bool atSpot = until <= (enemy.AttackTarget != null ? 1.2f : 3f);
+                    if (!atSpot)
                     {
                         targetX = enemy.DestX;
                         targetY = enemy.DestY;
+                        targetVel = velMax;
+                    }
+                    else if (enemy.AttackTarget is { Health: > 0f } aimed)
+                    {
+                        targetX = aimed.X;
+                        targetY = aimed.Y;
+                        targetVel = 0f;
+                        brainHold = true;
                     }
                     else
                     {
                         float around = (float)(now * 90.0) * Rad;
                         targetX = enemy.DestX + MathF.Sin(around) * 3f;
                         targetY = enemy.DestY + MathF.Cos(around) * 3f;
+                        targetVel = velMax;
                     }
-                    targetVel = velMax;
                 }
                 else if (validTarget)
                 {
@@ -669,6 +691,21 @@ public static partial class Enemies
 
         // The walls inside the room (pillars, narrowings, the sides of a corridor): the unit stops at them and slides along.
         if (mode != "drill" && !enemy.OnCourse) KeepOutOfWalls(inst, enemy, prevX, prevY);
+    }
+
+    // How close to its leaving point a departing unit has to be before it vanishes.
+    private const float DepartArrival = 3f;
+
+    // Straight to the leaving point at top speed. The body turns to face the way, and nothing (a wall, a room) bends the line.
+    private static void FlyDeparting(Enemy enemy, float dt)
+    {
+        float top = Math.Max(enemy.VelMax, enemy.VelMin);
+        if (top < 0.05f) top = 3.5f;
+        float face = Heading(enemy.X, enemy.Y, enemy.DepartX, enemy.DepartY);
+        AiMotion.Slide(ref enemy.X, ref enemy.Y, ref enemy.Rot, ref enemy.Vel, out float moveDir,
+            enemy.DepartX, enemy.DepartY, top, top, Math.Max(enemy.MaxTurn, 1f), 0f, face, dt);
+        enemy.OnCourse = true;
+        enemy.Course = moveDir;
     }
 
     // Units whose AI state has "despawn": they vanish (no explosion, no XP, no loot, no wreck), a leader with its formation.
@@ -789,8 +826,9 @@ public static partial class Enemies
     // Same logic as the client's GunMountInfo.FireBullet/MaybeReload.
     private static void Fire(Instance inst, Enemy enemy, double now, Action<string, string>? log = null)
     {
-        // Allies and idle objects do not shoot the player.
-        if (enemy.Team != EnemyTeam || enemy.Behavior == "idle") return;
+        // Allies and idle objects do not shoot the pilots. A repair drone does shoot the unit it was sent to heal.
+        if (enemy.Departing || enemy.Behavior == "idle") return;
+        if (enemy.Team != EnemyTeam && enemy.ShotHealPerSecond <= 0f) return;
         if (now < enemy.ActiveAt + FirstShotDelay(enemy)) return;
         // An AI file decides, state by state, whether the unit shoots, with which guns, how fast, how far and how it aims.
         AiOutput? brain = enemy.Ai?.Out;
@@ -826,7 +864,8 @@ public static partial class Enemies
             GunState gun = enemy.Guns[at];
             GameGun m = gun.Model;
             if (!GunAllowed(enemy, m.Index)) continue;
-            if (m.Damage <= 0f) continue;
+            // No damage: the shot is only a picture, unless this state named the mount and the shots heal (the repair drone).
+            if (m.Damage <= 0f && !ListedHealGun(enemy, m.Index)) continue;
             // fire.sweep: this mount's start offset, counted from the beginning of the state.
             if (brain != null && brain.Sweep && m.Pattern != null && enemy.Ai!.StateTime(now) < m.Pattern.SyncOffset) continue;
 
@@ -875,6 +914,9 @@ public static partial class Enemies
 
             SendShot(inst, enemy, m, gunRotation, now);
             if (enemy.AttackTarget is Enemy victim && inst.Enemies.ContainsKey(victim.ShortId)) HurtTarget(inst, enemy, victim, now, log ?? ((_, _) => { }));
+            float shotRate = (m.FireRate > 0.05f ? m.FireRate : 2f) * fireRateMult;
+            if (ListedHealGun(enemy, m.Index) && enemy.AttackTarget is Enemy healed && inst.Enemies.ContainsKey(healed.ShortId) &&
+                HealByShot(inst, enemy, healed, shotRate, now, log)) return;
             gun.Aim = gunRotation;
             gun.AimAt = now;
             gun.Ammo--;
@@ -961,7 +1003,7 @@ public static partial class Enemies
         foreach (GunState gun in enemy.Guns)
         {
             GameGun m = gun.Model;
-            if (m.Damage <= 0f) continue;
+            if (m.Damage <= 0f && !ListedHealGun(enemy, m.Index)) continue;
             if (!GunAllowed(enemy, m.Index)) continue;
             float rate = (m.FireRate > 0.05f ? m.FireRate : 2f) * fireRateMult * scale;
             float bullets = rate * Math.Max(1, m.Multi);

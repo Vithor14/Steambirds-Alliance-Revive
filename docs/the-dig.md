@@ -72,12 +72,16 @@ From the review (the same points the frames agree with):
 3. **Defeat and victory (done in code, 04/12).** The drill dies: the death unit appears, the chat says the mission is lost, and after 8 seconds everyone
    goes back to the Nexus. The run is not marked complete, so the Legendary Supplies do not finish it once the drill is dead. While the drill lives,
    the end is still the Legendary Supplies and the exit carrier.
-4. **Repair (done in code, 04/12; the circle and the health cross are the AI files since 0.17.0).** The drill and each Repair Drone wear `detectionZoneFriendly_1`, the smaller green circle (about 4
+4. **Repair (done in code, 04/12; shots instead of an area heal in 0.17.3).** The drill and each Repair Drone wear `detectionZoneFriendly_1`, the smaller green circle (about 4
    world units; `_2` is about 7 and `_3` about 11). A drone stays where it was placed until a pilot enters that circle (`drillGreenCircleOnTheDrone`, 4). Then it
-   flies to the drill and heals it while it stays inside the drill's circle (`drillGreenCircleOnTheDrill`, 4), at `drillHealthRestoredEachSecond` (25; the shipped map sets 50). While they
-   heal, the drill and the drones show the game's health cross (`Enemy_Health`), again every 4 seconds. Each point restored costs
-   the drone `drillDroneHealthSpentPerHealPoint` of its own health (1), so a drone only heals as much as it has (100 in the game data) and then it is destroyed. The pilot has to
+   flies to a point `drillGreenCircleOnTheDrill` from the drill (4 on the shipped map, and never farther than the gun can reach) and shoots the drill with its own aimed gun
+   (`main`: green `leisurelyBullet`, 20 shots a second, range 8). The client's bullets do not heal an ally, so each shot the server fires is the heal. While the shots are hitting,
+   that is `drillHealthRestoredEachSecond` (25; the shipped map sets 50). The host's bullet limit slows the gun, and the health per second stays the same for as long as the shots connect.
+   The mount named `healgun` sits 500 units off the drone and is not fired. While they heal, the drill and the drones show the game's health cross (`Enemy_Health`), again every 4 seconds. Each point restored costs
+   the drone `drillDroneHealthSpentPerHealPoint` of its own health (the shipped map sets 0.3), so a drone only heals as much as it has (100 in the game data) and then it is destroyed. When the drill is at full health,
+   the drone stops shooting, flies straight to the start of the drill's route and vanishes (no explosion, no loot). It does not come back if the drill is hurt again. The pilot has to
    fly up to the drone; it does not come on its own. The numbers are map `values`, edited in the map editor's Script tab, Variables (only a map that has a drill carries them; selecting one says what it does and what the server uses without it).
+   The original server AI is lost. The gun, the green bullet and the leave-when-full are what the unit and the hosted game did.
 5. **Enemies and mines (14/12).** A room with `"wakes": "drill"` stays empty until the drill is inside its area: then its enemies appear where the map
    puts them and wake, however far ahead the pilots are flying (the stone towers of its turrets stand from the start). A room with `"wakes": "onEnter"`
    is set up as the pilots come near, like any dungeon's. Nothing flies in unless a type says so (`arrive`: the side it comes from, `docs/map-format.md`). Since the drill passes most rooms by, what is left alive piles up, and the walls and towers are units too: an

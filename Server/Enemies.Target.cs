@@ -102,6 +102,98 @@ public static partial class Enemies
         lock (Game.Lock) GetInstance(server, connection, role, now).BulletLimit = limit;
     }
 
+    // How far the mount of this index shoots (the gun's own range). 8 when the unit or the mount is missing: the repair
+    // drone's aimed gun. The dungeon sits the drone inside this so the shots can land.
+    public static float MountRange(NetConnection connection, int shortId, int index)
+    {
+        lock (Game.Lock)
+        {
+            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst) ||
+                !inst.Enemies.TryGetValue(shortId, out Enemy? enemy)) return 8f;
+            foreach (GunState gun in enemy.Guns)
+                if (gun.Model.Index == index) return Math.Max(2f, GunRange(gun.Model));
+            return 8f;
+        }
+    }
+
+    // The dungeon turns a repair drone's shots into healing, and back off. perSecond is the health restored over a
+    // second of shots that hit; healthPerPoint is what the drone spends of itself for each of those points.
+    public static void SetShotHeal(NetConnection connection, int shortId, float perSecond, float healthPerPoint)
+    {
+        lock (Game.Lock)
+        {
+            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst) ||
+                !inst.Enemies.TryGetValue(shortId, out Enemy? enemy)) return;
+            enemy.ShotHealPerSecond = Math.Max(0f, perSecond);
+            enemy.ShotHealCost = Math.Max(0f, healthPerPoint);
+        }
+    }
+
+    // The drone is done: it flies straight to (x, y) and vanishes when it gets there (Enemies.Ai.cs). No explosion.
+    public static void DepartToward(NetConnection connection, int shortId, float x, float y)
+    {
+        lock (Game.Lock)
+        {
+            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst) ||
+                !inst.Enemies.TryGetValue(shortId, out Enemy? enemy)) return;
+            enemy.Departing = true;
+            enemy.DepartX = x;
+            enemy.DepartY = y;
+            enemy.ShotHealPerSecond = 0f;
+            enemy.Asleep = false;
+            enemy.Aggro = false;
+        }
+    }
+
+    public static bool IsDeparting(NetConnection connection, int shortId)
+    {
+        lock (Game.Lock)
+        {
+            return instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst) &&
+                inst.Enemies.TryGetValue(shortId, out Enemy? enemy) && enemy.Departing;
+        }
+    }
+
+    // True when the unit gave or received health at or after "since" (the repair bark, once the shots start landing).
+    public static bool HealedSince(NetConnection connection, int shortId, double since)
+    {
+        lock (Game.Lock)
+        {
+            return instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst) &&
+                inst.Enemies.TryGetValue(shortId, out Enemy? enemy) && enemy.LastHealedAt >= since;
+        }
+    }
+
+    // One healing shot landed. The health per second is spread across the shots the gun is actually firing, so a slower
+    // gun (the dungeon's bullet limit) still restores that much per second while the shots hit. Returns true when the
+    // drone spent the last of its health and was destroyed.
+    private static bool HealByShot(Instance inst, Enemy drone, Enemy target, float shotsPerSecond, double now, Action<string, string>? log)
+    {
+        if (shotsPerSecond <= 0.05f || drone.ShotHealPerSecond <= 0f || target.MaxHp <= 0f || target.Health >= target.MaxHp) return false;
+        float give = Math.Min(drone.ShotHealPerSecond / shotsPerSecond, target.MaxHp - target.Health);
+        float cost = drone.ShotHealCost;
+        if (cost > 0f)
+        {
+            if (drone.Health <= 0f) return false;
+            give = Math.Min(give, drone.Health / cost);
+        }
+        if (give <= 0.0001f) return false;
+        target.Health = Math.Min(target.MaxHp, target.Health + give);
+        target.HealthChanged = true;
+        target.LastHealedAt = now;
+        drone.LastHealedAt = now;
+        if (cost <= 0f) return false;
+        float spend = give * cost;
+        if (spend < drone.Health - 0.0001f)
+        {
+            drone.Health -= spend;
+            drone.HealthChanged = true;
+            return false;
+        }
+        TakeDamage(inst.Connection, drone.ShortId, drone.Health, now, log ?? ((_, _) => { }));
+        return true;
+    }
+
     // The unit healed another one (a repair drone): what "recentlyHealed" of its AI looks at.
     public static void MarkHealing(NetConnection connection, int shortId, double now)
     {

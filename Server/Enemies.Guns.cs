@@ -17,13 +17,15 @@ public static partial class Enemies
     // The bytes of FIELDMASK_GUNS for this enemy now, or null when no gun needs a new angle.
     private static byte[]? BuildGunSignal(Instance inst, Enemy enemy, double now)
     {
-        if (enemy.Team != EnemyTeam || enemy.Guns.Count == 0) return null;
+        if (enemy.Guns.Count == 0) return null;
+        // Allies do not aim a turret at the pilots. A repair drone does aim at the unit its shots heal.
+        if (enemy.Team != EnemyTeam && enemy.AttackTarget == null) return null;
 
         MemoryStream? stream = null;
         foreach (GunState gun in enemy.Guns)
         {
             GameGun m = gun.Model;
-            if (m.Damage <= 0f || !GunAllowed(enemy, m.Index)) continue;
+            if ((m.Damage <= 0f && !ListedHealGun(enemy, m.Index)) || !GunAllowed(enemy, m.Index)) continue;
 
             float desired = DesiredGunAngle(inst, enemy, gun, now);
             float sent = float.IsNaN(gun.SentAim) ? m.Angle : gun.SentAim;
@@ -43,12 +45,21 @@ public static partial class Enemies
     private static float DesiredGunAngle(Instance inst, Enemy enemy, GunState gun, double now)
     {
         GameGun m = gun.Model;
+        float aimX = inst.PlayerX;
+        float aimY = inst.PlayerY;
         bool awake = enemy.Aggro && inst.HasPlayer && inst.PlayerAlive && enemy.Behavior != "idle";
+        // The repair drone's barrel follows the drill, which is not the pilot by the time this update is built.
+        if (enemy.AttackTarget is { Health: > 0f } aimed)
+        {
+            aimX = aimed.X;
+            aimY = aimed.Y;
+            awake = enemy.Behavior != "idle";
+        }
 
         // Guns that aim: follow the player while inside the arc.
         if (m.Mode == 0 && awake && !IsFixedGun(enemy))
         {
-            float relative = AngleDifference(enemy.Rot, Heading(enemy.X, enemy.Y, inst.PlayerX, inst.PlayerY));
+            float relative = AngleDifference(enemy.Rot, Heading(enemy.X, enemy.Y, aimX, aimY));
             float turn = gun.Turn;
             if (AiGunAim.TryAim(0, m.Angle, m.Arc, m.Burst, gun.Ammo, ref turn, enemy.Type.FreeAim, relative, now, out float rotation))
                 return rotation;

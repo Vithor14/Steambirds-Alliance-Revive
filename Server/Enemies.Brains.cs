@@ -107,6 +107,11 @@ public static partial class Enemies
         return enemy.ActiveGuns.Count == 0 || enemy.ActiveGuns.Contains(index);
     }
 
+    // A repair drone's shot: the AI named this mount, and the dungeon is paying health for the shots. The mount itself
+    // deals no damage (the heal is the shot). A mount the state did not name stays quiet, including one parked off the map.
+    private static bool ListedHealGun(Enemy enemy, int index) =>
+        enemy.ShotHealPerSecond > 0f && enemy.Ai?.Out.Guns is { Length: > 0 } guns && Array.IndexOf(guns, index) >= 0;
+
     // One tick of the AI of a unit that has a brain: runs the state machine and does what the states ask on the way (message,
     // speech, look, homing bullets, shield, summons). The caller turns the output into flight (Think).
     private static AiOutput BrainStep(Instance inst, Enemy enemy, double now, float dt, float velMin, float velMax, bool validTarget,

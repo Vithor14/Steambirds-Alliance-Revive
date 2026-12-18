@@ -381,6 +381,14 @@ public static partial class Enemies
         public float ArriveSpeed;
         // The unit this one goes for right now (its type "attacks" it); null = the pilots. Set each tick.
         public Enemy? AttackTarget;
+        // A repair drone: health its shots restore on that unit per second, and how much of its own health each restored
+        // point costs (0 = the shots heal and the drone keeps its health). Set by the dungeon while it should be shooting.
+        public float ShotHealPerSecond;
+        public float ShotHealCost;
+        // Flying straight to a point to vanish there (the repair drone, once the drill is full): the start of the drill's route.
+        public bool Departing;
+        public float DepartX;
+        public float DepartY;
         // This unit's own bullet limit (a position of a map): 0 = its type's, -1 = none.
         public float BulletLimit;
         public double LastHealedAt = -1;

@@ -3,22 +3,26 @@
   "id": "dungeon_rescue_escorthealdrone",
   "name": "dungeon_rescue_escorthealdrone",
   "author": "Steambirds Revive",
-  "description": "The repair drone of The Dig: its green circle, and a red cross over it while it heals the drill. The dungeon sends it to the drill.",
+  "description": "The repair drone of The Dig. After a pilot enters its green circle, the dungeon sends it to the drill and it shoots the drill with its own aimed gun (green leisurely bullets, mount main, range 8). Those shots are the heal. A red cross shows over it while the shots are landing. When the drill is at full health the dungeon flies it to the start of the route and it vanishes. The mount named healgun sits far off the drone and is not fired. The original server AI is lost; the gun and the leave-when-full are how the hosted game did it.",
   "units": [
     "escorthealdrone"
   ],
-  "initial": "waiting",
+  "firstShotDelay": 0,
+  "initial": "repairing",
   "states": [
     {
-      "id": "waiting",
+      "id": "repairing",
       "move": {
         "mode": "builtin",
         "builtin": "escort"
       },
+      "fire": {
+        "guns": [0]
+      },
       "effect": "detectionZoneFriendly_1",
       "transitions": [
         {
-          "to": "healing",
+          "to": "mending",
           "when": [
             {
               "type": "recentlyHealed",
@@ -29,16 +33,19 @@
       ]
     },
     {
-      "id": "healing",
+      "id": "mending",
       "move": {
         "mode": "builtin",
         "builtin": "escort"
+      },
+      "fire": {
+        "guns": [0]
       },
       "effect": "detectionZoneFriendly_1",
       "emote": "Enemy_Health",
       "transitions": [
         {
-          "to": "waiting",
+          "to": "repairing",
           "when": [
             {
               "type": "timeInState",

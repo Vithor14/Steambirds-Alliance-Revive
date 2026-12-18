@@ -468,7 +468,7 @@ internal sealed class UnitTypesPage : EditorPage
         yield return FieldSpec.Fold("Built-in behaviors (escort and patrol)");
         yield return new FieldSpec("route", "Route", FieldKind.EditableChoice) { Choices = Context.RouteNames, Help = "Route (Objects tab) a unit with the route flight follows: its behavior, or the built-in route flight of its AI." };
         yield return new FieldSpec("routeStops", "Stops at the route's end", FieldKind.Bool) { Help = "On: the route is flown once, from its first point to its last one, where the unit stays, turned the way it arrived. Off: round and round." };
-        yield return new FieldSpec("target", "Target of the behavior", FieldKind.Text) { Help = "Name of a point, group or unit type the unit goes for (the built-in escort and patrol behaviors of the map; an AI has no escort or patrol mode). A unit whose target is the drill of The Dig is a repair drone that heals it." };
+        yield return new FieldSpec("target", "Target of the behavior", FieldKind.Text) { Help = "Name of a point, group or unit type the unit goes for (the built-in escort and patrol behaviors of the map; an AI has no escort or patrol mode). A unit whose target is the drill of The Dig is a repair drone: it shoots the drill to heal it, and when the drill is full it flies to the start of the route and leaves." };
     }
 
     private static string ArriveLabel(string id) => SteambirdsShared.ArriveDirections.Normalize(id) switch

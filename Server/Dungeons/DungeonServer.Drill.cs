@@ -14,12 +14,13 @@ using Lidgren.Network;
 //   - wakes the rooms with "wakes": "drill" when the drill comes into their area;
 //   - stops it at the end of the route.
 //   - a repair drone (a type whose "target" is the drill) stays put until a pilot comes within drillHealCallRadius,
-//     then flies to the drill and heals it while close. Each point it restores costs it the same health, so it dies when spent;
+//     then flies up to the drill and shoots it. The shots are what heal it. Each point restored costs the drone health,
+//     so it dies when that health is spent. When the drill is full, the drone flies to the start of the route and vanishes;
 //   - when it dies, the mission is lost: the death unit appears, and the players go back to the Nexus.
 // What hurts it is in the map and the AI files: a type that "attacks" the drill and its "targetDamage" (Enemies.Target.cs).
 // Settings are numbers in the map's "values": drillDigSeconds (30), drillStartRadius (24, world units), drillStartDelay (5, seconds),
-// drillHealPerSecond (25), drillHealRadius and drillHealCallRadius (4, the green circle detectionZoneFriendly_1),
-// drillHealCost (1 drone health per point restored).
+// drillHealPerSecond (25) while its shots are hitting, drillHealCallRadius (4, the green circle detectionZoneFriendly_1),
+// drillHealRadius (how far from the drill it stops to shoot; cut down to stay inside the gun), drillHealCost (1 drone health per point restored).
 // Reconstruction: the original drill speed, dig time and stops are not in the game data; the speed is the unit's speed in the
 // game's config (1 unit per second), the rest are the numbers above.
 public static partial class DungeonServer
@@ -312,15 +313,17 @@ public static partial class DungeonServer
     }
 
     // A type whose "target" is the drill stays where it was placed until a pilot enters its green circle
-    // (drillHealCallRadius, the same size as detectionZoneFriendly_3). Then it flies to the drill and heals it while
-    // it stays inside the drill's circle. Each point restored costs the drone the same health, so it dies when spent.
+    // (drillHealCallRadius). Then it flies to a point beside the drill and shoots it: the shots are the heal
+    // (the gun deals no damage, so the server restores the health). Each point restored costs the drone health,
+    // so it dies when spent. When the drill is already full, the drone flies to the start of the route and vanishes.
     private static void RepairDrill(Session s, DrillState d, float x, float y, float dt, double now, Action<string, string> log)
     {
-        if (s.Data == null || dt <= 0f || d.Dead) return;
-        float radius = DrillValue(s, "drillGreenCircleOnTheDrill", "drillHealRadius", DrillDefaultHealRadius);
+        if (s.Data == null || dt <= 0f || d.Dead || d.Route.Count == 0) return;
         float call = DrillValue(s, "drillGreenCircleOnTheDrone", "drillHealCallRadius", DrillDefaultHealCallRadius);
         float rate = DrillValue(s, "drillHealthRestoredEachSecond", "drillHealPerSecond", DrillDefaultHealPerSecond);
         float cost = DrillValue(s, "drillDroneHealthSpentPerHealPoint", "drillHealCost", 1f);
+        float asked = DrillValue(s, "drillGreenCircleOnTheDrill", "drillHealRadius", DrillDefaultHealRadius);
+        bool drillFull = Enemies.GetHealthPoints(s.Connection, d.Id, out float drillHp, out float drillMax) && drillHp >= drillMax - 0.5f;
         bool wasHealing = d.Healing;
         bool healed = false;
         int healer = 0;
@@ -341,23 +344,39 @@ public static partial class DungeonServer
                     continue;
                 }
                 d.CalledDrones.Add(t.Id);
-                Enemies.SetAsleep(s.Connection, t.Id, false, 0f);
-                log("DUNGEON", "[dungeon] drill: repair drone " + t.Id + " is going to the drill");
+                Enemies.WakeUnit(s.Connection, t.Id, now);
+                if (!drillFull) log("DUNGEON", "[dungeon] drill: repair drone " + t.Id + " is going to the drill");
             }
 
-            Enemies.SetDestination(s.Connection, t.Id, x, y, true);
-            if (Distance(x, y, dx, dy) > radius) continue;
-            if (!Enemies.GetHealthPoints(s.Connection, t.Id, out float left, out _)) continue;
-            if (!Enemies.GetHealthPoints(s.Connection, d.Id, out float drillHp, out float drillMax)) continue;
-            float missing = Math.Max(0f, drillMax - drillHp);
-            float give = Math.Min(rate * dt, Math.Min(left / cost, missing));
-            if (give <= 0.0001f) continue;
-            float spend = Math.Min(left, give * cost);
-            give = spend / cost;
-            if (!Enemies.Heal(s.Connection, d.Id, give)) continue;
-            Enemies.TakeDamage(s.Connection, t.Id, spend, now, log);
-            Enemies.MarkHealing(s.Connection, d.Id, now);
-            Enemies.MarkHealing(s.Connection, t.Id, now);
+            if (drillFull || Enemies.IsDeparting(s.Connection, t.Id))
+            {
+                Enemies.SetShotHeal(s.Connection, t.Id, 0f, 0f);
+                if (!Enemies.IsDeparting(s.Connection, t.Id))
+                {
+                    Enemies.DepartToward(s.Connection, t.Id, d.Route[0].X, d.Route[0].Y);
+                    log("DUNGEON", "[dungeon] drill: repair drone " + t.Id + " is flying to the start of the route");
+                }
+                continue;
+            }
+
+            // Sit inside the gun's reach, on the side the drone is already on, and shoot. The gun's range is what
+            // decides a hit; this distance is only where it stops.
+            float reach = Enemies.MountRange(s.Connection, t.Id, 0);
+            float stand = Math.Clamp(asked, 2f, Math.Max(2f, reach - 1.5f));
+            float ox = dx - x;
+            float oy = dy - y;
+            float away = MathF.Sqrt(ox * ox + oy * oy);
+            float sx = x + stand;
+            float sy = y;
+            if (away > 0.05f)
+            {
+                sx = x + ox / away * stand;
+                sy = y + oy / away * stand;
+            }
+            Enemies.SetShotHeal(s.Connection, t.Id, rate, cost);
+            Enemies.WakeUnit(s.Connection, t.Id, now);
+            Enemies.SetDestination(s.Connection, t.Id, sx, sy, true);
+            if (!Enemies.HealedSince(s.Connection, t.Id, now - 0.6)) continue;
             healed = true;
             if (healer == 0)
             {
@@ -370,7 +389,7 @@ public static partial class DungeonServer
         {
             Bark(s, healer, healerType, "heal");
             Bark(s, d.Id, d.Type, "heal");
-            log("DUNGEON", "[dungeon] drill: repair drones are healing it");
+            log("DUNGEON", "[dungeon] drill: repair drones are shooting it");
         }
         d.Healing = healed;
     }

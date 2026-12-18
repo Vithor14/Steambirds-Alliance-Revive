@@ -22,6 +22,8 @@ Base: 0.17.2 (16/12/2026). Client **201219.1413**. Steambirds Quieter **1.39.0**
 
 ## The Dig
 
+- **Repair drones shoot the drill.** A repair drone no longer restores health by standing in the drill's circle. After a pilot flies into the drone's green circle, it goes to the drill and fires its own green gun (`leisurelyBullet`, the aimed `main` mount, range 8). Those shots are the heal: `drillHealthRestoredEachSecond` while they are hitting (50 on the shipped map). The drone still spends its own health for each point (`drillDroneHealthSpentPerHealPoint`, 0.3 on the shipped map) and is destroyed when that runs out. `drillGreenCircleOnTheDrill` is how far from the drill it stops to shoot, kept inside the gun's range. When the drill is at full health, the drone flies straight to the start of the route and vanishes. It does not turn back if the drill is hurt again. The mount named `healgun` sits off the map and is not fired. Not played yet.
+
 - **Spawn times follow the drill.** In a room that wakes when the drill enters it, the clock starts at the room's `minV`. The drill moves at 1 unit a second straight up +v, so the seconds until it reaches a point are that point's v minus the room's start. Grunts appear 14 seconds before that, spotters 2 seconds before the drill draws level with them, and mines and turrets 20 seconds before. A wait that would be negative is left off, so the unit appears when the room wakes. Grunts, spotters and mines that were listed on the Entrance (that room wakes when a pilot comes in) and stood in a later cave now belong to the cave they stand in, so their clock is the drill. The time the drill spends chewing a wall is not part of the wait.
 
 ## Open world

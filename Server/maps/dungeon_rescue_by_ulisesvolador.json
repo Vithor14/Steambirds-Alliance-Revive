@@ -423,8 +423,11 @@
       "aggroRadius": 28,
       "team": 1,
       "target": "escortmission",
+      "attacks": "escortmission",
       "freeRoam": true,
-      "barks": {"onWake": "escorthealdrone_0", "heal": "escorthealdrone_1"}
+      "firstShotDelay": 0,
+      "barks": {"onWake": "escorthealdrone_0", "heal": "escorthealdrone_1"},
+      "note": "Shoots the drill with its green gun to heal it. When the drill is full it flies to the start of the route and leaves."
     },
     "escortgoliath": {
       "name": "Deep Leviathan",
