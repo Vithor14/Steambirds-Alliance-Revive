@@ -290,18 +290,16 @@ public static partial class Enemies
         if (inst.Tracks.TryGetValue(connection.RemoteUniqueIdentifier, out PlayerTrack? t)) t.HasSample = false;
     }
 
-    private const float ArriveBrakeDistance = 30f;   // the last stretch of a flight in, where it slows down
-    private const float ArriveMinSpeed = 4f;         // a unit that does not move on its own still gets to its point
-
-    // A straight flight to DestX/DestY at ArriveSpeed that slows down to the unit's own speed over the last stretch.
+    // A straight flight to DestX/DestY at ArriveSpeed that slows down to the unit's own speed over the last stretch
+    // (Shared\Maps\ArriveDirections.cs: BrakeDistance, MinOwnSpeed, SecondsToPoint).
     private static void FlyIn(Enemy enemy, float dt)
     {
         float dx = enemy.DestX - enemy.X;
         float dy = enemy.DestY - enemy.Y;
         float left = MathF.Sqrt(dx * dx + dy * dy);
         float fast = enemy.ArriveSpeed;
-        float own = Math.Min(fast, Math.Max(enemy.VelMax, ArriveMinSpeed));
-        float speed = MathF.Sqrt(own * own + (fast * fast - own * own) * Math.Min(1f, left / ArriveBrakeDistance));
+        float own = Math.Min(fast, Math.Max(enemy.VelMax, SteambirdsShared.ArriveDirections.MinOwnSpeed));
+        float speed = MathF.Sqrt(own * own + (fast * fast - own * own) * Math.Min(1f, left / SteambirdsShared.ArriveDirections.BrakeDistance));
         if (left <= speed * dt)
         {
             enemy.X = enemy.DestX;

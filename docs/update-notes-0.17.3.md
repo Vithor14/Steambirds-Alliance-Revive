@@ -11,7 +11,13 @@ Base: 0.17.2 (16/12/2026). Client **201219.1413**. Steambirds Quieter **1.38.0**
 
 ## Map editor
 
+- **Flying-in time on Selection.** Under Delay after that, the Selection tab says how many seconds a unit that flies in takes to reach its point. The time uses its flying-in speed and its own speed: full speed for the first 70 units, then it slows down over the last 30, the same way the server flies it (`Shared\Maps\ArriveDirections.cs`). A unit that does not fly in says it appears at its point.
+
 - **Test loadout can max the pilot.** Tools > Test loadout has **God items** and **Plane upgrades**, both on when nothing was saved. God items wears `engine_god` and `armor_god` (the game marks them obsolete; the list offers them anyway) and stacks `upgrade_god` to the plane's upgrade cap. Plane upgrades stacks every other plane upgrade to that cap. A stat `upgrade_god` already fills is left to it. The guns stay tier 10, or whatever the loadout picked. Turn a switch off and save to test ordinary equipment. The test server applies this at every login (`maptest\loadout.json` `godItems` and `maxUpgrades`; a missing file means both on).
+
+## The Dig
+
+- **Spawn times follow the drill.** In a room that wakes when the drill enters it, the clock starts at the room's `minV`. The drill moves at 1 unit a second straight up +v, so the seconds until it reaches a point are that point's v minus the room's start. Grunts appear 8 seconds before that, spotters as the drill draws level with them, and mines and turrets 15 seconds before. A wait that would be negative is left off, so the unit appears when the room wakes. Grunts, spotters and mines that were listed on the Entrance (that room wakes when a pilot comes in) and stood in a later cave now belong to the cave they stand in, so their clock is the drill. The time the drill spends chewing a wall is not part of the wait.
 
 ## Open world
 

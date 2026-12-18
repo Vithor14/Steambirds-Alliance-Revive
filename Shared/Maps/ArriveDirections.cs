@@ -12,6 +12,23 @@ public static class ArriveDirections
     // How fast it flies before it slows down, when neither the unit type ("arriveSpeed") nor the map ("flyInSpeed") says.
     public const float DefaultSpeed = 30f;
 
+    // The last stretch, where it slows from the flying-in speed down to its own speed (Enemies.Ai.FlyIn).
+    public const float BrakeDistance = 30f;
+
+    // A unit that does not move on its own still gets to its point at least this fast.
+    public const float MinOwnSpeed = 4f;
+
+    // Seconds from the moment it appears until it reaches its point. ownSpeed is its top speed (already multiplied).
+    // Full speed for the first stretch, then speed^2 fades to its own over BrakeDistance, the same curve the server flies.
+    public static float SecondsToPoint(float flyInSpeed, float ownSpeed)
+    {
+        float fast = flyInSpeed > 0f ? flyInSpeed : DefaultSpeed;
+        if (fast <= 0f) return 0f;
+        float own = MathF.Min(fast, MathF.Max(ownSpeed, MinOwnSpeed));
+        float cruise = MathF.Max(0f, Distance - BrakeDistance);
+        return cruise / fast + (2f * BrakeDistance) / (fast + own);
+    }
+
     public static readonly string[] All = { "v+", "v-", "u+", "u-" };
 
     // The id of All a written value stands for; any other value comes back as it was. 0.17.0 wrote the ends of The Dig's route:

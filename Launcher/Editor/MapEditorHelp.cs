@@ -150,7 +150,7 @@ internal static class MapEditorHelp
             "It is there while enemies are selected, and it opens by itself when you click one with the Select tool. It changes those enemies only, one by one; what all of a type share (health, AI, damage) is in the Units tab, and Edit type takes you there.",
             "- At the top: the unit type of the selection (choose another to change it), its room, and a button that selects every unit of that type.",
             "- Position: u and v (one enemy at a time), the heading with 15 degree turns, and arrows that move everything selected by the Step.",
-            "- When it appears: what its room, wave or group waits for, and a delay in seconds after that.",
+            "- When it appears: what its room, wave or group waits for, and a delay in seconds after that. Under the delay, how long a unit that flies in takes to reach its point.",
             "- Bullet limit: the one it inherits (its type, else the map), no limit, or a number of its own.",
             "- Second unit on the same spot: another unit created with this one, such as the stone tower under a turret.",
             "With several enemies selected a change goes to all of them. A field where they differ says (several) until you give them one value."),

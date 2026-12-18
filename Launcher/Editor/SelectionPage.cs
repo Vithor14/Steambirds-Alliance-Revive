@@ -22,6 +22,7 @@ internal sealed class SelectionPage : EditorPage
     private readonly NumberBox uBox, vBox, rotBox, stepBox;
     private readonly Label wakeText;
     private readonly ThemedTextBox delayBox;
+    private readonly Label flyInText;
     private readonly BulletLimitBox bullets;
     private readonly AssetPickerBox alsoBox;
     private readonly Control alsoRow;
@@ -102,6 +103,9 @@ internal sealed class SelectionPage : EditorPage
         };
         Tip(delayBox, "The unit appears this many seconds after that (the player comes in, the drill gets there, the wave arrives). Empty = at once. The room is not clear before it came.");
         stack.Add(Ui.Flow(Caption("Delay after that"), delayBox, Caption("s")));
+        flyInText = Ui.Wrapping("", 400, true);
+        Tip(flyInText, "How long this unit takes to reach its point after it appears. It covers the 100 units at its flying-in speed, then slows down over the last 30. A unit with no flying-in side is there at once.");
+        stack.Add(flyInText);
 
         // ---- shots
         stack.Add(new SectionHeader(L.T("Bullet limit")));
@@ -258,6 +262,7 @@ internal sealed class SelectionPage : EditorPage
             double delay = Json.Num(first.Data, "delay");
             delayBox.PlaceholderText = severalDelays ? mixed : L.T("at once");
             delayBox.Text = severalDelays || delay <= 0 ? "" : delay.ToString("0.##", CultureInfo.InvariantCulture);
+            flyInText.Text = FlyInText();
 
             bool severalLimits = Differ(Limit);
             bullets.Show(InheritedLimit(), severalLimits ? null : Limit(first), severalLimits);
@@ -311,6 +316,50 @@ internal sealed class SelectionPage : EditorPage
         }
 
         roomBox.SelectedIndex = index;
+    }
+
+    // How long a flying-in unit takes to reach its point, from its flying-in speed and its own speed (ArriveDirections.SecondsToPoint).
+    private string FlyInText()
+    {
+        var rows = units.Select(u => (Seconds: FlyInSeconds(u), Speed: FlyInSpeed(u))).ToList();
+        if (rows.All(r => r.Seconds == null)) return L.T("It appears at its point (it does not fly in).");
+        var flying = rows.Where(r => r.Seconds != null).Select(r => (Math.Round(r.Seconds!.Value, 1), Math.Round(r.Speed, 2))).Distinct().ToList();
+        if (rows.Any(r => r.Seconds == null) || flying.Count != 1)
+            return L.T("Flying in takes a different time for each selected unit.");
+        (double seconds, double speed) = flying[0];
+        return L.F("Reaches its point {0} s after it appears (flying in at {1}).",
+            seconds.ToString("0.0", CultureInfo.InvariantCulture), speed.ToString("0.##", CultureInfo.InvariantCulture));
+    }
+
+    // Null when this unit does not fly in. Otherwise the seconds until it is at its point.
+    private double? FlyInSeconds(MapObject unit)
+    {
+        double? speed = FlyInSpeedOf(unit, out double own);
+        if (speed == null) return null;
+        return SteambirdsShared.ArriveDirections.SecondsToPoint((float)speed.Value, (float)own);
+    }
+
+    private double FlyInSpeed(MapObject unit) => FlyInSpeedOf(unit, out _) ?? 0;
+
+    // The flying-in speed, and the unit's own top speed. Null when the type does not fly in.
+    private double? FlyInSpeedOf(MapObject unit, out double own)
+    {
+        own = 0;
+        JsonObject? type = Json.ObjOrNull(Json.ObjOrNull(Root, "types"), unit.Name);
+        if (type == null || !SteambirdsShared.ArriveDirections.TryOffset(Json.Str(type, "arrive"), out _, out _)) return null;
+        double fast = Json.Num(type, "arriveSpeed");
+        if (fast <= 0)
+        {
+            JsonObject? values = Json.ObjOrNull(Root, "values");
+            fast = values != null && Json.Has(values, "flyInSpeed") && Json.Num(values, "flyInSpeed") > 0
+                ? Json.Num(values, "flyInSpeed") : SteambirdsShared.ArriveDirections.DefaultSpeed;
+        }
+        string template = Json.Str(type, "template");
+        GameUnit? game = EditorAssets.Current.FindUnit(template.Length > 0 ? template : unit.Name);
+        if (game != null) own = game.VelMax;
+        double mult = Json.Has(type, "speedMultiplier") ? Json.Num(type, "speedMultiplier") : 0;
+        if (mult > 0) own *= mult;
+        return fast;
     }
 
     // What the unit waits for before it appears: its group's own rule, its wave, or what wakes its room.

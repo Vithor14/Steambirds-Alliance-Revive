@@ -104,7 +104,7 @@ internal sealed partial class MapEditorTab : UserControl
         roomTab = MakeTab(L.T("Room"), roomPage, "The room: its name, type and weight, the wall, the doors and the neighbors the generator could hang on a door.");
         roomsTab = MakeTab(L.T("Rooms"), roomsPage, "The rooms of the dungeon: each one has an area, wakes up by a rule and holds groups of enemies and waves.");
         unitsTab = MakeTab(L.T("Units"), typesPage, "The unit types of this map: a game unit plus what the map changes (health, AI, what it leaves when it dies).");
-        selectionTab = MakeTab(L.T("Selection"), selectionPage, "The enemies selected on the map, one by one: which unit, room, position, delay, bullet limit and a second unit on the same spot. The tab is here only while enemies are selected.");
+        selectionTab = MakeTab(L.T("Selection"), selectionPage, "The enemies selected on the map, one by one: which unit, room, position, delay, how long it takes to fly in, bullet limit and a second unit on the same spot. The tab is here only while enemies are selected.");
         ThemedTabControl.SetTone(selectionTab, () => ToolIcons.Tone(ToolGroup.Content));
         gatesTab = MakeTab(L.T("Gates"), gatesPage, "Gates that close the way until a condition is true.");
         pointsTab = MakeTab(L.T("Objects"), pointsPage, "Everything else placed on the map: points, areas, lines, routes, signs, checkpoints, invisible walls, decoration, floor pieces and buildings.");

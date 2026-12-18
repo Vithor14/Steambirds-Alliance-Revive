@@ -433,8 +433,9 @@
       "aggroRadius": 30,
       "miniboss": true,
       "note": "Deep Leviathan",
-      "ai": "dungeon_rescue_escortgoliath"
-    , "arrive": "v-"},
+      "ai": "dungeon_rescue_escortgoliath",
+      "arrive": "v-"
+    },
     "escorttrain1": {
       "name": "Stone Worm",
       "template": "escorttrain1",
@@ -597,9 +598,7 @@
       "room": "Entrance",
       "area": "Entrance",
       "wakes": "onEnter",
-      "enemies": [
-        {"type": "escortgrunt1fat_steel_borer", "pos": [{"u": -1.5, "v": -244.5, "rot": 135, "delay": 8}]}
-      ],
+      "enemies": [],
       "line": "Entrance"
     },
     {
@@ -610,8 +609,8 @@
         {
           "type": "escortturret",
           "pos": [
-            {"u": -2, "v": -304.5, "rot": 45, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}},
-            {"u": 5, "v": -304.5, "rot": 225, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}}
+            {"u": -2, "v": -304.5, "rot": 45, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 1.5},
+            {"u": 5, "v": -304.5, "rot": 225, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 1.5}
           ]
         }
       ],
@@ -622,27 +621,45 @@
       "area": "cave_1",
       "wakes": "drill",
       "enemies": [
-        {"type": "escortbomb", "pos": [{"u": -1, "v": -283.5, "rot": 135}, {"u": 4, "v": -283.5, "rot": 135}, {"u": 1.5, "v": -280, "rot": 135}]},
+        {
+          "type": "escortbomb",
+          "pos": [
+            {"u": -1, "v": -283.5, "rot": 135},
+            {"u": 4, "v": -283.5, "rot": 135},
+            {"u": 1.5, "v": -280, "rot": 135}
+          ]
+        },
         {
           "type": "escortturret",
           "pos": [
-            {"u": -5, "v": -274.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}},
-            {"u": 8, "v": -274.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}}
+            {"u": -5, "v": -274.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 4.5},
+            {"u": 8, "v": -274.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 4.5}
           ]
         },
         {
           "type": "escortgrunt1",
           "pos": [
-            {"u": -4, "v": -274.5, "rot": 135},
-            {"u": -1, "v": -274.5, "rot": 135},
-            {"u": -1.5, "v": -273, "rot": 135},
-            {"u": -3.5, "v": -273, "rot": 135},
-            {"u": 4, "v": -272, "rot": 135, "delay": 10},
-            {"u": 7, "v": -272, "rot": 135, "delay": 10}
+            {"u": -4, "v": -274.5, "rot": 135, "delay": 11.5},
+            {"u": -1, "v": -274.5, "rot": 135, "delay": 11.5},
+            {"u": -1.5, "v": -273, "rot": 135, "delay": 13},
+            {"u": -3.5, "v": -273, "rot": 135, "delay": 13},
+            {"u": 4, "v": -272, "rot": 135, "delay": 14},
+            {"u": 7, "v": -272, "rot": 135, "delay": 14}
           ]
         },
-        {"type": "escortgrunt1fat_steel_borer", "pos": [{"u": 5.5, "v": -272, "rot": 135, "delay": 10}]},
-        {"type": "escortspotter1", "pos": [{"u": -5, "v": -277.5, "rot": 315, "delay": 10}, {"u": 8, "v": -277.5, "rot": 315, "delay": 10}]}
+        {
+          "type": "escortgrunt1fat_steel_borer",
+          "pos": [
+            {"u": 5.5, "v": -272, "rot": 135, "delay": 14}
+          ]
+        },
+        {
+          "type": "escortspotter1",
+          "pos": [
+            {"u": -4, "v": -277.5, "rot": 315, "delay": 16.5},
+            {"u": 7, "v": -277.5, "rot": 315, "delay": 16.5}
+          ]
+        }
       ],
       "line": "cave_1"
     },
@@ -653,7 +670,11 @@
       "enemies": [
         {
           "type": "escortbomb",
-          "pos": [{"u": 1.5, "v": -256.5, "rot": 135, "delay": 4}, {"u": -1, "v": -253.5, "rot": 135, "delay": 4}, {"u": 4, "v": -253.5, "rot": 135, "delay": 4}]
+          "pos": [
+            {"u": 1.5, "v": -256.5, "rot": 135, "delay": 1.5},
+            {"u": -1, "v": -253.5, "rot": 135, "delay": 4.5},
+            {"u": 4, "v": -253.5, "rot": 135, "delay": 4.5}
+          ]
         },
         {
           "type": "escortturret",
@@ -665,17 +686,28 @@
         {
           "type": "escortgrunt1",
           "pos": [
-            {"u": 2.5, "v": -258, "rot": 135, "delay": 4},
-            {"u": 6.5, "v": -258, "rot": 135, "delay": 4},
-            {"u": 3.5, "v": -256.5, "rot": 135, "delay": 4},
-            {"u": 5.5, "v": -256.5, "rot": 135, "delay": 4},
-            {"u": -2.5, "v": -249, "rot": 135, "delay": 6},
-            {"u": -0.5, "v": -249, "rot": 135, "delay": 6},
-            {"u": -2.5, "v": -247, "rot": 135, "delay": 6},
-            {"u": -0.5, "v": -247, "rot": 135, "delay": 6}
+            {"u": 2.5, "v": -258, "rot": 135, "delay": 7},
+            {"u": 6.5, "v": -258, "rot": 135, "delay": 7},
+            {"u": 3.5, "v": -256.5, "rot": 135, "delay": 8.5},
+            {"u": 5.5, "v": -256.5, "rot": 135, "delay": 8.5},
+            {"u": -2.5, "v": -249, "rot": 135, "delay": 16},
+            {"u": -0.5, "v": -249, "rot": 135, "delay": 16},
+            {"u": -2.5, "v": -247, "rot": 135, "delay": 18},
+            {"u": -0.5, "v": -247, "rot": 135, "delay": 18}
           ]
         },
-        {"type": "escorthealdrone", "pos": [{"u": 16.5, "v": -268.5, "rot": 225}]}
+        {
+          "type": "escorthealdrone",
+          "pos": [
+            {"u": 16.5, "v": -268.5, "rot": 225}
+          ]
+        },
+        {
+          "type": "escortgrunt1fat_steel_borer",
+          "pos": [
+            {"u": -1.5, "v": -244.5, "rot": 135, "delay": 20.5}
+          ]
+        }
       ]
     },
     {
@@ -683,7 +715,12 @@
       "area": "checkpoint_1",
       "wakes": "onEnter",
       "enemies": [
-        {"type": "escorthealdrone", "pos": [{"u": -4.5, "v": -232.5, "rot": 45}]}
+        {
+          "type": "escorthealdrone",
+          "pos": [
+            {"u": -4.5, "v": -232.5, "rot": 45}
+          ]
+        }
       ],
       "line": "checkpoint_1"
     },
@@ -692,79 +729,100 @@
       "area": "cave_2",
       "wakes": "drill",
       "enemies": [
-        {"type": "escorthealdrone", "pos": [{"u": 19.5, "v": -202.5, "rot": 225}]},
+        {
+          "type": "escorthealdrone",
+          "pos": [
+            {"u": 19.5, "v": -202.5, "rot": 225}
+          ]
+        },
         {
           "type": "escortturret",
           "pos": [
             {"u": -5, "v": -217.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}},
             {"u": 8, "v": -217.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}},
-            {"u": -5, "v": -203.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}},
-            {"u": 8, "v": -203.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}},
-            {"u": -8, "v": -190.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 30},
-            {"u": -8, "v": -188.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 30},
-            {"u": -8, "v": -192.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 30},
-            {"u": 11, "v": -192.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 30},
-            {"u": 11, "v": -188.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 30},
-            {"u": 11, "v": -190.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 30}
+            {"u": -5, "v": -203.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 9.5},
+            {"u": 8, "v": -203.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 9.5},
+            {"u": -8, "v": -190.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 22.5},
+            {"u": -8, "v": -188.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 24.5},
+            {"u": -8, "v": -192.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 20.5},
+            {"u": 11, "v": -192.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 20.5},
+            {"u": 11, "v": -188.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 24.5},
+            {"u": 11, "v": -190.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 22.5}
           ]
         },
         {
           "type": "escortbomb",
           "pos": [
-            {"u": 2.5, "v": -213, "rot": 135, "delay": 2},
-            {"u": 2.5, "v": -209.5, "rot": 135, "delay": 2},
-            {"u": 0.5, "v": -211, "rot": 135, "delay": 2},
-            {"u": 2.5, "v": -202, "rot": 135, "delay": 18},
-            {"u": 0.5, "v": -200.5, "rot": 135, "delay": 18},
-            {"u": 2.5, "v": -199, "rot": 135, "delay": 18},
-            {"u": 0.5, "v": -193.5, "rot": 135, "delay": 18},
-            {"u": 0.5, "v": -190.5, "rot": 135, "delay": 18},
-            {"u": 2, "v": -190, "rot": 135, "delay": 18},
-            {"u": 3.5, "v": -191, "rot": 135, "delay": 18},
-            {"u": 3, "v": -192.5, "rot": 135, "delay": 18},
-            {"u": -1, "v": -191.5, "rot": 135, "delay": 18},
-            {"u": 2.5, "v": -187.5, "rot": 135, "delay": 18},
-            {"u": 0.5, "v": -188, "rot": 135, "delay": 18},
-            {"u": 1.5, "v": -192, "rot": 135, "delay": 18}
+            {"u": -0.5, "v": -213.5, "rot": 135},
+            {"u": 0, "v": -209, "rot": 135, "delay": 4},
+            {"u": 4, "v": -211.5, "rot": 135, "delay": 1.5},
+            {"u": 2.5, "v": -202, "rot": 135, "delay": 11},
+            {"u": 0.5, "v": -200.5, "rot": 135, "delay": 12.5},
+            {"u": 2.5, "v": -199, "rot": 135, "delay": 14},
+            {"u": -0.5, "v": -193.5, "rot": 135, "delay": 19.5},
+            {"u": -0.5, "v": -190, "rot": 135, "delay": 23},
+            {"u": 2.5, "v": -190, "rot": 135, "delay": 23},
+            {"u": 5.5, "v": -191, "rot": 135, "delay": 22},
+            {"u": 3.5, "v": -194.5, "rot": 135, "delay": 18.5},
+            {"u": -2, "v": -191.5, "rot": 135, "delay": 21.5},
+            {"u": 3, "v": -187, "rot": 135, "delay": 26},
+            {"u": 0, "v": -187.5, "rot": 135, "delay": 25.5},
+            {"u": 2, "v": -192.5, "rot": 135, "delay": 20.5}
           ]
         },
         {
           "type": "escortgrunt1",
           "pos": [
-            {"u": -4, "v": -217.5, "rot": 135},
-            {"u": -2, "v": -217.5, "rot": 135},
-            {"u": 6.5, "v": -217.5, "rot": 135, "delay": 1},
-            {"u": 5, "v": -217.5, "rot": 135, "delay": 1},
-            {"u": 5, "v": -216, "rot": 135, "delay": 1},
-            {"u": 6.5, "v": -216, "rot": 135, "delay": 1},
-            {"u": 4.5, "v": -207.5, "rot": 135, "delay": 12},
-            {"u": 6.5, "v": -207.5, "rot": 135, "delay": 12},
-            {"u": 4.5, "v": -206, "rot": 135, "delay": 12},
-            {"u": 6.5, "v": -206, "rot": 135, "delay": 12},
-            {"u": -3.5, "v": -203.5, "rot": 135, "delay": 16},
-            {"u": -3, "v": -202, "rot": 135, "delay": 16},
-            {"u": -1, "v": -202, "rot": 135, "delay": 16},
-            {"u": -0.5, "v": -203.5, "rot": 135, "delay": 16},
-            {"u": 2.5, "v": -188.5, "rot": 135, "delay": 46},
-            {"u": 4, "v": -188.5, "rot": 135, "delay": 36},
-            {"u": 5.5, "v": -188.5, "rot": 135, "delay": 46},
-            {"u": 7, "v": -188.5, "rot": 135, "delay": 36},
-            {"u": 1, "v": -188.5, "rot": 135, "delay": 36},
-            {"u": -0.5, "v": -188.5, "rot": 135, "delay": 46},
-            {"u": -2, "v": -188.5, "rot": 135, "delay": 36},
-            {"u": -3.5, "v": -188.5, "rot": 135, "delay": 46}
+            {"u": -4, "v": -217.5, "rot": 135, "delay": 2.5},
+            {"u": -2, "v": -217.5, "rot": 135, "delay": 2.5},
+            {"u": 6.5, "v": -217.5, "rot": 135, "delay": 2.5},
+            {"u": 5, "v": -217.5, "rot": 135, "delay": 2.5},
+            {"u": 5, "v": -216, "rot": 135, "delay": 4},
+            {"u": 6.5, "v": -216, "rot": 135, "delay": 4},
+            {"u": 4.5, "v": -201.5, "rot": 135, "delay": 18.5},
+            {"u": 6.5, "v": -201.5, "rot": 135, "delay": 18.5},
+            {"u": 4.5, "v": -200, "rot": 135, "delay": 20},
+            {"u": 6.5, "v": -200, "rot": 135, "delay": 20},
+            {"u": -4, "v": -199, "rot": 135, "delay": 21},
+            {"u": -3.5, "v": -197.5, "rot": 135, "delay": 22.5},
+            {"u": -1.5, "v": -197.5, "rot": 135, "delay": 22.5},
+            {"u": -1, "v": -199, "rot": 135, "delay": 21},
+            {"u": 2.5, "v": -188.5, "rot": 135, "delay": 31.5},
+            {"u": 4, "v": -188.5, "rot": 135, "delay": 31.5},
+            {"u": 5.5, "v": -188.5, "rot": 135, "delay": 31.5},
+            {"u": 7, "v": -188.5, "rot": 135, "delay": 31.5},
+            {"u": 0.5, "v": -188.5, "rot": 135, "delay": 31.5},
+            {"u": -1, "v": -188.5, "rot": 135, "delay": 31.5},
+            {"u": -2.5, "v": -188.5, "rot": 135, "delay": 31.5},
+            {"u": -4, "v": -188.5, "rot": 135, "delay": 31.5},
+            {"u": -3.5, "v": -185, "rot": 135, "delay": 35},
+            {"u": -2.5, "v": -184, "rot": 135, "delay": 36},
+            {"u": -1.5, "v": -185, "rot": 135, "delay": 35},
+            {"u": -0.5, "v": -184, "rot": 135, "delay": 36},
+            {"u": 0.5, "v": -185, "rot": 135, "delay": 35},
+            {"u": 2.5, "v": -185, "rot": 135, "delay": 35},
+            {"u": 3.5, "v": -184, "rot": 135, "delay": 36},
+            {"u": 4.5, "v": -185, "rot": 135, "delay": 35},
+            {"u": 5.5, "v": -184, "rot": 135, "delay": 36},
+            {"u": 6.5, "v": -185, "rot": 135, "delay": 35}
           ]
         },
         {
           "type": "escortgrunt1fat_steel_borer",
           "pos": [
-            {"u": -3, "v": -217.5, "rot": 135},
-            {"u": 5.5, "v": -205, "rot": 135, "delay": 13},
-            {"u": -2, "v": -200.5, "rot": 135, "delay": 6},
-            {"u": -1.5, "v": -181.5, "rot": 135, "delay": 50}
+            {"u": -3, "v": -217.5, "rot": 135, "delay": 2.5},
+            {"u": 5.5, "v": -199, "rot": 135, "delay": 21},
+            {"u": -2.5, "v": -196, "rot": 135, "delay": 24},
+            {"u": -1.5, "v": -181.5, "rot": 135, "delay": 38.5}
           ]
         },
-        {"type": "escortspotter1", "pos": [{"u": -2.5, "v": -203.5, "rot": 315, "delay": 22}, {"u": 5.5, "v": -203.5, "rot": 315, "delay": 22}]}
+        {
+          "type": "escortspotter1",
+          "pos": [
+            {"u": -2.5, "v": -203.5, "rot": 315, "delay": 24.5},
+            {"u": 5.5, "v": -203.5, "rot": 315, "delay": 24.5}
+          ]
+        }
       ],
       "line": "cave_2",
       "miniboss": false
@@ -774,8 +832,18 @@
       "area": "checkpoint_2",
       "wakes": "onEnter",
       "enemies": [
-        {"type": "escortdungeontreasure", "pos": [{"u": 7.5, "v": -172.5, "rot": 135}]},
-        {"type": "escorthealdrone", "pos": [{"u": -4.5, "v": -172.5, "rot": 45}]}
+        {
+          "type": "escortdungeontreasure",
+          "pos": [
+            {"u": 7.5, "v": -172.5, "rot": 135}
+          ]
+        },
+        {
+          "type": "escorthealdrone",
+          "pos": [
+            {"u": -4.5, "v": -172.5, "rot": 45}
+          ]
+        }
       ],
       "line": "checkpoint_2"
     },
@@ -786,59 +854,82 @@
       "enemies": [
         {
           "type": "escortbomb",
-          "pos": [{"u": -0.5, "v": -124, "rot": 135, "delay": 40}, {"u": 3, "v": -126, "rot": 135, "delay": 40}, {"u": 3, "v": -122, "rot": 135, "delay": 40}]
+          "pos": [
+            {"u": -0.5, "v": -124, "rot": 135, "delay": 23},
+            {"u": 3, "v": -126, "rot": 135, "delay": 21},
+            {"u": 3, "v": -122, "rot": 135, "delay": 25}
+          ]
         },
         {
           "type": "escortturret",
           "pos": [
             {"u": -5, "v": -151.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}},
             {"u": 8, "v": -151.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}},
-            {"u": -5, "v": -139.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 10},
-            {"u": 8, "v": -139.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 10},
-            {"u": -5, "v": -127.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 40},
-            {"u": 8, "v": -127.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 40}
+            {"u": -5, "v": -139.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 7.5},
+            {"u": 8, "v": -139.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 7.5},
+            {"u": -5, "v": -127.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 19.5},
+            {"u": 8, "v": -127.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 19.5}
           ]
         },
         {
           "type": "escortturretstrong",
           "pos": [
-            {"u": -5, "v": -112.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 40},
-            {"u": -5, "v": -118.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 40},
-            {"u": 8, "v": -118.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 40},
-            {"u": 8, "v": -112.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 40}
+            {"u": -5, "v": -112.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 34.5},
+            {"u": -5, "v": -118.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 28.5},
+            {"u": 8, "v": -118.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 28.5},
+            {"u": 8, "v": -112.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 34.5}
           ]
         },
-        {"type": "escorthealdrone", "pos": [{"u": 19.5, "v": -106.5, "rot": 225}]},
+        {
+          "type": "escorthealdrone",
+          "pos": [
+            {"u": 19.5, "v": -106.5, "rot": 225}
+          ]
+        },
         {
           "type": "escortgrunt1",
           "pos": [
-            {"u": -2, "v": -142, "rot": 135, "delay": 14},
-            {"u": -0.5, "v": -142, "rot": 135, "delay": 14},
-            {"u": -0.5, "v": -140.5, "rot": 135, "delay": 14},
-            {"u": 2, "v": -144, "rot": 135, "delay": 12},
-            {"u": 3.5, "v": -144, "rot": 135, "delay": 12},
-            {"u": 5, "v": -144, "rot": 135, "delay": 12},
-            {"u": 6.5, "v": -144, "rot": 135, "delay": 12},
-            {"u": -2, "v": -140.5, "rot": 135, "delay": 14},
-            {"u": -3.5, "v": -118.5, "rot": 135, "delay": 50},
-            {"u": -2, "v": -118.5, "rot": 135, "delay": 50},
-            {"u": -0.5, "v": -118.5, "rot": 135, "delay": 50},
-            {"u": 1, "v": -118.5, "rot": 135, "delay": 50},
-            {"u": 2, "v": -118.5, "rot": 135, "delay": 50},
-            {"u": 3.5, "v": -118.5, "rot": 135, "delay": 50},
-            {"u": 5, "v": -118.5, "rot": 135, "delay": 50},
-            {"u": 6.5, "v": -118.5, "rot": 135, "delay": 50},
-            {"u": -3, "v": -104, "rot": 135, "delay": 70},
-            {"u": -2, "v": -105, "rot": 135, "delay": 70},
-            {"u": -1, "v": -104, "rot": 135, "delay": 70},
-            {"u": 0, "v": -103, "rot": 135, "delay": 70},
-            {"u": 3, "v": -103, "rot": 135, "delay": 70},
-            {"u": 4, "v": -104, "rot": 135, "delay": 70},
-            {"u": 5, "v": -103, "rot": 135, "delay": 70},
-            {"u": 6, "v": -102, "rot": 135, "delay": 70}
+            {"u": -2, "v": -142, "rot": 135, "delay": 12},
+            {"u": -0.5, "v": -142, "rot": 135, "delay": 12},
+            {"u": -0.5, "v": -140.5, "rot": 135, "delay": 13.5},
+            {"u": 2, "v": -144, "rot": 135, "delay": 10},
+            {"u": 3.5, "v": -144, "rot": 135, "delay": 10},
+            {"u": 5, "v": -144, "rot": 135, "delay": 10},
+            {"u": 6.5, "v": -144, "rot": 135, "delay": 10},
+            {"u": -2, "v": -140.5, "rot": 135, "delay": 13.5},
+            {"u": -3.5, "v": -117.5, "rot": 135, "delay": 36.5},
+            {"u": -2, "v": -119, "rot": 135, "delay": 35},
+            {"u": -0.5, "v": -117.5, "rot": 135, "delay": 36.5},
+            {"u": 6.5, "v": -120, "rot": 135, "delay": 34},
+            {"u": 5, "v": -120, "rot": 135, "delay": 34},
+            {"u": 5, "v": -118.5, "rot": 135, "delay": 35.5},
+            {"u": 6.5, "v": -118.5, "rot": 135, "delay": 35.5},
+            {"u": -3, "v": -104, "rot": 135, "delay": 50},
+            {"u": -2, "v": -105, "rot": 135, "delay": 49},
+            {"u": -1, "v": -104, "rot": 135, "delay": 50},
+            {"u": 0, "v": -103, "rot": 135, "delay": 51},
+            {"u": 3, "v": -103, "rot": 135, "delay": 51},
+            {"u": 4, "v": -104, "rot": 135, "delay": 50},
+            {"u": 5, "v": -103, "rot": 135, "delay": 51},
+            {"u": 6, "v": -102, "rot": 135, "delay": 52},
+            {"u": 6, "v": -116.5, "rot": 135, "delay": 37.5},
+            {"u": 4.5, "v": -115.5, "rot": 135, "delay": 38.5},
+            {"u": 7.5, "v": -115.5, "rot": 135, "delay": 38.5},
+            {"u": 0.5, "v": -115, "rot": 135, "delay": 39},
+            {"u": -1, "v": -115, "rot": 135, "delay": 39},
+            {"u": -2.5, "v": -115, "rot": 135, "delay": 39},
+            {"u": 2, "v": -115, "rot": 135, "delay": 39}
           ]
         },
-        {"type": "escortgrunt1fat_steel_borer", "pos": [{"u": 4.5, "v": -136.5, "rot": 135, "delay": 18}, {"u": -1.5, "v": -136, "rot": 135, "delay": 18}]}
+        {
+          "type": "escortgrunt1fat_steel_borer",
+          "pos": [
+            {"u": 4.5, "v": -136.5, "rot": 135, "delay": 17.5},
+            {"u": -1.5, "v": -136, "rot": 135, "delay": 18},
+            {"u": -2, "v": -117, "rot": 135, "delay": 37},
+            {"u": 6, "v": -114.5, "rot": 135, "delay": 39.5}
+          ]
+        }
       ],
       "line": "cave_3"
     },
@@ -847,8 +938,18 @@
       "area": "checkpoint_3",
       "wakes": "onEnter",
       "enemies": [
-        {"type": "escorthealdrone", "pos": [{"u": -4.5, "v": -94.5, "rot": 45}]},
-        {"type": "escortdungeontreasure2", "pos": [{"u": 7.5, "v": -94.5, "rot": 135}]}
+        {
+          "type": "escorthealdrone",
+          "pos": [
+            {"u": -4.5, "v": -94.5, "rot": 45}
+          ]
+        },
+        {
+          "type": "escortdungeontreasure2",
+          "pos": [
+            {"u": 7.5, "v": -94.5, "rot": 135}
+          ]
+        }
       ],
       "line": "checkpoint_3"
     },
@@ -860,99 +961,130 @@
         {
           "type": "escortturret",
           "pos": [
-            {"u": -8, "v": -58.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}},
-            {"u": 11, "v": -58.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}},
-            {"u": -8, "v": -40.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 45},
-            {"u": 11, "v": -40.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 45},
-            {"u": -8.5, "v": -22.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 80},
-            {"u": 11.5, "v": -22.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 80}
+            {"u": -8, "v": -58.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 10.5},
+            {"u": 11, "v": -58.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 10.5},
+            {"u": -8, "v": -40.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 28.5},
+            {"u": 11, "v": -40.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 28.5},
+            {"u": -8.5, "v": -22.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 46.5},
+            {"u": 11.5, "v": -22.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 46.5}
           ]
         },
-        {"type": "escorthealdrone", "pos": [{"u": -13.5, "v": -40.5, "rot": 45}, {"u": 16.5, "v": -58.5, "rot": 225}]},
+        {
+          "type": "escorthealdrone",
+          "pos": [
+            {"u": -13.5, "v": -40.5, "rot": 45},
+            {"u": 16.5, "v": -58.5, "rot": 225}
+          ]
+        },
         {
           "type": "escortbomb",
           "pos": [
-            {"u": 1.5, "v": -63.5, "rot": 135},
-            {"u": -3, "v": -68.5, "rot": 135},
-            {"u": 6, "v": -68.5, "rot": 135},
-            {"u": -2.5, "v": -57, "rot": 135, "delay": 35},
-            {"u": -1, "v": -57, "rot": 135, "delay": 35},
-            {"u": 0, "v": -58.5, "rot": 135, "delay": 35},
-            {"u": 3, "v": -58.5, "rot": 135, "delay": 35},
-            {"u": 4, "v": -57, "rot": 135, "delay": 35},
-            {"u": 5.5, "v": -57, "rot": 135, "delay": 35},
-            {"u": -1, "v": -49.5, "rot": 135, "delay": 40},
-            {"u": 4, "v": -49.5, "rot": 135, "delay": 40},
-            {"u": 1.5, "v": -46, "rot": 135, "delay": 40},
-            {"u": -1, "v": -36, "rot": 135, "delay": 60},
-            {"u": 4.5, "v": -36, "rot": 135, "delay": 60},
-            {"u": 1.5, "v": -32, "rot": 135, "delay": 75},
-            {"u": -1.5, "v": -24.5, "rot": 135, "delay": 80},
-            {"u": 0.5, "v": -25.5, "rot": 135, "delay": 80},
-            {"u": 2.5, "v": -23.5, "rot": 135, "delay": 80},
-            {"u": 0.5, "v": -23, "rot": 135, "delay": 80},
-            {"u": 2.5, "v": -26.5, "rot": 135, "delay": 80},
-            {"u": 4.5, "v": -24.5, "rot": 135, "delay": 80}
+            {"u": 1.5, "v": -63.5, "rot": 135, "delay": 5.5},
+            {"u": -2, "v": -68.5, "rot": 135, "delay": 0.5},
+            {"u": 4, "v": -68.5, "rot": 135, "delay": 0.5},
+            {"u": -2.5, "v": -57, "rot": 135, "delay": 12},
+            {"u": -1, "v": -57, "rot": 135, "delay": 12},
+            {"u": 0, "v": -58.5, "rot": 135, "delay": 10.5},
+            {"u": 3, "v": -58.5, "rot": 135, "delay": 10.5},
+            {"u": 4, "v": -57, "rot": 135, "delay": 12},
+            {"u": 5.5, "v": -57, "rot": 135, "delay": 12},
+            {"u": -1, "v": -49.5, "rot": 135, "delay": 19.5},
+            {"u": 4, "v": -49.5, "rot": 135, "delay": 19.5},
+            {"u": 1.5, "v": -46, "rot": 135, "delay": 23},
+            {"u": -1, "v": -36, "rot": 135, "delay": 33},
+            {"u": 4.5, "v": -36, "rot": 135, "delay": 33},
+            {"u": 1.5, "v": -32, "rot": 135, "delay": 37},
+            {"u": -1.5, "v": -24.5, "rot": 135, "delay": 44.5},
+            {"u": 0.5, "v": -25.5, "rot": 135, "delay": 43.5},
+            {"u": 2.5, "v": -23.5, "rot": 135, "delay": 45.5},
+            {"u": 0.5, "v": -23, "rot": 135, "delay": 46},
+            {"u": 2.5, "v": -26.5, "rot": 135, "delay": 42.5},
+            {"u": 4.5, "v": -24.5, "rot": 135, "delay": 44.5},
+            {"u": 1, "v": -73.5, "rot": 135},
+            {"u": 0, "v": -77.5, "rot": 135},
+            {"u": 3.5, "v": -76, "rot": 135}
           ]
         },
         {
           "type": "escortgrunt1",
           "pos": [
-            {"u": -2, "v": -69.5, "rot": 135, "delay": 5},
-            {"u": -0.5, "v": -69.5, "rot": 135, "delay": 5},
-            {"u": -2, "v": -71, "rot": 135, "delay": 5},
-            {"u": -0.5, "v": -71, "rot": 135, "delay": 5},
-            {"u": 4, "v": -71.5, "rot": 135, "delay": 10},
-            {"u": 3, "v": -70.5, "rot": 135, "delay": 10},
-            {"u": 5, "v": -70.5, "rot": 135, "delay": 10},
-            {"u": -8, "v": -60.5, "rot": 135, "delay": 25},
-            {"u": -9, "v": -60.5, "rot": 135, "delay": 25},
-            {"u": -7, "v": -60.5, "rot": 135, "delay": 25},
-            {"u": -6, "v": -60.5, "rot": 135, "delay": 25},
-            {"u": -5.5, "v": -57, "rot": 135, "delay": 35},
-            {"u": -4.5, "v": -58, "rot": 135, "delay": 35},
-            {"u": -3.5, "v": -57, "rot": 135, "delay": 35},
-            {"u": -2.5, "v": -56, "rot": 135, "delay": 35},
-            {"u": 2.5, "v": -46, "rot": 135, "delay": 40},
-            {"u": 4.5, "v": -46, "rot": 135, "delay": 40},
-            {"u": 11, "v": -40.5, "rot": 135, "delay": 45},
-            {"u": 10, "v": -40.5, "rot": 135, "delay": 45},
-            {"u": 9, "v": -40.5, "rot": 135, "delay": 45},
-            {"u": 8, "v": -40.5, "rot": 135, "delay": 45},
-            {"u": 7.5, "v": -38, "rot": 135, "delay": 60},
-            {"u": 6.5, "v": -37, "rot": 135, "delay": 60},
-            {"u": 8.5, "v": -37, "rot": 135, "delay": 60},
-            {"u": 4.5, "v": -36.5, "rot": 135, "delay": 60},
-            {"u": 3.5, "v": -37.5, "rot": 135, "delay": 60},
-            {"u": 2.5, "v": -38.5, "rot": 135, "delay": 60},
-            {"u": 1.5, "v": -37.5, "rot": 135, "delay": 60},
-            {"u": 8, "v": -29, "rot": 135, "delay": 75},
-            {"u": 10, "v": -29, "rot": 135, "delay": 75},
-            {"u": -3, "v": -30, "rot": 135, "delay": 75},
-            {"u": -4, "v": -31, "rot": 135, "delay": 75},
-            {"u": -5.5, "v": -30, "rot": 135, "delay": 75},
-            {"u": -2, "v": -29, "rot": 135, "delay": 75}
+            {"u": -1.5, "v": -70.5, "rot": 135, "delay": 5.5},
+            {"u": 0, "v": -70.5, "rot": 135, "delay": 5.5},
+            {"u": -1.5, "v": -72, "rot": 135, "delay": 4},
+            {"u": 0, "v": -72, "rot": 135, "delay": 4},
+            {"u": 3, "v": -70.5, "rot": 135, "delay": 5.5},
+            {"u": 5, "v": -70.5, "rot": 135, "delay": 5.5},
+            {"u": -3, "v": -62, "rot": 135, "delay": 14},
+            {"u": -4.5, "v": -62, "rot": 135, "delay": 14},
+            {"u": -1.5, "v": -62, "rot": 135, "delay": 14},
+            {"u": 0, "v": -62, "rot": 135, "delay": 14},
+            {"u": 4, "v": -61, "rot": 135, "delay": 15},
+            {"u": 5, "v": -62, "rot": 135, "delay": 14},
+            {"u": 6, "v": -61, "rot": 135, "delay": 15},
+            {"u": 2.5, "v": -46, "rot": 135, "delay": 30},
+            {"u": 4.5, "v": -46, "rot": 135, "delay": 30},
+            {"u": 5, "v": -40.5, "rot": 135, "delay": 35.5},
+            {"u": 2, "v": -40.5, "rot": 135, "delay": 35.5},
+            {"u": 1, "v": -40.5, "rot": 135, "delay": 35.5},
+            {"u": 0, "v": -40.5, "rot": 135, "delay": 35.5},
+            {"u": 7.5, "v": -38, "rot": 135, "delay": 38},
+            {"u": 6.5, "v": -37, "rot": 135, "delay": 39},
+            {"u": 8.5, "v": -37, "rot": 135, "delay": 39},
+            {"u": 4.5, "v": -36.5, "rot": 135, "delay": 39.5},
+            {"u": 3.5, "v": -37.5, "rot": 135, "delay": 38.5},
+            {"u": 2.5, "v": -38.5, "rot": 135, "delay": 37.5},
+            {"u": 1.5, "v": -37.5, "rot": 135, "delay": 38.5},
+            {"u": 8, "v": -29, "rot": 135, "delay": 47},
+            {"u": 10, "v": -29, "rot": 135, "delay": 47},
+            {"u": -3, "v": -30, "rot": 135, "delay": 46},
+            {"u": -4, "v": -31, "rot": 135, "delay": 45},
+            {"u": -5.5, "v": -30, "rot": 135, "delay": 46},
+            {"u": -2, "v": -29, "rot": 135, "delay": 47},
+            {"u": -2, "v": -66, "rot": 135, "delay": 10},
+            {"u": -4, "v": -66, "rot": 135, "delay": 10},
+            {"u": 3, "v": -66, "rot": 135, "delay": 10},
+            {"u": 4.5, "v": -66, "rot": 135, "delay": 10},
+            {"u": 6, "v": -66, "rot": 135, "delay": 10},
+            {"u": 7.5, "v": -66, "rot": 135, "delay": 10}
           ]
         },
         {
           "type": "escortgrunt1fat_steel_borer",
           "pos": [
-            {"u": 4, "v": -69.5, "rot": 135, "delay": 10},
-            {"u": -8, "v": -58.5, "rot": 135},
-            {"u": -5.5, "v": -55.5, "rot": 135, "delay": 35},
-            {"u": 3.5, "v": -47, "rot": 135, "delay": 40},
-            {"u": 7.5, "v": -36, "rot": 135, "delay": 60},
-            {"u": 9, "v": -33, "rot": 135, "delay": 70},
-            {"u": 9, "v": -30, "rot": 135, "delay": 75},
-            {"u": -1.5, "v": -24.5, "rot": 135, "delay": 100}
+            {"u": 4, "v": -71.5, "rot": 135, "delay": 4.5},
+            {"u": -5, "v": -58.5, "rot": 135, "delay": 17.5},
+            {"u": 5, "v": -60, "rot": 135, "delay": 16},
+            {"u": 3.5, "v": -47, "rot": 135, "delay": 29},
+            {"u": 7.5, "v": -36, "rot": 135, "delay": 40},
+            {"u": 9, "v": -33, "rot": 135, "delay": 43},
+            {"u": 9, "v": -30, "rot": 135, "delay": 46},
+            {"u": -1.5, "v": -24.5, "rot": 135, "delay": 51.5},
+            {"u": -3, "v": -67, "rot": 135, "delay": 9}
           ]
         },
         {
           "type": "escortspotter1",
-          "pos": [{"u": -1, "v": -75, "rot": 315}, {"u": 4, "v": -75, "rot": 315}, {"u": -3, "v": -73, "rot": 315}, {"u": 6, "v": -73, "rot": 315}]
+          "pos": [
+            {"u": -2.5, "v": -78, "rot": 315, "delay": 6},
+            {"u": 5.5, "v": -78, "rot": 315, "delay": 6},
+            {"u": -0.5, "v": -74, "rot": 315, "delay": 10},
+            {"u": 3.5, "v": -74, "rot": 315, "delay": 10}
+          ]
         },
-        {"type": "escortgoliath", "pos": [{"u": 11, "v": -72, "rot": 315}, {"u": -8, "v": -58.5, "rot": 315}]},
-        {"type": "escortspotter2", "pos": [{"u": 8.5, "v": -34.5, "rot": 315, "delay": 75}, {"u": -5.5, "v": -34.5, "rot": 315, "delay": 75}]}
+        {
+          "type": "escortgoliath",
+          "pos": [
+            {"u": 10, "v": -73.5, "rot": 315, "delay": 15},
+            {"u": -6.5, "v": -58.5, "rot": 315, "delay": 22}
+          ]
+        },
+        {
+          "type": "escortspotter2",
+          "pos": [
+            {"u": 8.5, "v": -34.5, "rot": 315, "delay": 49.5},
+            {"u": -5.5, "v": -34.5, "rot": 315, "delay": 49.5}
+          ]
+        }
       ],
       "line": "cave_4_miniboss_goliath",
       "miniboss": false
@@ -962,8 +1094,18 @@
       "area": "checkpoint_4",
       "wakes": "onEnter",
       "enemies": [
-        {"type": "escorthealdrone", "pos": [{"u": -4.5, "v": -7.5, "rot": 45}]},
-        {"type": "escortdungeontreasure2", "pos": [{"u": 7.5, "v": -7.5, "rot": 135}]}
+        {
+          "type": "escorthealdrone",
+          "pos": [
+            {"u": -4.5, "v": -7.5, "rot": 45}
+          ]
+        },
+        {
+          "type": "escortdungeontreasure2",
+          "pos": [
+            {"u": 7.5, "v": -7.5, "rot": 135}
+          ]
+        }
       ],
       "line": "checkpoint_4"
     },
@@ -975,31 +1117,59 @@
         {
           "type": "escortbomb",
           "pos": [
-            {"u": 4.5, "v": 72.5, "rot": 135, "delay": 50},
-            {"u": 2.5, "v": 72.5, "rot": 135, "delay": 50},
-            {"u": -2, "v": 70, "rot": 135, "delay": 50},
-            {"u": 0.5, "v": 70, "rot": 135, "delay": 50},
-            {"u": 4.5, "v": 67.5, "rot": 135, "delay": 50},
-            {"u": 2.5, "v": 67.5, "rot": 135, "delay": 50},
-            {"u": 4.5, "v": 55.5, "rot": 135, "delay": 40},
-            {"u": -1.5, "v": 52.5, "rot": 135, "delay": 40},
-            {"u": 4.5, "v": 50, "rot": 135, "delay": 40},
-            {"u": 1.5, "v": 40, "rot": 135, "delay": 20},
-            {"u": -1, "v": 35.5, "rot": 135, "delay": 25},
-            {"u": 4.5, "v": 35.5, "rot": 135, "delay": 25},
-            {"u": 1, "v": 27, "rot": 135, "delay": 10},
-            {"u": 0, "v": 25, "rot": 135, "delay": 10},
-            {"u": 0, "v": 23, "rot": 135, "delay": 10},
-            {"u": 3, "v": 21, "rot": 135, "delay": 10},
-            {"u": 4, "v": 23.5, "rot": 135, "delay": 15},
-            {"u": 3, "v": 25, "rot": 135, "delay": 15}
+            {"u": 4.5, "v": 72.5, "rot": 135, "delay": 54.5},
+            {"u": 2.5, "v": 72.5, "rot": 135, "delay": 54.5},
+            {"u": -2, "v": 70, "rot": 135, "delay": 52},
+            {"u": 0.5, "v": 70, "rot": 135, "delay": 52},
+            {"u": 4.5, "v": 67.5, "rot": 135, "delay": 49.5},
+            {"u": 2.5, "v": 67.5, "rot": 135, "delay": 49.5},
+            {"u": 4.5, "v": 55.5, "rot": 135, "delay": 37.5},
+            {"u": -1.5, "v": 52.5, "rot": 135, "delay": 34.5},
+            {"u": 4.5, "v": 50, "rot": 135, "delay": 32},
+            {"u": 1.5, "v": 40, "rot": 135, "delay": 22},
+            {"u": -1, "v": 35.5, "rot": 135, "delay": 17.5},
+            {"u": 4.5, "v": 35.5, "rot": 135, "delay": 17.5},
+            {"u": 1, "v": 27, "rot": 135, "delay": 9},
+            {"u": 0, "v": 25, "rot": 135, "delay": 7},
+            {"u": 0, "v": 23, "rot": 135, "delay": 5},
+            {"u": 3, "v": 21, "rot": 135, "delay": 3},
+            {"u": 4, "v": 23.5, "rot": 135, "delay": 5.5},
+            {"u": 3, "v": 25, "rot": 135, "delay": 7}
           ]
         },
-        {"type": "escorthealdrone", "pos": [{"u": 16.5, "v": 7.5, "rot": 45}, {"u": -16.5, "v": 55.5, "rot": 315}]},
-        {"type": "escorttrain1", "pos": [{"u": 16.5, "v": 22, "rot": 315, "delay": 5}]},
-        {"type": "escortgrunt2", "pos": [{"u": 10.5, "v": 10.5, "rot": 135}]},
-        {"type": "escortgrunt3", "pos": [{"u": -1.5, "v": 58.5, "rot": 135, "delay": 40}, {"u": 4.5, "v": 58.5, "rot": 135, "delay": 40}]},
-        {"type": "escortspotter1", "pos": [{"u": -1, "v": 36, "rot": 315, "delay": 25}, {"u": 4, "v": 36, "rot": 315, "delay": 25}]}
+        {
+          "type": "escorthealdrone",
+          "pos": [
+            {"u": 16.5, "v": 7.5, "rot": 45},
+            {"u": -16.5, "v": 55.5, "rot": 315}
+          ]
+        },
+        {
+          "type": "escorttrain1",
+          "pos": [
+            {"u": 16.5, "v": 22, "rot": 315, "delay": 5}
+          ]
+        },
+        {
+          "type": "escortgrunt2",
+          "pos": [
+            {"u": 10.5, "v": 10.5, "rot": 135}
+          ]
+        },
+        {
+          "type": "escortgrunt3",
+          "pos": [
+            {"u": -1.5, "v": 58.5, "rot": 135, "delay": 47.5},
+            {"u": 4.5, "v": 58.5, "rot": 135, "delay": 47.5}
+          ]
+        },
+        {
+          "type": "escortspotter1",
+          "pos": [
+            {"u": -1, "v": 36, "rot": 315, "delay": 33},
+            {"u": 4, "v": 36, "rot": 315, "delay": 33}
+          ]
+        }
       ],
       "line": "cave_5_stone_snake",
       "miniboss": false
@@ -1009,8 +1179,18 @@
       "area": "checkpoint_5",
       "wakes": "onEnter",
       "enemies": [
-        {"type": "escorthealdrone", "pos": [{"u": -4.5, "v": 94.5, "rot": 45}]},
-        {"type": "escortdungeontreasure2", "pos": [{"u": 7.5, "v": 94.5, "rot": 135}]}
+        {
+          "type": "escorthealdrone",
+          "pos": [
+            {"u": -4.5, "v": 94.5, "rot": 45}
+          ]
+        },
+        {
+          "type": "escortdungeontreasure2",
+          "pos": [
+            {"u": 7.5, "v": 94.5, "rot": 135}
+          ]
+        }
       ],
       "line": "checkpoint_5"
     },
@@ -1022,67 +1202,77 @@
         {
           "type": "escortturretstrong",
           "pos": [
-            {"u": -5, "v": 154.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 50},
-            {"u": 8, "v": 142.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 40},
-            {"u": -5, "v": 130.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}},
-            {"u": -11, "v": 166.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 60},
-            {"u": -8, "v": 172.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 60},
-            {"u": -11, "v": 178.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 60},
-            {"u": 14, "v": 178.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 60},
-            {"u": 11, "v": 172.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 60},
-            {"u": 14, "v": 166.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 60}
+            {"u": -5, "v": 154.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 40.5},
+            {"u": 8, "v": 142.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 28.5},
+            {"u": -5, "v": 130.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 16.5},
+            {"u": -11, "v": 166.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 52.5},
+            {"u": -8, "v": 172.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 58.5},
+            {"u": -11, "v": 178.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 64.5},
+            {"u": 14, "v": 178.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 64.5},
+            {"u": 11, "v": 172.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 58.5},
+            {"u": 14, "v": 166.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 52.5}
           ]
         },
         {
           "type": "escortturret",
           "pos": [
-            {"u": -5, "v": 112.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 10},
-            {"u": 8, "v": 112.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 10},
-            {"u": -5, "v": 127.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}},
-            {"u": -5, "v": 133.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}},
-            {"u": 8, "v": 139.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 40},
-            {"u": 8, "v": 145.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 40},
-            {"u": -5, "v": 151.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 50},
-            {"u": -5, "v": 157.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 50}
+            {"u": -5, "v": 112.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}},
+            {"u": 8, "v": 112.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}},
+            {"u": -5, "v": 127.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 13.5},
+            {"u": -5, "v": 133.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 19.5},
+            {"u": 8, "v": 139.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 25.5},
+            {"u": 8, "v": 145.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 31.5},
+            {"u": -5, "v": 151.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 37.5},
+            {"u": -5, "v": 157.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 43.5}
           ]
         },
-        {"type": "escorthealdrone", "pos": [{"u": -16.5, "v": 130.5, "rot": 315}, {"u": 19.5, "v": 130.5, "rot": 315}]},
+        {
+          "type": "escorthealdrone",
+          "pos": [
+            {"u": -16.5, "v": 130.5, "rot": 315},
+            {"u": 19.5, "v": 130.5, "rot": 315}
+          ]
+        },
         {
           "type": "escortbomb",
           "pos": [
-            {"u": 3.5, "v": 135, "rot": 135, "delay": 50},
-            {"u": 3.5, "v": 139.5, "rot": 135, "delay": 50},
-            {"u": -1, "v": 137, "rot": 135, "delay": 50},
-            {"u": -0.5, "v": 147.5, "rot": 135, "delay": 46},
-            {"u": -1, "v": 151, "rot": 135, "delay": 50},
-            {"u": 3, "v": 153, "rot": 135, "delay": 50},
-            {"u": 0, "v": 153, "rot": 135, "delay": 50},
-            {"u": 2, "v": 149, "rot": 135, "delay": 46},
-            {"u": 1.5, "v": 147.5, "rot": 135, "delay": 46},
-            {"u": 4.5, "v": 151.5, "rot": 135, "delay": 50},
-            {"u": 3.5, "v": 147.5, "rot": 135, "delay": 46},
-            {"u": -1, "v": 155, "rot": 135, "delay": 50},
-            {"u": -1.5, "v": 146, "rot": 135, "delay": 46},
-            {"u": 5, "v": 146, "rot": 135, "delay": 46},
-            {"u": 4, "v": 155, "rot": 135, "delay": 50}
+            {"u": 3.5, "v": 135, "rot": 135, "delay": 21},
+            {"u": 3.5, "v": 139.5, "rot": 135, "delay": 25.5},
+            {"u": -1, "v": 137, "rot": 135, "delay": 23},
+            {"u": -0.5, "v": 147.5, "rot": 135, "delay": 33.5},
+            {"u": -1, "v": 151, "rot": 135, "delay": 37},
+            {"u": 3, "v": 153, "rot": 135, "delay": 39},
+            {"u": 0, "v": 153, "rot": 135, "delay": 39},
+            {"u": 2, "v": 149, "rot": 135, "delay": 35},
+            {"u": 1.5, "v": 147.5, "rot": 135, "delay": 33.5},
+            {"u": 4.5, "v": 151.5, "rot": 135, "delay": 37.5},
+            {"u": 3.5, "v": 147.5, "rot": 135, "delay": 33.5},
+            {"u": -1, "v": 155, "rot": 135, "delay": 41},
+            {"u": -1.5, "v": 146, "rot": 135, "delay": 32},
+            {"u": 5, "v": 146, "rot": 135, "delay": 32},
+            {"u": 4, "v": 155, "rot": 135, "delay": 41}
           ]
         },
         {
           "type": "escortspotter2",
           "pos": [
-            {"u": -4, "v": 102, "rot": 315, "delay": 10},
-            {"u": -1.5, "v": 100.5, "rot": 315, "delay": 10},
-            {"u": 4.5, "v": 100.5, "rot": 315, "delay": 10},
-            {"u": 6.5, "v": 102, "rot": 315, "delay": 10},
-            {"u": -1, "v": 152.5, "rot": 315, "delay": 80},
-            {"u": 4, "v": 152.5, "rot": 315, "delay": 80},
-            {"u": -3.5, "v": 154.5, "rot": 315, "delay": 80},
-            {"u": 6.5, "v": 154.5, "rot": 315, "delay": 80}
+            {"u": -4, "v": 102, "rot": 315, "delay": 3},
+            {"u": -1.5, "v": 100.5, "rot": 315, "delay": 1.5},
+            {"u": 4.5, "v": 100.5, "rot": 315, "delay": 1.5},
+            {"u": 6.5, "v": 102, "rot": 315, "delay": 3},
+            {"u": -1, "v": 152.5, "rot": 315, "delay": 53.5},
+            {"u": 4, "v": 152.5, "rot": 315, "delay": 53.5},
+            {"u": -3.5, "v": 154.5, "rot": 315, "delay": 55.5},
+            {"u": 6.5, "v": 154.5, "rot": 315, "delay": 55.5}
           ]
         },
         {
           "type": "escortgrunt2fat",
-          "pos": [{"u": -3, "v": 114, "rot": 135, "delay": 10}, {"u": 3.5, "v": 131.5, "rot": 135, "delay": 30}, {"u": -0.5, "v": 143.5, "rot": 135}]
+          "pos": [
+            {"u": -3, "v": 114, "rot": 135, "delay": 7},
+            {"u": 3.5, "v": 131.5, "rot": 135, "delay": 24.5},
+            {"u": -0.5, "v": 143.5, "rot": 135, "delay": 36.5}
+          ]
         },
         {
           "type": "escortgrunt1",
@@ -1090,21 +1280,21 @@
             {"u": -4, "v": 117, "rot": 135, "delay": 10},
             {"u": -3, "v": 117, "rot": 135, "delay": 10},
             {"u": -2, "v": 117, "rot": 135, "delay": 10},
-            {"u": 3.5, "v": 128, "rot": 135, "delay": 30},
-            {"u": 2.5, "v": 129, "rot": 135, "delay": 30},
-            {"u": 4.5, "v": 129, "rot": 135, "delay": 30},
-            {"u": -0.5, "v": 140, "rot": 135, "delay": 50},
-            {"u": -1.5, "v": 141, "rot": 135, "delay": 50},
-            {"u": 0.5, "v": 141, "rot": 135, "delay": 50}
+            {"u": 3.5, "v": 128, "rot": 135, "delay": 21},
+            {"u": 2.5, "v": 129, "rot": 135, "delay": 22},
+            {"u": 4.5, "v": 129, "rot": 135, "delay": 22},
+            {"u": -0.5, "v": 140, "rot": 135, "delay": 33},
+            {"u": -1.5, "v": 141, "rot": 135, "delay": 34},
+            {"u": 0.5, "v": 141, "rot": 135, "delay": 34}
           ]
         },
         {
           "type": "escortgrunt3",
           "pos": [
-            {"u": -1.5, "v": 135, "rot": 135, "delay": 50},
-            {"u": 4.5, "v": 135, "rot": 135, "delay": 50},
-            {"u": -1.5, "v": 176, "rot": 135, "delay": 60},
-            {"u": 4.5, "v": 176, "rot": 135, "delay": 60}
+            {"u": -1.5, "v": 135, "rot": 135, "delay": 28},
+            {"u": 4.5, "v": 135, "rot": 135, "delay": 28},
+            {"u": -1.5, "v": 176, "rot": 135, "delay": 69},
+            {"u": 4.5, "v": 176, "rot": 135, "delay": 69}
           ]
         }
       ],
@@ -1115,8 +1305,18 @@
       "area": "checkpoint_6",
       "wakes": "onEnter",
       "enemies": [
-        {"type": "escorthealdrone", "pos": [{"u": -4.5, "v": 190.5, "rot": 45}]},
-        {"type": "escortdungeontreasure2", "pos": [{"u": 7.5, "v": 190.5, "rot": 135}]}
+        {
+          "type": "escorthealdrone",
+          "pos": [
+            {"u": -4.5, "v": 190.5, "rot": 45}
+          ]
+        },
+        {
+          "type": "escortdungeontreasure2",
+          "pos": [
+            {"u": 7.5, "v": 190.5, "rot": 135}
+          ]
+        }
       ],
       "line": "checkpoint_6"
     },
@@ -1128,14 +1328,14 @@
         {
           "type": "escortturretstrong",
           "pos": [
-            {"u": -3.5, "v": 223.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}},
-            {"u": 6.5, "v": 223.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}},
-            {"u": -3.5, "v": 247.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 25},
-            {"u": 6.5, "v": 247.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 25},
-            {"u": -3.5, "v": 283.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 50},
-            {"u": 6.5, "v": 283.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 50},
-            {"u": -3.5, "v": 271.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 50},
-            {"u": 6.5, "v": 271.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 50}
+            {"u": -3.5, "v": 223.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 7.5},
+            {"u": 6.5, "v": 223.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 7.5},
+            {"u": -3.5, "v": 247.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 31.5},
+            {"u": 6.5, "v": 247.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 31.5},
+            {"u": -3.5, "v": 283.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 67.5},
+            {"u": 6.5, "v": 283.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 67.5},
+            {"u": -3.5, "v": 271.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 55.5},
+            {"u": 6.5, "v": 271.5, "rot": 135, "also": {"type": "escortturretpillar", "rot": 180, "atStart": true}, "delay": 55.5}
           ]
         },
         {
@@ -1165,56 +1365,67 @@
         },
         {
           "type": "escorthealdrone",
-          "pos": [{"u": -16.5, "v": 266, "rot": 45}, {"u": -16.5, "v": 235.5, "rot": 45}, {"u": 19.5, "v": 235.5, "rot": 225}, {"u": 19.5, "v": 265.5, "rot": 225}]
+          "pos": [
+            {"u": -16.5, "v": 266, "rot": 45},
+            {"u": -16.5, "v": 235.5, "rot": 45},
+            {"u": 19.5, "v": 235.5, "rot": 225},
+            {"u": 19.5, "v": 265.5, "rot": 225}
+          ]
         },
         {
           "type": "escortbomb",
           "pos": [
-            {"u": 0, "v": 216, "rot": 135, "delay": 10},
-            {"u": 3, "v": 216, "rot": 135, "delay": 10},
-            {"u": 1.5, "v": 213, "rot": 135, "delay": 10},
-            {"u": 0, "v": 222, "rot": 135, "delay": 15},
-            {"u": 3, "v": 222, "rot": 135, "delay": 15},
-            {"u": 1.5, "v": 225, "rot": 135, "delay": 15},
-            {"u": 1.5, "v": 231, "rot": 135, "delay": 20},
-            {"u": 0, "v": 234, "rot": 135, "delay": 20},
-            {"u": 3, "v": 234, "rot": 135, "delay": 20},
-            {"u": 1.5, "v": 240, "rot": 135, "delay": 25},
-            {"u": 0, "v": 243, "rot": 135, "delay": 25},
-            {"u": 3, "v": 243, "rot": 135, "delay": 25},
-            {"u": 1.5, "v": 249, "rot": 135, "delay": 25},
-            {"u": 0, "v": 252, "rot": 135, "delay": 25},
-            {"u": 3, "v": 252, "rot": 135, "delay": 25},
-            {"u": 3, "v": 261, "rot": 135, "delay": 35},
-            {"u": 3, "v": 264, "rot": 135, "delay": 35},
-            {"u": 0, "v": 262.5, "rot": 135, "delay": 35},
-            {"u": 0, "v": 265.5, "rot": 135, "delay": 35},
-            {"u": 1.5, "v": 267, "rot": 135, "delay": 35},
-            {"u": 0, "v": 273, "rot": 135, "delay": 50},
-            {"u": 3, "v": 273, "rot": 135, "delay": 50},
-            {"u": 1.5, "v": 276, "rot": 135, "delay": 50},
-            {"u": 0, "v": 282, "rot": 135, "delay": 50},
-            {"u": 3, "v": 282, "rot": 135, "delay": 50},
-            {"u": 1.5, "v": 279, "rot": 135, "delay": 50}
+            {"u": 0, "v": 216, "rot": 135},
+            {"u": 3, "v": 216, "rot": 135},
+            {"u": 1.5, "v": 213, "rot": 135},
+            {"u": 0, "v": 222, "rot": 135, "delay": 6},
+            {"u": 3, "v": 222, "rot": 135, "delay": 6},
+            {"u": 1.5, "v": 225, "rot": 135, "delay": 9},
+            {"u": 1.5, "v": 231, "rot": 135, "delay": 15},
+            {"u": 0, "v": 234, "rot": 135, "delay": 18},
+            {"u": 3, "v": 234, "rot": 135, "delay": 18},
+            {"u": 1.5, "v": 240, "rot": 135, "delay": 24},
+            {"u": 0, "v": 243, "rot": 135, "delay": 27},
+            {"u": 3, "v": 243, "rot": 135, "delay": 27},
+            {"u": 1.5, "v": 249, "rot": 135, "delay": 33},
+            {"u": 0, "v": 252, "rot": 135, "delay": 36},
+            {"u": 3, "v": 252, "rot": 135, "delay": 36},
+            {"u": 3, "v": 261, "rot": 135, "delay": 45},
+            {"u": 3, "v": 264, "rot": 135, "delay": 48},
+            {"u": 0, "v": 262.5, "rot": 135, "delay": 46.5},
+            {"u": 0, "v": 265.5, "rot": 135, "delay": 49.5},
+            {"u": 1.5, "v": 267, "rot": 135, "delay": 51},
+            {"u": 0, "v": 273, "rot": 135, "delay": 57},
+            {"u": 3, "v": 273, "rot": 135, "delay": 57},
+            {"u": 1.5, "v": 276, "rot": 135, "delay": 60},
+            {"u": 0, "v": 282, "rot": 135, "delay": 66},
+            {"u": 3, "v": 282, "rot": 135, "delay": 66},
+            {"u": 1.5, "v": 279, "rot": 135, "delay": 63}
           ]
         },
         {
           "type": "escortgrunt3",
           "pos": [
-            {"u": -1.5, "v": 217.5, "rot": 135, "delay": 8},
-            {"u": 4.5, "v": 217.5, "rot": 135, "delay": 8},
-            {"u": -1.5, "v": 229.5, "rot": 135, "delay": 20},
-            {"u": 4.5, "v": 229.5, "rot": 135, "delay": 20}
+            {"u": -1.5, "v": 217.5, "rot": 135, "delay": 8.5},
+            {"u": 4.5, "v": 217.5, "rot": 135, "delay": 8.5},
+            {"u": -1.5, "v": 229.5, "rot": 135, "delay": 20.5},
+            {"u": 4.5, "v": 229.5, "rot": 135, "delay": 20.5}
           ]
         },
-        {"type": "escortspotter2", "pos": [{"u": -1.5, "v": 226.5, "rot": 315, "delay": 40}, {"u": 4.5, "v": 226.5, "rot": 315, "delay": 40}]},
+        {
+          "type": "escortspotter2",
+          "pos": [
+            {"u": -1.5, "v": 226.5, "rot": 315, "delay": 25.5},
+            {"u": 4.5, "v": 226.5, "rot": 315, "delay": 25.5}
+          ]
+        },
         {
           "type": "escortgrunt3_noxp",
           "pos": [
-            {"u": -1.5, "v": 253.5, "rot": 135, "delay": 40},
-            {"u": 4.5, "v": 253.5, "rot": 135, "delay": 40},
-            {"u": -1.5, "v": 265.5, "rot": 135, "delay": 60},
-            {"u": 4.5, "v": 265.5, "rot": 135, "delay": 60}
+            {"u": -1.5, "v": 253.5, "rot": 135, "delay": 44.5},
+            {"u": 4.5, "v": 253.5, "rot": 135, "delay": 44.5},
+            {"u": -1.5, "v": 265.5, "rot": 135, "delay": 56.5},
+            {"u": 4.5, "v": 265.5, "rot": 135, "delay": 56.5}
           ]
         }
       ],
@@ -1226,7 +1437,12 @@
       "area": "cave_7_guardian",
       "wakes": "drill",
       "enemies": [
-        {"type": "escortevilorb", "pos": [{"u": 1.5, "v": 209.5, "rot": 315, "maxBulletsPerSecond": -1}]}
+        {
+          "type": "escortevilorb",
+          "pos": [
+            {"u": 1.5, "v": 209.5, "rot": 315, "maxBulletsPerSecond": -1}
+          ]
+        }
       ],
       "line": "cave_7_guardian",
       "boss": true
@@ -1236,8 +1452,19 @@
       "area": "cavefinal_treasure_room",
       "wakes": "onEnter",
       "enemies": [
-        {"type": "escortdungeontreasure3", "pos": [{"u": 7.5, "v": 307.5, "rot": 135}]},
-        {"type": "escorthealdrone", "pos": [{"u": -1.5, "v": 301.5, "rot": 135}, {"u": 4.5, "v": 301.5, "rot": 135}]}
+        {
+          "type": "escortdungeontreasure3",
+          "pos": [
+            {"u": 7.5, "v": 307.5, "rot": 135}
+          ]
+        },
+        {
+          "type": "escorthealdrone",
+          "pos": [
+            {"u": -1.5, "v": 301.5, "rot": 135},
+            {"u": 4.5, "v": 301.5, "rot": 135}
+          ]
+        }
       ],
       "line": "cavefinal_treasure_room"
     }
