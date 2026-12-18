@@ -15,6 +15,9 @@ public static partial class Enemies
     // The nearest living unit of the type this one attacks, or null (then it looks at the pilots, as any unit).
     private static Enemy? TargetOf(Instance inst, Enemy enemy)
     {
+        // A repair drone's shots are the heal. While they are healing it looks at the drill, so it holds its
+        // distance and the gun aims at the ship. Before that (still waiting for a pilot) it looks at the pilots.
+        if (enemy.ShotHealPerSecond > 0f && DrillOf(inst) is Enemy drill) return drill;
         string wanted = enemy.Type.Attacks;
         if (wanted.Length == 0) return null;
         Enemy? best = null;

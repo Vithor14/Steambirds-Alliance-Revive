@@ -38,6 +38,8 @@ public static partial class DungeonServer
             !string.Equals(Enemies.TypeFlight(t), "idle", StringComparison.OrdinalIgnoreCase)));
         string group = counts ? room.Group : room.Extra;
 
+        // A grunt, spotter or mine that would pop on a pilot is shifted up the tunnel (+v), appearance and point together.
+        if (summonedBy == 0) ClearOfPilots(s, t, extras, ref x, ref y);
         bool arriving = TryArrivalStart(t, x, y, out float fromX, out float fromY);
         int id = Enemies.CreateFromScript(s.Server, s.Connection, Role, s.Data.Key(type), arriving ? fromX : x, arriving ? fromY : y,
             rotation, group, room.Area, null, now, log);
@@ -58,6 +60,41 @@ public static partial class DungeonServer
             NextSummonAt = now + (extras.PeriodicSummon?.Seconds ?? 0f)
         };
         return id;
+    }
+
+    // A flying-in unit or a mine of a drill map. Bosses stay where the map put them, and a turret stays on its tower.
+    private const float SpawnTooClose = 24f;
+    private const float SpawnAhead = 36f;
+
+    private static void ClearOfPilots(Session s, Enemies.EnemyType type, DungeonMapData.UnitExtras extras, ref float x, ref float y)
+    {
+        if (s.Drill == null || type.Team != 2 || type.Boss || extras.Miniboss || type.Invulnerable) return;
+        bool flies = SteambirdsShared.ArriveDirections.TryOffset(type.Arrive, out float du, out float dv);
+        if (!flies && !type.PassesWalls) return;
+
+        float ax = x;
+        float ay = y;
+        if (flies)
+        {
+            Ground.ToWorld(du / Ground.CellSize, dv / Ground.CellSize, out float ox, out float oy);
+            ax += ox;
+            ay += oy;
+        }
+
+        float shift = 0f;
+        foreach (NetConnection member in s.Members.ToList())
+        {
+            if (!Game.GetPlane(member.RemoteUniqueIdentifier, out float px, out float py, out bool alive, out _) || !alive) continue;
+            float dx = ax - px;
+            float dy = ay - py;
+            if (dx * dx + dy * dy > SpawnTooClose * SpawnTooClose) continue;
+            float along = (ay - ax) * MathF.Sqrt(0.5f);
+            float pilot = (py - px) * MathF.Sqrt(0.5f);
+            shift = MathF.Max(shift, pilot + SpawnAhead - along);
+        }
+        if (shift <= 0.5f) return;
+        x -= shift * MathF.Sqrt(0.5f);
+        y += shift * MathF.Sqrt(0.5f);
     }
 
     // Where a unit whose type has "arrive" appears: beside its point (x, y), on the side the type says (Shared\Maps\ArriveDirections.cs).

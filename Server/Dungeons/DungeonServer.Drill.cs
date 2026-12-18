@@ -16,11 +16,11 @@ using Lidgren.Network;
 //   - a repair drone (a type whose "target" is the drill) stays put until a pilot comes within drillHealCallRadius,
 //     then flies up to the drill and shoots it. The shots are what heal it. Each point restored costs the drone health,
 //     so it dies when that health is spent. When the drill is full, the drone flies to the start of the route and vanishes;
-//   - when it dies, the mission is lost: the death unit appears, and the players go back to the Nexus.
+//   - when it dies, the mission is lost: the death unit appears, and the players go back to the Nexus after 18 seconds.
 // What hurts it is in the map and the AI files: a type that "attacks" the drill and its "targetDamage" (Enemies.Target.cs).
 // Settings are numbers in the map's "values": drillDigSeconds (30), drillStartRadius (24, world units), drillStartDelay (5, seconds),
 // drillHealPerSecond (25) while its shots are hitting, drillHealCallRadius (4, the green circle detectionZoneFriendly_1),
-// drillHealRadius (how far from the drill it stops to shoot; cut down to stay inside the gun), drillHealCost (1 drone health per point restored).
+// drillHealRadius (the closest it may stand; it stops farther out, just inside the gun, so it does not ram the hull), drillHealCost (1 drone health per point restored).
 // Reconstruction: the original drill speed, dig time and stops are not in the game data; the speed is the unit's speed in the
 // game's config (1 unit per second), the rest are the numbers above.
 public static partial class DungeonServer
@@ -40,7 +40,7 @@ public static partial class DungeonServer
     private const float DrillAuraRadius = 4f;
     private const float DrillDefaultHealRadius = DrillAuraRadius;
     private const float DrillDefaultHealCallRadius = DrillAuraRadius;
-    private const double DrillFailDelay = 8.0;
+    private const double DrillFailDelay = 18.0;
 
     private sealed class DrillState
     {
@@ -359,10 +359,12 @@ public static partial class DungeonServer
                 continue;
             }
 
-            // Sit inside the gun's reach, on the side the drone is already on, and shoot. The gun's range is what
-            // decides a hit; this distance is only where it stops.
+            // Stop just inside the gun's reach, on the side the drone is already on, and shoot. A closer stop
+            // (the green circle is about 4) puts the drone inside the drill's hull, so it rams the ship instead
+            // of firing at it. The circle is still the closest it may stand when the gun reaches farther.
             float reach = Enemies.MountRange(s.Connection, t.Id, 0);
-            float stand = Math.Clamp(asked, 2f, Math.Max(2f, reach - 1.5f));
+            float outer = Math.Max(2f, reach - 1.5f);
+            float stand = Math.Min(Math.Max(asked, outer), Math.Max(2f, reach - 0.5f));
             float ox = dx - x;
             float oy = dy - y;
             float away = MathF.Sqrt(ox * ox + oy * oy);
