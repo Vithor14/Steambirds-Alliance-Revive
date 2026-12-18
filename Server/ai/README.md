@@ -218,6 +218,7 @@ any more). Fire rate and guns of a phase are the state's `fire.rateMult` / `fire
 | `legsDone` | this many zigzag dashes have finished in the state, a path has reached this many points, or a `steps` move has finished this many straight steps. It resets when the state starts |
 | `chance` | random: `value` is the probability per second |
 | `outsideRoom` | the unit is more than `value` units outside the room it was placed in (0 = as soon as it crosses the edge). A unit with no room (the open world) is never outside; the simulator uses a square of 30 by 30 units around where the unit was born |
+| `routeDone` | a route flown once (`routeStops`) has reached its last point and the unit has stopped there. False while it is still on the way, and for a unit that is not flying a route. It reads no `value`. The simulator never finishes a route |
 | `recentlyHealed` | the unit got health back, or gave health to another unit (a repair drone), in the last `value` seconds |
 | `signaled` | for a piece of a formation: the formation is telling it the word named in `signal` right now (a `signal` link of the formation file). With `"not": true` the signal stopped. It reads no `value` |
 

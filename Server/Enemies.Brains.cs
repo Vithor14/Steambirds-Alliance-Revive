@@ -133,6 +133,7 @@ public static partial class Enemies
         {
             HasRoom = enemy.Area.HasValue, RoomX = roomX, RoomY = roomY, RoomOutside = roomOutside,
             HasPace = drill != null, PaceSpeed = drill?.Vel ?? 0f,
+            RouteDone = enemy.RouteDone,
             X = enemy.X, Y = enemy.Y, Rot = enemy.Rot, Vel = enemy.Vel,
             VelMin = velMin, VelMax = velMax,
             HomeX = enemy.HomeX, HomeY = enemy.HomeY,

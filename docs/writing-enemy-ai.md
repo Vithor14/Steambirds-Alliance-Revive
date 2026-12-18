@@ -194,6 +194,7 @@ Checked in order. `"not": true` flips one condition.
 | `legsDone` | That many zigzag dashes, path points or `steps` corners in this state. | `value` |
 | `chance` | Probability per second. | `value` |
 | `outsideRoom` | More than `value` units outside the room it was placed in. Never in the open world. | `value` |
+| `routeDone` | A route flown once has reached its last point and the unit has stopped. False on the way, and when it is not on a route. The simulator never finishes one. | nothing |
 
 The trap: a state entered *because* of `recentlyHit` still sees `recentlyHit` on the next lines of the same tick. A transition from that state back to itself on `recentlyHit` chains until the guard stops it and drops a summon on every hop. `hitInState` is the condition that means "a hit since I arrived". Put it above the timer. The timer is what happens when the second runs out with no new hit.
 

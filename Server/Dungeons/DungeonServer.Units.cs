@@ -38,7 +38,7 @@ public static partial class DungeonServer
             !string.Equals(Enemies.TypeFlight(t), "idle", StringComparison.OrdinalIgnoreCase)));
         string group = counts ? room.Group : room.Extra;
 
-        // A grunt, spotter or mine that would pop on a pilot is shifted up the tunnel (+v), appearance and point together.
+        // A grunt or spotter that would pop on a pilot is shifted up the tunnel (+v). Mines stay on the map point.
         if (summonedBy == 0) ClearOfPilots(s, t, extras, ref x, ref y);
         bool arriving = TryArrivalStart(t, x, y, out float fromX, out float fromY);
         int id = Enemies.CreateFromScript(s.Server, s.Connection, Role, s.Data.Key(type), arriving ? fromX : x, arriving ? fromY : y,
@@ -62,7 +62,8 @@ public static partial class DungeonServer
         return id;
     }
 
-    // A flying-in unit or a mine of a drill map. Bosses stay where the map put them, and a turret stays on its tower.
+    // A flying-in grunt or spotter of a drill map. Mines stay where the map put them: sliding one up the tunnel
+    // dropped it inside the next checkpoint. Bosses and turrets stay put too.
     private const float SpawnTooClose = 24f;
     private const float SpawnAhead = 36f;
 
@@ -70,7 +71,7 @@ public static partial class DungeonServer
     {
         if (s.Drill == null || type.Team != 2 || type.Boss || extras.Miniboss || type.Invulnerable) return;
         bool flies = SteambirdsShared.ArriveDirections.TryOffset(type.Arrive, out float du, out float dv);
-        if (!flies && !type.PassesWalls) return;
+        if (!flies) return;
 
         float ax = x;
         float ay = y;

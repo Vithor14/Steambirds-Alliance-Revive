@@ -221,6 +221,8 @@ public static class AiCatalog
             "True after this many zigzag dashes in the state, after a path has reached this many points, or after a steps move has finished this many straight steps."),
         new AiOption("outsideRoom", "Outside its room by (units)",
             "True once the unit is more than this many units outside the room it was placed in (0 = as soon as it crosses the edge). A unit with no room (the open world) is never outside. In the simulator the room is a square of 30 by 30 units around where the unit was born."),
+        new AiOption("routeDone", "Route is finished",
+            "True once a route flown once has reached its last point and the unit has stopped there. False while it is still on the way, and for a unit that is not flying a route. The simulator never finishes a route."),
         new AiOption("chance", "Chance per second (0-1)", "Every second the transition happens with this probability (0.5 = about once every two seconds).")
     };
 

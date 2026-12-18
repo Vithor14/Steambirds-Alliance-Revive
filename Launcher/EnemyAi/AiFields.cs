@@ -667,7 +667,7 @@ internal static class AiFields
     private static bool ConditionReadsValue(JsonObject data)
     {
         string type = Json.Str(data, "type");
-        return type is not ("always" or "hasTarget" or "summonerInState" or "summonerDead" or "hitInState" or "signaled");
+        return type is not ("always" or "hasTarget" or "summonerInState" or "summonerDead" or "hitInState" or "signaled" or "routeDone");
     }
 
     // The weapon fields are read only while the unit shoots ("enabled" is on when it is missing, as in the file reader).
@@ -1077,7 +1077,7 @@ internal static class AiFields
             string word = Json.Str(condition, "signal").Trim();
             text += " " + (word.Length == 0 ? "?" : "\"" + word + "\"");
         }
-        else if (type != "always" && type != "hasTarget" && type != "hitInState" && type != "summonerDead")
+        else if (type != "always" && type != "hasTarget" && type != "hitInState" && type != "summonerDead" && type != "routeDone")
         {
             text += " " + Json.Num(condition, "value").ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
             if (type == "timeInState" && Json.Has(condition, "max"))

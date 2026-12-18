@@ -45,6 +45,8 @@ public struct AiSense
     // The speed of the drill of the dungeon right now (0 while it stands), for a course move that keeps pace with it.
     public bool HasPace;
     public float PaceSpeed;
+    // A route flown once has reached its last point and the unit has stopped there (the routeDone condition).
+    public bool RouteDone;
 }
 
 // A summon the AI asks for: the caller creates "Count" units of the type near the summoner.
@@ -571,6 +573,9 @@ public sealed class AiRuntime
                 break;
             case "outsideRoom":
                 result = s.HasRoom && s.RoomOutside > Math.Max(0f, value);
+                break;
+            case "routeDone":
+                result = s.RouteDone;
                 break;
             case "hasTarget":
                 result = s.HasTarget;

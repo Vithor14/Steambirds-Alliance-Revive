@@ -3,71 +3,142 @@
   "id": "dungeon_rescue_escortevilorb",
   "name": "dungeon_rescue_escortevilorb",
   "author": "Steambirds Revive",
-  "description": "Reconstruction from videos of the original: the guardian backs down the last tunnel on the route of the map, at the speed of the drill, turned toward it, and stops before the reward room. A laser to each side closes the passage (gun 1), with a slow ring of bullets (gun 0) and an aimed stream (gun 2). Each phase starts when the health goes under its limit; in the last one the faster ring (gun 3) replaces the slow one. The charge gun (4) is left out. Keep the built-in route flight in every state where it backs away.",
+  "description": "The Buried Guardian backs down the last tunnel on the map route, at the drill's speed, lasers out to each side. At 90, 80, 70, 60 and 50 percent of its health it raises the shield paint for 15 seconds and stops shooting; each mark happens once, which is the old config's toggle_safety. Guns stay off for those 15 seconds. When the route is finished it stops, and the drill stops behind it: from then on it launches the turrets' missile at the drill every 7 seconds (at most two) and, every 10 seconds, one magnet bomb 8 units behind it, toward the drill (at most two). The bomb and the missile are the types that already go for the drill. A reconstruction: the shield times are the old script, and the missiles and bombs at the stop are from the gameplay video. The old script's own end pattern pulsed the charge gun and the faster ring instead.",
   "units": ["escortevilorb"],
-  "initial": "main",
+  "initial": "retreat",
   "states": [
     {
-      "id": "main",
-      "move": {
-        "mode": "builtin",
-        "builtin": "route",
-        "topSpeed": 1
-      },
-      "fire": {
-        "enabled": true,
-        "guns": [0, 1, 2]
-      },
+      "id": "retreat",
+      "move": { "mode": "builtin", "builtin": "route", "topSpeed": 1 },
+      "fire": { "enabled": true, "guns": [0, 1, 2] },
       "transitions": [
-        {
-          "to": "phase1",
-          "when": [
-            {
-              "type": "healthBelow",
-              "value": 0.6
-            }
-          ]
-        }
+        { "to": "stand", "when": [{ "type": "routeDone" }] },
+        { "to": "shield90", "when": [{ "type": "healthBelow", "value": 0.9 }] }
       ]
     },
     {
-      "id": "phase1",
-      "move": {
-        "mode": "builtin",
-        "builtin": "route",
-        "topSpeed": 1
-      },
-      "fire": {
-        "enabled": true,
-        "guns": [0, 1, 2]
-      },
-      "summon": "escortgrunt3_noxp",
-      "summonCount": 3,
+      "id": "shield90",
+      "move": { "mode": "builtin", "builtin": "route", "topSpeed": 1 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "shieldSeconds": 15,
       "transitions": [
-        {
-          "to": "phase2",
-          "when": [
-            {
-              "type": "healthBelow",
-              "value": 0.3
-            }
-          ]
-        }
+        { "to": "stand", "when": [{ "type": "routeDone" }] },
+        { "to": "retreat80", "when": [{ "type": "timeInState", "value": 15 }] }
       ]
     },
     {
-      "id": "phase2",
-      "move": {
-        "mode": "builtin",
-        "builtin": "route",
-        "topSpeed": 1
-      },
-      "fire": {
-        "enabled": true,
-        "guns": [1, 2, 3]
-      },
-      "summon": "escortturretmissile",
-      "summonCount": 4
+      "id": "retreat80",
+      "move": { "mode": "builtin", "builtin": "route", "topSpeed": 1 },
+      "fire": { "enabled": true, "guns": [0, 1, 2] },
+      "transitions": [
+        { "to": "stand", "when": [{ "type": "routeDone" }] },
+        { "to": "shield80", "when": [{ "type": "healthBelow", "value": 0.8 }] }
+      ]
+    },
+    {
+      "id": "shield80",
+      "move": { "mode": "builtin", "builtin": "route", "topSpeed": 1 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "shieldSeconds": 15,
+      "transitions": [
+        { "to": "stand", "when": [{ "type": "routeDone" }] },
+        { "to": "retreat70", "when": [{ "type": "timeInState", "value": 15 }] }
+      ]
+    },
+    {
+      "id": "retreat70",
+      "move": { "mode": "builtin", "builtin": "route", "topSpeed": 1 },
+      "fire": { "enabled": true, "guns": [0, 1, 2] },
+      "transitions": [
+        { "to": "stand", "when": [{ "type": "routeDone" }] },
+        { "to": "shield70", "when": [{ "type": "healthBelow", "value": 0.7 }] }
+      ]
+    },
+    {
+      "id": "shield70",
+      "move": { "mode": "builtin", "builtin": "route", "topSpeed": 1 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "shieldSeconds": 15,
+      "transitions": [
+        { "to": "stand", "when": [{ "type": "routeDone" }] },
+        { "to": "retreat60", "when": [{ "type": "timeInState", "value": 15 }] }
+      ]
+    },
+    {
+      "id": "retreat60",
+      "move": { "mode": "builtin", "builtin": "route", "topSpeed": 1 },
+      "fire": { "enabled": true, "guns": [0, 1, 2] },
+      "transitions": [
+        { "to": "stand", "when": [{ "type": "routeDone" }] },
+        { "to": "shield60", "when": [{ "type": "healthBelow", "value": 0.6 }] }
+      ]
+    },
+    {
+      "id": "shield60",
+      "move": { "mode": "builtin", "builtin": "route", "topSpeed": 1 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "shieldSeconds": 15,
+      "transitions": [
+        { "to": "stand", "when": [{ "type": "routeDone" }] },
+        { "to": "retreat50", "when": [{ "type": "timeInState", "value": 15 }] }
+      ]
+    },
+    {
+      "id": "retreat50",
+      "move": { "mode": "builtin", "builtin": "route", "topSpeed": 1 },
+      "fire": { "enabled": true, "guns": [0, 1, 2] },
+      "transitions": [
+        { "to": "stand", "when": [{ "type": "routeDone" }] },
+        { "to": "shield50", "when": [{ "type": "healthBelow", "value": 0.5 }] }
+      ]
+    },
+    {
+      "id": "shield50",
+      "move": { "mode": "builtin", "builtin": "route", "topSpeed": 1 },
+      "fire": { "enabled": false },
+      "shield": true,
+      "shieldSeconds": 15,
+      "transitions": [
+        { "to": "stand", "when": [{ "type": "routeDone" }] },
+        { "to": "retreatEnd", "when": [{ "type": "timeInState", "value": 15 }] }
+      ]
+    },
+    {
+      "id": "retreatEnd",
+      "move": { "mode": "builtin", "builtin": "route", "topSpeed": 1 },
+      "fire": { "enabled": true, "guns": [0, 1, 2] },
+      "transitions": [
+        { "to": "stand", "when": [{ "type": "routeDone" }] }
+      ]
+    },
+    {
+      "id": "stand",
+      "move": { "mode": "hold", "face": false },
+      "fire": { "enabled": true, "guns": [1, 2] },
+      "summons": [
+        {
+          "unit": "escortturretmissile",
+          "ai": "dungeon_rescue_escortturretmissile",
+          "place": "behind",
+          "distance": 3,
+          "count": 1,
+          "every": 7,
+          "max": 2
+        },
+        {
+          "unit": "escortbomb",
+          "ai": "dungeon_rescue_escortbomb",
+          "place": "behind",
+          "distance": 8,
+          "count": 1,
+          "every": 10,
+          "max": 2
+        }
+      ]
     }
   ]
 }

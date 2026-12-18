@@ -108,6 +108,7 @@ internal static class AiHelp
             "- Own summons alive at most: true when the units this unit summoned that are still alive number at most that value (0 means all of them are dead).",
             "- Outside its room by (units): true once the unit is more than that many units outside the room it was placed in (0 is as soon as it crosses the edge). A unit with no room, in the open world, is never outside. In the simulator the room is a square of 30 by 30 units around where the unit was born.",
             "- Chance per second (0-1): every second the transition happens with that probability.",
+            "- Route is finished: true once a route flown once has reached its last point and the unit has stopped there. False while it is still on the way, and for a unit that is not flying a route. The simulator never finishes a route.",
             "## Not",
             "Reverses the condition: it is true when the condition is NOT met.",
             "## Example",
