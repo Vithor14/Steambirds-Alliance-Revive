@@ -141,6 +141,13 @@ internal sealed class SettingsPage : UserControl
         scroller = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
         scroller.Controls.Add(flow);
         scroller.Resize += (_, _) => LayoutTiles();
+        // WinForms works out the scroll bar while the page is still hidden (a page is built before it is selected) and keeps that
+        // answer: the last row was cut off with no bar to reach it (Network and multiplayer > Other, launcher opened maximized).
+        // A new layout once the page is on screen puts it right.
+        scroller.VisibleChanged += (_, _) =>
+        {
+            if (scroller.Visible && scroller.IsHandleCreated) scroller.BeginInvoke(new Action(scroller.PerformLayout));
+        };
 
         // Fill first, then the Top control (WinForms docks the last added control first).
         Controls.Add(scroller);

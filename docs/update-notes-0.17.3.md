@@ -2,7 +2,12 @@
 
 **Status: not released.** Changes for 0.17.3 go here until the release.
 
-Base: 0.17.2 (16/12/2026). Client **201219.1413**. Steambirds Quieter **1.37.0**.
+Base: 0.17.2 (16/12/2026). Client **201219.1413**. Steambirds Quieter **1.38.0** (was 1.37.0).
+
+## Fixes
+
+- **Spanish and French Mission Transport sign.** The game's own translation wrote a text tag as `<size = 100%>`, which the game cannot read, so the sign over the carrier showed the tag itself. Steambirds Quieter 1.38.0 puts such tags right as the game reads its texts (`TextTagFix.cs`). Every player needs the new plugin.
+- **Settings pages cut off without a scroll bar.** With the launcher opened maximized, Server > Network and multiplayer showed no scroll bar and cut off its last part (*Other*). The settings pages now work the scroll bar out again when they come on screen.
 
 ## Open world
 

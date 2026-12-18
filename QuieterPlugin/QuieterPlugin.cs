@@ -9,7 +9,7 @@ using UnityEngine;
 [BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", QuieterPlugin.Version)]
 public class QuieterPlugin : BaseUnityPlugin
 {
-    internal const string Version = "1.37.0";
+    internal const string Version = "1.38.0";
 
     private ConfigEntry<bool> hideDebug;
     private ConfigEntry<bool> playLocationMusic;
@@ -46,6 +46,8 @@ public class QuieterPlugin : BaseUnityPlugin
     //  - Kept as a short error log: a message the client could not read or refused (the game only sent those to its error tracker).
     //  - New: GifRecorder. The client's GIF recorder ships disabled on the Main Camera, and only the client can enable it (GifRecorder.cs).
     //    Every death is saved as a GIF with its details next to it, and a server on another PC that keeps death clips gets a copy (GifClips.cs).
+    // 1.38.0: translated texts with rich text tags TextMesh Pro cannot read ("<size = 100%>") are put right (TextTagFix.cs): the Mission
+    // Transport sign no longer shows the tag in Spanish and French.
     // 1.37.0: export mode waits for the pilot of the tool's test map, says in the chat that the game will be slow and closes by
     // itself and how far it is, and draws with a light of its own that flying around does not change.
     // 1.30.0: the friend list's abuse report goes to the host of the server (abuse-reports.txt) instead of the original developer's
@@ -120,6 +122,8 @@ public class QuieterPlugin : BaseUnityPlugin
         // Before the game loads its configs: the pre-release classes are dropped while they load. Always on, because a client
         // that does not know a class throws when another player flies it.
         PreReleasePlanes.Apply(harmony, Logger);
+        // Always on: only rewrites tags that the game's text renderer shows as plain text.
+        TextTagFix.Apply(harmony, Logger);
         if (passwordLoginWithoutSteam.Value)
             NonSteamLogin.Apply(harmony, Logger);
         MapTestCheats.Apply(harmony, Logger);
