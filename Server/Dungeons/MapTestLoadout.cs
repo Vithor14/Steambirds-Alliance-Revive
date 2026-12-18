@@ -1,22 +1,26 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using SteambirdsShared;
 
 // The loadout of the map test pilot (the "Test loadout" window of the map editor, Launcher\Editor\MapTestLoadoutForm.cs).
 //
 // Two files, both in the server folder:
 //   catalog\maptest_loadout_options.json   what the window offers, written by "SteambirdsServer.exe --test-loadout-options"
-//                                          (one run that reads the configBinary and exits; no ports, no accounts). Format 2:
+//                                          (one run that reads the configBinary and exits; no ports, no accounts). Format 3:
 //                                            - "items": every item any plane can wear in the four slots, once each (name, tier, type, element,
 //                                              damage per second, stat lines, lore text),
+//                                            - "upgrades": every plane upgrade (id, name, and each stat's id, name, math and amount),
 //                                            - "classes": per plane class and equipment slot the ids of EVERY item that class can wear
 //                                              (strongest first) and the id of the one called the strongest; "alternateSlots" lists the
-//                                              slots that have a second (swap) slot, which is the main gun for every plane.
+//                                              slots that have a second (swap) slot, which is the main gun for every plane;
+//                                              "upgradeCap" and "upgradeCaps" are how many levels of one stat that plane allows.
 //                                          The window filters and searches this list; nothing is cut down here.
 //   maptest\loadout.json                   what the window saved: plane and equipment for the test server, plus client-only
 //                                          godMode and speedMultiplier settings (read by the launcher when it opens the game),
-//                                          and godItems / maxUpgrades (the server applies both at every login).
-//                                          A missing file, or a file that does not say, means god items and max plane upgrades are on.
+//                                          godItems, and either maxUpgrades or an "upgrades" object of level per upgrade id.
+//                                          A missing file means god items are on and every plane upgrade is at the class cap
+//                                          (upgrade_god keeps a stat it shares). An "upgrades" object replaces that and is the level of each one.
 //                                          The server reads plane and equipment at every login; a slot left out keeps the
 //                                          default (tier 10 equipment, and no alternate gun), unless god items replace the engine and armor.
 //                                          The key of an alternate item is the slot name behind "Alternate" ("AlternateMainGun").
@@ -28,7 +32,7 @@ public static class MapTestLoadout
     public const string ExportArgument = "--test-loadout-options";
     public const string OptionsFileName = "maptest_loadout_options.json";
     public const string LoadoutFileName = "loadout.json";
-    public const int OptionsFormat = 2;
+    public const int OptionsFormat = 3;
 
     // The key of the item of a slot's second (swap) place in the loadout file: "AlternateMainGun".
     public const string AlternatePrefix = "Alternate";
@@ -53,10 +57,13 @@ public static class MapTestLoadout
     {
         public string Plane = "";
         public Dictionary<string, string> Items = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        // Missing in the file: on. God items wear engine_god and armor_god and stack upgrade_god to the class cap.
+        // Missing in the file: on. God items wear engine_god and armor_god.
         public bool GodItems = true;
-        // Missing in the file: on. Every other plane upgrade is stacked to the class cap.
+        // Used only when HasUpgradeLevels is false. On: every plane upgrade at the cap (upgrade_god keeps a shared stat).
         public bool MaxUpgrades = true;
+        // True when the file has "upgrades": those levels replace MaxUpgrades. Missing ids are 0.
+        public bool HasUpgradeLevels;
+        public Dictionary<string, int> UpgradeLevels = new Dictionary<string, int>(StringComparer.Ordinal);
     }
 
     // The items of a loadout the plane can really wear, by slot name: the ones in the slots and the ones in the alternate (swap) places.
@@ -118,15 +125,70 @@ public static class MapTestLoadout
                 slots[ItemCatalog.SlotName(slot)] = node;
                 if (ItemCatalog.HasAlternativeSlot(slot)) alternateSlots.Add(JsonValue.Create(ItemCatalog.SlotName(slot)));
             }
-            classes.Add(new JsonObject { ["id"] = info.Id, ["name"] = info.Name, ["alternateSlots"] = alternateSlots, ["slots"] = slots });
+            var caps = new JsonObject();
+            foreach (KeyValuePair<string, int> cap in info.UpgradeCaps.OrderBy(p => p.Key, StringComparer.Ordinal))
+                caps[cap.Key] = cap.Value;
+            var classNode = new JsonObject
+            {
+                ["id"] = info.Id,
+                ["name"] = info.Name,
+                ["alternateSlots"] = alternateSlots,
+                ["slots"] = slots,
+                ["upgradeCap"] = info.DefaultUpgradeCap
+            };
+            if (caps.Count > 0) classNode["upgradeCaps"] = caps;
+            classes.Add(classNode);
         }
         return new JsonObject
         {
             ["format"] = OptionsFormat,
             ["build"] = ConfigBinary.BuildId,
             ["items"] = table,
+            ["upgrades"] = UpgradeCatalog(),
             ["classes"] = classes
         };
+    }
+
+    // Every plane upgrade the level selectors offer: upgrade_god first, then by id. The amount is the game's raw stat mod.
+    private static JsonArray UpgradeCatalog()
+    {
+        var list = new JsonArray();
+        foreach (ItemDef def in ItemCatalog.All
+            .Where(d => d.SlotValue == ItemCatalog.SlotUpgrade && !d.PreRelease && !d.Obsolete)
+            .OrderBy(d => string.Equals(d.Id, GodUpgradeId, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+            .ThenBy(d => d.Id, StringComparer.Ordinal))
+        {
+            var stats = new JsonArray();
+            foreach (ItemStatMod mod in def.StatMods)
+            {
+                if (mod.Name.Length == 0) continue;
+                stats.Add(new JsonObject
+                {
+                    ["id"] = mod.Name,
+                    ["name"] = ItemCatalog.StatName(mod.Name),
+                    ["math"] = MathName(mod.Math),
+                    ["amount"] = mod.Amount
+                });
+            }
+            list.Add(new JsonObject
+            {
+                ["id"] = def.Id,
+                ["name"] = ItemCatalog.Name(def.Id),
+                ["stats"] = stats
+            });
+        }
+        return list;
+    }
+
+    private static string MathName(int math)
+    {
+        switch (math)
+        {
+            case ItemStatMod.StatModMathMultiply: return UpgradeStack.MathMultiply;
+            case ItemStatMod.StatModMathPostAdd: return UpgradeStack.MathPostAdd;
+            case ItemStatMod.StatModMathScale: return "scale";
+            default: return UpgradeStack.MathAdd;
+        }
     }
 
     private sealed class Scored
@@ -226,6 +288,15 @@ public static class MapTestLoadout
             choice.Plane = root["plane"]?.GetValue<string>()?.Trim() ?? "";
             if (root["godItems"] is JsonValue godItems && godItems.TryGetValue(out bool godOn)) choice.GodItems = godOn;
             if (root["maxUpgrades"] is JsonValue maxUpgrades && maxUpgrades.TryGetValue(out bool upgradesOn)) choice.MaxUpgrades = upgradesOn;
+            if (root["upgrades"] is JsonObject upgrades)
+            {
+                choice.HasUpgradeLevels = true;
+                foreach (KeyValuePair<string, JsonNode?> pair in upgrades)
+                {
+                    if (pair.Value is JsonValue level && level.TryGetValue(out int count) && count > 0)
+                        choice.UpgradeLevels[pair.Key] = count;
+                }
+            }
             if (root["items"] is JsonObject items)
             {
                 foreach (KeyValuePair<string, JsonNode?> pair in items)
@@ -276,51 +347,35 @@ public static class MapTestLoadout
     public static bool IsGodItem(ItemDef def) =>
         IsGodEquipment(def) || string.Equals(def.Id, GodUpgradeId, StringComparison.OrdinalIgnoreCase);
 
-    // How many of each plane upgrade the test pilot holds. Empty when both switches are off (the caller clears what was there).
-    // upgrade_god, when asked for, is stacked to the cap of its stats and fills those stats by itself: a weaker upgrade of the
-    // same stat is left out, so dictionary order cannot spend the cap before the god bonus. Every other upgrade is stacked to
-    // the cap of its own stat. The client (GameStatModifiers.ResolveUpgradesForStat) stops at that cap.
-    public static Dictionary<string, int> UpgradeCounts(string planeClass, bool godItems, bool maxUpgrades)
+    // How many of each plane upgrade the test pilot holds. `chosen` (the "upgrades" object) is those levels, clamped so
+    // upgrades that share a stat stay inside the cap, upgrade_god first. Null means the older switches: god items ask for
+    // upgrade_god at the cap, and max upgrades ask for every upgrade at the cap. Empty when nothing was asked for.
+    public static Dictionary<string, int> UpgradeCounts(string planeClass, bool godItems, bool maxUpgrades, IReadOnlyDictionary<string, int>? chosen)
     {
-        var result = new Dictionary<string, int>(StringComparer.Ordinal);
-        if (!godItems && !maxUpgrades) return result;
-
+        List<UpgradeStack.Upgrade> ordered = UpgradeStack.GodFirst(CatalogUpgrades());
         PlaneClassInfo? info = ItemCatalog.GetClass(planeClass);
         int Cap(string stat) => info != null ? info.UpgradeCap(stat) : PlaneClassInfo.DefaultUpgradeCapValue;
-
-        ItemDef? god = null;
-        var godStats = new HashSet<string>(StringComparer.Ordinal);
-        if (godItems && ItemCatalog.Get(GodUpgradeId) is ItemDef found && found.SlotValue == ItemCatalog.SlotUpgrade)
-        {
-            god = found;
-            foreach (ItemStatMod mod in god.StatMods)
-                if (mod.Name.Length > 0) godStats.Add(mod.Name);
-            int count = CountFor(god, Cap);
-            if (count > 0) result[god.Id] = count;
-        }
-
-        if (!maxUpgrades) return result;
-        foreach (ItemDef def in ItemCatalog.All
-            .Where(d => d.SlotValue == ItemCatalog.SlotUpgrade && !d.Obsolete && !d.PreRelease && !IsGodItem(d))
-            .OrderBy(d => d.Id, StringComparer.Ordinal))
-        {
-            if (godStats.Count > 0 && def.StatMods.Any(m => m.Name.Length > 0 && godStats.Contains(m.Name))) continue;
-            int count = CountFor(def, Cap);
-            if (count > 0) result[def.Id] = count;
-        }
-        return result;
+        if (chosen != null) return UpgradeStack.Resolve(ordered, chosen, Cap);
+        return UpgradeStack.LegacyLevels(ordered, godItems, maxUpgrades, Cap);
     }
 
-    // The most copies that still fit every stat this upgrade changes. An upgrade with no stat still counts as one.
-    private static int CountFor(ItemDef def, Func<string, int> cap)
+    private static IEnumerable<UpgradeStack.Upgrade> CatalogUpgrades()
     {
-        int count = int.MaxValue;
-        bool any = false;
-        foreach (string stat in def.StatMods.Select(m => m.Name).Where(n => n.Length > 0).Distinct(StringComparer.Ordinal))
+        foreach (ItemDef def in ItemCatalog.All.Where(d => d.SlotValue == ItemCatalog.SlotUpgrade && !d.PreRelease && !d.Obsolete))
         {
-            any = true;
-            count = Math.Min(count, Math.Max(0, cap(stat)));
+            var upgrade = new UpgradeStack.Upgrade { Id = def.Id, Name = ItemCatalog.Name(def.Id) };
+            foreach (ItemStatMod mod in def.StatMods)
+            {
+                if (mod.Name.Length == 0) continue;
+                upgrade.Stats.Add(new UpgradeStack.Stat
+                {
+                    Id = mod.Name,
+                    Name = ItemCatalog.StatName(mod.Name),
+                    Math = MathName(mod.Math),
+                    Amount = mod.Amount
+                });
+            }
+            yield return upgrade;
         }
-        return any ? count : 1;
     }
 }

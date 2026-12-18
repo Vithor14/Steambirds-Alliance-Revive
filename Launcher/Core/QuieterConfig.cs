@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace SteambirdsLauncher.Core;
 
 // The BepInEx config of the Quieter plugin: <game>\BepInEx\config\local.steambirds.quieter.cfg.
-// Keys mirror QuieterPlugin.Awake (plugin 1.38.0). A new Config.Bind there needs a row in All.
+// Keys mirror QuieterPlugin.Awake (plugin 1.39.0). A new Config.Bind there needs a row in All.
 // Writing changes one value and leaves every other line (comments, unknown keys, the plugin's own
 // header) as it was. The plugin reads the file when the game opens and writes it back when the game
 // closes, so a change made while the game is open would be lost.
@@ -15,7 +15,7 @@ internal static class QuieterConfig
 
     // Header version used only when the launcher creates the file. The plugin rewrites the header
     // with its own version the next time the game closes.
-    private const string FallbackVersion = "1.38.0";
+    private const string FallbackVersion = "1.39.0";
 
     private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
@@ -59,6 +59,8 @@ internal static class QuieterConfig
             "The friend list's Report button sends the report to the host of the server you are on (abuse-reports.txt) instead of the original developer's error service. Off uses the game's own method."),
         new("Fixes", "GifRecorder", "Record GIFs of the game",
             "Turns on the game's GIF recorder, which this client build ships switched off. It keeps the last 7 seconds of play, and the Capture GIF key (Options > Controls) saves them as a GIF in the game's data folder. A bug or abuse report attaches the clip too. Your plane's death is saved the same way (Client > GIFs), and a server on another PC that keeps death clips gets a copy. Off keeps the recorder off."),
+        new("Fixes", "FilterChat", "Filter chat",
+            "Replaces words the game bans in chat lines and in the bubbles over other planes. They become squawk or quack (and squawking, quacking, squawked or quacked in English). On: the game's own filter, which starts on; Options > Interface > Chat Profanity Filter can turn it off. Off: nothing is replaced while the game is open."),
 
         new("Logs", "HideDebugAndWarnings", "Hide debug and warnings",
             "Player.log keeps errors and exceptions and drops Debug.Log and Debug.LogWarning.")

@@ -3,10 +3,11 @@ using SteambirdsLauncher.UI;
 
 namespace SteambirdsLauncher.Editor;
 
-// "Test loadout" of the map editor: the plane the Play test flies and what it wears. God items and plane upgrades are on unless
-// the switches say otherwise. The window has the five places of the equipment
-// as cards on the left (main gun, alternate main gun, secondary attack, engine, armor), each showing what is picked, and the list of
-// the selected place on the right: EVERY item the plane can wear there, with search, filters and sorting (Editor\LoadoutItemPicker.cs).
+// "Test loadout" of the map editor: the plane the Play test flies and what it wears. God items are on unless the switch says
+// otherwise. Plane upgrades is a card: a level for each upgrade and the percent that level adds. The window has the five places
+// of the equipment as cards on the left (main gun, alternate main gun, secondary attack, engine, armor), each showing what is
+// picked, and the list of the selected place on the right: EVERY item the plane can wear there, with search, filters and sorting
+// (Editor\LoadoutItemPicker.cs).
 // The alternate main gun is the second gun of a plane, the one the swap key changes to. The lists come from the server
 // (Core\MapTestLoadoutFile.cs). The choice is saved in server\maptest\loadout.json, which the test server reads when the game logs in.
 internal sealed class MapTestLoadoutForm : Form
@@ -56,8 +57,9 @@ internal sealed class MapTestLoadoutForm : Form
     private readonly ThemedComboBox planeBox;
     private readonly ThemedCheckBox godModeBox;
     private readonly ThemedCheckBox godItemsBox;
-    private readonly ThemedCheckBox maxUpgradesBox;
     private readonly NumberBox speedBox;
+    private readonly LoadoutUpgradePanel upgradePanel;
+    private const string UpgradesKey = "Upgrades";
     private readonly LoadoutSlotList slotList;
     private readonly List<Place> places = new List<Place>();
     private readonly Label statusLabel;
@@ -80,7 +82,7 @@ internal sealed class MapTestLoadoutForm : Form
         MinimumSize = new Size(900, 600);
         Padding = new Padding(12);
 
-        Label note = Ui.Wrapping(L.T("The plane and the equipment the Play test uses. Click a slot on the left, then search its list: it has every item the plane can wear there. \"Default\" is tier 10, and no alternate gun. God items (on by default) wear engine_god and armor_god and stack upgrade_god to the class cap. Plane upgrades (on by default) stack every other plane upgrade to that cap. Turn either off, and save, to test ordinary equipment. God mode prevents health loss; plane speed can be raised up to 5x. These settings apply the next time the game is opened with Play test."), 1080, gray: true);
+        Label note = Ui.Wrapping(L.T("The plane and the equipment the Play test uses. Click a slot on the left, then search its list: it has every item the plane can wear there. \"Default\" is tier 10, and no alternate gun. God items (on by default) wear engine_god and armor_god. Plane upgrades sets a level for each upgrade and shows the percent that level adds to each stat (a flat bonus is points, not a percent). Upgrades that change the same stat share its cap. God mode prevents health loss; plane speed can be raised up to 5x. These settings apply the next time the game is opened with Play test."), 1080, gray: true);
         note.Dock = DockStyle.Top;
 
         // ---- plane, God mode and speed
@@ -91,7 +93,6 @@ internal sealed class MapTestLoadoutForm : Form
 
         godModeBox = new ThemedCheckBox { Text = L.T("On"), OffText = L.T("Off"), Switch = true, Checked = loadout.GodMode };
         godItemsBox = new ThemedCheckBox { Text = L.T("On"), OffText = L.T("Off"), Switch = true, Checked = loadout.GodItems };
-        maxUpgradesBox = new ThemedCheckBox { Text = L.T("On"), OffText = L.T("Off"), Switch = true, Checked = loadout.MaxUpgrades };
         godItemsBox.CheckedChanged += (_, _) =>
         {
             if (filling) return;
@@ -110,7 +111,7 @@ internal sealed class MapTestLoadoutForm : Form
         };
         FlowLayoutPanel row1 = Ui.WrapFlow(Ui.Bold(L.T("Plane")), planeBox, Ui.Bold(L.T("God mode")), godModeBox,
             Ui.Bold(L.T("Plane speed multiplier")), speedBox);
-        FlowLayoutPanel row2 = Ui.WrapFlow(Ui.Bold(L.T("God items")), godItemsBox, Ui.Bold(L.T("Plane upgrades")), maxUpgradesBox);
+        FlowLayoutPanel row2 = Ui.WrapFlow(Ui.Bold(L.T("God items")), godItemsBox);
         var topBar = new TableLayoutPanel
         {
             Dock = DockStyle.Top,
@@ -142,8 +143,15 @@ internal sealed class MapTestLoadoutForm : Form
         AddPlace("Armor", false, L.T("Armor"), L.T("Default"),
             L.T("The test pilot's tier 10 armor"), L.T("Use default"),
             L.T("The default: the armor the test pilot always had, tier 10. Pick an item of the list to replace it."));
+        upgradePanel = new LoadoutUpgradePanel(MapTestLoadoutFile.LoadUpgrades()) { Dock = DockStyle.Fill, Visible = false };
+        upgradePanel.LevelsChanged += UpdateUpgradeCard;
+        slotList.Add(new LoadoutSlotList.Card(UpgradesKey, L.T("Plane upgrades")));
         slotList.SelectedKeyChanged += ShowPlace;
-        slotList.Activated += _ => PickerOf(slotList.SelectedKey)?.FocusSearch();
+        slotList.Activated += key =>
+        {
+            if (key == UpgradesKey) upgradePanel.FocusFirst();
+            else PickerOf(key)?.FocusSearch();
+        };
 
         var heading = new Label { Text = L.T("Equipment"), Dock = DockStyle.Top, Height = 30, Font = Theme.Heading(11f), AutoSize = false };
         var left = new Panel { Dock = DockStyle.Left, Width = 270, Padding = new Padding(0, 0, 14, 0) };
@@ -158,6 +166,7 @@ internal sealed class MapTestLoadoutForm : Form
             place.Picker.Visible = false;
             pickers.Controls.Add(place.Picker);
         }
+        pickers.Controls.Add(upgradePanel);
         pickers.TabIndex = 1;
 
         var body = new Panel { Dock = DockStyle.Fill };
@@ -196,6 +205,8 @@ internal sealed class MapTestLoadoutForm : Form
             RefreshCard(place);
         }
         if (loadout.GodItems) ShowGodItems();
+        upgradePanel.Bind(CapOf, loadout);
+        UpdateUpgradeCard();
         slotList.Select(places[0].Key);
         ShowPlace(places[0].Key);
         Shown += (_, _) => PickerOf(slotList.SelectedKey)?.FocusSearch();
@@ -240,7 +251,41 @@ internal sealed class MapTestLoadoutForm : Form
 
     private void ShowPlace(string key)
     {
-        foreach (Place place in places) place.Picker.Visible = place.Key == key;
+        bool upgrades = key == UpgradesKey;
+        upgradePanel.Visible = upgrades;
+        foreach (Place place in places) place.Picker.Visible = !upgrades && place.Key == key;
+    }
+
+    // The upgrade cap of the plane picked (50 when the options file has none).
+    private int CapOf(string stat)
+    {
+        MapTestLoadoutFile.PlaneClass? planeClass = SelectedClass();
+        return planeClass?.CapOf(stat) ?? 50;
+    }
+
+    private void UpdateUpgradeCard()
+    {
+        LoadoutSlotList.Card? card = slotList.Find(UpgradesKey);
+        if (card == null) return;
+        if (upgradePanel.IsEmpty)
+        {
+            card.ItemText = L.T("No plane upgrades");
+            card.DetailText = L.T("No bonuses");
+            card.Changed = true;
+        }
+        else if (upgradePanel.IsFactoryDefault())
+        {
+            card.ItemText = L.T("All at the cap");
+            card.DetailText = upgradePanel.Summary();
+            card.Changed = false;
+        }
+        else
+        {
+            card.ItemText = L.T("Chosen levels");
+            card.DetailText = upgradePanel.Summary();
+            card.Changed = true;
+        }
+        slotList.Invalidate();
     }
 
     // God items picks engine_god and armor_god. Changing either of those slots away from the god item turns the switch off
@@ -338,6 +383,7 @@ internal sealed class MapTestLoadoutForm : Form
             if (!place.Picker.SetItems(OptionsFor(place), wanted)) dropped.Add(place.Title);
             RefreshCard(place);
         }
+        upgradePanel.UseClass(CapOf);
         statusLabel.Text = dropped.Count == 0
             ? ""
             : L.F("{0}: not usable by {1}, back to the default.", string.Join(", ", dropped), SelectedClass()?.Name ?? "");
@@ -350,7 +396,6 @@ internal sealed class MapTestLoadoutForm : Form
         filling = false;
         godModeBox.Checked = false;
         godItemsBox.Checked = true;
-        maxUpgradesBox.Checked = true;
         speedBox.Value = (decimal)MapTestLoadoutFile.MinimumSpeedMultiplier;
         loadout.Items.Clear();
         foreach (Place place in places)
@@ -359,6 +404,8 @@ internal sealed class MapTestLoadoutForm : Form
             RefreshCard(place);
         }
         ShowGodItems();
+        upgradePanel.Bind(CapOf, new MapTestLoadoutFile.Loadout());
+        UpdateUpgradeCard();
         statusLabel.Text = L.T("Everything is back to the default. Save to keep it.");
     }
 
@@ -367,15 +414,26 @@ internal sealed class MapTestLoadoutForm : Form
         loadout.Plane = (planeBox.SelectedItem as Option)?.Id ?? "";
         loadout.GodMode = godModeBox.Checked;
         loadout.GodItems = godItemsBox.Checked;
-        loadout.MaxUpgrades = maxUpgradesBox.Checked;
         loadout.SpeedMultiplier = (float)speedBox.Value;
+        loadout.UpgradeLevels.Clear();
+        // The cap with god items on is no choice: the file can omit the levels. Anything else is saved level by level.
+        bool factory = godItemsBox.Checked && upgradePanel.IsFactoryDefault();
+        loadout.MaxUpgrades = factory;
+        loadout.HasUpgradeLevels = !factory;
+        if (loadout.HasUpgradeLevels)
+        {
+            foreach (KeyValuePair<string, int> pair in upgradePanel.Levels)
+            {
+                if (pair.Value > 0) loadout.UpgradeLevels[pair.Key] = pair.Value;
+            }
+        }
         loadout.Items.Clear();
         foreach (Place place in places)
         {
             if (place.Picker.Choice.Length > 0) loadout.Items[place.Key] = place.Picker.Choice;
         }
         // The default plane with the default equipment is no choice at all: the file goes away.
-        if (loadout.Items.Count == 0 && !loadout.GodMode && loadout.GodItems && loadout.MaxUpgrades &&
+        if (loadout.Items.Count == 0 && !loadout.GodMode && loadout.GodItems && loadout.MaxUpgrades && !loadout.HasUpgradeLevels &&
             loadout.SpeedMultiplier <= MapTestLoadoutFile.MinimumSpeedMultiplier &&
             string.Equals(loadout.Plane, DefaultPlane, StringComparison.OrdinalIgnoreCase)) loadout.Plane = "";
         DialogResult = DialogResult.OK;

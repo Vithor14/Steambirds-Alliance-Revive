@@ -109,7 +109,8 @@ public static class MapTest
         foreach (Accounts.SavedPlane plane in Accounts.Planes())
         {
             bool isTestPlane = chosenClass.Length > 0 && string.Equals(plane.Class, chosenClass, StringComparison.OrdinalIgnoreCase);
-            EquipTierTen(plane, isTestPlane ? chosenItems : null, loadout.GodItems, loadout.MaxUpgrades, log);
+            EquipTierTen(plane, isTestPlane ? chosenItems : null, loadout.GodItems, loadout.MaxUpgrades,
+                loadout.HasUpgradeLevels ? loadout.UpgradeLevels : null, log);
         }
     }
 
@@ -141,12 +142,14 @@ public static class MapTest
     // Complete tier 10 equipment: main weapon, secondary attack, engine and armor, whatever the class can use. Items already
     // equipped stay; the rest is replaced. For walker, the main weapon slot gets machinegun_apache when available.
     // The alternate (swap) main gun is whatever the loadout says and empty otherwise: a gun left there by an earlier test goes away.
-    // godItems replaces the engine and the armor with engine_god and armor_god, and stacks upgrade_god to the class cap.
-    // maxUpgrades stacks every other plane upgrade to that cap. Both off clears the plane upgrades left by an earlier test.
+    // godItems replaces the engine and the armor with engine_god and armor_god.
+    // upgradeLevels is the level of each plane upgrade; null uses godItems and maxUpgrades the way a loadout with no
+    // "upgrades" object does (everything at the cap, and upgrade_god keeps a stat it shares).
     private const int EquipmentTier = 10;
 
     // overrides: the items of the loadout window for this plane, or null for the default tier 10 set (and no alternate gun).
-    private static void EquipTierTen(Accounts.SavedPlane plane, MapTestLoadout.WornItems? overrides, bool godItems, bool maxUpgrades, Action<string, string> log)
+    private static void EquipTierTen(Accounts.SavedPlane plane, MapTestLoadout.WornItems? overrides, bool godItems, bool maxUpgrades,
+        IReadOnlyDictionary<string, int>? upgradeLevels, Action<string, string> log)
     {
         PlaneClassInfo? info = ItemCatalog.GetClass(plane.Class);
         if (info == null) return;
@@ -180,7 +183,7 @@ public static class MapTest
             ForceGod(chosenBySlot, MapTestLoadout.GodArmorId, info);
         }
 
-        Dictionary<string, int> upgrades = MapTestLoadout.UpgradeCounts(plane.Class, godItems, maxUpgrades);
+        Dictionary<string, int> upgrades = MapTestLoadout.UpgradeCounts(plane.Class, godItems, maxUpgrades, upgradeLevels);
 
         var chosen = chosenBySlot.Values.ToList();
         var alternates = new Dictionary<string, string>(StringComparer.Ordinal);

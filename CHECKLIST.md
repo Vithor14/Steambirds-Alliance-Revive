@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 16/12/2026** — launcher **0.17.2** (released 16/12/2026), next changes go to `docs\update-notes-0.17.3.md`, Steambirds Quieter plugin **1.38.0** in 0.17.3 (not released), **1.37.0** (released with 0.17.0, unchanged in 0.17.1 and 0.17.2; 1.36.0 released with 0.16.0; 1.35.0 released with 0.15.0), client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The 0.10.1 log shipped inside 0.11.0 and is not a separate release. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 16/12/2026** — launcher **0.17.2** (released 16/12/2026), next changes go to `docs\update-notes-0.17.3.md`, Steambirds Quieter plugin **1.39.0** in 0.17.3 (not released), **1.37.0** (released with 0.17.0, unchanged in 0.17.1 and 0.17.2; 1.36.0 released with 0.16.0; 1.35.0 released with 0.15.0), client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The 0.10.1 log shipped inside 0.11.0 and is not a separate release. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done (built; a playtest nobody asked for does not keep it open) · `- [ ] 🟡` partial (it is in the code, but a named piece is still missing or the answer is empty) · `- [ ]` missing.
 
@@ -291,7 +291,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Welcome page (nothing loaded): whether this launcher is current, the notes of the latest release (and a newer patch, when one exists), PLAY / CREATE cards that open those tabs, and Discord and Ko-fi; the header buttons do the same; Settings can open PLAY at start; tabs by key; editor links only after CREATE
 - [x] Languages: English by default and `lang\pt-BR.json`; `_template.json` and `.missing.json` for the community
 - [x] Player name (default = Steam account)
-- [x] Quieter plugin options (fixes, logs, diagnostic exports) on the Client tab; saved in the plugin's BepInEx config
+- [x] Quieter plugin options (fixes, logs, chat filter) on the Client tab; saved in the plugin's BepInEx config
 - [x] Server list on the local network (UDP broadcast 6444) and on VPNs (Radmin, Hamachi, ZeroTier), Connect by IP, and the community server in every launcher (typed and featured servers checked over HTTP)
 - [x] Client > Servers and game: one page with the server list (state dot per row), Pilot, Game and Quieter plugin cards above PLAY; PLAY installs or updates an older plugin by itself (checked in the launcher window 07/12)
 - [x] PLAY already pointing at the chosen server (this PC with `-connecttolocal`, another PC without)
@@ -353,7 +353,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Map editor: rotation of decorations and buildings; enemies and encounters per map (`types`, `encounters`)
 - [x] Map editor: Script tab (0.13.0): rules (conditions and actions picked from lists of what the map has), spawns, stages, speakers, the completion rule and the `/step` jumps; renaming a rule, group, id, gate, point, area, line, room or unit type changes the script too; Check script; room mode edits a room's script; checked in the editor window
 - [x] Map Maker maps (`map_maker_floors`, `_decor`, `_enemies`, `_effects`, `_terrain`): catalogs of pieces, decorations, enemies, effects and terrains
-- [x] Play test button (`SteambirdsServer.exe --test-map`): Test loadout picks the plane and, per slot, any item the plane can wear; God mode or 1–5x speed; god items and max plane upgrades on unless that loadout turns them off
+- [x] Play test button (`SteambirdsServer.exe --test-map`): Test loadout picks the plane and, per slot, any item the plane can wear; God mode or 1–5x speed; god items and a level for each plane upgrade (with the percent that level adds), at the cap unless the loadout says otherwise
 - [x] AI editor (Enemy AI tab): states, transitions, behaviors, a simulator with the server's code and weapons from the `configBinary`; title = file name, rename with F2; **Set as the default AI for this unit** writes the map, biome or `enemies.json` default and marks the specific AI for the unit
 - [x] Enemy AI: Whole AI page (0.14.0, first the Life and death tab): first shot delay, lifetime, room clear and units left where the unit dies, in the AI file; checked in the launcher window, not played
 - [x] Formation editor (Formation tab): members (also summoned ones), links, points, open the AI of the leader and of the members

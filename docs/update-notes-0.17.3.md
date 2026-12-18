@@ -2,7 +2,7 @@
 
 **Status: not released.** Changes for 0.17.3 go here until the release.
 
-Base: 0.17.2 (16/12/2026). Client **201219.1413**. Steambirds Quieter **1.38.0** (was 1.37.0).
+Base: 0.17.2 (16/12/2026). Client **201219.1413**. Steambirds Quieter **1.39.0** (was 1.38.0).
 
 ## Fixes
 
@@ -10,11 +10,15 @@ Base: 0.17.2 (16/12/2026). Client **201219.1413**. Steambirds Quieter **1.38.0**
 - **Spanish and French Mission Transport sign.** The game's own translation wrote a text tag as `<size = 100%>`, which the game cannot read, so the sign over the carrier showed the tag itself. Steambirds Quieter 1.38.0 puts such tags right as the game reads its texts (`TextTagFix.cs`). Every player needs the new plugin.
 - **Settings pages cut off without a scroll bar.** With the launcher opened maximized, Server > Network and multiplayer showed no scroll bar and cut off its last part (*Other*). The settings pages now work the scroll bar out again when they come on screen.
 
+## Client
+
+- **Chat filter can be turned off.** The game replaces words from its own lists (`banned_words_en-US`, `banned_words_es` and `banned_words_fr` in the configBinary) in chat lines of a pilot whose rank is above 0, and in the bubbles over other planes. Letter case does not matter, and a listed word also matches inside a longer word. One message is swapped for one substitute, picked from the message: squawk or quack, and in English also squawking, quacking, squawked or quacked. The same switch is already in the game, Options > Interface > Chat Profanity Filter, and it starts on. Client > Quieter > Chat > **Filter chat** (Steambirds Quieter 1.39.0, on) leaves that as it is. Off, nothing is replaced while the game is open, and the Options switch reads off. Chinese has the Options switch and no word list, so nothing is replaced in that language. The launcher switch needs the new plugin.
+
 ## Map editor
 
 - **Flying-in time on Selection.** Under Delay after that, the Selection tab says how many seconds a unit that flies in takes to reach its point. The time uses its flying-in speed and its own speed: full speed for the first 70 units, then it slows down over the last 30, the same way the server flies it (`Shared\Maps\ArriveDirections.cs`). A unit that does not fly in says it appears at its point.
 
-- **Test loadout can max the pilot.** Tools > Test loadout has **God items** and **Plane upgrades**, both on when nothing was saved. God items wears `engine_god` and `armor_god` (the game marks them obsolete; the list offers them anyway) and stacks `upgrade_god` to the plane's upgrade cap. Plane upgrades stacks every other plane upgrade to that cap. A stat `upgrade_god` already fills is left to it. The guns stay tier 10, or whatever the loadout picked. Turn a switch off and save to test ordinary equipment. The test server applies this at every login (`maptest\loadout.json` `godItems` and `maxUpgrades`; a missing file means both on).
+- **Test loadout can max the pilot, level by level.** Tools > Test loadout has **God items** (on when nothing was saved: `engine_god` and `armor_god`; the game marks them obsolete and the list offers them anyway) and a **Plane upgrades** card. Each plane upgrade has a level, from 0 up to the plane's cap, and the line under the name is the percent that level adds to each stat (a multiplier above 1 stacks in a straight line, so ×1.01 fifty times is +50%; a multiplier of 1 or less compounds; a flat bonus is points, not a percent). Upgrades that change the same stat share the cap, and `upgrade_god` keeps it when every level is at the cap. **All at the cap** and **Clear levels** set the whole list. The guns stay tier 10, or whatever the loadout picked. The choice is `maptest\loadout.json` `upgrades` (id to level). A missing file still means god items and every upgrade at the cap.
 
 ## The Dig
 

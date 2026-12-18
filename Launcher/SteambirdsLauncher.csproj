@@ -94,6 +94,11 @@
     <Compile Include="..\Shared\Network\*.cs" LinkBase="Shared\Network" />
   </ItemGroup>
 
+  <!-- How plane upgrades stack and share a stat cap, shared with the test server. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Items\*.cs" LinkBase="Shared\Items" />
+  </ItemGroup>
+
   <!-- How a shot is drawn (Enemy AI simulator): the columns and picture names of the export of the game files, shared with the plugin. -->
   <ItemGroup>
     <Compile Include="..\Shared\Bullets\*.cs" LinkBase="Shared\Bullets" />

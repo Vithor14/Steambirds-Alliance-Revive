@@ -59,7 +59,8 @@ internal sealed class QuieterSettingsPage : UserControl
         string[] play = { "FixDeathScreen", "FixClassAbilities", "FixInventoryDrop" };
         string[] account = { "PasswordLoginWithoutSteam", "AbuseReportsToHost" };
         string[] capture = { "GifRecorder" };
-        string[] claimed = world.Concat(radar).Concat(play).Concat(account).Concat(capture).ToArray();
+        string[] chat = { "FilterChat" };
+        string[] claimed = world.Concat(radar).Concat(play).Concat(account).Concat(capture).Concat(chat).ToArray();
         var groups = new List<Control?>
         {
             Group(L.T("Sound and look of the world"), L.T("Music and missions the game ships turned off. Off, that part stays as this client build ships it."),
@@ -72,6 +73,8 @@ internal sealed class QuieterSettingsPage : UserControl
                 s => account.Contains(s.Key)),
             Group(L.T("Capture"), L.T("Short clips of your own play. Off, the game's recorder stays switched off as this client build ships it."),
                 s => capture.Contains(s.Key)),
+            Group(L.T("Chat"), L.T("Words the game replaces in chat and in the bubbles over other planes. Off, they stay as they were typed."),
+                s => chat.Contains(s.Key)),
             Group(L.T("More fixes"), L.T("What the plugin changes in the game. Off, that part stays as this client build ships it."),
                 s => s.Section == "Fixes" && !claimed.Contains(s.Key)),
             Group(L.T("Logs"), L.T("What the plugin hides in the game logs."),

@@ -9,7 +9,7 @@ using UnityEngine;
 [BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", QuieterPlugin.Version)]
 public class QuieterPlugin : BaseUnityPlugin
 {
-    internal const string Version = "1.38.0";
+    internal const string Version = "1.39.0";
 
     private ConfigEntry<bool> hideDebug;
     private ConfigEntry<bool> playLocationMusic;
@@ -21,6 +21,7 @@ public class QuieterPlugin : BaseUnityPlugin
     private ConfigEntry<bool> islandMission;
     private ConfigEntry<bool> abuseReportsToHost;
     private ConfigEntry<bool> gifRecorder;
+    private ConfigEntry<bool> filterChat;
     private ConfigEntry<KeyCode> saleStallKey;
 
     // 1.33.0: shots and skills in the Nexus, when the host allows them (network.json nexusCombat): the client's own Nexus checks in
@@ -46,6 +47,8 @@ public class QuieterPlugin : BaseUnityPlugin
     //  - Kept as a short error log: a message the client could not read or refused (the game only sent those to its error tracker).
     //  - New: GifRecorder. The client's GIF recorder ships disabled on the Main Camera, and only the client can enable it (GifRecorder.cs).
     //    Every death is saved as a GIF with its details next to it, and a server on another PC that keeps death clips gets a copy (GifClips.cs).
+    // 1.39.0: the game's chat filter can be turned off (ChatFilter.cs). On, Options > Interface > Chat Profanity Filter
+    // still decides. Off, chat lines and the bubbles over other planes keep the words that were typed.
     // 1.38.0: translated texts with rich text tags TextMesh Pro cannot read ("<size = 100%>") are put right (TextTagFix.cs): the Mission
     // Transport sign no longer shows the tag in Spanish and French.
     // 1.37.0: export mode waits for the pilot of the tool's test map, says in the chat that the game will be slow and closes by
@@ -96,6 +99,8 @@ public class QuieterPlugin : BaseUnityPlugin
             "The abuse report of the friend list (Report: cheating, chat, other) goes to the host of the server you are on, who finds it in abuse-reports.txt. Off: the game's own method, which sends it to a Sentry project of the original developer.");
         gifRecorder = Config.Bind("Fixes", "GifRecorder", true,
             "Turns on the game's GIF recorder, which this client build ships switched off on the main camera. It keeps the last 7 seconds of play; the Capture GIF key (Options > Controls) saves them as GifCapture-<time>.gif in the game's data folder (%USERPROFILE%\\AppData\\LocalLow\\SpryFox\\Steambirds Alliance), and a bug or abuse report attaches the clip. Your plane's death is saved the same way, and a server that keeps death clips (on another PC) also gets a copy; the launcher's Client > GIFs page lists them. Off: the game's own setting, no recorder.");
+        filterChat = Config.Bind("Fixes", "FilterChat", true,
+            "Replaces words the game bans in chat lines and in the bubbles over other planes. They become squawk or quack (and squawking, quacking, squawked or quacked in English). On: the game's own filter, which starts on; Options > Interface > Chat Profanity Filter can turn it off. Off: nothing is replaced while the game is open.");
         saleStallKey = Config.Bind("Fixes", "SaleStallKey", KeyCode.F6,
             "Key that opens and closes your sale stall (the game's own stall code is there but nothing calls it). The server shows the stall to the other pilots and lets the ones at it trade with you. None: no key (the chat command /stall still works).");
 
@@ -124,6 +129,11 @@ public class QuieterPlugin : BaseUnityPlugin
         PreReleasePlanes.Apply(harmony, Logger);
         // Always on: only rewrites tags that the game's text renderer shows as plain text.
         TextTagFix.Apply(harmony, Logger);
+        // On: the game's own Chat Profanity Filter. Off: chat and speech bubbles are not changed.
+        if (!filterChat.Value)
+            ChatFilter.Apply(harmony, Logger);
+        else
+            Logger.LogInfo("Chat filter on: the game's own word list.");
         if (passwordLoginWithoutSteam.Value)
             NonSteamLogin.Apply(harmony, Logger);
         MapTestCheats.Apply(harmony, Logger);

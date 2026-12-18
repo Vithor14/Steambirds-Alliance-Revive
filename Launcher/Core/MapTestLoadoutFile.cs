@@ -4,19 +4,21 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using SteambirdsLauncher.Core.GameData;
+using SteambirdsShared;
 
 namespace SteambirdsLauncher.Core;
 
 // The loadout of the map test pilot: which plane the editor's "Play test" flies and what it wears. Two files of the server folder
 // (the server side is Server\Dungeons\MapTestLoadout.cs):
-//   catalog\maptest_loadout_options.json   what the window offers (format 2): every item of the game any plane can wear, once each, and per
-//                                          plane class and slot the ids of every item that class can wear, strongest first. Written by
-//                                          "SteambirdsServer.exe --test-loadout-options", which reads the game's configBinary and exits
-//                                          (EnsureOptionsAsync runs it when the file is old or of an older format).
+//   catalog\maptest_loadout_options.json   what the window offers (format 3): every item of the game any plane can wear, once each, per
+//                                          plane class and slot the ids of every item that class can wear, strongest first, and every
+//                                          plane upgrade with the amount of each stat. Written by "SteambirdsServer.exe --test-loadout-options",
+//                                          which reads the game's configBinary and exits (EnsureOptionsAsync runs it when the file is old
+//                                          or of an older format).
 //   maptest\loadout.json                   the choice: plane and equipment for the test server, plus godMode, speedMultiplier,
-//                                          godItems and maxUpgrades (both on when the file does not say)
-//                                          for the client plugin. The server reads its choices at every login; the launcher
-//                                          passes the client-only cheats when it opens the game.
+//                                          godItems, and either maxUpgrades or an "upgrades" object (the level of each upgrade).
+//                                          The server reads its choices at every login; the launcher passes the client-only cheats
+//                                          when it opens the game.
 public static class MapTestLoadoutFile
 {
     // EquipmentSlot names of the four equipment slots, in the order the window shows them.
@@ -27,7 +29,7 @@ public static class MapTestLoadoutFile
     public static string AlternateKey(string slot) => AlternatePrefix + slot;
 
     // The format of the options file this launcher reads; an older file is written again by the server.
-    public const int OptionsFormat = 2;
+    public const int OptionsFormat = 3;
 
     // What the game calls each weapon type (the item tag), as in the class descriptions of the game ("Can equip Blasters and Wasps").
     // The Medic and the Engineer carry Blasters and Wasps, the Raptor Snipers and Lasers, Old Faithful every type. A tag that is not
@@ -81,6 +83,10 @@ public static class MapTestLoadoutFile
         public Dictionary<string, SlotOptions> Slots { get; } = new Dictionary<string, SlotOptions>(StringComparer.OrdinalIgnoreCase);
         // The slots that have a second (swap) place: the main gun, for every plane.
         public HashSet<string> AlternateSlots { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // How many levels of one stat this plane allows, and the stats that differ from that.
+        public int UpgradeCap { get; set; } = 50;
+        public Dictionary<string, int> UpgradeCaps { get; } = new Dictionary<string, int>(StringComparer.Ordinal);
+        public int CapOf(string stat) => stat.Length > 0 && UpgradeCaps.TryGetValue(stat, out int cap) ? cap : UpgradeCap;
         public override string ToString() => Name;
     }
 
@@ -90,10 +96,13 @@ public static class MapTestLoadoutFile
         public Dictionary<string, string> Items { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         public bool GodMode { get; set; }
         public float SpeedMultiplier { get; set; } = 1f;
-        // On when the file does not say. The server wears engine_god and armor_god and stacks upgrade_god to the class cap.
+        // On when the file does not say. The server wears engine_god and armor_god.
         public bool GodItems { get; set; } = true;
-        // On when the file does not say. The server stacks every other plane upgrade to the class cap.
+        // Used when HasUpgradeLevels is false. On: every plane upgrade at the cap (upgrade_god keeps a shared stat).
         public bool MaxUpgrades { get; set; } = true;
+        // True when the file has "upgrades". Those levels replace MaxUpgrades; an id left out is level 0.
+        public bool HasUpgradeLevels { get; set; }
+        public Dictionary<string, int> UpgradeLevels { get; } = new Dictionary<string, int>(StringComparer.Ordinal);
     }
 
     // The same ids as Server\Dungeons\MapTestLoadout.cs. The window shows them; the server is the one that equips them.
@@ -257,9 +266,51 @@ public static class MapTestLoadoutFile
                     planeClass.Slots[slot.Key] = options;
                 }
             }
+            if (c["upgradeCap"] is JsonValue cap && cap.TryGetValue(out int upgradeCap)) planeClass.UpgradeCap = Math.Max(0, upgradeCap);
+            if (c["upgradeCaps"] is JsonObject caps)
+            {
+                foreach (KeyValuePair<string, JsonNode?> pair in caps)
+                {
+                    if (pair.Value is JsonValue value && value.TryGetValue(out int statCap))
+                        planeClass.UpgradeCaps[pair.Key] = Math.Max(0, statCap);
+                }
+            }
             if (planeClass.Id.Length > 0) result.Add(planeClass);
         }
         return result;
+    }
+
+    // The plane upgrades the level selectors list (empty when the options file is older than format 3).
+    public static List<UpgradeStack.Upgrade> LoadUpgrades()
+    {
+        var result = new List<UpgradeStack.Upgrade>();
+        if (!File.Exists(OptionsPath) || FormatOfOptions() < OptionsFormat) return result;
+        if (JsonNode.Parse(File.ReadAllText(OptionsPath)) is not JsonObject root || root["upgrades"] is not JsonArray upgrades) return result;
+        foreach (JsonNode? node in upgrades)
+        {
+            if (node is not JsonObject o) continue;
+            var upgrade = new UpgradeStack.Upgrade { Id = Text(o["id"]), Name = Text(o["name"]) };
+            if (upgrade.Id.Length == 0) continue;
+            if (upgrade.Name.Length == 0) upgrade.Name = upgrade.Id;
+            if (o["stats"] is JsonArray stats)
+            {
+                foreach (JsonNode? statNode in stats)
+                {
+                    if (statNode is not JsonObject s) continue;
+                    var stat = new UpgradeStack.Stat
+                    {
+                        Id = Text(s["id"]),
+                        Name = Text(s["name"]),
+                        Math = Text(s["math"]),
+                        Amount = s["amount"] is JsonValue amount && amount.TryGetValue(out double number) ? (float)number : 0f
+                    };
+                    if (stat.Name.Length == 0) stat.Name = stat.Id;
+                    if (stat.Id.Length > 0) upgrade.Stats.Add(stat);
+                }
+            }
+            result.Add(upgrade);
+        }
+        return UpgradeStack.GodFirst(result);
     }
 
     private static string Text(JsonNode? node) => node is JsonValue v && v.TryGetValue(out string? text) ? text ?? "" : "";
@@ -277,6 +328,15 @@ public static class MapTestLoadoutFile
             loadout.GodMode = root["godMode"] is JsonValue godMode && godMode.TryGetValue(out bool enabled) && enabled;
             if (root["godItems"] is JsonValue godItems && godItems.TryGetValue(out bool godOn)) loadout.GodItems = godOn;
             if (root["maxUpgrades"] is JsonValue maxUpgrades && maxUpgrades.TryGetValue(out bool upgradesOn)) loadout.MaxUpgrades = upgradesOn;
+            if (root["upgrades"] is JsonObject upgrades)
+            {
+                loadout.HasUpgradeLevels = true;
+                foreach (KeyValuePair<string, JsonNode?> pair in upgrades)
+                {
+                    if (pair.Value is JsonValue level && level.TryGetValue(out int count) && count > 0)
+                        loadout.UpgradeLevels[pair.Key] = count;
+                }
+            }
             if (root["speedMultiplier"] is JsonValue speed && speed.TryGetValue(out float multiplier) &&
                 float.IsFinite(multiplier))
                 loadout.SpeedMultiplier = Math.Clamp(multiplier, MinimumSpeedMultiplier, MaximumSpeedMultiplier);
@@ -296,12 +356,12 @@ public static class MapTestLoadoutFile
         return loadout;
     }
 
-    // No plane, no items, and the god items and plane upgrades left on: the file goes away, so the test pilot is the default one
-    // (a walker in tier 10 guns, with god items and every plane upgrade at the class cap).
+    // No plane, no items, god items on, and the upgrade levels left at the cap: the file goes away, so the test pilot is the
+    // default one (a walker in tier 10 guns, with god items and every plane upgrade at the class cap).
     public static void Save(Loadout loadout)
     {
         if (loadout.Plane.Length == 0 && loadout.Items.Count == 0 && !loadout.GodMode &&
-            loadout.SpeedMultiplier <= MinimumSpeedMultiplier && loadout.GodItems && loadout.MaxUpgrades)
+            loadout.SpeedMultiplier <= MinimumSpeedMultiplier && loadout.GodItems && loadout.MaxUpgrades && !loadout.HasUpgradeLevels)
         {
             if (File.Exists(LoadoutPath)) File.Delete(LoadoutPath);
             return;
@@ -313,7 +373,19 @@ public static class MapTestLoadoutFile
         if (items.Count > 0) root["items"] = items;
         if (loadout.GodMode) root["godMode"] = true;
         root["godItems"] = loadout.GodItems;
-        root["maxUpgrades"] = loadout.MaxUpgrades;
+        if (loadout.HasUpgradeLevels)
+        {
+            var upgrades = new JsonObject();
+            foreach (KeyValuePair<string, int> pair in loadout.UpgradeLevels.OrderBy(p => p.Key, StringComparer.Ordinal))
+            {
+                if (pair.Value > 0) upgrades[pair.Key] = pair.Value;
+            }
+            root["upgrades"] = upgrades;
+        }
+        else
+        {
+            root["maxUpgrades"] = loadout.MaxUpgrades;
+        }
         if (loadout.SpeedMultiplier > MinimumSpeedMultiplier)
             root["speedMultiplier"] = Math.Clamp(loadout.SpeedMultiplier, MinimumSpeedMultiplier, MaximumSpeedMultiplier);
         Directory.CreateDirectory(Path.GetDirectoryName(LoadoutPath)!);

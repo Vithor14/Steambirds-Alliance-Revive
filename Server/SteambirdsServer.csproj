@@ -51,4 +51,9 @@
     <Compile Include="..\Shared\Network\*.cs" LinkBase="Shared\Network" />
   </ItemGroup>
 
+  <!-- How plane upgrades stack and share a stat cap, shared with the test loadout window. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Items\*.cs" LinkBase="Shared\Items" />
+  </ItemGroup>
+
 </Project>
