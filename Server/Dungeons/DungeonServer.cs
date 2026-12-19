@@ -181,6 +181,10 @@ public static partial class DungeonServer
         public MapScriptRunner? Script;
         // The tunneling drill of The Dig, if the map has one (DungeonServer.Drill.cs).
         public DrillState? Drill;
+        // The Dig mission panel (DungeonServer.Mission.cs): types that have appeared, delayed ones still waiting, and the last counts sent.
+        public readonly HashSet<string> DigSeen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public readonly Dictionary<string, int> DigPending = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        public string DigMissionStamp = "";
 
         public readonly List<RoomState> Rooms = new List<RoomState>();
         public readonly Dictionary<string, RoomState> RoomsByName = new Dictionary<string, RoomState>(StringComparer.OrdinalIgnoreCase);
@@ -411,6 +415,7 @@ public static partial class DungeonServer
                 {
                     if (DungeonCatalog.IsCampaign(s.Entry.Type)) TutorialCampaign.CollectDue(server, s.Members, s.Entry.Type, due);
                     Tick(s, now, log);
+                    CollectDigMission(s, due);
                 }
                 catch (Exception e)
                 {

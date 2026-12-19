@@ -59,6 +59,7 @@ public static partial class DungeonServer
             SummonedBy = summonedBy,
             NextSummonAt = now + (extras.PeriodicSummon?.Seconds ?? 0f)
         };
+        NoteDigSpawn(s, type);
         return id;
     }
 

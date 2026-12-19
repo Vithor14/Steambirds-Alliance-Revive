@@ -34,9 +34,11 @@ public static partial class DungeonServer
         Action<string, string> log)
     {
         room.Delayed++;
+        NoteDigDelay(s, type, 1);
         Schedule(s, now + pos.Delay, "delayed unit", time =>
         {
             room.Delayed--;
+            NoteDigDelay(s, type, -1);
             if (room.Skipped) return;   // a jump left the room behind
             int id = Place(s, type, pos, room, false, forceRoomGroup, time, log);
             if (id == 0) return;

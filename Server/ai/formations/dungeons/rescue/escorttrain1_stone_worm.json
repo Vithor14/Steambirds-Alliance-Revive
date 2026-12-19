@@ -3,7 +3,7 @@
   "id": "escorttrain1_stone_worm",
   "name": "escorttrain1_stone_worm",
   "author": "Steambirds Revive",
-  "description": "The Stone Worm of The Dig: the head and six chained segments that follow its path. When the head dies every segment blows up. A reconstruction.",
+  "description": "The Stone Worm of The Dig: the head and six chained segments. Only the last segment can be hurt; the head and every other segment wear the shield paint and take no damage. When the open segment dies, the next one toward the head loses its shield 1 second later, and so on until the head itself is open. When the head dies any segment still alive blows up. A reconstruction.",
   "bindToUnit": true,
   "leader": {
     "unit": "escorttrain1",
@@ -11,6 +11,22 @@
   },
   "spacing": 1.7,
   "points": [],
+  "start": "tail",
+  "states": [
+    { "id": "tail" },
+    { "id": "wait6", "duration": 1, "next": "open5" },
+    { "id": "open5" },
+    { "id": "wait5", "duration": 1, "next": "open4" },
+    { "id": "open4" },
+    { "id": "wait4", "duration": 1, "next": "open3" },
+    { "id": "open3" },
+    { "id": "wait3", "duration": 1, "next": "open2" },
+    { "id": "open2" },
+    { "id": "wait2", "duration": 1, "next": "open1" },
+    { "id": "open1" },
+    { "id": "wait1", "duration": 1, "next": "openHead" },
+    { "id": "openHead" }
+  ],
   "members": [
     {
       "id": "m1",
@@ -34,14 +50,62 @@
   ],
   "links": [
     {
-      "when": {
-        "died": "leader"
-      },
-      "do": {
-        "kind": "killAll",
-        "delay": 0.5,
-        "delayMax": 1
-      }
+      "shield": ["leader"],
+      "inState": ["tail", "wait6", "open5", "wait5", "open4", "wait4", "open3", "wait3", "open2", "wait2", "open1", "wait1"],
+      "effect": ""
+    },
+    {
+      "shield": ["m1#1"],
+      "inState": ["tail", "wait6", "open5", "wait5", "open4", "wait4", "open3", "wait3", "open2", "wait2"],
+      "effect": ""
+    },
+    {
+      "shield": ["m1#2"],
+      "inState": ["tail", "wait6", "open5", "wait5", "open4", "wait4", "open3", "wait3"],
+      "effect": ""
+    },
+    {
+      "shield": ["m1#3"],
+      "inState": ["tail", "wait6", "open5", "wait5", "open4", "wait4"],
+      "effect": ""
+    },
+    {
+      "shield": ["m1#4"],
+      "inState": ["tail", "wait6", "open5", "wait5"],
+      "effect": ""
+    },
+    {
+      "shield": ["m1#5"],
+      "inState": ["tail", "wait6"],
+      "effect": ""
+    },
+    {
+      "when": { "died": "m1#6" },
+      "do": { "kind": "state", "target": "wait6" }
+    },
+    {
+      "when": { "died": "m1#5" },
+      "do": { "kind": "state", "target": "wait5" }
+    },
+    {
+      "when": { "died": "m1#4" },
+      "do": { "kind": "state", "target": "wait4" }
+    },
+    {
+      "when": { "died": "m1#3" },
+      "do": { "kind": "state", "target": "wait3" }
+    },
+    {
+      "when": { "died": "m1#2" },
+      "do": { "kind": "state", "target": "wait2" }
+    },
+    {
+      "when": { "died": "m1#1" },
+      "do": { "kind": "state", "target": "wait1" }
+    },
+    {
+      "when": { "died": "leader" },
+      "do": { "kind": "killAll", "delay": 0.5, "delayMax": 1 }
     }
   ],
   "leaderAi": "dungeon_rescue_escorttrain1"

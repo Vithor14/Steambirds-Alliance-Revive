@@ -49,6 +49,21 @@ public static class PlayerQuests
         });
         current.AddRange(pub);
 
+        // The Dig's mission is on screen only while that run lasts (Dungeons\DungeonServer.Mission.cs).
+        float[]? dig = DungeonServer.DigMissionProgress(connection);
+        if (dig != null)
+        {
+            current.Add(new CraftingWire.Progress
+            {
+                Key = DungeonServer.DigQuestKey,
+                ConfigId = DungeonServer.DigQuestId,
+                Seed = 0,
+                Giver = "",
+                Paid = dig,
+                EndTicks = DateTime.MaxValue.Ticks
+            });
+        }
+
         foreach (string id in tutorial) previous[id] = (DateTime.UtcNow.AddDays(-1).Ticks, true);
         foreach (KeyValuePair<string, long> d in done) previous[d.Key] = (d.Value, true);
 
@@ -72,6 +87,7 @@ public static class PlayerQuests
             ActiveQuests.Send(server, connection, "");
             WorldServer.ActiveQuestChanged(connection, "", 0.0);       // the pointer is chosen again on the next tick (no-op outside the open world)
         }
+        DungeonServer.SyncDigMission(server, connection);
         return current.Count;
     }
 }

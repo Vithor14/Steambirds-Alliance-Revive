@@ -9,7 +9,7 @@ using UnityEngine;
 [BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", QuieterPlugin.Version)]
 public class QuieterPlugin : BaseUnityPlugin
 {
-    internal const string Version = "1.39.0";
+    internal const string Version = "1.41.0";
 
     private ConfigEntry<bool> hideDebug;
     private ConfigEntry<bool> playLocationMusic;
@@ -22,6 +22,8 @@ public class QuieterPlugin : BaseUnityPlugin
     private ConfigEntry<bool> abuseReportsToHost;
     private ConfigEntry<bool> gifRecorder;
     private ConfigEntry<bool> filterChat;
+    private ConfigEntry<bool> storageRightClickMove;
+    private ConfigEntry<bool> storageScrapKey;
     private ConfigEntry<KeyCode> saleStallKey;
 
     // 1.33.0: shots and skills in the Nexus, when the host allows them (network.json nexusCombat): the client's own Nexus checks in
@@ -47,6 +49,9 @@ public class QuieterPlugin : BaseUnityPlugin
     //  - Kept as a short error log: a message the client could not read or refused (the game only sent those to its error tracker).
     //  - New: GifRecorder. The client's GIF recorder ships disabled on the Main Camera, and only the client can enable it (GifRecorder.cs).
     //    Every death is saved as a GIF with its details next to it, and a server on another PC that keeps death clips gets a copy (GifClips.cs).
+    // 1.41.0: The Dig's mission panel uses the five goals of the older client, "Defend the Drill" (DigMissionQuest.cs).
+    // 1.40.0: with the storage window open, a right-click moves an item to the other inventory, and the inventory scrap key
+    // recycles junk in the storage instead of the plane cargo (StorageShortcuts.cs).
     // 1.39.0: the game's chat filter can be turned off (ChatFilter.cs). On, Options > Interface > Chat Profanity Filter
     // still decides. Off, chat lines and the bubbles over other planes keep the words that were typed.
     // 1.38.0: translated texts with rich text tags TextMesh Pro cannot read ("<size = 100%>") are put right (TextTagFix.cs): the Mission
@@ -101,6 +106,10 @@ public class QuieterPlugin : BaseUnityPlugin
             "Turns on the game's GIF recorder, which this client build ships switched off on the main camera. It keeps the last 7 seconds of play; the Capture GIF key (Options > Controls) saves them as GifCapture-<time>.gif in the game's data folder (%USERPROFILE%\\AppData\\LocalLow\\SpryFox\\Steambirds Alliance), and a bug or abuse report attaches the clip. Your plane's death is saved the same way, and a server that keeps death clips (on another PC) also gets a copy; the launcher's Client > GIFs page lists them. Off: the game's own setting, no recorder.");
         filterChat = Config.Bind("Fixes", "FilterChat", true,
             "Replaces words the game bans in chat lines and in the bubbles over other planes. They become squawk or quack (and squawking, quacking, squawked or quacked in English). On: the game's own filter, which starts on; Options > Interface > Chat Profanity Filter can turn it off. Off: nothing is replaced while the game is open.");
+        storageRightClickMove = Config.Bind("Fixes", "StorageRightClickMove", true,
+            "While the storage window is open, right-click an item and it moves to the other inventory (the plane or the storage), into the first free slot. The menu entry that moves it stays. Off: a right-click there does nothing.");
+        storageScrapKey = Config.Bind("Fixes", "StorageScrapKey", true,
+            "While the storage window is open, the inventory scrap key recycles junk in the storage instead of the plane cargo, by the same rules. Favorites, soulbound items, specs, elementals, crafted items, tier 10 items and anything that is not equipment stay. Off: that key keeps recycling the plane cargo.");
         saleStallKey = Config.Bind("Fixes", "SaleStallKey", KeyCode.F6,
             "Key that opens and closes your sale stall (the game's own stall code is there but nothing calls it). The server shows the stall to the other pilots and lets the ones at it trade with you. None: no key (the chat command /stall still works).");
 
@@ -171,6 +180,7 @@ public class QuieterPlugin : BaseUnityPlugin
 
         if (fixInventoryDrop.Value)
             ItemDropFix.Apply(harmony, Logger);
+        StorageShortcuts.Apply(harmony, Logger, storageRightClickMove.Value, storageScrapKey.Value);
 
         GameConfigTweaks.Configure(Logger, islandMission.Value, playerRadarAnyDistance.Value);
         // Not while the game gives its files: nothing to record, and the recorder costs frames the export needs.

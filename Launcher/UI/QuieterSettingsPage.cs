@@ -60,7 +60,8 @@ internal sealed class QuieterSettingsPage : UserControl
         string[] account = { "PasswordLoginWithoutSteam", "AbuseReportsToHost" };
         string[] capture = { "GifRecorder" };
         string[] chat = { "FilterChat" };
-        string[] claimed = world.Concat(radar).Concat(play).Concat(account).Concat(capture).Concat(chat).ToArray();
+        string[] storage = { "StorageRightClickMove", "StorageScrapKey" };
+        string[] claimed = world.Concat(radar).Concat(play).Concat(account).Concat(capture).Concat(storage).Concat(chat).ToArray();
         var groups = new List<Control?>
         {
             Group(L.T("Sound and look of the world"), L.T("Music and missions the game ships turned off. Off, that part stays as this client build ships it."),
@@ -73,6 +74,8 @@ internal sealed class QuieterSettingsPage : UserControl
                 s => account.Contains(s.Key)),
             Group(L.T("Capture"), L.T("Short clips of your own play. Off, the game's recorder stays switched off as this client build ships it."),
                 s => capture.Contains(s.Key)),
+            Group(L.T("Storage window"), L.T("Moving and recycling items while the storage window is open. Off, that part stays as the game ships it."),
+                s => storage.Contains(s.Key)),
             Group(L.T("Chat"), L.T("Words the game replaces in chat and in the bubbles over other planes. Off, they stay as they were typed."),
                 s => chat.Contains(s.Key)),
             Group(L.T("More fixes"), L.T("What the plugin changes in the game. Off, that part stays as this client build ships it."),

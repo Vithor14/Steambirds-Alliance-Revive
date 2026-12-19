@@ -2,7 +2,7 @@
 
 **Status: not released.** Changes for 0.17.3 go here until the release.
 
-Base: 0.17.2 (16/12/2026). Client **201219.1413**. Steambirds Quieter **1.39.0** (was 1.38.0).
+Base: 0.17.2 (16/12/2026). Client **201219.1413**. Steambirds Quieter **1.41.0** (was 1.40.0).
 
 ## Fixes
 
@@ -12,6 +12,7 @@ Base: 0.17.2 (16/12/2026). Client **201219.1413**. Steambirds Quieter **1.39.0**
 
 ## Client
 
+- **Storage window: right-click moves, the scrap key recycles the storage.** With the storage window open, Steambirds Quieter 1.40.0 (`StorageShortcuts.cs`) adds two shortcuts the storage screen does not have. **Right-click an item** moves it to the other inventory (plane cargo or storage), into the first free slot, the same move as the menu entry. A full inventory does not take it. **The inventory scrap key** (the control that recycles junk in the cargo; `'` on the default bindings) recycles junk in the storage instead of the plane cargo, by the same rules. Favorites, soulbound items, specs, elementals, crafted items, tier 10 items and anything that is not equipment stay. Items the current plane cannot use, items worse than what it has equipped, and a copy that is not better than one already kept are recycled for newscrap. Client > Quieter > Storage window has a switch for each (both on). Every player needs the new plugin.
 - **Chat filter can be turned off.** The game replaces words from its own lists (`banned_words_en-US`, `banned_words_es` and `banned_words_fr` in the configBinary) in chat lines of a pilot whose rank is above 0, and in the bubbles over other planes. Letter case does not matter, and a listed word also matches inside a longer word. One message is swapped for one substitute, picked from the message: squawk or quack, and in English also squawking, quacking, squawked or quacked. The same switch is already in the game, Options > Interface > Chat Profanity Filter, and it starts on. Client > Quieter > Chat > **Filter chat** (Steambirds Quieter 1.39.0, on) leaves that as it is. Off, nothing is replaced while the game is open, and the Options switch reads off. Chinese has the Options switch and no word list, so nothing is replaced in that language. The launcher switch needs the new plugin.
 
 ## Map editor
@@ -32,6 +33,8 @@ Base: 0.17.2 (16/12/2026). Client **201219.1413**. Steambirds Quieter **1.39.0**
 - **After the drill is destroyed.** The players stay in the map for 18 seconds (was 8) before they go back to the Nexus.
 - **Spawns clear of a pilot.** A grunt or a spotter that would appear within 24 units of a living pilot is moved up the tunnel, so it appears 36 units ahead of that pilot. Mines stay on the map point. Turrets stay on their towers and bosses stay where the map puts them.
 
+- **Mission panel.** Entering The Dig shows the mission "Defend the Drill" with its five goals: fight the Deep Leviathans, fight the Stone Worm, defeat the Buried Guardian, help the drill reach its destination, and get the Legendary Supplies. Each goal ticks when that fight is over, when the drill reaches the end, and when the supplies are taken. The panel leaves when the drill is destroyed, and when every goal is done. Build 201219 had cut this quest to one goal and, in English, renamed it "The Dig"; Steambirds Quieter 1.41.0 puts the five goals and the older texts back, because the client draws the panel from its own quest. Every player needs the new plugin.
+- **Stone Worm: only the last segment can be hurt.** The head and the other five segments wear the shield paint and take no damage. When the open segment dies, the next one toward the head loses its shield 1 second later. The head is the last to open. When the head dies, any segment still alive blows up.
 - **Buried Guardian shields, then bombs and turret shots.** While it backs down the tunnel it raises the shield paint for 15 seconds at 90, 80, 70, 60 and 50 percent of its health, once each, and does not shoot during that. The times are the old config's `toggle_safety`. At the end of its route it stops, and the drill stops behind it. From then on it launches the turrets' missile at the drill every 7 seconds (at most two) and a magnet bomb 8 units behind it, toward the drill, every 10 seconds (at most two).
 - **Spawn times follow the drill.** In a room that wakes when the drill enters it, the clock starts at the room's `minV`. The drill moves at 1 unit a second straight up +v, so the seconds until it reaches a point are that point's v minus the room's start. Grunts appear 14 seconds before that, spotters 2 seconds before the drill draws level with them, and mines and turrets 20 seconds before. A wait that would be negative is left off, so the unit appears when the room wakes. Grunts, spotters and mines that were listed on the Entrance (that room wakes when a pilot comes in) and stood in a later cave now belong to the cave they stand in, so their clock is the drill. The time the drill spends chewing a wall is not part of the wait.
 

@@ -553,6 +553,12 @@ public static partial class Program
         if (msgId == MsgServerSetPlayerActiveQuest)
         {
             string questId = msg.ReadString();
+            // The Dig's mission is tracked only while the run lasts. It is not the account's saved choice.
+            if (DungeonServer.IsDigQuest(questId))
+            {
+                DungeonServer.SyncDigMission(server, msg.SenderConnection);
+                return;
+            }
             string saved = ActiveQuests.Set(questId);
             if (role == RoleWorld) WorldServer.ActiveQuestChanged(msg.SenderConnection, saved, Clock.Elapsed.TotalSeconds);
             Log("QUEST", $"[{RoleName(role)}] {PlayerSessions.NameOf(msg.SenderConnection)} set the active quest to '{saved}'");

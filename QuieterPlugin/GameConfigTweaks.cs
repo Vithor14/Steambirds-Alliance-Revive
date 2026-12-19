@@ -42,6 +42,7 @@ public static class GameConfigTweaks
         log = logger;
         islandMission = island;
         playerRadar = radar;
+        DigMissionQuest.Configure(logger);
     }
 
     // Called from QuieterPlugin.Update: once a second until the config is there, then only to keep the values.
@@ -90,6 +91,7 @@ public static class GameConfigTweaks
             RestoreLegacySpeedEngines(config);
 
         PreReleasePlanes.Tick(config);
+        DigMissionQuest.Tick();
     }
 
     private static void RestoreLegacySpeedEngines(SBConfig config)

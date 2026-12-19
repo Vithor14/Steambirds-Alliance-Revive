@@ -155,7 +155,9 @@ Compiled and the data checked against the game's `configBinary`; not played yet.
 - **Mission quest of a dungeon** (`MissionQuests`). The `missions` config gives each dungeon terrain a `questId`
   (`dungeon_bomb`, `dungeon_finalboss_01`, `BA_tank_3boss`...) and the quest holds the goals (`encounter` / `kill` of a unit) and the
   game's own `guidanceEnabled`. A dungeon has no quest instance on this server (the mission is picked from the carrier or the list,
-  not taken at a giver), so only these three things are used: the start line, the closing line and the pointer.
+  not taken at a giver), so only these three things are used: the start line, the closing line and the pointer. The Dig is the
+  exception (0.17.3): entering it sends `dungeon_rescue_01` as the tracked quest, and the quest leaves when the drill is destroyed
+  or when every goal is done (`docs/the-dig.md`).
 - **Quest dialogues** (`7334`). `ClientShowQuestDialogueOnEvent(questId, "onStart", 0)` makes the client play the Sergeant's lines of
   `Texts/<language>/quests` (`dialogueOnStart`, `dialogueOnComplete`...) over the player's plane. Sent when a player's plane first
   appears in a run (not on a respawn) and, with `onComplete`, when the dungeon is completed. Checked against the game's texts: only the start lines of three dungeons play, `dungeon_finalboss_01` (Meowza's throne room, `DungeonFinalBoss`), `dungeon_thief_01` (The Thief) and `dungeon_rescue_01` (the rescue dungeon). No quest of a dungeon has a `dialogueOnComplete` in this build, so the closing call sends nothing there yet (it is ready for a quest that has one). The other quests of the 53 that have lines are tutorial, escort and open-world hunt missions.
