@@ -1578,6 +1578,7 @@
   "The types of enemies.json: their name, template, AI and death unit.": "",
   "The unit": "",
   "The unit and the player, their trail, the destination the AI is flying to (dashed line and cross), the shots and the state with its time. The Log tab of the panel at the bottom lists the state changes.": "",
+  "The visual effect of the state, and the shield look while the shield is up, are drawn under the unit at the size of the effect picture (how far it reaches from the unit). A shield with no look draws no bubble. The engine trail of the state (darkSmoke or darkSmokeSlow) leaves puffs from the unit's smoke mounts, at the size and rate of the game's particles. A unit with no mount of that plume leaves them from one point behind it.": "",
   "Shots look as they do in the game: the bullet of each gun, the particles of its element (fire, ice, lightning, water), the flash at the gun and the sparks of a hit. A bullet the game does not show is a faint dotted ring. The pictures come from your own game files: if the shots are still plain dots, export them again (SteambirdsGameFiles.exe).": "",
   "The unit this line creates. Empty summons nothing (unless the place is a summoned piece of the formation, which names it). The list is the same as the Enemy AI unit picker.": "",
   "the unit's AI": "",

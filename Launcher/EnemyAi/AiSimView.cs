@@ -40,6 +40,7 @@ internal sealed partial class AiSimView : Panel
     private bool showArt = true;
     private int damageMultiple = 1;
     private readonly AiSimShots shots = new AiSimShots();
+    private readonly AiSimLooks looks = new AiSimLooks();
     private readonly Label status;
     private readonly TextBox log;
     private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 33 };
@@ -256,6 +257,7 @@ internal sealed partial class AiSimView : Panel
         BindFormation(brain);
         sim.SetBrain(brain);
         trail.Clear();
+        looks.Clear();
         log.Clear();
         UpdateTimer();
         UpdateStatus();
@@ -294,6 +296,7 @@ internal sealed partial class AiSimView : Panel
         ApplyUnit();
         sim.Reset();
         trail.Clear();
+        looks.Clear();
         log.Clear();
         canvas.Invalidate();
     }
@@ -425,6 +428,7 @@ internal sealed partial class AiSimView : Panel
         ApplyLeaderMode();
         if (forFormation) ApplyLeaderMotion();
         trail.Clear();
+        looks.Clear();
         log.Clear();
     }
 
@@ -707,6 +711,8 @@ internal sealed partial class AiSimView : Panel
             DrawBullets(g);
             DrawPlayer(g);
             if (view.forFormation) DrawUnbornPieces(g, p);
+            view.looks.Advance(sim);
+            view.looks.DrawTrails(g, ToScreen, zoom, sim.Time);
             DrawUnits(g, p);
             // Flashes and sparks are light: the game draws them over the planes.
             if (view.showArt) view.shots.DrawFlashes(g, sim, ToScreen, zoom);
@@ -844,6 +850,12 @@ internal sealed partial class AiSimView : Panel
                 return;
             }
 
+            // The effect sits under the unit, at the size of its picture (half the side, in world units).
+            // A shield look replaces the effect while the shield is up; a shield with no look leaves the effect on.
+            bool shieldLook = u.Shielded && u.ShieldEffect.Length > 0;
+            string look = shieldLook ? u.ShieldEffect : u.VisualEffect;
+            bool drewLook = view.looks.DrawEffect(g, look, at, u.Rot, zoom);
+
             GraphicsState state = g.Save();
             g.TranslateTransform(at.X, at.Y);
             g.RotateTransform(u.Rot);
@@ -861,9 +873,9 @@ internal sealed partial class AiSimView : Panel
             }
             g.Restore(state);
 
-            if (u.Shielded)
+            // A shield look whose picture is missing still shows that the shield is up. An empty look draws no bubble, as in the game.
+            if (u.Shielded && shieldLook && !drewLook)
             {
-                // The player tank's bubble is gold in the game, the others blue.
                 Color bubble = u.ShieldEffect.Equals("tankShield", StringComparison.OrdinalIgnoreCase) ? Color.FromArgb(232, 180, 50) : Color.FromArgb(90, 200, 255);
                 using var ring = new Pen(Color.FromArgb(200, bubble), 2.5f);
                 using var glow = new SolidBrush(Color.FromArgb(45, bubble));
@@ -943,13 +955,20 @@ internal sealed partial class AiSimView : Panel
                 TextRenderer.DrawText(g, L.T("behavior") + ": " + sim.Last.State.BehaviorId, Font, new Point(10, y), p.Muted);
                 y += 18;
             }
-            if (sim.Shielded || sim.TotalSummoned > 0 || sim.VisualEffect.Length > 0 || sim.Homing)
+            if (sim.Shielded || sim.TotalSummoned > 0 || sim.VisualEffect.Length > 0 || sim.Homing || sim.Main.Trail.Length > 0)
             {
                 string extra = (sim.Shielded ? L.T("shield up") + "   " : "") +
                     (sim.TotalSummoned > 0 ? L.F("summons alive {0}/{1}", sim.MinionsAlive, sim.TotalSummoned) + "   " : "") +
                     (sim.VisualEffect.Length > 0 ? L.T("effect") + ": " + sim.VisualEffect + "   " : "") +
+                    (sim.Main.Trail.Length > 0 ? L.F("engine trail {0}", sim.Main.Trail) + "   " : "") +
                     (sim.Homing ? L.T("homing bullets") : "");
                 TextRenderer.DrawText(g, extra.TrimEnd(), Font, new Point(10, y), p.Warn);
+                y += 18;
+            }
+            string worn = sim.Shielded && sim.Main.ShieldEffect.Length > 0 ? sim.Main.ShieldEffect : sim.VisualEffect;
+            if (worn.Length > 0 && EditorAssets.Current.EffectPicture(worn) == null)
+            {
+                TextRenderer.DrawText(g, L.T("no picture of this effect"), Font, new Point(10, y), p.Muted);
                 y += 18;
             }
             AiSimUnit? leader = sim.Leader;

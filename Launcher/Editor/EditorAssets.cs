@@ -212,6 +212,18 @@ internal sealed partial class EditorAssets
         return EngineParticles.TryGetValue(unit, out IReadOnlyList<string>? list) ? list : NoEngineParticles;
     }
 
+    // Engine-plume mounts of a unit, with their place (x right, y ahead). Empty when the unit has none.
+    public static IReadOnlyDictionary<string, IReadOnlyList<GameConfig.EngineMount>> EngineMounts { get; private set; } =
+        new Dictionary<string, IReadOnlyList<GameConfig.EngineMount>>(StringComparer.OrdinalIgnoreCase);
+
+    private static readonly IReadOnlyList<GameConfig.EngineMount> NoEngineMounts = Array.Empty<GameConfig.EngineMount>();
+
+    public static IReadOnlyList<GameConfig.EngineMount> EngineMountsOf(string unit)
+    {
+        if (string.IsNullOrEmpty(unit)) return NoEngineMounts;
+        return EngineMounts.TryGetValue(unit, out IReadOnlyList<GameConfig.EngineMount>? list) ? list : NoEngineMounts;
+    }
+
     public static void UseGameData(GameConfig config)
     {
         UnitNames = config.UnitNames;
@@ -220,6 +232,9 @@ internal sealed partial class EditorAssets
         var smoke = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
         foreach (KeyValuePair<string, List<string>> pair in config.EngineParticles) smoke[pair.Key] = pair.Value;
         EngineParticles = smoke;
+        var mounts = new Dictionary<string, IReadOnlyList<GameConfig.EngineMount>>(StringComparer.OrdinalIgnoreCase);
+        foreach (KeyValuePair<string, List<GameConfig.EngineMount>> pair in config.EngineMounts) mounts[pair.Key] = pair.Value;
+        EngineMounts = mounts;
         WorldTiles = config.WorldTiles;
         TerritoryTiles = config.TerritoryTiles;
         Terrains = config.Terrains;

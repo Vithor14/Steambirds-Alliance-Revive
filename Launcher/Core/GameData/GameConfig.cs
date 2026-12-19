@@ -114,6 +114,23 @@ public sealed partial class GameConfig
     public List<string> EffectNames { get; } = new List<string>();
     // Engine plumes hung on a unit (particlePositions: darkSmoke, darkSmokeSlow), by the unit's template name.
     public Dictionary<string, List<string>> EngineParticles { get; } = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+    // The same mounts with their place on the unit (x to the right, y ahead), for the simulator's trail.
+    public Dictionary<string, List<EngineMount>> EngineMounts { get; } = new Dictionary<string, List<EngineMount>>(StringComparer.OrdinalIgnoreCase);
+
+    // One engine-plume mount of a unit. X is to the unit's right, Y ahead, in world units. Z is dropped: the game hangs these under the ground.
+    public readonly struct EngineMount
+    {
+        public EngineMount(string name, float x, float y)
+        {
+            Name = name;
+            X = x;
+            Y = y;
+        }
+
+        public string Name { get; }
+        public float X { get; }
+        public float Y { get; }
+    }
     public Dictionary<string, string> UnitNames { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     // How the gun mounts of every unit behave (bullet spread, sprinklers, mount synchronization), from the units' own config.
     public SteambirdsAi.GunConfigCatalog Guns { get; private set; } = new SteambirdsAi.GunConfigCatalog();
@@ -315,13 +332,31 @@ public sealed partial class GameConfig
                 names = new List<string>();
                 EngineParticles[name] = names;
             }
+            if (!EngineMounts.TryGetValue(name, out List<EngineMount>? mounts))
+            {
+                mounts = new List<EngineMount>();
+                EngineMounts[name] = mounts;
+            }
             foreach (ConfigNode position in positions.Items)
             {
                 string particle = position["name"].AsString("");
-                if (particle.Length == 0 || names.Exists(have => string.Equals(have, particle, StringComparison.OrdinalIgnoreCase))) continue;
+                if (particle.Length == 0) continue;
+                (float x, float y) = MountOffset(position);
+                mounts.Add(new EngineMount(particle, x, y));
+                if (names.Exists(have => string.Equals(have, particle, StringComparison.OrdinalIgnoreCase))) continue;
                 names.Add(particle);
             }
         }
+    }
+
+    // particlePositions.pos: a list [x, y, z], a dictionary x/y/z, or x and y on the mount itself. Missing y means the default mount behind the unit.
+    private static (float X, float Y) MountOffset(ConfigNode position)
+    {
+        ConfigNode pos = position["pos"];
+        if (pos.IsList && pos.Count >= 2) return (pos[0].AsFloat(0f), pos[1].AsFloat(-1f));
+        if (!pos.IsMissing) return (pos["x"].AsFloat(0f), pos["y"].AsFloat(-1f));
+        if (position.Has("x") || position.Has("y")) return (position["x"].AsFloat(0f), position["y"].AsFloat(-1f));
+        return (0f, -1f);
     }
 
     private static XpTable? ReadTable(ConfigNode node)

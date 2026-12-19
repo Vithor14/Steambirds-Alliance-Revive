@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
 | 16 | Launcher — Server tab | 15 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 10 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 43 | 2 | 0 |
-| | **Total** | **248** | **11** | **6** |
+| 18 | Editors: maps, AI and formations | 44 | 2 | 0 |
+| | **Total** | **249** | **11** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -360,6 +360,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Formation states (0.16.0): States tab, ring held to the leader, link rule that changes the state; the Disinfector is made with them; checked in the simulator and the launcher window, not played
 - [x] Formation: ring pieces that move out, the leader's AI state as a trigger and delayed deaths (0.16.0); the Ghost Ship's two rings of Skulls are made with them; checked in the simulator and the launcher window, not played
 - [x] Enemy AI simulator: shots drawn with the game's bullet sprites, element particles, muzzle flash and hit sparks (0.16.0, export with plugin 1.36.0), leaving from the gun mounts; checked in the launcher window, not compared with a fight
+- [x] Enemy AI simulator: visual effect, shield look and engine trail drawn at the size they have in the game (0.17.3); checked in the launcher window
 - [x] Enemy AI and Formation tabs redesigned (0.14.0, revised 0.17.0): context bar, folding panels, state cards, one simulator for both (the Formation tab runs the real AIs), states graph, problems panel, layout remembered; checked in the launcher window
 - [x] Enemy AI and Formation: new generic options (0.14.1): arc move, hold facing, sway, unit swap (`becomes`, also at birth), `turned` and `summonerInState` conditions, formation `killBehind`; the Rhino, Bomb Kitten, Catipede and Pufferfish are made with them (`docs\enemy-ai.md`); checked in the simulator and the launcher window, not played in the game
 - [x] Enemy AI: a summon line can keep its timer when the state is left and entered again (0.15.0, `keepTimer`); off still summons at once on every entry

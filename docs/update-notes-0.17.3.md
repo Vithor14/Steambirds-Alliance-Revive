@@ -22,6 +22,8 @@ Base: 0.17.2 (16/12/2026). Client **201219.1413**. Steambirds Quieter **1.39.0**
 
 ## Enemy AI
 
+- **Visual effects and engine trails in the simulator.** The simulator draws the visual effect a state turns on, and the shield look while the shield is up, with the picture of that effect at the size the export measured (half the side of the picture, in world units, centered on the unit and turned with it). A shield with no look draws no bubble. The engine trail of the state (`darkSmoke` or `darkSmokeSlow`) leaves puffs from the unit's smoke mounts (`particlePositions`), at the size, life, speed and rate of the game's particle systems. `darkSmoke` leaves a puff every 0.1 units; `darkSmokeSlow` leaves 12 a second. A unit with no mount of that plume leaves them from one point behind it, as the plugin does. The puffs stay where they were left and shrink away, at the width of the smoke mesh. The smoke material adds a gray emission, so the trail stays visible on the dark grid. Restarting the test clears the puffs.
+
 - **Route is finished.** A transition can wait until a route flown once has reached its last point (`routeDone`). The Buried Guardian uses it for the stop at the end of the tunnel. The simulator never finishes a route.
 
 ## The Dig

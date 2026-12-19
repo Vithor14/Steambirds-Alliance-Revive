@@ -156,6 +156,8 @@ public sealed class AiSimUnit
         if (!Shielded) shieldEffect = "";
     }
     public string VisualEffect { get; private set; } = "";
+    // Engine plume of the state that is running (darkSmoke or darkSmokeSlow). Empty when the state plays none.
+    public string Trail => Dead || Last == null ? "" : Last.Trail;
     public bool Homing { get; private set; }
     // Icon over the head (a quick chat id, AiCompiledState.Emote) and until when the game would show it.
     public string Emote { get; private set; } = "";
@@ -427,7 +429,9 @@ public sealed class AiSimUnit
                         Emote = entered.Emote;
                         EmoteUntil = world.Time + AiCatalog.EmoteSeconds(entered.Emote);
                     }
-                    if (entered.Effect.Length > 0) VisualEffect = entered.Effect;
+                    // "none" takes the look off, the same as the server. Any other name stays until another state changes it.
+                    if (entered.Effect.Length > 0)
+                        VisualEffect = entered.Effect.Equals("none", StringComparison.OrdinalIgnoreCase) ? "" : entered.Effect;
                     if (entered.Trail.Length > 0) Log("engine trail: " + entered.Trail);
                     if (entered.Homing.HasValue) Homing = entered.Homing.Value;
                     if (entered.DespawnSummons)
