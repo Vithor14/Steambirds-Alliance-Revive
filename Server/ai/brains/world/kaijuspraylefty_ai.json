@@ -1,0 +1,81 @@
+{
+  "format": 1,
+  "id": "kaijuspraylefty_ai",
+  "name": "kaijuspraylefty_ai",
+  "author": "Steambirds Revive",
+  "description": "The small Tidal Cannon of Kai's first phase. It stays where it was made and turns to the nearest player: it winds up for half a second (mount charge), sprays water where it points for 1.5 seconds (mount fire, about 8 units of reach), still turning after that player, and blows up. It cannot be hurt at any time. Kai's AI (kaiju_ai) makes two volleys of three inside its blue ring, 8 units from it, before every wave of Timed Bombs, the second one 15 degrees farther counter-clockwise. Reconstruction: the original AI is not in the game files.",
+  "units": [
+    "kaijuspraylefty"
+  ],
+  "firstShotDelay": 0,
+  "excludeFromRoomClear": true,
+  "initial": "charge",
+  "states": [
+    {
+      "id": "charge",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player"
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          0
+        ]
+      },
+      "shield": true,
+      "transitions": [
+        {
+          "to": "spray",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 0.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spray",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player"
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          1
+        ]
+      },
+      "shield": true,
+      "transitions": [
+        {
+          "to": "gone",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 1.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gone",
+      "selfDestruct": true,
+      "move": {
+        "mode": "hold",
+        "face": false
+      },
+      "fire": {
+        "enabled": false
+      },
+      "shield": true
+    }
+  ]
+}

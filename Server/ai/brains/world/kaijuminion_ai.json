@@ -1,0 +1,228 @@
+{
+  "format": 1,
+  "id": "kaijuminion_ai",
+  "name": "kaijuminion_ai",
+  "author": "Steambirds Revive",
+  "description": "The Water Serpent. It always moves in straight steps: it stops for half a second to turn, then goes straight ahead the way it faces for 2 seconds at 2.5 units per second (its game speed is 20), and repeats. With no player within 8 units it wanders, each step a random way (wander_turn, wander_forward); a step that ends more than 12 units from Kai is followed by a straight line back toward where it appeared, until it is 10 units from Kai (wander_back). When a player comes within 8 units each step goes at the nearest player instead (turn, forward), until they are more than 12 units away or nobody is alive. It fires the splash around it all the time (mount splash1), and while it goes after a player also the flash (mount flash1, one shot of 3 bullets aimed at the player every 2 seconds; the gun's own burst is 3 shots). A red zapping ring (enemyEffect_DamageZone_small, radius about 1.5) stays around it. Kai's AI (kaiju_ai) summons two, or three in its upgraded Hydrosphere, and as many again every 30 seconds when none is left. Reconstruction: the original AI is not in the game files, and the distances are estimates.",
+  "units": [
+    "kaijuminion"
+  ],
+  "firstShotDelay": 0,
+  "initial": "wander_turn",
+  "states": [
+    {
+      "id": "wander_turn",
+      "move": {
+        "mode": "hold",
+        "face": false,
+        "facing": "random"
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          0
+        ]
+      },
+      "effect": "enemyEffect_DamageZone_small",
+      "transitions": [
+        {
+          "to": "turn",
+          "when": [
+            {
+              "type": "playerWithin",
+              "value": 8
+            }
+          ]
+        },
+        {
+          "to": "wander_forward",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 0.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wander_forward",
+      "move": {
+        "mode": "dash",
+        "speed": 1,
+        "topSpeed": 2.5
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          0
+        ]
+      },
+      "effect": "enemyEffect_DamageZone_small",
+      "transitions": [
+        {
+          "to": "turn",
+          "when": [
+            {
+              "type": "playerWithin",
+              "value": 8
+            }
+          ]
+        },
+        {
+          "to": "wander_back",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 2
+            },
+            {
+              "type": "summonerBeyond",
+              "value": 12
+            }
+          ]
+        },
+        {
+          "to": "wander_turn",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wander_back",
+      "move": {
+        "mode": "home",
+        "speed": 1,
+        "topSpeed": 2.5
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          0
+        ]
+      },
+      "effect": "enemyEffect_DamageZone_small",
+      "transitions": [
+        {
+          "to": "turn",
+          "when": [
+            {
+              "type": "playerWithin",
+              "value": 8
+            }
+          ]
+        },
+        {
+          "to": "wander_turn",
+          "when": [
+            {
+              "type": "summonerBeyond",
+              "value": 10,
+              "not": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "turn",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player"
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "burst": 1,
+        "burstGuns": [
+          1
+        ]
+      },
+      "effect": "enemyEffect_DamageZone_small",
+      "transitions": [
+        {
+          "to": "wander_turn",
+          "when": [
+            {
+              "type": "hasTarget",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "wander_turn",
+          "when": [
+            {
+              "type": "playerBeyond",
+              "value": 12
+            }
+          ]
+        },
+        {
+          "to": "forward",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 0.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "forward",
+      "move": {
+        "mode": "dash",
+        "speed": 1,
+        "topSpeed": 2.5
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "burst": 1,
+        "burstGuns": [
+          1
+        ]
+      },
+      "effect": "enemyEffect_DamageZone_small",
+      "transitions": [
+        {
+          "to": "wander_turn",
+          "when": [
+            {
+              "type": "hasTarget",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "wander_turn",
+          "when": [
+            {
+              "type": "playerBeyond",
+              "value": 12
+            }
+          ]
+        },
+        {
+          "to": "turn",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

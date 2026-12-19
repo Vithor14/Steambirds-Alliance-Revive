@@ -3,128 +3,2763 @@
   "id": "kaiju_ai",
   "name": "kaiju_ai",
   "author": "Steambirds Revive",
-  "description": "The kaiju fires its ricochet shots, its trail and its blast in turn; under 30% health it fires them together, faster. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
+  "description": "Phase one: Kai waits shielded until a player comes within 30 units, then stays put, faces them and cannot be hurt while the Hydrosphere (kaijubigbubble) lives on it: a red orb that pulses for heavy damage, inside a blue ring (enemyShieldWaterZone_3) that marks where its frost slows a plane. Two Water Serpents (kaijuminion) wander around Kai and go after a player who comes near them; every 30 seconds Kai makes two more when none is left (a summon line of count 2 and max 1 on the shared timer \"serpents\", repeated in every state of the round; its small delay in hydrosphere starts that timer over). Then a round of 22 seconds repeats while the Hydrosphere is up. It starts with two volleys of three small Tidal Cannons (kaijuspraylefty) inside the blue ring, 8 units from Kai, evenly spread: each turns to the nearest player, sprays for 2 seconds and blows up, and cannot be hurt (state sprays). When all three are gone three more appear, 15 degrees farther counter-clockwise (state sprays_turned). When those are gone six Timed Bombs (kaijubigbubblebomb) fly out of Kai's center to an even circle around it and blow up 10 seconds later (state bombs); one that is shot down before that follows the closest player for 6 seconds instead, and breaks the Hydrosphere when it goes off inside the blue ring. 2 seconds before they blow up three Sirens (kaijuringminion) appear inside the blue ring and circle Kai clockwise, closing in, for 10 seconds (state sirens). When the first bombs blow up three big Tidal Cannons (kaijuspraylefty2) appear around Kai in an even circle (northeast, south, northwest), each facing away from it, once per fight (state cannons, on the shared timer \"cannons\" with plus_cannons). Breaking the Hydrosphere, with a bomb or by shooting it down, ends the phase (state damaged): the ring and the frost go, everything Kai has out, the Timed Bombs too, vanishes without an explosion or a bullet ring (despawnSummons), Kai can be hurt and says \"Damage detected.\" At the same moment six bubbles (kaijububblemedium) fly out of its center, firing, to a big triangle around it: three go to the corners, 14 units away (kaijububblemedium_corner_ai), and three to the middle of the sides, 7 units away (kaijububblemedium_side_ai). Three small bubbles (kaijububblesmall, role chaser) appear in its center with them, each facing a corner of the triangle: they chase the nearest player in wide turns for 10 seconds and vanish. Three more come every 8 seconds, so two waves are out at once for 2 seconds (every state from here on has that line, on the shared timer \"small bubbles\"). Kai holds still, faces the player and fires nothing in phase two. From 50% health on, Kai no longer faces the player outside its dashing phase: in every state of phase two, of the lanes and of the upgraded Hydrosphere it turns clockwise at 50 degrees a second (spinRate 50, spinBelow 0.5). When the triangle is whole (4.2 seconds) it rests for 6 seconds (state formed), then the bubbles weave the Breathing Vortex for two cycles of 9.45 seconds (inhale_1, exhale_1, then inhale_2, exhale_2), every bubble at about the 4 units per second it flew out at, with no stop inside a cycle: on each inhale (5.6 seconds) the outer trio spirals clockwise in to the inner ring while the inner trio spirals counter-clockwise into Kai's middle; on each exhale (3.85 seconds) the outer trio glides on clockwise along the inner ring while the hidden trio spirals out counter-clockwise through the gaps to the corners, so the triangle ends upside down; the bubbles hold it like that for 4 seconds (inverted), and the next cycle turns it upright again (kaijububblemedium_corner_ai and _side_ai follow these states). Kai can be hurt all along. Health breakpoints: the first time Kai's health is at or under 75%, 50% and 25% (a condition healthBelow with \"not visited\" of the state it leads to, checked in every state of phase two and in lefty_warn, so a breakpoint runs once and a deeper one cancels the ones above it), it stops what it is doing (punish_75, punish_50, punish_25): it becomes invulnerable, everything it has out vanishes, and it fires gun 0 (kaijuricochet, a harmless mount: fire.harmlessGuns), seven red circles 15 units around it on the points of a seven-pointed star, the first straight ahead; the game makes each one last a second longer than the one before (4 to 10 seconds). It stays still, a red rectangle ahead of it (aim, dangerRect_3, 2 seconds), then dashes through the circles in star order, each to the opposite side of the arena (a circle past the edge of the arena square the server holds Kai in is given up after twice the time its leg should take, so the dash never sticks there), at 35 units per second while its body spins counter-clockwise at 270 degrees a second (spinRate -270; the client is told the way it slides, not the way its spinning body points, so it glides straight), firing kaijuricochet4shot (gun 3); it reaches each circle as the game takes it away, with a booster sound at every turn (enemyDashMedium, warningOn corner), and comes back to the middle (dash: a path measured from where it is and the way it points, frame entry). Its shield lasts only the first dash (shieldSeconds 0.6, the time of the first leg): from the second circle on it can be hurt. Back in the middle it fires kaijuricochetblast (gun 2, state blast). All through the dashing phase (punish, aim, dash, blast) it also fires kaijuricochettrail (gun 1). After the blast, or when the two cycles of the vortex end, the bubbles that are left vanish, Kai stays invulnerable with a big red circle on it, 6 units across its radius, for 2 seconds (lefty_warn, dangerCircle_2), then three Tidal Destroyers (kaijugiantlefty, kaijugiantlefty_ai) appear 120 degrees apart around it on the map, facing away, one of them going south (angle 60: east-northeast, south and west-northwest), and the second wave north, southeast and southwest; after a short red-rectangle warning they rush out along straight lanes and vanish 40 units from Kai (lefty_1, 4 seconds). Then three more come 60 degrees round, down the lanes that were safe (lefty_2). At or under 50% health the lanes are upgraded instead (lefty_plus_1, lefty_plus_2, lefty_plus_3): three waves one second apart, each one Tidal Destroyer straight ahead of where Kai faces and one straight behind it (place front and behind), so, with Kai turning, each wave runs 50 degrees further round. 4 seconds after the last wave Kai goes back to phase one: a new Hydrosphere, the Water Serpents and the round of sprays and bombs (hydrosphere), or, at or under 50% health, the upgraded Hydrosphere (hydrosphere_plus, then its own round plus_sprays, plus_sprays_turned, plus_calm, plus_sirens and plus_cannons): the same with three Water Serpents instead of two, also again every 30 seconds when none is left, with no Timed Bombs and no small Tidal Cannons (the Sirens come at the same moment of the round as in the normal one, in plus_sirens; plus_sprays and plus_sprays_turned keep the 2.5 seconds each of the sprayers' volleys, plus_calm has the bombs' time, and they summon only what is below; so only shooting the Hydrosphere down, or downing the orbs, ends it), and also four orbs (kaijubigbubble2bubble, kaijubigbubble2bubble_ai) that fly out of its center to the northeast, southeast, southwest and northwest in 2.25 seconds, to 9.2 units, well inside the blue ring, with the red target rings of the Timed Bomb, firing core2 and water until they are shot down; then they cannot be hurt, fire core and burst and fly back into Kai in 1.6 seconds, where they vanish. As each one gets back the Shielded Sphere says \"Damage detected.\" (the orb's own AI asks for it, barkBy; kaijubigbubble2, the game's own sphere of this phase, is here only as that speaker, kaijubigbubble2_ai). When all four are back (summonsAtMost 0 of the role orb, in every state of that round), the Hydrosphere goes and Kai is open: the triangle phase starts (damaged). 10 seconds after it starts (a summon line with delay 10 on the shared timer \"spears\", repeated in every state of that round, so they come whatever Kai is doing then), four invulnerable spear missiles (kaijubigbubble2missile, kaijubigbubble2missile_ai) fly out between them, north, east, south and west, to about 16.5 units, past the orbs, with the target rings too, leaving a trail of slow bullets. A missile with no player within 7.5 units turns clockwise on the spot until one comes that close, or blows up after 10 seconds; it locks on that player, turns to them for 3 seconds behind a red rectangle and flies that way under a red circle, at once the way it points when the player gets more than 9 units away, then bursts in the Timed Bomb's spiral, at the edge of the blue ring (10.7 units from Kai) when it flies at it; one that touches an orb downs it and blows up without the spiral, and the ones still out when the triangle phase starts (damaged) blow up without it too (explodeOnDespawn in their AI). Four new ones come 10 seconds after the last of them blows up (every 10 with afterGone). 10 seconds after the orbs come out (a summon line with delay 10 on the shared timer \"grenadiers\", repeated with no delay in every state of that round, so it summons once per upgraded Hydrosphere), three grenade hands (kaijugrenadelefty, kaijugrenadelefty_ai) appear 6 units around Kai, 120 degrees apart: they wander until a player comes within 9 units or hits them, then turn to the nearest player and creep after it; all the time they fire a burst of their own gun and throw a grenade (kaijugrenade, kaijugrenade_ai) ahead of them after it, every 3 seconds; it flies 5 units straight on and bursts in a ring (mount boom), at once when it reaches a player. The hands of the upgraded Hydrosphere, invulnerable, on one 18.7-second cycle (the shared timers \"inner hands\", \"outer hands\" and \"big hands\"): 2 seconds after it starts, four kaijulefty (kaijulefty_ai) in a half circle 6 units ahead of where Kai faces (place front, gap 60), each turned to the nearest player: they fire charge, charge2 and charge3 in quick turn, then fire and fire2 together, and vanish 3.5 seconds after they came. At once four more in a half circle on the edge of the blue ring (10.7 units), the same way. When those go, four kaijuboth (kaijuboth_ai) 4 units from Kai, facing away from it to the north, east, south and west, fire the same three charges and then fire and fire2 together, and vanish (1.7 seconds). 10 seconds later it starts over with the first half circle. From 5% health on Kai never stops dashing (final_punish, final_aim, final_dash, then loop_blast, loop_punish, loop_aim and loop_dash over and over until it dies): only the first dash of that run is shielded, and it keeps firing the circles, the trail, the four shots and the blast. When it is destroyed it says \"Shield test complete. Analyzing Data...\" in the dialogue box at the bottom right of the screen, with its portrait (deathBark kaijuDEATH, deathBarkPortrait kaiju: the game's own line, name and face). Reconstruction: the original AI is not in the game files; the units, guns, effects and sounds are the game's own, the way they are put together is rebuilt from a video and a description of the fight.",
   "units": [
     "kaiju"
   ],
-  "initial": "ricochet",
+  "initial": "waiting",
   "states": [
     {
-      "id": "ricochet",
+      "id": "waiting",
       "move": {
-        "mode": "builtin"
+        "mode": "hold",
+        "face": false
       },
       "fire": {
-        "enabled": true,
-        "guns": [
-          0,
-          3
-        ]
+        "enabled": false
       },
+      "shield": true,
       "transitions": [
         {
-          "to": "rage",
+          "to": "hydrosphere",
           "when": [
             {
-              "type": "healthBelow",
-              "value": 0.3
-            }
-          ]
-        },
-        {
-          "to": "trail",
-          "when": [
-            {
-              "type": "timeInState",
-              "value": 5,
-              "max": 7
+              "type": "playerWithin",
+              "value": 30
             }
           ]
         }
       ]
     },
     {
-      "id": "trail",
+      "id": "hydrosphere",
       "move": {
-        "mode": "builtin"
+        "mode": "hold",
+        "face": true,
+        "facing": "player"
+      },
+      "fire": {
+        "enabled": false
+      },
+      "shield": true,
+      "shieldEffect": "enemyShieldWaterZone_3",
+      "summons": [
+        {
+          "unit": "kaijubigbubble",
+          "ai": "kaijubigbubble_ai",
+          "place": "here",
+          "count": 1,
+          "max": 1
+        },
+        {
+          "unit": "kaijuminion",
+          "ai": "kaijuminion_ai",
+          "place": "ring",
+          "count": 2,
+          "max": 1,
+          "distance": 7,
+          "angle": 90,
+          "timer": "serpents",
+          "every": 30,
+          "delay": 0.05
+        }
+      ],
+      "transitions": [
+        {
+          "to": "damaged",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 0.4
+            },
+            {
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "kaijubigbubble"
+            }
+          ]
+        },
+        {
+          "to": "sprays",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 0.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hydrosphere_plus",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "spinRate": 50,
+        "spinBelow": 0.5
+      },
+      "fire": {
+        "enabled": false
+      },
+      "shield": true,
+      "shieldEffect": "enemyShieldWaterZone_3",
+      "summons": [
+        {
+          "unit": "kaijubigbubble",
+          "ai": "kaijubigbubble_ai",
+          "place": "here",
+          "count": 1,
+          "max": 1
+        },
+        {
+          "unit": "kaijubigbubble2",
+          "ai": "kaijubigbubble2_ai",
+          "place": "here",
+          "count": 1,
+          "max": 1
+        },
+        {
+          "unit": "kaijuminion",
+          "ai": "kaijuminion_ai",
+          "place": "ring",
+          "count": 3,
+          "max": 1,
+          "distance": 7,
+          "angle": 90,
+          "timer": "serpents",
+          "every": 30,
+          "delay": 0.05
+        },
+        {
+          "unit": "kaijubigbubble2bubble",
+          "ai": "kaijubigbubble2bubble_ai",
+          "role": "orb",
+          "place": "ring",
+          "count": 4,
+          "max": 4,
+          "distance": 0.2,
+          "angle": 45,
+          "facing": "away"
+        },
+        {
+          "unit": "kaijubigbubble2missile",
+          "ai": "kaijubigbubble2missile_ai",
+          "role": "spear",
+          "place": "ring",
+          "count": 4,
+          "max": 4,
+          "distance": 0.2,
+          "angle": 0,
+          "facing": "away",
+          "timer": "spears",
+          "delay": 10,
+          "every": 10,
+          "afterGone": true
+        },
+        {
+          "unit": "kaijulefty",
+          "ai": "kaijulefty_ai",
+          "role": "inner hands",
+          "place": "front",
+          "count": 4,
+          "distance": 6,
+          "gap": 60,
+          "timer": "inner hands",
+          "every": 18.7,
+          "delay": 2
+        },
+        {
+          "unit": "kaijulefty",
+          "ai": "kaijulefty_ai",
+          "role": "outer hands",
+          "place": "front",
+          "count": 4,
+          "distance": 10.7,
+          "gap": 60,
+          "timer": "outer hands",
+          "every": 18.7,
+          "delay": 5.5
+        },
+        {
+          "unit": "kaijuboth",
+          "ai": "kaijuboth_ai",
+          "role": "big hands",
+          "place": "ring",
+          "count": 4,
+          "max": 4,
+          "distance": 4,
+          "angle": 0,
+          "facing": "away",
+          "timer": "big hands",
+          "every": 18.7,
+          "delay": 9
+        },
+        {
+          "unit": "kaijugrenadelefty",
+          "ai": "kaijugrenadelefty_ai",
+          "role": "grenadier",
+          "place": "ring",
+          "count": 3,
+          "max": 3,
+          "distance": 6,
+          "angle": 30,
+          "facing": "away",
+          "timer": "grenadiers",
+          "delay": 10
+        }
+      ],
+      "transitions": [
+        {
+          "to": "damaged",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 0.4
+            },
+            {
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "kaijubigbubble"
+            }
+          ]
+        },
+        {
+          "to": "plus_sprays",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 0.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sprays",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player"
+      },
+      "fire": {
+        "enabled": false
+      },
+      "shield": true,
+      "shieldEffect": "enemyShieldWaterZone_3",
+      "summons": [
+        {
+          "unit": "kaijuspraylefty",
+          "ai": "kaijuspraylefty_ai",
+          "place": "ring",
+          "count": 3,
+          "max": 3,
+          "distance": 8,
+          "angle": 0
+        },
+        {
+          "unit": "kaijuminion",
+          "ai": "kaijuminion_ai",
+          "place": "ring",
+          "count": 2,
+          "max": 1,
+          "distance": 7,
+          "angle": 90,
+          "timer": "serpents",
+          "every": 30
+        }
+      ],
+      "transitions": [
+        {
+          "to": "damaged",
+          "when": [
+            {
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "kaijubigbubble"
+            }
+          ]
+        },
+        {
+          "to": "sprays_turned",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 1
+            },
+            {
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "kaijuspraylefty"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sprays_turned",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player"
+      },
+      "fire": {
+        "enabled": false
+      },
+      "shield": true,
+      "shieldEffect": "enemyShieldWaterZone_3",
+      "summons": [
+        {
+          "unit": "kaijuspraylefty",
+          "ai": "kaijuspraylefty_ai",
+          "place": "ring",
+          "count": 3,
+          "max": 3,
+          "distance": 8,
+          "angle": 345
+        },
+        {
+          "unit": "kaijuminion",
+          "ai": "kaijuminion_ai",
+          "place": "ring",
+          "count": 2,
+          "max": 1,
+          "distance": 7,
+          "angle": 90,
+          "timer": "serpents",
+          "every": 30
+        }
+      ],
+      "transitions": [
+        {
+          "to": "damaged",
+          "when": [
+            {
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "kaijubigbubble"
+            }
+          ]
+        },
+        {
+          "to": "bombs",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 1
+            },
+            {
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "kaijuspraylefty"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bombs",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player"
+      },
+      "fire": {
+        "enabled": false
+      },
+      "shield": true,
+      "shieldEffect": "enemyShieldWaterZone_3",
+      "summons": [
+        {
+          "unit": "kaijubigbubblebomb",
+          "ai": "kaijubigbubblebomb_ai",
+          "place": "ring",
+          "count": 6,
+          "max": 6,
+          "distance": 0.2,
+          "angle": 25,
+          "facing": "away"
+        },
+        {
+          "unit": "kaijuminion",
+          "ai": "kaijuminion_ai",
+          "place": "ring",
+          "count": 2,
+          "max": 1,
+          "distance": 7,
+          "angle": 90,
+          "timer": "serpents",
+          "every": 30
+        }
+      ],
+      "transitions": [
+        {
+          "to": "damaged",
+          "when": [
+            {
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "kaijubigbubble"
+            }
+          ]
+        },
+        {
+          "to": "sirens",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 8.4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sirens",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player"
+      },
+      "fire": {
+        "enabled": false
+      },
+      "shield": true,
+      "shieldEffect": "enemyShieldWaterZone_3",
+      "summons": [
+        {
+          "unit": "kaijuringminion",
+          "ai": "kaijuringminion_ai",
+          "place": "ring",
+          "count": 3,
+          "max": 3,
+          "distance": 9.3,
+          "angle": 0,
+          "facing": "away",
+          "turn": 90
+        },
+        {
+          "unit": "kaijuminion",
+          "ai": "kaijuminion_ai",
+          "place": "ring",
+          "count": 2,
+          "max": 1,
+          "distance": 7,
+          "angle": 90,
+          "timer": "serpents",
+          "every": 30
+        }
+      ],
+      "transitions": [
+        {
+          "to": "damaged",
+          "when": [
+            {
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "kaijubigbubble"
+            }
+          ]
+        },
+        {
+          "to": "cannons",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 1.6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cannons",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player"
+      },
+      "fire": {
+        "enabled": false
+      },
+      "shield": true,
+      "shieldEffect": "enemyShieldWaterZone_3",
+      "summons": [
+        {
+          "unit": "kaijuspraylefty2",
+          "ai": "kaijuspraylefty2_ai",
+          "place": "ring",
+          "count": 3,
+          "max": 3,
+          "distance": 5,
+          "angle": 60,
+          "facing": "away",
+          "timer": "cannons",
+          "every": 0
+        },
+        {
+          "unit": "kaijuminion",
+          "ai": "kaijuminion_ai",
+          "place": "ring",
+          "count": 2,
+          "max": 1,
+          "distance": 7,
+          "angle": 90,
+          "timer": "serpents",
+          "every": 30
+        }
+      ],
+      "transitions": [
+        {
+          "to": "damaged",
+          "when": [
+            {
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "kaijubigbubble"
+            }
+          ]
+        },
+        {
+          "to": "sprays",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 7.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plus_sprays",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "spinRate": 50,
+        "spinBelow": 0.5
+      },
+      "fire": {
+        "enabled": false
+      },
+      "shield": true,
+      "shieldEffect": "enemyShieldWaterZone_3",
+      "summons": [
+        {
+          "unit": "kaijubigbubble2missile",
+          "ai": "kaijubigbubble2missile_ai",
+          "role": "spear",
+          "place": "ring",
+          "count": 4,
+          "max": 4,
+          "distance": 0.2,
+          "angle": 0,
+          "facing": "away",
+          "timer": "spears",
+          "every": 10,
+          "afterGone": true
+        },
+        {
+          "unit": "kaijulefty",
+          "ai": "kaijulefty_ai",
+          "role": "inner hands",
+          "place": "front",
+          "count": 4,
+          "distance": 6,
+          "gap": 60,
+          "timer": "inner hands",
+          "every": 18.7
+        },
+        {
+          "unit": "kaijulefty",
+          "ai": "kaijulefty_ai",
+          "role": "outer hands",
+          "place": "front",
+          "count": 4,
+          "distance": 10.7,
+          "gap": 60,
+          "timer": "outer hands",
+          "every": 18.7
+        },
+        {
+          "unit": "kaijuboth",
+          "ai": "kaijuboth_ai",
+          "role": "big hands",
+          "place": "ring",
+          "count": 4,
+          "max": 4,
+          "distance": 4,
+          "angle": 0,
+          "facing": "away",
+          "timer": "big hands",
+          "every": 18.7
+        },
+        {
+          "unit": "kaijugrenadelefty",
+          "ai": "kaijugrenadelefty_ai",
+          "role": "grenadier",
+          "place": "ring",
+          "count": 3,
+          "max": 3,
+          "distance": 6,
+          "angle": 30,
+          "facing": "away",
+          "timer": "grenadiers"
+        },
+        {
+          "unit": "kaijuminion",
+          "ai": "kaijuminion_ai",
+          "place": "ring",
+          "count": 3,
+          "max": 1,
+          "distance": 7,
+          "angle": 90,
+          "timer": "serpents",
+          "every": 30
+        }
+      ],
+      "transitions": [
+        {
+          "to": "damaged",
+          "when": [
+            {
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "kaijubigbubble"
+            }
+          ]
+        },
+        {
+          "to": "damaged",
+          "when": [
+            {
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "kaijubigbubble2bubble",
+              "role": "orb"
+            }
+          ]
+        },
+        {
+          "to": "plus_sprays_turned",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 2.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plus_sprays_turned",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "spinRate": 50,
+        "spinBelow": 0.5
+      },
+      "fire": {
+        "enabled": false
+      },
+      "shield": true,
+      "shieldEffect": "enemyShieldWaterZone_3",
+      "summons": [
+        {
+          "unit": "kaijubigbubble2missile",
+          "ai": "kaijubigbubble2missile_ai",
+          "role": "spear",
+          "place": "ring",
+          "count": 4,
+          "max": 4,
+          "distance": 0.2,
+          "angle": 0,
+          "facing": "away",
+          "timer": "spears",
+          "every": 10,
+          "afterGone": true
+        },
+        {
+          "unit": "kaijulefty",
+          "ai": "kaijulefty_ai",
+          "role": "inner hands",
+          "place": "front",
+          "count": 4,
+          "distance": 6,
+          "gap": 60,
+          "timer": "inner hands",
+          "every": 18.7
+        },
+        {
+          "unit": "kaijulefty",
+          "ai": "kaijulefty_ai",
+          "role": "outer hands",
+          "place": "front",
+          "count": 4,
+          "distance": 10.7,
+          "gap": 60,
+          "timer": "outer hands",
+          "every": 18.7
+        },
+        {
+          "unit": "kaijuboth",
+          "ai": "kaijuboth_ai",
+          "role": "big hands",
+          "place": "ring",
+          "count": 4,
+          "max": 4,
+          "distance": 4,
+          "angle": 0,
+          "facing": "away",
+          "timer": "big hands",
+          "every": 18.7
+        },
+        {
+          "unit": "kaijugrenadelefty",
+          "ai": "kaijugrenadelefty_ai",
+          "role": "grenadier",
+          "place": "ring",
+          "count": 3,
+          "max": 3,
+          "distance": 6,
+          "angle": 30,
+          "facing": "away",
+          "timer": "grenadiers"
+        },
+        {
+          "unit": "kaijuminion",
+          "ai": "kaijuminion_ai",
+          "place": "ring",
+          "count": 3,
+          "max": 1,
+          "distance": 7,
+          "angle": 90,
+          "timer": "serpents",
+          "every": 30
+        }
+      ],
+      "transitions": [
+        {
+          "to": "damaged",
+          "when": [
+            {
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "kaijubigbubble"
+            }
+          ]
+        },
+        {
+          "to": "damaged",
+          "when": [
+            {
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "kaijubigbubble2bubble",
+              "role": "orb"
+            }
+          ]
+        },
+        {
+          "to": "plus_calm",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 2.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plus_calm",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "spinRate": 50,
+        "spinBelow": 0.5
+      },
+      "fire": {
+        "enabled": false
+      },
+      "shield": true,
+      "shieldEffect": "enemyShieldWaterZone_3",
+      "summons": [
+        {
+          "unit": "kaijubigbubble2missile",
+          "ai": "kaijubigbubble2missile_ai",
+          "role": "spear",
+          "place": "ring",
+          "count": 4,
+          "max": 4,
+          "distance": 0.2,
+          "angle": 0,
+          "facing": "away",
+          "timer": "spears",
+          "every": 10,
+          "afterGone": true
+        },
+        {
+          "unit": "kaijulefty",
+          "ai": "kaijulefty_ai",
+          "role": "inner hands",
+          "place": "front",
+          "count": 4,
+          "distance": 6,
+          "gap": 60,
+          "timer": "inner hands",
+          "every": 18.7
+        },
+        {
+          "unit": "kaijulefty",
+          "ai": "kaijulefty_ai",
+          "role": "outer hands",
+          "place": "front",
+          "count": 4,
+          "distance": 10.7,
+          "gap": 60,
+          "timer": "outer hands",
+          "every": 18.7
+        },
+        {
+          "unit": "kaijuboth",
+          "ai": "kaijuboth_ai",
+          "role": "big hands",
+          "place": "ring",
+          "count": 4,
+          "max": 4,
+          "distance": 4,
+          "angle": 0,
+          "facing": "away",
+          "timer": "big hands",
+          "every": 18.7
+        },
+        {
+          "unit": "kaijugrenadelefty",
+          "ai": "kaijugrenadelefty_ai",
+          "role": "grenadier",
+          "place": "ring",
+          "count": 3,
+          "max": 3,
+          "distance": 6,
+          "angle": 30,
+          "facing": "away",
+          "timer": "grenadiers"
+        },
+        {
+          "unit": "kaijuminion",
+          "ai": "kaijuminion_ai",
+          "place": "ring",
+          "count": 3,
+          "max": 1,
+          "distance": 7,
+          "angle": 90,
+          "timer": "serpents",
+          "every": 30
+        }
+      ],
+      "transitions": [
+        {
+          "to": "damaged",
+          "when": [
+            {
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "kaijubigbubble"
+            }
+          ]
+        },
+        {
+          "to": "damaged",
+          "when": [
+            {
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "kaijubigbubble2bubble",
+              "role": "orb"
+            }
+          ]
+        },
+        {
+          "to": "plus_sirens",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 8.4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plus_sirens",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "spinRate": 50,
+        "spinBelow": 0.5
+      },
+      "fire": {
+        "enabled": false
+      },
+      "shield": true,
+      "shieldEffect": "enemyShieldWaterZone_3",
+      "summons": [
+        {
+          "unit": "kaijuringminion",
+          "ai": "kaijuringminion_ai",
+          "place": "ring",
+          "count": 3,
+          "max": 3,
+          "distance": 9.3,
+          "angle": 0,
+          "facing": "away",
+          "turn": 90
+        },
+        {
+          "unit": "kaijubigbubble2missile",
+          "ai": "kaijubigbubble2missile_ai",
+          "role": "spear",
+          "place": "ring",
+          "count": 4,
+          "max": 4,
+          "distance": 0.2,
+          "angle": 0,
+          "facing": "away",
+          "timer": "spears",
+          "every": 10,
+          "afterGone": true
+        },
+        {
+          "unit": "kaijulefty",
+          "ai": "kaijulefty_ai",
+          "role": "inner hands",
+          "place": "front",
+          "count": 4,
+          "distance": 6,
+          "gap": 60,
+          "timer": "inner hands",
+          "every": 18.7
+        },
+        {
+          "unit": "kaijulefty",
+          "ai": "kaijulefty_ai",
+          "role": "outer hands",
+          "place": "front",
+          "count": 4,
+          "distance": 10.7,
+          "gap": 60,
+          "timer": "outer hands",
+          "every": 18.7
+        },
+        {
+          "unit": "kaijuboth",
+          "ai": "kaijuboth_ai",
+          "role": "big hands",
+          "place": "ring",
+          "count": 4,
+          "max": 4,
+          "distance": 4,
+          "angle": 0,
+          "facing": "away",
+          "timer": "big hands",
+          "every": 18.7
+        },
+        {
+          "unit": "kaijugrenadelefty",
+          "ai": "kaijugrenadelefty_ai",
+          "role": "grenadier",
+          "place": "ring",
+          "count": 3,
+          "max": 3,
+          "distance": 6,
+          "angle": 30,
+          "facing": "away",
+          "timer": "grenadiers"
+        },
+        {
+          "unit": "kaijuminion",
+          "ai": "kaijuminion_ai",
+          "place": "ring",
+          "count": 3,
+          "max": 1,
+          "distance": 7,
+          "angle": 90,
+          "timer": "serpents",
+          "every": 30
+        }
+      ],
+      "transitions": [
+        {
+          "to": "damaged",
+          "when": [
+            {
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "kaijubigbubble"
+            }
+          ]
+        },
+        {
+          "to": "damaged",
+          "when": [
+            {
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "kaijubigbubble2bubble",
+              "role": "orb"
+            }
+          ]
+        },
+        {
+          "to": "plus_cannons",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 1.6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plus_cannons",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "spinRate": 50,
+        "spinBelow": 0.5
+      },
+      "fire": {
+        "enabled": false
+      },
+      "shield": true,
+      "shieldEffect": "enemyShieldWaterZone_3",
+      "summons": [
+        {
+          "unit": "kaijuspraylefty2",
+          "ai": "kaijuspraylefty2_ai",
+          "place": "ring",
+          "count": 3,
+          "max": 3,
+          "distance": 5,
+          "angle": 60,
+          "facing": "away",
+          "timer": "cannons",
+          "every": 0
+        },
+        {
+          "unit": "kaijubigbubble2missile",
+          "ai": "kaijubigbubble2missile_ai",
+          "role": "spear",
+          "place": "ring",
+          "count": 4,
+          "max": 4,
+          "distance": 0.2,
+          "angle": 0,
+          "facing": "away",
+          "timer": "spears",
+          "every": 10,
+          "afterGone": true
+        },
+        {
+          "unit": "kaijulefty",
+          "ai": "kaijulefty_ai",
+          "role": "inner hands",
+          "place": "front",
+          "count": 4,
+          "distance": 6,
+          "gap": 60,
+          "timer": "inner hands",
+          "every": 18.7
+        },
+        {
+          "unit": "kaijulefty",
+          "ai": "kaijulefty_ai",
+          "role": "outer hands",
+          "place": "front",
+          "count": 4,
+          "distance": 10.7,
+          "gap": 60,
+          "timer": "outer hands",
+          "every": 18.7
+        },
+        {
+          "unit": "kaijuboth",
+          "ai": "kaijuboth_ai",
+          "role": "big hands",
+          "place": "ring",
+          "count": 4,
+          "max": 4,
+          "distance": 4,
+          "angle": 0,
+          "facing": "away",
+          "timer": "big hands",
+          "every": 18.7
+        },
+        {
+          "unit": "kaijugrenadelefty",
+          "ai": "kaijugrenadelefty_ai",
+          "role": "grenadier",
+          "place": "ring",
+          "count": 3,
+          "max": 3,
+          "distance": 6,
+          "angle": 30,
+          "facing": "away",
+          "timer": "grenadiers"
+        },
+        {
+          "unit": "kaijuminion",
+          "ai": "kaijuminion_ai",
+          "place": "ring",
+          "count": 3,
+          "max": 1,
+          "distance": 7,
+          "angle": 90,
+          "timer": "serpents",
+          "every": 30
+        }
+      ],
+      "transitions": [
+        {
+          "to": "damaged",
+          "when": [
+            {
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "kaijubigbubble"
+            }
+          ]
+        },
+        {
+          "to": "damaged",
+          "when": [
+            {
+              "type": "summonsAtMost",
+              "value": 0,
+              "unit": "kaijubigbubble2bubble",
+              "role": "orb"
+            }
+          ]
+        },
+        {
+          "to": "plus_sprays",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 7.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "damaged",
+      "despawnSummons": true,
+      "bark": "kaijubigbubble",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "spinRate": 50,
+        "spinBelow": 0.5
+      },
+      "fire": {
+        "enabled": false
+      },
+      "summons": [
+        {
+          "unit": "kaijububblemedium",
+          "ai": "kaijububblemedium_corner_ai",
+          "role": "corner",
+          "place": "ring",
+          "count": 3,
+          "max": 3,
+          "distance": 0.2,
+          "angle": 0,
+          "facing": "away"
+        },
+        {
+          "unit": "kaijububblemedium",
+          "ai": "kaijububblemedium_side_ai",
+          "role": "side",
+          "place": "ring",
+          "count": 3,
+          "max": 3,
+          "distance": 0.2,
+          "angle": 60,
+          "facing": "away"
+        },
+        {
+          "unit": "kaijububblesmall",
+          "ai": "kaijububblesmall_ai",
+          "role": "chaser",
+          "place": "ring",
+          "count": 3,
+          "every": 8,
+          "distance": 0.2,
+          "angle": 0,
+          "facing": "away",
+          "timer": "small bubbles"
+        }
+      ],
+      "transitions": [
+        {
+          "to": "final_punish",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.05
+            }
+          ]
+        },
+        {
+          "to": "punish_25",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.25
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "punish_50",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            },
+            {
+              "type": "visited",
+              "state": "punish_50",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "punish_75",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.75
+            },
+            {
+              "type": "visited",
+              "state": "punish_75",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_50",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "formed",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "formed",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "spinRate": 50,
+        "spinBelow": 0.5
+      },
+      "fire": {
+        "enabled": false
+      },
+      "summons": [
+        {
+          "unit": "kaijububblesmall",
+          "ai": "kaijububblesmall_ai",
+          "role": "chaser",
+          "place": "ring",
+          "count": 3,
+          "every": 8,
+          "distance": 0.2,
+          "angle": 0,
+          "facing": "away",
+          "timer": "small bubbles"
+        }
+      ],
+      "transitions": [
+        {
+          "to": "final_punish",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.05
+            }
+          ]
+        },
+        {
+          "to": "punish_25",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.25
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "punish_50",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            },
+            {
+              "type": "visited",
+              "state": "punish_50",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "punish_75",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.75
+            },
+            {
+              "type": "visited",
+              "state": "punish_75",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_50",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "inhale_1",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inhale_1",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "spinRate": 50,
+        "spinBelow": 0.5
+      },
+      "fire": {
+        "enabled": false
+      },
+      "summons": [
+        {
+          "unit": "kaijububblesmall",
+          "ai": "kaijububblesmall_ai",
+          "role": "chaser",
+          "place": "ring",
+          "count": 3,
+          "every": 8,
+          "distance": 0.2,
+          "angle": 0,
+          "facing": "away",
+          "timer": "small bubbles"
+        }
+      ],
+      "transitions": [
+        {
+          "to": "final_punish",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.05
+            }
+          ]
+        },
+        {
+          "to": "punish_25",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.25
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "punish_50",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            },
+            {
+              "type": "visited",
+              "state": "punish_50",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "punish_75",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.75
+            },
+            {
+              "type": "visited",
+              "state": "punish_75",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_50",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "exhale_1",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 5.58
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exhale_1",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "spinRate": 50,
+        "spinBelow": 0.5
+      },
+      "fire": {
+        "enabled": false
+      },
+      "summons": [
+        {
+          "unit": "kaijububblesmall",
+          "ai": "kaijububblesmall_ai",
+          "role": "chaser",
+          "place": "ring",
+          "count": 3,
+          "every": 8,
+          "distance": 0.2,
+          "angle": 0,
+          "facing": "away",
+          "timer": "small bubbles"
+        }
+      ],
+      "transitions": [
+        {
+          "to": "final_punish",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.05
+            }
+          ]
+        },
+        {
+          "to": "punish_25",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.25
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "punish_50",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            },
+            {
+              "type": "visited",
+              "state": "punish_50",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "punish_75",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.75
+            },
+            {
+              "type": "visited",
+              "state": "punish_75",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_50",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "inverted",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 3.83
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inverted",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "spinRate": 50,
+        "spinBelow": 0.5
+      },
+      "fire": {
+        "enabled": false
+      },
+      "summons": [
+        {
+          "unit": "kaijububblesmall",
+          "ai": "kaijububblesmall_ai",
+          "role": "chaser",
+          "place": "ring",
+          "count": 3,
+          "every": 8,
+          "distance": 0.2,
+          "angle": 0,
+          "facing": "away",
+          "timer": "small bubbles"
+        }
+      ],
+      "transitions": [
+        {
+          "to": "final_punish",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.05
+            }
+          ]
+        },
+        {
+          "to": "punish_25",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.25
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "punish_50",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            },
+            {
+              "type": "visited",
+              "state": "punish_50",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "punish_75",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.75
+            },
+            {
+              "type": "visited",
+              "state": "punish_75",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_50",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "inhale_2",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inhale_2",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "spinRate": 50,
+        "spinBelow": 0.5
+      },
+      "fire": {
+        "enabled": false
+      },
+      "summons": [
+        {
+          "unit": "kaijububblesmall",
+          "ai": "kaijububblesmall_ai",
+          "role": "chaser",
+          "place": "ring",
+          "count": 3,
+          "every": 8,
+          "distance": 0.2,
+          "angle": 0,
+          "facing": "away",
+          "timer": "small bubbles"
+        }
+      ],
+      "transitions": [
+        {
+          "to": "final_punish",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.05
+            }
+          ]
+        },
+        {
+          "to": "punish_25",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.25
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "punish_50",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            },
+            {
+              "type": "visited",
+              "state": "punish_50",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "punish_75",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.75
+            },
+            {
+              "type": "visited",
+              "state": "punish_75",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_50",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "exhale_2",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 5.58
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "exhale_2",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "spinRate": 50,
+        "spinBelow": 0.5
+      },
+      "fire": {
+        "enabled": false
+      },
+      "summons": [
+        {
+          "unit": "kaijububblesmall",
+          "ai": "kaijububblesmall_ai",
+          "role": "chaser",
+          "place": "ring",
+          "count": 3,
+          "every": 8,
+          "distance": 0.2,
+          "angle": 0,
+          "facing": "away",
+          "timer": "small bubbles"
+        }
+      ],
+      "transitions": [
+        {
+          "to": "final_punish",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.05
+            }
+          ]
+        },
+        {
+          "to": "punish_25",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.25
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "punish_50",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            },
+            {
+              "type": "visited",
+              "state": "punish_50",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "punish_75",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.75
+            },
+            {
+              "type": "visited",
+              "state": "punish_75",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_50",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "lefty_warn",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 3.83
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "punish_75",
+      "despawnSummons": true,
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": false
       },
       "fire": {
         "enabled": true,
+        "always": true,
+        "reload": true,
+        "guns": [
+          0,
+          1
+        ],
+        "harmlessGuns": [
+          0
+        ]
+      },
+      "transitions": [
+        {
+          "to": "aim",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 1.4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "punish_50",
+      "despawnSummons": true,
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": false
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "reload": true,
+        "guns": [
+          0,
+          1
+        ],
+        "harmlessGuns": [
+          0
+        ]
+      },
+      "transitions": [
+        {
+          "to": "aim",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 1.4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "punish_25",
+      "despawnSummons": true,
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": false
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "reload": true,
+        "guns": [
+          0,
+          1
+        ],
+        "harmlessGuns": [
+          0
+        ]
+      },
+      "transitions": [
+        {
+          "to": "aim",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 1.4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aim",
+      "shield": true,
+      "warning": "dangerRect_3",
+      "warningEvery": 1,
+      "move": {
+        "mode": "hold",
+        "face": false
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
         "guns": [
           1
         ]
       },
       "transitions": [
         {
-          "to": "rage",
-          "when": [
-            {
-              "type": "healthBelow",
-              "value": 0.3
-            }
-          ]
-        },
-        {
-          "to": "blast",
+          "to": "dash",
           "when": [
             {
               "type": "timeInState",
-              "value": 5,
-              "max": 7
+              "value": 2
             }
           ]
         }
       ]
     },
     {
-      "id": "blast",
+      "id": "dash",
+      "shield": true,
+      "warning": "enemyDashMedium",
+      "warningOn": "corner",
       "move": {
-        "mode": "builtin"
+        "mode": "path",
+        "frame": "entry",
+        "loop": false,
+        "points": [
+          [
+            0.0,
+            15.0
+          ],
+          [
+            6.508,
+            -13.515
+          ],
+          [
+            -11.727,
+            9.352
+          ],
+          [
+            14.624,
+            -3.338
+          ],
+          [
+            -14.624,
+            -3.338
+          ],
+          [
+            11.727,
+            9.352
+          ],
+          [
+            -6.508,
+            -13.515
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "speed": 1,
+        "topSpeed": 35,
+        "spinRate": -270
       },
       "fire": {
         "enabled": true,
+        "always": true,
+        "reload": true,
         "guns": [
+          1,
+          3
+        ]
+      },
+      "transitions": [
+        {
+          "to": "blast",
+          "when": [
+            {
+              "type": "legsDone",
+              "value": 8
+            }
+          ]
+        }
+      ],
+      "shieldSeconds": 0.6
+    },
+    {
+      "id": "blast",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "topSpeed": 100
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "reload": true,
+        "guns": [
+          1,
           2
         ]
       },
       "transitions": [
         {
-          "to": "rage",
-          "when": [
-            {
-              "type": "healthBelow",
-              "value": 0.3
-            }
-          ]
-        },
-        {
-          "to": "ricochet",
+          "to": "lefty_warn",
           "when": [
             {
               "type": "timeInState",
-              "value": 4,
-              "max": 6
+              "value": 0.5
             }
           ]
         }
       ]
     },
     {
-      "id": "rage",
+      "id": "final_punish",
+      "despawnSummons": true,
+      "shield": true,
       "move": {
-        "mode": "builtin",
-        "speedMult": 1.25
+        "mode": "hold",
+        "face": false
       },
       "fire": {
         "enabled": true,
+        "always": true,
+        "reload": true,
         "guns": [
           0,
-          1,
-          2,
-          3
+          1
         ],
-        "rateMult": 1.2
-      }
+        "harmlessGuns": [
+          0
+        ]
+      },
+      "transitions": [
+        {
+          "to": "final_aim",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 1.4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "final_aim",
+      "shield": true,
+      "warning": "dangerRect_3",
+      "warningEvery": 1,
+      "move": {
+        "mode": "hold",
+        "face": false
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          1
+        ]
+      },
+      "transitions": [
+        {
+          "to": "final_dash",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "final_dash",
+      "shield": true,
+      "warning": "enemyDashMedium",
+      "warningOn": "corner",
+      "move": {
+        "mode": "path",
+        "frame": "entry",
+        "loop": false,
+        "points": [
+          [
+            0.0,
+            15.0
+          ],
+          [
+            6.508,
+            -13.515
+          ],
+          [
+            -11.727,
+            9.352
+          ],
+          [
+            14.624,
+            -3.338
+          ],
+          [
+            -14.624,
+            -3.338
+          ],
+          [
+            11.727,
+            9.352
+          ],
+          [
+            -6.508,
+            -13.515
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "speed": 1,
+        "topSpeed": 35,
+        "spinRate": -270
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "reload": true,
+        "guns": [
+          1,
+          3
+        ]
+      },
+      "transitions": [
+        {
+          "to": "loop_blast",
+          "when": [
+            {
+              "type": "legsDone",
+              "value": 8
+            }
+          ]
+        }
+      ],
+      "shieldSeconds": 0.6
+    },
+    {
+      "id": "loop_blast",
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "topSpeed": 100
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "reload": true,
+        "guns": [
+          1,
+          2
+        ]
+      },
+      "transitions": [
+        {
+          "to": "loop_punish",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 0.5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "loop_punish",
+      "shield": false,
+      "move": {
+        "mode": "hold",
+        "face": false
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "reload": true,
+        "guns": [
+          0,
+          1
+        ],
+        "harmlessGuns": [
+          0
+        ]
+      },
+      "transitions": [
+        {
+          "to": "loop_aim",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 1.4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "loop_aim",
+      "shield": false,
+      "warning": "dangerRect_3",
+      "warningEvery": 1,
+      "move": {
+        "mode": "hold",
+        "face": false
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          1
+        ]
+      },
+      "transitions": [
+        {
+          "to": "loop_dash",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "loop_dash",
+      "warning": "enemyDashMedium",
+      "warningOn": "corner",
+      "move": {
+        "mode": "path",
+        "frame": "entry",
+        "loop": false,
+        "points": [
+          [
+            0.0,
+            15.0
+          ],
+          [
+            6.508,
+            -13.515
+          ],
+          [
+            -11.727,
+            9.352
+          ],
+          [
+            14.624,
+            -3.338
+          ],
+          [
+            -14.624,
+            -3.338
+          ],
+          [
+            11.727,
+            9.352
+          ],
+          [
+            -6.508,
+            -13.515
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "speed": 1,
+        "topSpeed": 35,
+        "spinRate": -270
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "reload": true,
+        "guns": [
+          1,
+          3
+        ]
+      },
+      "transitions": [
+        {
+          "to": "loop_blast",
+          "when": [
+            {
+              "type": "legsDone",
+              "value": 8
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lefty_warn",
+      "despawnSummons": true,
+      "shield": true,
+      "warning": "dangerCircle_2",
+      "warningEvery": 1,
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "spinRate": 50,
+        "spinBelow": 0.5
+      },
+      "fire": {
+        "enabled": false
+      },
+      "transitions": [
+        {
+          "to": "final_punish",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.05
+            }
+          ]
+        },
+        {
+          "to": "punish_25",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.25
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "punish_50",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            },
+            {
+              "type": "visited",
+              "state": "punish_50",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "punish_75",
+          "when": [
+            {
+              "type": "healthBelow",
+              "value": 0.75
+            },
+            {
+              "type": "visited",
+              "state": "punish_75",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_50",
+              "not": true
+            },
+            {
+              "type": "visited",
+              "state": "punish_25",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "lefty_plus_1",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 2
+            },
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            }
+          ]
+        },
+        {
+          "to": "lefty_1",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lefty_1",
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "spinRate": 50,
+        "spinBelow": 0.5
+      },
+      "fire": {
+        "enabled": false
+      },
+      "summons": [
+        {
+          "unit": "kaijugiantlefty",
+          "ai": "kaijugiantlefty_ai",
+          "role": "lane",
+          "place": "ring",
+          "count": 3,
+          "distance": 3.5,
+          "angle": 60,
+          "facing": "away"
+        }
+      ],
+      "transitions": [
+        {
+          "to": "lefty_2",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lefty_2",
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "spinRate": 50,
+        "spinBelow": 0.5
+      },
+      "fire": {
+        "enabled": false
+      },
+      "summons": [
+        {
+          "unit": "kaijugiantlefty",
+          "ai": "kaijugiantlefty_ai",
+          "role": "lane",
+          "place": "ring",
+          "count": 3,
+          "distance": 3.5,
+          "angle": 0,
+          "facing": "away"
+        }
+      ],
+      "transitions": [
+        {
+          "to": "hydrosphere_plus",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4
+            },
+            {
+              "type": "healthBelow",
+              "value": 0.5
+            }
+          ]
+        },
+        {
+          "to": "hydrosphere",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lefty_plus_1",
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "spinRate": 50,
+        "spinBelow": 0.5
+      },
+      "fire": {
+        "enabled": false
+      },
+      "summons": [
+        {
+          "unit": "kaijugiantlefty",
+          "ai": "kaijugiantlefty_ai",
+          "role": "lane",
+          "place": "front",
+          "count": 1,
+          "distance": 3.5,
+          "facing": "away"
+        },
+        {
+          "unit": "kaijugiantlefty",
+          "ai": "kaijugiantlefty_ai",
+          "role": "lane",
+          "place": "behind",
+          "count": 1,
+          "distance": 3.5,
+          "facing": "away"
+        }
+      ],
+      "transitions": [
+        {
+          "to": "lefty_plus_2",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lefty_plus_2",
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "spinRate": 50,
+        "spinBelow": 0.5
+      },
+      "fire": {
+        "enabled": false
+      },
+      "summons": [
+        {
+          "unit": "kaijugiantlefty",
+          "ai": "kaijugiantlefty_ai",
+          "role": "lane",
+          "place": "front",
+          "count": 1,
+          "distance": 3.5,
+          "facing": "away"
+        },
+        {
+          "unit": "kaijugiantlefty",
+          "ai": "kaijugiantlefty_ai",
+          "role": "lane",
+          "place": "behind",
+          "count": 1,
+          "distance": 3.5,
+          "facing": "away"
+        }
+      ],
+      "transitions": [
+        {
+          "to": "lefty_plus_3",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lefty_plus_3",
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "spinRate": 50,
+        "spinBelow": 0.5
+      },
+      "fire": {
+        "enabled": false
+      },
+      "summons": [
+        {
+          "unit": "kaijugiantlefty",
+          "ai": "kaijugiantlefty_ai",
+          "role": "lane",
+          "place": "front",
+          "count": 1,
+          "distance": 3.5,
+          "facing": "away"
+        },
+        {
+          "unit": "kaijugiantlefty",
+          "ai": "kaijugiantlefty_ai",
+          "role": "lane",
+          "place": "behind",
+          "count": 1,
+          "distance": 3.5,
+          "facing": "away"
+        }
+      ],
+      "transitions": [
+        {
+          "to": "hydrosphere_plus",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4
+            }
+          ]
+        }
+      ]
     }
-  ]
+  ],
+  "killSummonsOnDeath": true,
+  "deathBark": "kaijuDEATH",
+  "deathBarkPortrait": "kaiju"
 }

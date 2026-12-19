@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "id": "kaijugrenade_ai",
+  "name": "kaijugrenade_ai",
+  "author": "Steambirds Revive",
+  "description": "A grenade of Kai's grenade hands (kaijugrenadelefty_ai), thrown every 3 seconds, after each of their bursts, 1.5 units in front of the hand and pointing the way it faces. It cannot be hurt. It flies straight on at 6 units per second for 2.2 seconds, about 13 units (fly: a course, which nothing bends), firing its mount core all the way, and then blows up (boom); it blows up at once when a player comes within 1 unit of it (contact.explodeRadius). As it blows up it fires both mounts once: core, and boom, a ring of 8 bullets (deathGuns). Reconstruction from a description of the fight: the original AI is not in the game files; the unit and its mounts are the game's own.",
+  "units": [
+    "kaijugrenade"
+  ],
+  "firstShotDelay": 0,
+  "excludeFromRoomClear": true,
+  "deathGuns": [
+    0,
+    1
+  ],
+  "initial": "fly",
+  "states": [
+    {
+      "id": "fly",
+      "shield": true,
+      "move": {
+        "mode": "course",
+        "speed": 1,
+        "topSpeed": 6
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          0
+        ]
+      },
+      "contact": {
+        "explodeRadius": 1
+      },
+      "transitions": [
+        {
+          "to": "boom",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 2.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "boom",
+      "selfDestruct": true,
+      "move": {
+        "mode": "hold",
+        "face": false
+      },
+      "fire": {
+        "enabled": false
+      }
+    }
+  ]
+}

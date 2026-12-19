@@ -96,6 +96,10 @@ public sealed class AiSimBullet
     // Index of the gun that fired it (AiGunStats.Index), so the launcher can color the shots by gun.
     public int Gun;
 
+    // A tracer (AiFire.TracerGuns): it ends at the player without hurting. One with a speed homes in on them (AiTracers).
+    public bool Harmless;
+    public float StartX, StartY, DirX, DirY, Speed;
+
     // What the launcher draws it with: the gun that fired it, the way it was fired (degrees, 0 = up, clockwise; a bullet that
     // stays put keeps it too), how long ago, and how many sprites the client puts side by side.
     public AiGunStats? Source;
@@ -213,6 +217,7 @@ public sealed partial class AiSim
     public bool Shielded => Main.Shielded;
     public int TotalSummoned => Main.TotalSummoned;
     public string VisualEffect => Main.VisualEffect;
+    public string VisualEffect2 => Main.VisualEffect2;
     public bool Homing => Main.Homing;
     public int ShotsFired => Main.ShotsFired;
     public AiOutput? Last => Main.Last;
@@ -256,6 +261,20 @@ public sealed partial class AiSim
             count++;
         }
         return count;
+    }
+
+    // siblingWithin: the nearest other live summon of the same summoner (of that type), not one gone down. Same as the server.
+    internal float SiblingDistance(AiSimUnit who, string unit)
+    {
+        if (who.Summoner == null) return float.MaxValue;
+        float best = float.MaxValue;
+        foreach (AiSimUnit u in units)
+        {
+            if (u.Dead || u.Downed || ReferenceEquals(u, who) || !ReferenceEquals(u.Summoner, who.Summoner)) continue;
+            if (unit.Length > 0 && !u.SummonUnit.Equals(unit, StringComparison.OrdinalIgnoreCase)) continue;
+            best = Math.Min(best, AiMath.Distance(who.X, who.Y, u.X, u.Y));
+        }
+        return best;
     }
 
     internal int CountSiblings(AiSimUnit who, string unit)
@@ -442,6 +461,32 @@ public sealed partial class AiSim
     // The edited unit loses (or, negative, gets back) a fraction of its health.
     public void Damage(float fraction) => Main.Damage(fraction);
 
+    // The unit blows up in a state whose blast destroys other units (AiStateFile.BlastKills). Same rule as the server (Enemies.BlastVictims).
+    internal void Blast(AiSimUnit by, AiCompiledState state)
+    {
+        if (state.BlastKills.Length == 0) return;
+        int destroyed = 0;
+        int downed = 0;
+        foreach (AiSimUnit u in units.ToList())
+        {
+            if (u.Dead || ReferenceEquals(u, by)) continue;
+            if (!u.SummonUnit.Equals(state.BlastKills, StringComparison.OrdinalIgnoreCase) &&
+                !u.Unit.Name.Equals(state.BlastKills, StringComparison.OrdinalIgnoreCase)) continue;
+            if (AiMath.Distance(by.X, by.Y, u.X, u.Y) > state.BlastRadius) continue;
+            // Same as the server: a unit with a downed state goes down instead of dying, one already down is out of reach.
+            if (u.Downed) continue;
+            if (u.GoDown())
+            {
+                downed++;
+                continue;
+            }
+            u.Die(true);
+            destroyed++;
+        }
+        Log(destroyed > 0 ? "the blast destroyed " + destroyed + " x " + state.BlastKills :
+            downed > 0 ? "the blast downed " + downed + " x " + state.BlastKills : "the blast reached no " + state.BlastKills);
+    }
+
     // An AI with killSummonsOnDeath: once the summoner is dead, what it summoned blows up killSummonsAfter seconds later (or at a time
     // of its own up to killSummonsAfterMax). Same rule as the server (Enemies.KillOrphanedSummons). The clock starts when the
     // summoner dies, so a summoner that comes back in time keeps them.
@@ -466,14 +511,17 @@ public sealed partial class AiSim
         }
     }
 
-    // A state with despawnSummons: what the unit summoned and is still alive vanishes, with no death and nothing left behind.
-    // Same rule as the server (Enemies.DespawnSummons). Returns how many went.
+    // A state with despawnSummons: what the unit summoned and is still alive vanishes, with no death and nothing left behind; a unit
+    // whose AI has explodeOnDespawn blows up instead, with no death guns. Same rule as the server (Enemies.DoomSummons, KillDoomed).
+    // Returns how many went.
     internal int DespawnSummons(AiSimUnit by)
     {
         List<AiSimUnit> gone = units.Where(u => !u.Dead && !u.IsMain && ReferenceEquals(u.Summoner, by)).ToList();
         foreach (AiSimUnit u in gone)
         {
-            u.Vanish();
+            u.RingSlot = -1;   // its place on a ring is free for the units the state summons
+            if (u.Brain?.ExplodeOnDespawn == true) u.BlowUpQuietly();
+            else u.Vanish();
             // A formation piece keeps its place in the list, dead, so the formation sees it as gone.
             if (u.Role == AiSimUnit.RoleSummon) units.Remove(u);
         }
@@ -678,15 +726,8 @@ public sealed partial class AiSim
             return;
         }
         float distance = order.Distance <= 0f ? 5f : order.Distance;
-        float spread = count <= 1 ? 0f : (index - (count - 1) * 0.5f) * 40f;
-        float facing = place switch
-        {
-            "front" => by.Rot,
-            "left" => by.Rot - 90f,
-            "right" => by.Rot + 90f,
-            _ => by.Rot + 180f + spread
-        };
-        float rad = facing * AiMath.Rad;
+        // The same fan as the server's (Enemies.Brains.cs SummonOffset).
+        float rad = AiSummonEntry.SideAngle(place, by.Rot, index, count, order.Gap) * AiMath.Rad;
         x = by.X + MathF.Sin(rad) * distance;
         y = by.Y + MathF.Cos(rad) * distance;
     }
@@ -887,15 +928,22 @@ public sealed partial class AiSim
         for (int i = Bullets.Count - 1; i >= 0; i--)
         {
             AiSimBullet b = Bullets[i];
-            b.X += b.VX * dt;
-            b.Y += b.VY * dt;
+            if (b.Speed > 0f)
+            {
+                AiTracers.Position(b.StartX, b.StartY, b.DirX, b.DirY, b.Speed, b.Age + dt, PlayerX, PlayerY, out b.X, out b.Y);
+            }
+            else
+            {
+                b.X += b.VX * dt;
+                b.Y += b.VY * dt;
+            }
             b.Life -= dt;
             b.Age += dt;
             bool remove = b.Life <= 0f;
             if (remove) AddEffect(AiSimFxKind.Expired, b);
             else if (PlayerAlive && AiMath.Distance(b.X, b.Y, PlayerX, PlayerY) < 1.2f)
             {
-                PlayerHits++;
+                if (!b.Harmless) PlayerHits++;
                 remove = true;
                 AddEffect(AiSimFxKind.Hit, b);
             }

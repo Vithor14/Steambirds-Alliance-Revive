@@ -32,8 +32,9 @@ internal static class AiProblemLocator
         }
 
         // Problems of the whole AI.
-        if (text.StartsWith("killSummonsAfter", StringComparison.Ordinal)) return new Place(true, "", "death");
-        if (text.StartsWith("firstShotDelay", StringComparison.Ordinal) || text.StartsWith("durationSeconds", StringComparison.Ordinal))
+        if (text.StartsWith("killSummonsAfter", StringComparison.Ordinal) || text.StartsWith("deathBark", StringComparison.Ordinal)) return new Place(true, "", "death");
+        if (text.StartsWith("firstShotDelay", StringComparison.Ordinal) || text.StartsWith("durationSeconds", StringComparison.Ordinal) ||
+            text.StartsWith("loopEffect", StringComparison.Ordinal))
             return new Place(true, "", "unit");
         string quoted = Quoted(text);
         if (text.StartsWith("the state \"", StringComparison.Ordinal) || text.StartsWith("two states are called", StringComparison.Ordinal))
@@ -59,7 +60,7 @@ internal static class AiProblemLocator
             return "transitions";
         if (text.StartsWith("uses the behavior", StringComparison.Ordinal)) return "behavior";
         if (text.Contains("summon", StringComparison.Ordinal)) return "summons";
-        if (text.StartsWith("emote", StringComparison.Ordinal)) return "look";
+        if (text.StartsWith("emote", StringComparison.Ordinal) || text.StartsWith("barkBy", StringComparison.Ordinal)) return "look";
         return MoveOrFire(text);
     }
 

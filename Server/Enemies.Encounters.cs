@@ -209,6 +209,7 @@ public static partial class Enemies
             // Wave units come for the player at once (the Arena's waves spawn far from the player and used to wander).
             Aggro = fromWave,
             Boss = type.Boss,
+            FromBoss = type.BossMinion,
             X = x,
             Y = y,
             HomeX = x,
@@ -251,7 +252,8 @@ public static partial class Enemies
         // With a capsule (useSpawnDuration) the client shows the launch capsule for spawnDuration seconds.
         double spawn = model.Capsule ? Math.Max(0.5f, model.SpawnDuration) : 0.3;
         enemy.ActiveAt = now + spawn;
-        enemy.Vel = model.Capsule ? 0f : (enemy.VelMin + enemy.VelMax) * 0.5f;
+        bool hasState = enemy.Ai != null && enemy.Ai.Brain.Initial >= 0 && enemy.Ai.Brain.Initial < enemy.Ai.Brain.States.Length;
+        enemy.Vel = model.Capsule ? 0f : SteambirdsAi.AiMotion.BirthSpeed(hasState ? enemy.Ai!.State : null, (enemy.VelMin + enemy.VelMax) * 0.5f);
 
         foreach (GameGun gun in model.Guns)
             enemy.Guns.Add(new GunState { Model = gun, Ammo = Math.Max(1, gun.Burst) });

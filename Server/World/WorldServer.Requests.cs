@@ -234,6 +234,7 @@ public static partial class WorldServer
             Formation = formation,
             FreeRoam = true,
             Boss = boss,
+            BossMinion = !boss,
             DeathUnit = boss && Enemies.FindUnit(template + "DEATH") != null ? template + "DEATH" : "",
             HealthMultiplier = settings.HealthMultiplier
         });

@@ -27,6 +27,13 @@ public sealed class AiCompiledState
     public AiFire Fire = new AiFire();
     public AiContact Contact = new AiContact();
     public bool SelfDestruct;
+    // Units the blast of SelfDestruct destroys too, within BlastRadius (AiStateFile.BlastKills). Empty = none.
+    public string BlastKills = "";
+    public float BlastRadius;
+    // With SelfDestruct: the blast fires none of the brain's DeathGuns (AiStateFile.NoDeathGuns).
+    public bool NoDeathGuns;
+    // The unit stays on the player that made the state start (AiStateFile.LockTarget).
+    public bool LockTarget;
     // AiStateFile.Despawn: the unit vanishes when the state starts.
     public bool Despawn;
     // AiStateFile.DespawnSummons / Heal (the fraction, 0 to 1), applied when the state starts.
@@ -34,6 +41,8 @@ public sealed class AiCompiledState
     public float Heal;
     public string Message = "";
     public string Bark = "";
+    // The unit that says it (AiStateFile.BarkBy). Empty = the unit itself.
+    public string BarkBy = "";
     // Quick chat id shown over the unit's head when the state starts (AiStateFile.Emote), in the game's spelling. Empty = none.
     public string Emote = "";
     // Summons of the state (empty = none). SummonType is the first line, kept so older readers still see something.
@@ -49,7 +58,16 @@ public sealed class AiCompiledState
     public string Becomes = "";
     public string BecomesAi = "";
     public string BecomesState = "";
+    // Visual effect from this state on. Empty = keeps the one the unit has, or with ClearEffect none.
     public string Effect = "";
+    // The second one, shown together with Effect or a shield's look (AiStateFile.Effect2).
+    public string Effect2 = "";
+    public bool ClearEffect;
+    // Short effect played when the state starts and every WarningEvery seconds (AiStateFile.Warning). Empty = none.
+    public string Warning = "";
+    public float WarningEvery = 1f;
+    // The warning plays again at each corner of the move (AiStateFile.WarningOn "corner"), not every WarningEvery seconds.
+    public bool WarningOnCorner;
     // Engine plume while the state lasts (EngineTrails). Empty = none.
     public string Trail = "";
     public bool? Homing;
@@ -72,6 +90,8 @@ public sealed class AiBrain
     public int Initial;
     // Some state summons units or a condition counts them: the caller must fill AiSense.SummonsAlive.
     public bool NeedsSummonCount;
+    // Some state locks on a player (lockTarget): the caller must fill AiSense.Players.
+    public bool LocksTarget;
     // Some state keeps pace with the drill: the caller must fill AiSense.PaceSpeed.
     public bool NeedsPace;
     // When the unit dies, what it summoned dies KillSummonsAfter seconds later (AiBrainFile.KillSummonsOnDeath).
@@ -86,10 +106,24 @@ public sealed class AiBrain
     public bool ComesAlone;
     // Units left where the unit dies (AiBrainFile.DeathSummons): each line already has a unit, a count above 0 and a place.
     public AiSummonEntry[] DeathSummons = Array.Empty<AiSummonEntry>();
+    // Gun mounts fired once as the unit dies (AiBrainFile.DeathGuns).
+    public int[] DeathGuns = Array.Empty<int>();
+    // Line said in the dialogue box as the unit dies, and the portrait beside it (AiBrainFile.DeathBark). Empty = none.
+    public string DeathBark = "";
+    public string DeathBarkPortrait = "";
+    // Sent away by its summoner's despawnSummons, the unit blows up instead of vanishing (AiBrainFile.ExplodeOnDespawn).
+    public bool ExplodeOnDespawn;
+    // The state the unit goes to instead of dying the first time its health runs out (AiBrainFile.DownedState). -1 = it dies.
+    public int Downed = -1;
     // Seconds before the first shot after the unit wakes up. Null = the unit type's own.
     public float? FirstShotDelay;
     // The unit blows up by itself this many seconds after it wakes up. 0 = never.
     public float DurationSeconds;
+    // Short effect played again and again in every state (AiBrainFile.LoopEffect). Empty = none.
+    public string LoopEffect = "";
+    public float LoopEffectEvery = 1f;
+    public float LoopEffectX;
+    public float LoopEffectY;
     // Never needed to clear a dungeon room or to call its next wave.
     public bool ExcludeFromRoomClear;
     public AiCompiledState[] States = Array.Empty<AiCompiledState>();
@@ -416,9 +450,44 @@ public sealed class AiLibrary
             Angle = line.Angle,
             Facing = CleanFacing(line.Facing, problems, where),
             Turn = line.Turn,
+            Gap = Math.Clamp(line.Gap, 0f, 180f),
             On = CleanSummonOn(line.On, problems, where),
-            KeepTimer = line.KeepTimer
+            KeepTimer = line.KeepTimer,
+            Timer = (line.Timer ?? "").Trim(),
+            Delay = CleanDelay(line, problems, where),
+            AfterGone = CleanAfterGone(line, every, problems, where)
         };
+    }
+
+    private static bool CleanAfterGone(AiSummonEntry line, float every, List<AiProblem> problems, string where)
+    {
+        if (!line.AfterGone) return false;
+        if (AiSummonEntry.IsCorner(line.On))
+        {
+            problems.Add(new AiProblem(false, where, "a corner summon has no timer: \"afterGone\" is not read"));
+            return false;
+        }
+        if (every <= 0f)
+        {
+            problems.Add(new AiProblem(false, where, "\"afterGone\" needs \"every\" above 0: it is not read"));
+            return false;
+        }
+        return true;
+    }
+
+    private static float CleanDelay(AiSummonEntry line, List<AiProblem> problems, string where)
+    {
+        if (line.Delay < 0f)
+        {
+            problems.Add(new AiProblem(false, where, "a summon delay below 0 is read as 0 (at once)"));
+            return 0f;
+        }
+        if (line.Delay > 0f && AiSummonEntry.IsCorner(line.On))
+        {
+            problems.Add(new AiProblem(false, where, "a corner summon has no delay: it is not read"));
+            return 0f;
+        }
+        return line.Delay;
     }
 
     // Empty is the unit's own default; same, away, toward and map are the headings of AiSummonEntry.FacingRot.
@@ -459,6 +528,20 @@ public sealed class AiLibrary
             if (shape.Length > 0 && !AiCatalog.IsStepShape(shape))
                 problems.Add(new AiProblem(true, where, "unknown step shape \"" + shape + "\""));
         }
+        if ((move.Revolve != 0f || move.CloseSeconds != 0f) && (!move.Lock || move.Mode != "orbit" || (move.Around ?? "").Trim() is "" or "player"))
+            problems.Add(new AiProblem(false, where, "revolve and closeSeconds are only read by an orbit with lock around the summoner, the leader or home"));
+        if (move.Revolve < 0f) problems.Add(new AiProblem(false, where, "negative revolve: 0 is used, spin gives the side"));
+        if (move.CloseSeconds < 0f) problems.Add(new AiProblem(false, where, "negative closeSeconds: 0 is used"));
+        if (move.Steady && (!move.Lock || move.Mode != "orbit" || move.CloseSeconds <= 0f))
+            problems.Add(new AiProblem(false, where, "steady is only read by an orbit with lock and closeSeconds above 0"));
+        if (move.Accel < 0f) problems.Add(new AiProblem(false, where, "negative accel: the usual rule is used"));
+        if (!string.IsNullOrWhiteSpace(move.Frame))
+        {
+            if (!AiCatalog.IsPathFrame(move.Frame))
+                problems.Add(new AiProblem(true, where, "unknown path \"frame\" \"" + move.Frame + "\": the points are relative to where the unit was born"));
+            else if (move.Mode != "path")
+                problems.Add(new AiProblem(false, where, "frame is only read by a path"));
+        }
         if (string.Equals(move.Mode, "course", StringComparison.Ordinal) && !AiCatalog.IsCourseSide(move.Side))
             problems.Add(new AiProblem(true, where, "unknown \"side\" \"" + move.Side + "\""));
         string around = (move.Around ?? "").Trim();
@@ -484,6 +567,13 @@ public sealed class AiLibrary
     {
         if (fire == null) return;
         if (fire.RateMult < 0f) problems.Add(new AiProblem(false, where, "negative fire rate multiplier"));
+        if (fire.TracerGuns is { Count: > 0 } && fire.TracerGuns.Any(g => g < 0))
+            problems.Add(new AiProblem(false, where, "fire.tracerGuns has a negative gun number"));
+        if (fire.HarmlessGuns is { Count: > 0 } && fire.HarmlessGuns.Any(g => g < 0))
+            problems.Add(new AiProblem(false, where, "fire.harmlessGuns has a negative gun number"));
+        if (fire.Burst < 0) problems.Add(new AiProblem(false, where, "negative fire.burst"));
+        if (fire.Burst <= 0 && fire.BurstGuns is { Count: > 0 })
+            problems.Add(new AiProblem(false, where, "fire.burstGuns is not read without a fire.burst"));
         if (fire.TurnSeconds < 0f) problems.Add(new AiProblem(false, where, "negative turnSeconds of the weapons: 0 (the whole burst) is used"));
     }
 
@@ -530,8 +620,16 @@ public sealed class AiLibrary
             KillSummonsAfterMax = Math.Max(0f, file.KillSummonsAfterMax),
             ComesAlone = file.ComesAlone,
             DeathSummons = CompileDeathSummons(file, problems, where),
+            DeathGuns = AiDeathGuns.Clean(file.DeathGuns),
+            DeathBark = (file.DeathBark ?? "").Trim(),
+            DeathBarkPortrait = (file.DeathBarkPortrait ?? "").Trim(),
+            ExplodeOnDespawn = file.ExplodeOnDespawn,
             FirstShotDelay = file.FirstShotDelay.HasValue ? Math.Max(0f, file.FirstShotDelay.Value) : null,
             DurationSeconds = Math.Max(0f, file.DurationSeconds),
+            LoopEffect = (file.LoopEffect ?? "").Trim(),
+            LoopEffectEvery = file.LoopEffectEvery is > 0f ? Math.Max(0.1f, file.LoopEffectEvery.Value) : 1f,
+            LoopEffectX = file.LoopEffectX,
+            LoopEffectY = file.LoopEffectY,
             ExcludeFromRoomClear = file.ExcludeFromRoomClear
         };
         if (file.KillSummonsAfter < 0f) problems.Add(new AiProblem(false, where, "killSummonsAfter is negative: 0 (at once) is used"));
@@ -539,6 +637,9 @@ public sealed class AiLibrary
             problems.Add(new AiProblem(false, where, "killSummonsAfterMax is under killSummonsAfter: every summon dies after killSummonsAfter"));
         if (file.FirstShotDelay < 0f) problems.Add(new AiProblem(false, where, "firstShotDelay is negative: 0 (at once) is used"));
         if (file.DurationSeconds < 0f) problems.Add(new AiProblem(false, where, "durationSeconds is negative: 0 (the unit lives on) is used"));
+        if (file.LoopEffectEvery is <= 0f) problems.Add(new AiProblem(false, where, "loopEffectEvery is not above 0: 1 second is used"));
+        if (file.DeathGuns != null && file.DeathGuns.Any(g => g < 0)) problems.Add(new AiProblem(false, where, "deathGuns has a negative gun number: it is skipped"));
+        if (brain.DeathBarkPortrait.Length > 0 && brain.DeathBark.Length == 0) problems.Add(new AiProblem(false, where, "deathBarkPortrait without a deathBark shows nothing"));
         brain.States = new AiCompiledState[states.Count];
         for (int i = 0; i < states.Count; i++)
         {
@@ -549,11 +650,16 @@ public sealed class AiLibrary
                 Id = s.Id ?? "",
                 BehaviorId = s.Behavior ?? "",
                 SelfDestruct = s.SelfDestruct,
+                BlastKills = (s.BlastKills ?? "").Trim(),
+                BlastRadius = Math.Max(0f, s.BlastRadius),
+                NoDeathGuns = s.NoDeathGuns,
+                LockTarget = s.LockTarget,
                 Despawn = s.Despawn,
                 DespawnSummons = s.DespawnSummons,
                 Heal = Math.Clamp(s.Heal, 0f, 1f),
                 Message = s.Message ?? "",
                 Bark = s.Bark ?? "",
+                BarkBy = (s.BarkBy ?? "").Trim(),
                 Emote = AiCatalog.EmoteId(s.Emote),
                 Summons = CompileSummons(s, problems, stateWhere),
                 SummonType = "",
@@ -567,6 +673,11 @@ public sealed class AiLibrary
                 BecomesAi = (s.BecomesAi ?? "").Trim(),
                 BecomesState = (s.BecomesState ?? "").Trim(),
                 Effect = (s.Effect ?? "").Trim(),
+                Effect2 = (s.Effect2 ?? "").Trim(),
+                ClearEffect = s.ClearEffect,
+                Warning = (s.Warning ?? "").Trim(),
+                WarningEvery = s.WarningEvery <= 0f ? 0f : Math.Max(0.1f, s.WarningEvery),
+                WarningOnCorner = AiSummonEntry.IsCorner(s.WarningOn),
                 Trail = SteambirdsShared.EngineTrails.Canonical(s.Trail ?? ""),
                 Homing = string.Equals(s.Homing?.Trim(), "on", StringComparison.OrdinalIgnoreCase) ? true
                     : string.Equals(s.Homing?.Trim(), "off", StringComparison.OrdinalIgnoreCase) ? false : null
@@ -575,6 +686,16 @@ public sealed class AiLibrary
                 problems.Add(new AiProblem(false, stateWhere, "heal is a fraction of the maximum health, from 0 to 1: " + run.Heal.ToString(System.Globalization.CultureInfo.InvariantCulture) + " is used"));
             if ((s.Trail ?? "").Trim().Length > 0 && run.Trail.Length == 0)
                 problems.Add(new AiProblem(false, stateWhere, "trail \"" + (s.Trail ?? "").Trim() + "\" is not an engine plume (darkSmoke or darkSmokeSlow): nothing is played"));
+            if (!AiCatalog.IsWarningTime(s.WarningOn))
+                problems.Add(new AiProblem(false, stateWhere, "warningOn \"" + (s.WarningOn ?? "").Trim() + "\" is neither empty nor corner: the warning plays on its timer"));
+            if (run.BarkBy.Length > 0 && run.Bark.Length == 0)
+                problems.Add(new AiProblem(false, stateWhere, "barkBy without a bark says nothing"));
+            if (run.NoDeathGuns && !run.SelfDestruct)
+                problems.Add(new AiProblem(false, stateWhere, "noDeathGuns is only read in a state that blows the unit up (selfDestruct)"));
+            if (run.BlastKills.Length > 0 && !run.SelfDestruct)
+                problems.Add(new AiProblem(false, stateWhere, "blastKills is only read in a state that blows the unit up (selfDestruct)"));
+            else if (run.BlastKills.Length > 0 && run.BlastRadius <= 0f)
+                problems.Add(new AiProblem(false, stateWhere, "blastKills without a blastRadius destroys nothing"));
             if (run.Emote.Length > 0 && AiCatalog.Emote(run.Emote) == null)
                 problems.Add(new AiProblem(false, stateWhere, "emote \"" + run.Emote + "\" is not an icon of the list: the game shows nothing unless it has a quick chat with that id"));
             if (run.Summons.Length > 0)
@@ -640,6 +761,11 @@ public sealed class AiLibrary
                         problems.Add(new AiProblem(false, where + ", state " + s.Id, "condition " + c.Type + ": max is smaller than value"));
                     if (c.Type == "signaled" && (c.Signal ?? "").Trim().Length == 0)
                         problems.Add(new AiProblem(false, where + ", state " + s.Id, "condition signaled: no signal is named, so it is never true"));
+                    if (c.Type == "visited" && brain.IndexOf((c.State ?? "").Trim()) < 0)
+                        problems.Add(new AiProblem(true, where + ", state " + s.Id,
+                            "condition visited: \"" + c.State + "\" is not a state of this AI, so it is never true"));
+                    if (c.Type == "siblingWithin" && c.Value <= 0f)
+                        problems.Add(new AiProblem(false, where + ", state " + s.Id, "condition siblingWithin: the distance is 0, so it is never true"));
                     conditions.Add(c);
                 }
                 list.Add(new AiCompiledTransition { To = to, When = conditions.ToArray() });
@@ -648,6 +774,7 @@ public sealed class AiLibrary
         }
 
         brain.NeedsSummonCount = brain.States.Any(st => st.Summons.Length > 0 || st.Transitions.Any(tr => tr.When.Any(c => c.Type == "summonsAtMost")));
+        brain.LocksTarget = brain.States.Any(st => st.LockTarget);
         brain.NeedsPace = brain.States.Any(st => st.Move.KeepPace);
         brain.Initial = brain.IndexOf(file.Initial ?? "");
         if (brain.Initial < 0)
@@ -659,10 +786,20 @@ public sealed class AiLibrary
             brain.Initial = 0;
         }
 
+        string downed = (file.DownedState ?? "").Trim();
+        if (downed.Length > 0)
+        {
+            brain.Downed = brain.IndexOf(downed);
+            if (brain.Downed < 0) problems.Add(new AiProblem(true, where, "downedState \"" + downed + "\" is not a state: the unit dies"));
+            else if (!brain.States[brain.Downed].Shield)
+                problems.Add(new AiProblem(false, where, "the downedState \"" + downed + "\" has no shield: the next hit kills the unit"));
+        }
+
         // States nobody reaches.
         var reached = new HashSet<int> { brain.Initial };
         var queue = new Queue<int>();
         queue.Enqueue(brain.Initial);
+        if (brain.Downed >= 0 && reached.Add(brain.Downed)) queue.Enqueue(brain.Downed);
         while (queue.Count > 0)
         {
             int at = queue.Dequeue();

@@ -65,7 +65,7 @@ internal sealed partial class AiBrainEditor
         };
         deathSection.Add(deathList);
         deathSection.Add(deathForm);
-        aiSummonsForm = SectionForm(AiFields.SummonsOfTheAi(), _ =>
+        aiSummonsForm = SectionForm(AiFields.SummonsOfTheAi(StateIds), _ =>
         {
             UpdateWholeSummaries();
             Changed();
@@ -100,6 +100,7 @@ internal sealed partial class AiBrainEditor
         var unit = new List<string>();
         if (root["firstShotDelay"] != null) unit.Add(L.F("first shot after {0} s", Json.Num(root, "firstShotDelay").ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)));
         if (Json.Num(root, "durationSeconds") > 0) unit.Add(L.F("lives {0} s", Json.Num(root, "durationSeconds").ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)));
+        if (Json.Str(root, "loopEffect").Length > 0) unit.Add(L.F("repeats {0}", Json.Str(root, "loopEffect")));
         if (Json.Bool(root, "excludeFromRoomClear")) unit.Add(L.T("does not count to clear the room"));
         unitSection.Summary = unit.Count == 0 ? L.T("as the unit type says") : string.Join(" · ", unit);
 
@@ -111,7 +112,12 @@ internal sealed partial class AiBrainEditor
             : leaves.Count == 1 ? L.F("leaves {0} x {1}", Json.Int(leaves[0], "count", 1), Json.Str(leaves[0], "unit"))
             : L.F("leaves {0} kinds of unit", leaves.Count)
         };
+        if (Json.Str(root, "downedState").Length > 0) death.Insert(0, L.F("shot down: goes to {0}", Json.Str(root, "downedState")));
+        List<int> deathGuns = Json.Ints(root["deathGuns"]).ToList();
+        if (deathGuns.Count > 0) death.Add(L.F("fires guns {0}", string.Join(" ", deathGuns.Select(g => "#" + g))));
+        if (Json.Str(root, "deathBark").Length > 0) death.Add(L.F("says {0}", Json.Str(root, "deathBark")));
         if (Json.Bool(root, "killSummonsOnDeath")) death.Add(L.T("kills its summons"));
+        if (Json.Bool(root, "explodeOnDespawn")) death.Add(L.T("blows up when sent away"));
         deathSection.Summary = string.Join(" · ", death);
     }
 

@@ -39,7 +39,7 @@ In the open world each client only receives the enemies inside `enemies.viewRadi
 - On the tutorial server no encounter starts by itself; the old encounter became `waves` (off, `/encounter waves`).
 
 ## Chat commands
-`/enemies`, `/wave N`, `/next`, `/boss`, `/enemy TYPE [count]`, `/spawn TEMPLATE [count]`, `/clear`, `/reset`, `/encounter [name]`, `/types`, `/catalog [filter]`, `/brains`, `/wreck UNIT [seconds] [effect|none] [state]`. In the tutorial: `/step N`, `/portal`, `/restart`, `/tutorialhelp`. Full list in `Chat commands.md`.
+`/enemies`, `/wave N`, `/next`, `/boss`, `/enemy TYPE [count]`, `/spawn TEMPLATE [count]`, `/clear`, `/reset`, `/encounter [name]`, `/types`, `/catalog [filter]`, `/brains`, `/wreck UNIT [seconds] [effect|none] [state]`, `/guntest UNIT [MOUNT] [seconds]` (one gun mount of a unit, on its own: `Enemies.GunTest.cs`). In the tutorial: `/step N`, `/portal`, `/restart`, `/tutorialhelp`. Full list in `Chat commands.md`.
 
 ## Known pending items
 - The visual rotation of the turrets exists since 22/11 (`Enemies.Guns.cs`, `FIELDMASK_GUNS`: "Aimed" weapons follow the player, pattern ones show the angle of the last shot). Screen effects are in `ScreenEffects.cs` (options in `enemies.json` `effects`).

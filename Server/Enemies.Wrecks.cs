@@ -98,15 +98,17 @@ public static partial class Enemies
         }
     }
 
-    private static void SendInstantEffect(Instance inst, Enemy enemy, string effect)
+    // right, front: where on the unit, in units from its center. The client reads the offset in the unit's own frame (Transform.TransformPoint
+    // in PlayerHud.ShowInstantStep) and keeps the effect there while the unit flies and turns.
+    private static void SendInstantEffect(Instance inst, Enemy enemy, string effect, float right = 0f, float front = 0f)
     {
         short id = MonoHash.StatefulEffectId(effect);
         NetOutgoingMessage m = inst.Server.CreateMessage();
         m.Write(MsgClientInstantEffect);
         m.WriteVariableInt32(enemy.ShortId);
         m.Write(id);
-        WriteScaled(m, 0f, 20f);
-        WriteScaled(m, 0f, 20f);
+        m.WriteVariableInt32((int)MathF.Round(right * 20f));
+        m.WriteVariableInt32((int)MathF.Round(front * 20f));
         WriteScaled(m, 0f, 20f);
         WriteScaled(m, 1f, 10f);
         Broadcast(inst, m);

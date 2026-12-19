@@ -1,0 +1,228 @@
+{
+  "format": 1,
+  "id": "kaijubigbubble2missile_ai",
+  "name": "kaijubigbubble2missile_ai",
+  "author": "Steambirds Revive",
+  "description": "A spear missile of Kai's upgraded Hydrosphere (from 50% health on). Kai's AI (kaiju_ai) makes four in its center 10 seconds after the upgraded Hydrosphere starts (state hydrosphere_plus, a summon line with delay 10 on the shared timer \"spears\", so they come whatever state of that round Kai is in then), and four new ones 10 seconds after the last of them blows up (every 10 with afterGone), facing north, east, south and west, between the four orbs (kaijubigbubble2bubble_ai). It cannot be hurt. It flies out the way it faces, 4 units per second for 4 seconds, to about 16.5 units from Kai, past the orbs (out), with sparks and the red target rings of the Timed Bomb on it (grindSparks, weakspot_stateful: the two effect slots the client has, kept through every state; the yellow lock-on ring, lockOnCrosshair, a guess, gave its slot to the rings). Then it stops. With no player within 7.5 units of it, a little more than the radius of its own red circle (6), its body turns clockwise on the spot, 90 degrees a second, until one comes that close (search); after 10 seconds with nobody it blows up where it is, with its spiral, so the next four are not held back. It locks on that player (lockTarget) and turns to them for 3 seconds (aim, turnMult 2.4), with a red rectangle ahead of it (dangerRect_3, again every second). When that player gets more than 9 units away, or is gone, it loses them and leaves at once the way it points (9, not 7.5, so that it does not lose a player who stays at the edge). It flies straight on the heading it has then, at the 4 units per second it flew out at, for 5.75 seconds, about 23 units (run: a course, which nothing bends), with no rectangle and the striped red circle on it instead (dangerCircle_2, radius 6, again every second). All its life, flying, searching and aiming, it fires slow bullets (mount lasercharge: three bullets 120 degrees apart), a trail while it flies. It blows up at the end of that run, or at once when it reaches the edge of Kai's blue ring of frost, 10.7 units from the center of the Hydrosphere (kaijubigbubble, siblingWithin), instead of flying into it (end), with the same spiral as Kai's Timed Bomb (deathGuns: explodegun and explodegun2, the bomb's own two guns), or as soon as it comes within 2.5 units of one of the orbs (siblingWithin, state hit), then with no spiral (noDeathGuns). When Kai's triangle phase starts (kaiju_ai, damaged, which sends its summons away) a missile still out blows up, also without the spiral (explodeOnDespawn). The blast of a hit downs the orb (blastKills with blastRadius 3.5: a unit with a downed state goes down instead of dying), and the orb drifts back to Kai. The players steer it: the missile aims at them, and the orbs reach a little past the edge of the blue ring, so a pilot close to the missile can make it hit an orb by leading it along that edge; aimed more at Kai, it bursts at the ring first. While it flies (out and run) it plays the engine plume darkSmoke at its tail: the game's own particlePositions of this unit name it. All its life, in every state, it plays a small muted burst of fire at its tail every 0.15 seconds (loopEffect explosionSmallMuted, loopEffectY -1.55, where the game's particlePositions put its engine): the original's RocketJet machine and its state fire_fx_loop, from a listing of build 190510_2231, which played it every second; the quicker rhythm and the place are matched by eye. The sparks (grindSparks) come out of the tail too, with Steambirds Quieter 1.38.0 (EngineSparks.cs). The rest is a reconstruction from a description of the fight: the original AI is not in the files of this game build; the two lock distances and the turn rate of the search are estimates; the sparks are matched by eye to a video of the original, whose trail is darkSmoke, sparks and a yellow-to-red smoke together (that smoke is not found yet), and the lock-on ring is a guess.",
+  "units": [
+    "kaijubigbubble2missile"
+  ],
+  "firstShotDelay": 0,
+  "loopEffect": "explosionSmallMuted",
+  "loopEffectEvery": 0.15,
+  "loopEffectY": -1.55,
+  "excludeFromRoomClear": true,
+  "deathGuns": [
+    1,
+    2
+  ],
+  "initial": "out",
+  "states": [
+    {
+      "id": "out",
+      "shield": true,
+      "effect": "grindSparks",
+      "effect2": "weakspot_stateful",
+      "trail": "darkSmoke",
+      "move": {
+        "mode": "dash",
+        "facing": "",
+        "speed": 1,
+        "topSpeed": 4
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          0
+        ]
+      },
+      "transitions": [
+        {
+          "to": "aim",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4
+            },
+            {
+              "type": "playerWithin",
+              "value": 7.5
+            }
+          ]
+        },
+        {
+          "to": "search",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": false,
+        "spinRate": 90
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          0
+        ]
+      },
+      "transitions": [
+        {
+          "to": "aim",
+          "when": [
+            {
+              "type": "playerWithin",
+              "value": 7.5
+            }
+          ]
+        },
+        {
+          "to": "end",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aim",
+      "shield": true,
+      "lockTarget": true,
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player",
+        "turnMult": 2.4
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          0
+        ]
+      },
+      "transitions": [
+        {
+          "to": "run",
+          "when": [
+            {
+              "type": "hasTarget",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "run",
+          "when": [
+            {
+              "type": "playerBeyond",
+              "value": 9
+            }
+          ]
+        },
+        {
+          "to": "run",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 3
+            }
+          ]
+        }
+      ],
+      "warning": "dangerRect_3",
+      "warningEvery": 1
+    },
+    {
+      "id": "run",
+      "shield": true,
+      "trail": "darkSmoke",
+      "move": {
+        "mode": "course",
+        "speed": 1,
+        "topSpeed": 4,
+        "accel": 30
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          0
+        ]
+      },
+      "transitions": [
+        {
+          "to": "hit",
+          "when": [
+            {
+              "type": "siblingWithin",
+              "value": 2.5,
+              "unit": "kaijubigbubble2bubble"
+            }
+          ]
+        },
+        {
+          "to": "end",
+          "when": [
+            {
+              "type": "siblingWithin",
+              "value": 10.7,
+              "unit": "kaijubigbubble"
+            }
+          ]
+        },
+        {
+          "to": "end",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 5.75
+            }
+          ]
+        }
+      ],
+      "warning": "dangerCircle_2",
+      "warningEvery": 1
+    },
+    {
+      "id": "hit",
+      "selfDestruct": true,
+      "blastKills": "kaijubigbubble2bubble",
+      "blastRadius": 3.5,
+      "move": {
+        "mode": "hold",
+        "face": false
+      },
+      "fire": {
+        "enabled": false
+      },
+      "noDeathGuns": true
+    },
+    {
+      "id": "end",
+      "selfDestruct": true,
+      "move": {
+        "mode": "hold",
+        "face": false
+      },
+      "fire": {
+        "enabled": false
+      }
+    }
+  ],
+  "explodeOnDespawn": true
+}

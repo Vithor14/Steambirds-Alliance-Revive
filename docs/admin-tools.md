@@ -9,7 +9,7 @@ Things that touch another player or the host's accounts (`/screenshot NAME`, `/s
 ## Debug settings (`DebugSettings.cs`)
 
 The client has a `GameServer.DebugSetting` enum and reads the float ones while it runs the player's plane (`UnitScript`): `health` 10, `speed` 3,
-`turnRate` 5, `steam` 4, `damage` 1 (multiplier of the damage dealt), `damageReceivedMultiplier` 2 (0 = nothing hurts), `epic` 12 (1 = survives with 1 HP).
+`turnRate` 5, `steam` 4, `damage` 1 (multiplier of the damage dealt), `damageReceivedMultiplier` 2 (0 = nothing hurts and `UnitScript.ApplyEffect` drops every status effect; `/god effects` sends 0.00001, so only the damage is gone), `epic` 12 (1 = survives with 1 HP).
 `spawning` 0, `enemyMovement` 9 and `debugInfo` 11 are on/off switches of the client's own game server (`ClientSetDebugSetting` `3732`); they matter little
 here because our server owns the enemies.
 

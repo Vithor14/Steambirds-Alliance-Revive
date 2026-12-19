@@ -46,11 +46,25 @@ public sealed class AiMove
     public bool Absolute { get; set; }
     // orbit: stay on a fixed angle of the circle (spinRate degrees per second, angle where it starts) instead of chasing a point ahead.
     public bool Lock { get; set; }
+    // orbit with lock: the place goes around the center by itself, this many degrees per second (Spin gives the side; 0 = clockwise here),
+    // whatever way the center turns. Every unit with the same number keeps its gap to the others. 0 = it turns with the summoner's body.
+    public float Revolve { get; set; }
+    // orbit with lock: the circle goes evenly from where the unit is when the state starts to Distance in this many seconds. 0 = at once.
+    public float CloseSeconds { get; set; }
+    // orbit with lock and CloseSeconds: the unit goes along that spiral at one even speed (its length / CloseSeconds) instead of
+    // closing the circle and turning evenly, which is faster on the wide part. Revolve only turns the place while it lasts: it ends
+    // Revolve x CloseSeconds degrees round and stops there (Kai's Breathing Vortex, kaijububblemedium_*).
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Steady { get; set; }
     public float Angle { get; set; }
     // steps: which closed shape the straight steps trace. square, hexagon, triangle, octagon, grid (90 degrees, left or
     // right at random) or custom (Angle is the turn, in degrees). Empty means square.
     public string Shape { get; set; } = "";
     public float SpinRate { get; set; }
+    // With SpinRate: the body spins only while the unit's health is at or under this fraction (0.5 = half). Above it the move runs as if
+    // SpinRate were 0 (a hold keeps facing as it says). 0 = it always spins. (Kai turns clockwise from 50% health on.)
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float SpinBelow { get; set; }
     public float FaceOffset { get; set; }
     // orbit with lock: face along the circle, the way the center turns, instead of faceOffset.
     public bool FaceForward { get; set; }
@@ -69,6 +83,10 @@ public sealed class AiMove
     public string Facing { get; set; } = "";
     // When set, this replaces the unit's own top speed (a unit whose game data says 0 can still move). 0 = the unit's speed.
     public float TopSpeed { get; set; }
+    // How fast the unit gains or loses speed, in units per second each second. 0 = the usual rule: 1.5 x the top speed (3 x on a
+    // move that slides, such as a dash), at least 3 (Kai's Tidal Destroyers, kaijugiantlefty_ai).
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float Accel { get; set; }
     // Multiplies how fast the unit may turn in this state (1 = as the unit says).
     public float TurnMult { get; set; } = 1f;
     // A piece of a formation in a "follow" place flies this move by itself while the state lasts, instead of flying to its
@@ -85,7 +103,11 @@ public sealed class AiMove
     public float Jitter { get; set; }
     // Seconds of coasting between dashes (zigzag and any other mode). 0 = never.
     public float Pause { get; set; }
-    // path: points relative to where the unit was born. Each point is [x, y] or {"x","y"}.
+    // path: what the points are measured from (AiCatalog.PathFrames). Empty = where the unit was born, x to the right of the map and y up.
+    // "entry" = where the unit is when the state starts, x to its right and y ahead of it, so the path turns with the way it points (Kai's dash).
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Frame { get; set; }
+    // path: points relative to where the unit was born (or to Frame). Each point is [x, y] or {"x","y"}.
     [JsonConverter(typeof(AiPointListConverter))]
     public List<AiPoint>? Points { get; set; }
 }
@@ -160,6 +182,22 @@ public sealed class AiFire
     public bool Always { get; set; }
     // How far ahead of a moving player it aims. Empty = the value of the unit type.
     public float? AimLead { get; set; }
+    // When the state starts, the guns it fires start over: a gun still waiting out its cooldown (many boss mounts have 100000 seconds,
+    // so without this they fire one burst per fight) is ready again. Mounts that follow another mount (syncTo) wait their syncOffset,
+    // as they do when the unit wakes. Off = each gun keeps its own clock across states.
+    public bool Reload { get; set; }
+    // Greater than 0: how many shots each of BurstGuns fires before its cooldown, instead of the gun's own burst (a gun that fires three
+    // waves and waits 2 seconds fires one wave every 2 seconds with 1). The bullets of one shot stay as the game has them. 0 = the gun's own.
+    public int Burst { get; set; }
+    // The gun mounts Burst is about. Empty = every gun the state fires.
+    public List<int>? BurstGuns { get; set; }
+    // Harmless mounts (damage 0 in the game data) this state shoots too, on top of Guns: a dotted line of bullets from the unit to its
+    // player. Without this a mount that deals no damage never shoots. It only shoots with a player in its range and arc, and each bullet
+    // homes in on that player and ends there (AiTracers; a mount with several bullets per shot flies straight). Empty = none.
+    public List<int>? TracerGuns { get; set; }
+    // Harmless mounts this state fires as ordinary shots, on top of Guns: warnings and markers the game draws (Kai's seven red circles,
+    // kaijuricochet). They follow Always shoots and the range like any gun, and hurt no one. Empty = none.
+    public List<int>? HarmlessGuns { get; set; }
     // The guns take turns instead of shooting together (AiGunTurns): one fires its burst, and the next one starts only while
     // that one is cooling down.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -206,7 +244,8 @@ public sealed class AiCondition
     public string Unit { get; set; } = "";
     // summonsAtMost: count only the summons with this role (a formation piece or a summon line). Empty = every role.
     public string Role { get; set; } = "";
-    // summonerInState: the id of the state the summoner has to be in. Empty never matches.
+    // summonerInState: the id of the state the summoner has to be in. visited: the state of this AI that must have started before.
+    // Empty never matches.
     public string State { get; set; } = "";
     // signaled: the word the unit's formation has to be telling it (a signal link). Empty never matches.
     public string Signal { get; set; } = "";
@@ -240,6 +279,9 @@ public sealed class AiSummonEntry
     public string Facing { get; set; } = "";
     // Degrees added to Facing (turned clockwise); with map it is the heading itself, 0 = up the map.
     public float Turn { get; set; }
+    // front, behind, left and right: degrees between two units of one summon, fanned out evenly around that side (0 = 40).
+    // Four at 60 make a half circle (Kai's hands, from 90 degrees left of where it faces to 90 degrees right).
+    public float Gap { get; set; }
     // Empty or "timer": when the state starts, then every "every" seconds. "corner": once each time a steps move
     // finishes a straight step (the Zookeeper's mine, left at the turn).
     public string On { get; set; } = "";
@@ -247,6 +289,18 @@ public sealed class AiSummonEntry
     // The next summon stays at the time already chosen, and time spent outside the state still counts.
     // The first time the state starts, the line still summons at once. False: every entry summons at once.
     public bool KeepTimer { get; set; }
+    // A name: lines of any state with the same name share one timer, so "every" goes on counting while the unit moves from state to state
+    // (Kai's small bubbles, every 8 seconds whatever it fires). Only the first of those states to start summons at once. Empty = the
+    // line's own timer. KeepTimer is not read then.
+    public string Timer { get; set; } = "";
+    // Seconds after the state starts before the line's first summon, instead of at once (0 = at once). Each time the state starts
+    // the wait starts over. With a Timer name the wait is that timer's, so lines with the same name in the states that follow summon
+    // when it runs out (Kai's spear missiles, 10 seconds into its upgraded Hydrosphere whatever it is doing then).
+    public float Delay { get; set; }
+    // True: "every" counts from the moment the last live unit of this line (its unit and role) is gone, not from the last summon,
+    // so the line summons again that many seconds after its units die or blow up (Kai's spear missiles, 10 seconds after they
+    // explode). Read only with Every above 0.
+    public bool AfterGone { get; set; }
 
     public const string MemberPrefix = "member:";
 
@@ -292,6 +346,21 @@ public sealed class AiSummonEntry
         for (int slot = 0; slot < slots; slot++)
             if (!taken(slot)) return slot;
         return ((index % slots) + slots) % slots;
+    }
+
+    // front, behind, left and right: the heading from the summoner to unit "index" of "count", on the map (0 = up, clockwise).
+    // The units fan out "gap" degrees apart (0 = 40) around that side of the summoner, which faces "rot".
+    public static float SideAngle(string place, float rot, int index, int count, float gap)
+    {
+        float step = gap > 0f ? gap : 40f;
+        float fan = count <= 1 ? 0f : (index - (count - 1) * 0.5f) * step;
+        return place switch
+        {
+            "front" => rot + fan,
+            "left" => rot - 90f + fan,
+            "right" => rot + 90f + fan,
+            _ => rot + 180f + fan
+        };
     }
 
     // The angle of a slot on the map (0 = up, clockwise): Angle is where slot 0 sits.
@@ -385,11 +454,28 @@ public sealed class AiStateFile
     public AiContact? Contact { get; set; }
     // The unit blows up when it enters the state (a fuse).
     public bool SelfDestruct { get; set; }
-    // The unit itself vanishes when it enters the state: no explosion, no XP, no loot (it flew off the map).
+    // With SelfDestruct: the blast also destroys every unit of this name whose center is within BlastRadius of this one (Kai's Hydrosphere,
+    // by a Timed Bomb the player led into it). No XP and no loot. Empty = the blast destroys nothing else.
+    public string? BlastKills { get; set; }
+    public float BlastRadius { get; set; }
+    // With SelfDestruct: the unit blows up without firing its DeathGuns (a missile that hits one of the boss's orbs: the explosion, not the
+    // spiral of bullets).
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NoDeathGuns { get; set; }
+    // The unit stays on one player while the state lasts, even when another one comes closer. The player is the one who made the state
+    // start: a transition into this state tries every live player, the nearest first, and one player has to meet all its player
+    // conditions. When that player falls or leaves, the unit sees no player for one tick (a "hasTarget" not transition fires) and, when
+    // it is still in the state, locks on the nearest one. Off = the unit looks at the nearest player, whoever that is.
+    public bool LockTarget { get; set; }
+    // The unit itself vanishes when it enters the state, before it shoots: no explosion, no XP, no loot, no wreck, and no death guns or
+    // death summons; a leader takes its formation along, and in a dungeon it is not a kill (a unit that flew off the map, Kai's small
+    // bubbles at the end of their chase).
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool Despawn { get; set; }
-    // The units this one summoned, and that are still alive, vanish when the state starts: no explosion, no XP, no loot and no
-    // death summons (the Slave Driver's workers before it runs away). Summons of the same state come after.
+    // The units this one summoned (any state, any line), and that are still alive, vanish when the state starts, shielded or not: no
+    // explosion, no XP, no loot, and no death guns or death summons. Many explosions and bullet rings at once cost the players their
+    // frame rate. Summons of the same state come after, and the ones that go do not count for its caps (the Slave Driver's workers
+    // before it runs away, Kai when its Hydrosphere breaks).
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool DespawnSummons { get; set; }
     // Health the unit gets back when the state starts, as a fraction of its maximum (1 = all of it). 0 = none.
@@ -399,6 +485,10 @@ public sealed class AiStateFile
     public string? Message { get; set; }
     // Speech bubble (a bark key of the client) when the state starts.
     public string? Bark { get; set; }
+    // Who says Bark: another live unit this unit's summoner summoned, by unit name (one of Kai's orbs that gets back to it is announced by
+    // the Shielded Sphere). Empty = the unit itself. Nobody of that name alive = the line is not said.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BarkBy { get; set; }
     // Icon over the unit's head when the state starts, for the few seconds the game gives it: a quick chat of the client
     // (configBinary "quick_chat", AiCatalog.Emotes), sent as ClientProximityChat from the unit. "Enemy_Exclamation" is the red
     // "!" the original enemies showed when they noticed a player (the Loose Bomb of the Bomb Factory).
@@ -440,6 +530,19 @@ public sealed class AiStateFile
 
     // Visual effect (a statefulEffects name) the unit shows from this state on. Empty = keeps the one it has.
     public string? Effect { get; set; }
+    // A second visual effect, shown together with Effect and with the look of a shield (the client has two slots for them). Empty = keeps
+    // the one it has.
+    public string? Effect2 { get; set; }
+    // The state takes off the visual effects the unit has (an Effect or an Effect2 of the same state wins).
+    public bool ClearEffect { get; set; }
+    // Short effect (an instantEffects name of the client, such as dangerCircle_2: the red striped circle of a blast about to happen)
+    // played on the unit when the state starts and again every WarningEvery seconds while it lasts (0 = once).
+    public string? Warning { get; set; }
+    public float WarningEvery { get; set; } = 1f;
+    // When the warning plays again (AiCatalog.WarningTimes): empty = every WarningEvery seconds; "corner" = each time a path reaches a point,
+    // a zigzag dash ends or a steps move ends a straight step, instead of on a timer (the dash sound of Kai at each red circle).
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? WarningOn { get; set; }
     // Engine plume while this state lasts: "darkSmoke" or "darkSmokeSlow" (EngineTrails). Empty = none.
     // The game hangs these on some units for their whole life (particlePositions). A state plays one on any unit,
     // and only while the state lasts (the Rhino's dash).
@@ -479,10 +582,37 @@ public sealed class AiBrainFile
     // when it only vanishes (a room reset, a restart, a unit taken away). The Bomb Factory's ring of bullets is a death summon: an
     // invisible shooter (bombbarrelboom) left on the spot.
     public List<AiDeathSummon>? DeathSummons { get; set; }
+    // Gun mounts the unit fires as it dies, one shot each (AiDeathGuns): the same deaths as DeathSummons. Empty = none. No state has to
+    // fire them: a state's "guns" should leave them out when they are only for the death (the Timed Bomb's explodegun).
+    public List<int>? DeathGuns { get; set; }
+    // Line (a bark key of the client) said as the unit dies, for the same deaths as DeathSummons. It shows in the client's dialogue box, at
+    // the bottom right of the screen, and in the chat: a bubble would go with the unit. Empty = none.
+    public string? DeathBark { get; set; }
+    // The face and the name of that box: a portrait key of the client ("kaiju" = Commander Kai). Empty = no face, the unit's own name.
+    public string? DeathBarkPortrait { get; set; }
+    // When a state of its summoner sends it away (despawnSummons), the unit blows up instead of vanishing: the explosion only, with no
+    // XP, no loot, no death guns and no death summons (Kai's spear missiles when its triangle phase starts). False = it vanishes.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ExplodeOnDespawn { get; set; }
+    // The state the unit goes to instead of dying, the first time its health runs out (shot down, not blown up or killed with its summoner).
+    // It keeps no health, its DurationSeconds stops counting and it fires no DeathGuns any more, however it ends. The state should have a
+    // shield, or the next hit kills it. Empty = it dies. (Kai's Timed Bomb: shot down, it follows the player for 6 seconds.)
+    public string? DownedState { get; set; }
     // The unit's first shot waits this many seconds after it wakes up. Null = the unit type's own ("firstShotDelay", 1.5 by default).
     public float? FirstShotDelay { get; set; }
     // The unit blows up by itself this many seconds after it wakes up (no XP, no loot; it still leaves its death summons). 0 = never.
     public float DurationSeconds { get; set; }
+    // Short effect (an instantEffects name of the client, such as explosionSmallMuted) played on the unit from the moment it wakes up and
+    // again every LoopEffectEvery seconds, whatever state it is in: a clock of its own, beside the states and their Warning. The original
+    // units had such loops as a second state machine ("RocketJet" of Kai's spear missile, state fire_fx_loop). Empty = none.
+    public string? LoopEffect { get; set; }
+    // Seconds between two plays of LoopEffect. Missing = 1.
+    public float? LoopEffectEvery { get; set; }
+    // Where on the unit LoopEffect plays, in units from its center: x to its right, y in front (negative = behind). It turns with the unit.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float LoopEffectX { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float LoopEffectY { get; set; }
     // The unit is never needed to clear a dungeon room or to call the room's next wave (a shooter left by a bomb, a decoy).
     public bool ExcludeFromRoomClear { get; set; }
     // The units this AI was made for: names of game units (the "template" of a unit type, e.g. "swarmboss"). Used to offer the AI

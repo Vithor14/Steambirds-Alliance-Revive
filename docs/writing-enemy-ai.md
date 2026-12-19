@@ -116,21 +116,28 @@ Whole-AI fields, all optional:
 |---|---|
 | `firstShotDelay` | The first shot must not wait the default 1.5 s. `0` shoots on the first tick firing is on. |
 | `durationSeconds` | The unit blows up this long after it first wakes. A death, so `deathSummons` runs. |
+| `loopEffect`, `loopEffectEvery`, `loopEffectX`, `loopEffectY` | A short effect (`instantEffects`) repeats on the unit its whole life, whatever the state, at a point of its body (x right, y in front): a jet (`kaijubigbubble2missile_ai`). For one state only, use the state's `warning`. |
 | `excludeFromRoomClear` | A bomb, a ring shooter, a trail. A dungeon room must not wait for it. |
 | `killSummonsOnDeath`, `killSummonsAfter`, `killSummonsAfterMax` | Its summons die with it (the Bomb Kitten's bombs). With the max, each one at its own time between the two (the Slave Driver's workers, 0.5 to 1.5 s). Not for a mine that should still go off. |
 | `comesAlone` | Its summons are its escort: the open world places the group as this unit only (the Slave Driver). |
+| `downedState` | Shooting it down must not end it: it goes to this state instead, once, with an empty health bar. Give that state a `shield` and a way to end (`timeInState`, then a `selfDestruct` state). No `deathGuns` after that (`kaijubigbubblebomb_ai`). |
+| `deathGuns` | Its own guns go off as it dies: a list of mount indexes, one shot of each. Leave them out of every state's `fire.guns`, and give those states a list, since an empty one fires every mount (`kaijubigbubblebomb_ai`). When the ring belongs to another unit, use `deathSummons`. |
+| `deathBark`, `deathBarkPortrait` | It has last words: a speech key, shown in the dialogue box at the bottom right with that portrait (`kaiju_ai`). |
+| `explodeOnDespawn` | When its summoner's `despawnSummons` sends it away it blows up (explosion only: no XP, loot, `deathGuns` or `deathSummons`) instead of vanishing. |
 | `deathSummons` | Something is left where it dies. One line: `unit`, `ai`, `place`, `count`, `distance`, `angle`, `facing`, `turn`. They are not its summons. |
 | `formation` | This AI brings that formation when the unit is the leader. |
 
-A state is either `"behavior": "<id>"` or its own `move` / `fire` / `contact`, plus summons, look, shield and `transitions`. `trail` on a state plays an engine plume while the state lasts: `darkSmoke` (the Rhino's purple dash trail) or `darkSmokeSlow`. Empty plays nothing. Any unit can use either. The game already hangs one of these on some units (`particlePositions`), buried under the ground; the plugin lifts the one the state names onto the flight plane. The editor's unit list and the bar at the top say which plume a unit already has. The simulator draws the plume, and the visual effect of the state, at the size they have in the game. Transitions are checked in order, every tick. Every condition in `when` must be true. No `when` means always. For "or", write two transitions. Up to eight can chain in one tick. A transition back into the same state **re-enters**: the clock starts over, a summon line without `keepTimer` summons again, and `dash` / `arc` / a random `hold` pick their heading again.
+A state is either `"behavior": "<id>"` or its own `move` / `fire` / `contact`, plus summons, look, shield and `transitions`. `lockTarget` true on a state keeps the unit on the player that made the state start, instead of the nearest one; enter it with `playerWithin` and `facingTarget` together for a detection cone, and give it a way out with `hasTarget` `not` (`kaijuspraylefty2_ai`). `effect` on a state shows a lasting visual effect of the game from that state on, and `effect2` a second one at the same time (`kaijububblemedium_corner_ai`); `clearEffect` true takes both off. `trail` on a state plays an engine plume while the state lasts: `darkSmoke` (the Rhino's purple dash trail) or `darkSmokeSlow`. Empty plays nothing. Any unit can use either. The game already hangs one of these on some units (`particlePositions`), buried under the ground; the plugin lifts the one the state names onto the flight plane. The editor's unit list and the bar at the top say which plume a unit already has. The simulator draws the plume, and the visual effect of the state, at the size they have in the game. Transitions are checked in order, every tick. Every condition in `when` must be true. No `when` means always. For "or", write two transitions. Up to eight can chain in one tick. A transition back into the same state **re-enters**: the clock starts over, a summon line without `keepTimer` summons again, and `dash` / `arc` / a random `hold` pick their heading again.
 
 The other fields of a state:
 
 | Field | What it does |
 |---|---|
 | `shield`, `shieldSeconds`, `shieldEffect` | Ignores all damage, for that many seconds or for the whole state when 0, with that look (empty = `tankShield`). |
+| `warning`, `warningEvery`, `warningOn` | A short effect of the game on the unit when the state starts and every `warningEvery` seconds; `warningOn` `corner` plays it at each corner of the move instead (a path point, a zigzag dash, a steps corner). Red circles `dangerCircle_*`, rectangles ahead `dangerRect_*`, the dash sound `enemyDash*` (Kai's dash). |
 | `effect` | A `statefulEffects` look from this state on. |
 | `homing` | `"on"` / `"off"`: homing bullets from this state on. |
+| `barkBy` | Another live summon of the same summoner says the `bark`, under its own name (Kai's orbs and the Shielded Sphere). |
 | `message`, `bark`, `emote` | A chat line, a speech key of the client, an icon over the head (`AiCatalog.Emotes`; `Enemy_Exclamation` is the red "!" of the original enemies). |
 | `despawn` | The unit itself vanishes (no XP, no loot, no wreck): it flew off the map. |
 | `despawnSummons` | Its live summons vanish (no explosion, XP or loot) when the state starts, before the state's own summons. |
@@ -139,27 +146,27 @@ The other fields of a state:
 
 A behavior only this AI uses can be written inside the file, in `"behaviors": [ ... ]`.
 
-`selfDestruct` blows the unit up when the state is entered (no XP, no loot). Give the guns a short state first if the explosion has to be a shot. `contact.explodeRadius` blows it up when a player is that close, and it does **not** pass through a firing state. A bomb that must shoot and then die uses a transition, not `explodeRadius`.
+`selfDestruct` blows the unit up when the state is entered (no XP, no loot). With `blastKills` (a unit name) and `blastRadius` it takes those units along (a unit with a `downedState` goes down instead); `noDeathGuns` true makes it the explosion alone, without the AI's `deathGuns` (`kaijubigbubble2missile_ai`, `hit`). To end a unit with no explosion, use `despawn` true instead (`kaijububblesmall_ai`); `despawnSummons` true does the same to everything the unit summoned (`kaiju_ai`, `damaged`). Prefer these when many units go at once: many explosions together cost frame rate. `warning` `dangerCircle_2` with `warningEvery` 0.95 on the state before it shows the striped red circle. Give the guns a short state first if the explosion has to be a shot. `contact.explodeRadius` blows it up when a player is that close, and it does **not** pass through a firing state. A bomb that must shoot and then die uses a transition, not `explodeRadius`.
 
 ## Moves
 
-`speed` is a fraction of top speed. `topSpeed` `0` means the unit's own. `turnMult` `1` means the unit's own turn rate.
+`speed` is a fraction of top speed. `topSpeed` `0` means the unit's own. `accel` `0` means the usual speed-up (1.5 x the top speed each second, 3 x on a slide such as a dash or a path, at least 3); set it in units per second each second for a unit that must be at full speed sooner (Kai's Tidal Destroyers: 40). `turnMult` `1` means the unit's own turn rate.
 
 | mode | What it does | Fields it reads |
 |---|---|---|
 | `wander` | Random points around a place: `around` is empty or `home` (where it was born), `player`, `summoner` or `leader`. The points follow the place when it moves; with `absolute` true each point is picked around the place as it is at that moment and stays where it is on the map (the next one is picked around the place's new position). A place that is not there (no player, the summoner died, no leader) is replaced by home. | `around`, `absolute`, `distance` (radius), `interval`, `speed` |
-| `hold` | Does not move. Turns to `facing`: empty (the Face switch), `player`, `away`, `random`. | `face`, `facing`, `spinRate` |
+| `hold` | Does not move. Turns to `facing`: empty (the Face switch), `player`, `away`, `random`. `spinRate` spins it; with `spinBelow` (a health fraction) only from that health down. | `face`, `facing`, `spinRate`, `spinBelow` |
 | `flee` | Away from the player, retargeted every tick. | `speed` |
 | `course` | One straight line that ignores the room, the walls and the other enemies, along the heading of entry, bent once to `side` (`left`, `right`, `out`) in a curve. For strafing runs and for leaving the map. `straight` cannot do this: the room holds it in and every push of a neighbour stays. | `side`, `angle`, `curve`, `speed`, `keepPace` |
 | `dash` | Heading locked at entry: `away`, `player`, `random`, or empty for the way it already points. Slides along it; the body turns to face it. Re-entry locks again. | `facing`, `speed` |
 | `straight` | Keeps the heading it has now. It is not locked: if the body is turned, the path follows. | `speed` |
 | `arc` | Heading turns `curve` degrees per second. `spin` 1 right, -1 left, 0 tosses a coin at entry. Starts from the heading it has, so a `hold` before it aims it. | `curve`, `spin`, `speed` |
 | `approach` | At the player, aiming `lead` seconds ahead. | `speed`, `lead` |
-| `orbit` | Circle around `around` (`player`, `summoner`, `leader`, `home`). | `distance`, `deviation`, `speed`, `farSpeed`, `farFactor`, `spin`, `around`, `lock`, `faceForward` |
+| `orbit` | Circle around `around` (`player`, `summoner`, `leader`, `home`). | `distance`, `deviation`, `speed`, `farSpeed`, `farFactor`, `spin`, `around`, `lock`, `faceForward`, and with `lock`: `revolve` (degrees per second it goes around by itself), `closeSeconds` (time to shrink or grow to `distance`), `steady` (with `closeSeconds`: the spiral at one speed, its length / `closeSeconds`, with no stop into the next state, and `revolve` turns only for those seconds: Kai's bubbles) |
 | `orbitLeader` | Circle the group leader; without one, a wider circle on the player. | `distance`, `deviation`, `speed`, `farSpeed`, `farFactor`, `spin` |
 | `toss` | Thrown: one flight to a spot, fast then stopping, in `duration` seconds. The spot is the summon line's `to`, else `distance` along `facing`. No steering, no walls, pushes nobody. `spinRate` tumbles it. | `duration`, `distance`, `facing`, `spinRate` |
 | `home` | Back to where it was born, then a small circle. | `speed` |
-| `path` | Points relative to birth, `{x,y}` or `[x,y]`. `loop` false stops at the last. | `points`, `speed`, `loop` |
+| `path` | Points relative to birth, `{x,y}` or `[x,y]`. `loop` false stops at the last. `frame` `entry` measures them from where the unit is and the way it points when the state starts (x to its right, y ahead): Kai's dash. A `facing` makes it slide with the body held that way (`player`, `away`, or `random`: the heading of the start), steadier than a fast `spinRate`, which the client sees in jumps of a tenth of a second. | `points`, `frame`, `facing`, `speed`, `loop` |
 | `zigzag` | Straight dashes toward the player, swapping side. | `distance` (length of a dash), `deviation`, `speed`, `pause`, `jitter` |
 | `steps` | Straight steps that do not follow the player, then a turn. `shape`: `square`, `hexagon`, `triangle`, `octagon`, `grid`, `custom`. | `shape`, `distance`, `angle`, `spin`, `pause`, `speed` |
 | `builtin` | An old flight: `chase`, `circle`, `charge`, `turret`, `route`, `kamikaze`, `patrol`, `escort`, `fixed`, `idle`, `mine`. Empty uses the unit type. The simulator only approximates these. | `builtin`, `speedMult` |
@@ -191,10 +198,14 @@ Checked in order. `"not": true` flips one condition.
 | `signaled` | A piece of a formation: the formation is telling it this word now (a `signal` link). `not` = the signal stopped. | `signal` |
 | `summonsAtMost` | Its own live summons number at most `value`. `unit` and `role` filter. | `value`, `unit`, `role` |
 | `siblingsAtMost` | For a summoned unit, its summoner's *other* live summons number at most `value`. | `value`, `unit` |
+| `siblingWithin` | For a summoned unit, another live summon of its summoner (that type) is at most `value` units away; one gone down does not count. | `value`, `unit` |
+| `visited` | The state `state` has started at least once in the unit's life. With `not`: a transition that runs only once (a health breakpoint). | `state` |
 | `legsDone` | That many zigzag dashes, path points or `steps` corners in this state. | `value` |
 | `chance` | Probability per second. | `value` |
 | `outsideRoom` | More than `value` units outside the room it was placed in. Never in the open world. | `value` |
 | `routeDone` | A route flown once has reached its last point and the unit has stopped. False on the way, and when it is not on a route. The simulator never finishes one. | nothing |
+| `outsideArena` | At least `value` units past the edge of the square the server holds units in (the arena square of `enemies.json` in the open world, the room in a dungeon). Only a `course` gets past it: a lane runner that vanishes at the edge. | `value` |
+| `summonerBeyond` | More than `value` units from its summoner, wherever it stands. For a summon's run out of a boss in the open world, where `outsideArena` is a fixed square around the world's middle, not around the boss. | `value` |
 
 The trap: a state entered *because* of `recentlyHit` still sees `recentlyHit` on the next lines of the same tick. A transition from that state back to itself on `recentlyHit` chains until the guard stops it and drops a summon on every hop. `hitInState` is the condition that means "a hit since I arrived". Put it above the timer. The timer is what happens when the second runs out with no new hit.
 
@@ -206,7 +217,7 @@ The trap: a state entered *because* of `recentlyHit` still sees `recentlyHit` on
 "fire": { "enabled": true, "always": false, "guns": [0], "rateMult": 1, "range": 0 }
 ```
 
-`enabled` false means this state does not shoot. `guns` empty means every mount; a list is the mount indexes from `units_config.txt`. `always` true shoots with no player and ignores `range`; the shot still aims at a player who is there, and along the mount otherwise. A unit that is asleep still does not shoot. `rateMult` multiplies the fire rate, `range` 0 is the gun's own, and `aimLead` (how far ahead of a moving player it aims) missing is the unit type's.
+`enabled` false means this state does not shoot. `guns` empty means every mount; a list is the mount indexes from `units_config.txt`. `always` true shoots with no player and ignores `range`; the shot still aims at a player who is there, and along the mount otherwise. A unit that is asleep still does not shoot. `rateMult` multiplies the fire rate, `range` 0 is the gun's own, and `aimLead` (how far ahead of a moving player it aims) missing is the unit type's. `reload` true starts the state's guns over each time the state starts, even a gun still waiting out its cooldown: use it when a boss mount has a reload of 100000 s in the game data, which otherwise fires one burst per fight (`brains\world\kaiju_ai.json`). `tracerGuns` is for mounts that deal no damage (a line of dots that home in on the player); they read `range` even with `always`. `harmlessGuns` fires such mounts as ordinary shots (warnings and markers the game draws: Kai's red circles); a mount that deals no damage and is in neither list never fires, even when `guns` names it. `burst` with `burstGuns` sets how many shots those mounts fire before their cooldown, instead of the gun's own burst (`kaijuminion_ai`: one shot every 2 seconds, not three).
 
 `sweep` true: each gun also waits its mount's start offset (the game's `syncOffset`) after the state begins. Use it on a state that turns on a ring of mounts made to fire one after another, after a state that did not shoot: without it they are all loaded and go off together. The state has to last longer than the largest offset, and shorter than the reload if the ring must come out once (the Time Ghost: offsets up to 3.3 s, reload 3.6 s, state 3.5 s).
 
@@ -222,7 +233,7 @@ Match the firing state to the gun. Burst 1 and a rate of 20 is one shot if the s
 
 ## Summons
 
-On the state, either the single fields (`summon`, `summonAi`, `summonRole`, `summonCount`, `summonPlace`, `summonDistance`, `summonEvery`, `summonMax`, `summonKeepTimer`, `summonFacing`, `summonTurn`, `summonAngle`, `summonOn`) or a `summons` array of lines (`unit`, `ai`, `role`, `count`, `place`, `distance`, `every`, `max`, `keepTimer`, `facing`, `turn`, `angle`, `on`). Count 0 summons nothing, a line makes at most 30 units, and `every` is at least 0.1 s. The line runs when the state is entered, then every `every` seconds. `keepTimer` true means leaving and coming back does not summon early and does not reset the clock. The first entry still summons.
+On the state, either the single fields (`summon`, `summonAi`, `summonRole`, `summonCount`, `summonPlace`, `summonDistance`, `summonEvery`, `summonMax`, `summonKeepTimer`, `summonFacing`, `summonTurn`, `summonAngle`, `summonOn`) or a `summons` array of lines (`unit`, `ai`, `role`, `count`, `place`, `distance`, `every`, `max`, `keepTimer`, `facing`, `turn`, `angle`, `on`). Count 0 summons nothing, a line makes at most 30 units, and `every` is at least 0.1 s. The line runs when the state is entered, then every `every` seconds. `keepTimer` true means leaving and coming back does not summon early and does not reset the clock. The first entry still summons. `timer` (a name) shares one clock between lines of different states: repeat the line in each state to summon every `every` seconds through all of them (`kaiju_ai`). `delay` (seconds) makes the first summon wait that long after the state starts; with a `timer`, write the delay on the line of the state that starts the wait and the line without it in the states that follow (Kai's spear missiles). `afterGone` makes `every` count from the moment the last unit of the line is gone (the missiles come back 10 s after they blow up), and `gap` sets how many degrees apart the units of `front`, `behind`, `left` or `right` fan out (0 = 40; Kai's half circles of hands are four at 60).
 
 | place | Where |
 |---|---|
@@ -324,6 +335,7 @@ A member with a `count` above 1 has no piece called by its own id: its pieces ar
 | A boss with a ring around it that runs timed events: pieces that act one after another, a gap in the shields that travels, hands that break loose | `formations\world	ime_ghost.json` with `brains\world	ime_ghost_ai.json`, `time_ghost_number_ai.json`, `time_ghost_hour_ai.json` and `time_ghost_minute_ai.json`: formation states as a timeline, `signal` links, shields by state, `leaderState` links, `leavePlace` and `sweep`. |
 | A ring that opens and a second one that comes out of the middle; pieces that die one by one after the leader | `formations\world\ghostship.json` with `brains\world\ghostship_ai.json`: two `ring` members (the second `summoned`, `radius` 0.1), a state with `push`, a `leaderState` link and a `killAll` with `delay` and `delayMax`. |
 | Phases, summons on a ring, a shield that waits for siblings | `brains\world\ambassador.json`. Not `formations\world\ambassador_body.json`. |
+| Summons that dance to the boss's states, health breakpoints that run once, a dash through points it shot | `brains\world\kaiju_ai.json` with `kaijububblemedium_corner_ai.json` (`summonerInState`, even-paced locked orbits), `healthBelow` with not `visited`, and the `dash` state: a `path` with `frame` `entry` on the gun's red circles, `warningOn` `corner` for the sound. |
 
 ## The Great Pooper, as a worked case
 

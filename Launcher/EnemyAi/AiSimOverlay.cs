@@ -181,7 +181,10 @@ internal static class AiSimOverlay
             "signaled" => L.F("signaled \"{0}\"", e.Signal),
             "summonsAtMost" => L.F("summons alive at most {0}", v),
             "siblingsAtMost" => L.F("other summons alive at most {0}", v),
+            "siblingWithin" => L.F("another summon closer than {0}", v),
             "legsDone" => L.F("dashes done at least {0}", v),
+            "outsideArena" => L.F("at least {0} past the arena edge", v),
+            "summonerBeyond" => L.F("farther than {0} from its summoner", v),
             "chance" => L.F("chance {0} per second", v),
             _ => e.Type + " " + v
         };

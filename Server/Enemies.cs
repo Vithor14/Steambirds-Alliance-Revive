@@ -137,6 +137,8 @@ public static partial class Enemies
         public bool FreeRoam { get; set; }
         // true: the unit flies through the walls of the map (a ghost, a digger). The drill of The Dig always does.
         public bool PassesWalls { get; set; }
+        // A part or an escort placed together with a boss: it counts as one of the boss's minions for the loot (Enemy.FromBoss).
+        public bool BossMinion { get; set; }
         // Visual effect shown on the unit from the start (name of a configBinary "statefulEffects" entry, e.g.
         // "tankShield"). Sent in FieldUpdate EFFECTSTATE1; the id is MonoHash.StatefulEffectId(name).
         public string VisualEffect { get; set; } = "";
@@ -289,6 +291,10 @@ public static partial class Enemies
         public float SpinAngle;
         // Heading a glued formation piece or a thrown unit moves on when it is not the way it faces. Null = Rot.
         public float? Course;
+        // Heading of a slide this tick (a move that spins the body while it flies straight, AiMotion.Slide): the client is told
+        // this way of moving, not the way the spinning body points, or it pushes the unit around a turning line between updates.
+        // Null = not sliding. Course wins when both are set.
+        public float? SlideCourse;
         // Flying a course move this tick: Course is its heading, and no room, wall or neighbour holds it.
         public bool OnCourse;
         // Where the summon line that made it said it lands (AiSummonEntry.To), for the toss move; and whether it is in the air.
@@ -323,6 +329,22 @@ public static partial class Enemies
         public bool Homing;
         // The unit that summoned this one (an AI state with "summon"): counted by the "summonsAtMost" condition.
         public Enemy? Summoner;
+        // Made by a boss or an event boss, or by one of its minions: a summon, a piece of its formation, a part that came with it, or a
+        // unit its death left. Its kill only drops health and steam packs (items.json "bossMinionLoot"), unless it is a boss itself.
+        public bool FromBoss;
+        public bool IsBoss => Boss || Model.Boss;
+        public bool IsBossMinion => FromBoss && !IsBoss;
+        // Its summoner entered an AI state with "despawnSummons": it goes away at the end of this tick (Enemies.Brains.cs, DoomSummons).
+        public bool Doomed;
+        // Its AI has "deathGuns" and it died (Enemies.DeathGuns.cs): when it goes for good (-1 = not dying) and the shots left to fire.
+        public double DiesAt = -1;
+        // Its health ran out once and its AI's downedState took over instead of the death (Enemies.Downed.cs).
+        public bool Downed;
+        public bool DeathGunsDone;
+        // It blows up without its death guns or death summons: a state with selfDestruct and noDeathGuns, or sent away by its summoner with
+        // explodeOnDespawn in its AI (Enemies.Brains.cs, KillDoomed).
+        public bool NoDeathGuns;
+        public List<(double At, GunState Gun)>? DeathShots;
         // When this summon dies after its summoner (-1 = the summoner is alive, or its AI does not take its summons with it):
         // KillOrphanedSummons.
         public double OrphanDiesAt = -1;
@@ -426,6 +448,9 @@ public static partial class Enemies
         public bool Armed;
         public short BaseEffect;
         public bool EffectChanged;
+        // The second visual effect (EFFECTSTATE2): an AI state's "effect2", shown together with the one above, a shield's look included.
+        public short EffectId2;
+        public bool Effect2Changed;
 
         // Stun (EMP of the bandit): no flight and no shots until this time (Enemies.Allies.cs).
         public double StunUntil;
@@ -438,6 +463,8 @@ public static partial class Enemies
         // owner's plane by this id (PlaneSpawn.NewPlaneShortId), so the unit joins the owner's family on every screen.
         public int OwnerShortId;
         public double ExpiresAt;
+        // A /guntest unit (Enemies.GunTest.cs): seconds between its bursts; 0 = not a test unit.
+        public float GunTestLoop;
     }
 
     // A player (one connection) with their enemies. In the tutorial each player has their own instance.
@@ -446,6 +473,8 @@ public static partial class Enemies
         public long Peer;
         // Units that went off on a player (bombs, mines) and whose death the dungeon server has not read yet.
         public readonly HashSet<int> SelfDestructed = new HashSet<int>();
+        // Harmless bullets in the air that end at the first player they reach (Enemies.Tracers.cs).
+        public readonly List<TracerShot> Tracers = new List<TracerShot>();
         // Units that vanished by their own AI ("despawn"): not a death (TakeDespawned).
         public readonly HashSet<int> Despawned = new HashSet<int>();
         // Units that died (not vanished) with an AI that leaves units where it dies: SummonOnDeath creates them on the next tick.
@@ -718,6 +747,12 @@ public static partial class Enemies
             enemy.LastDamagedAt = now;
             enemy.HealthChanged = true;
 
+            if (enemy.Health <= 0f && GoDown(enemy, now))
+            {
+                log("ENEMY", inst.Role + " " + Describe(enemy) + " shot down: goes to its downed state instead of dying");
+                return "enemy " + Describe(enemy) + " shot down, its AI keeps it";
+            }
+
             if (enemy.Health <= 0f)
             {
                 enemy.Health = 0f;
@@ -755,7 +790,7 @@ public static partial class Enemies
                         if (lootAllowed)
                         {
                             LootDrops.EnemyKilled(inst.Server, member, inst.Role.Trim('[', ']'), enemy.Model.Name, enemy.Model.Tier,
-                                enemy.Boss || enemy.Model.Boss, enemy.X, enemy.Y, now, log);
+                                enemy.IsBoss, enemy.X, enemy.Y, now, log, enemy.IsBossMinion);
                             // Pub quests (Quests/QuestHandler.cs): kill goals and the items of collect goals.
                             QuestHandler.EnemyKilled(inst.Server, member, enemy.Model.Name, enemy.X, enemy.Y, now, inst.Members);
                         }
@@ -818,7 +853,7 @@ public static partial class Enemies
                 case "/enemyhelp":
                     inst = GetInstance(server, connection, role, now);
                     Reply(inst, "Commands: /wave N, /next, /boss, /enemy TYPE [count], /spawn TEMPLATE [count], " +
-                        "/clear, /reset, /encounter [name], /types, /catalog [filter], /brains, /wreck UNIT [seconds] [effect|none] [state]");
+                        "/clear, /reset, /encounter [name], /types, /catalog [filter], /brains, /wreck UNIT [seconds] [effect|none] [state], /guntest UNIT [MOUNT] [seconds]");
                     Reply(inst, "Tutorial: /step N, /portal, /restart (help: /tutorialhelp)");
                     Reply(inst, "Now: " + StateText(inst));
                     break;
@@ -890,10 +925,12 @@ public static partial class Enemies
                     {
                         key = arg;
                         type = GetEnemyType(arg) ?? TypeFromAi(arg, out key);
+                        if (type == null) type = TypeFromUnit(arg, out key);
                         if (type == null)
                         {
-                            Reply(inst, "Type '" + arg + "' does not exist. It can be a type of enemies.json or an AI id " +
-                                "(ai_ambassador, ambassador, ai_inquisitor, inquisitor_chase). Types: " +
+                            Reply(inst, "Type '" + arg + "' does not exist. It can be a type of enemies.json, an AI id " +
+                                "(ai_ambassador, ambassador, time_ghost_ai) or a unit with an AI made for it (clockboss, ufo). " +
+                                "Use /spawn for a unit with no AI. Types: " +
                                 string.Join(", ", config.Types.Keys));
                             break;
                         }
@@ -965,6 +1002,13 @@ public static partial class Enemies
                 {
                     inst = GetInstance(server, connection, role, now);
                     ReplyBrains(inst);
+                    break;
+                }
+
+                case "/guntest":
+                {
+                    inst = GetInstance(server, connection, role, now);
+                    GunTestCommand(inst, pieces, now, log);
                     break;
                 }
 

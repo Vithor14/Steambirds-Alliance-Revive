@@ -1,0 +1,136 @@
+{
+  "format": 1,
+  "id": "kaijulefty_ai",
+  "name": "kaijulefty_ai",
+  "author": "Steambirds Revive",
+  "description": "A small hand of Kai's upgraded Hydrosphere (from 50% health on). Kai's AI (kaiju_ai) makes two half circles of four, each ahead of where Kai faces: 2 seconds after the upgraded Hydrosphere starts, 6 units from Kai (role inner hands), and when those are gone, on the edge of Kai's blue ring, 10.7 units (role outer hands); then every 18.7 seconds again. It cannot be hurt and stays where it was made, turned to the nearest player. It fires mount charge, charge2 and charge3 in quick turn (0.45 seconds each), then fire and fire2 together (once each: the game gives them a cooldown of 100 seconds), and vanishes 3.5 seconds after it came (gone, despawn). Reconstruction from a description of the fight: the original AI is not in the game files; the unit and its five mounts are the game's own.",
+  "units": [
+    "kaijulefty"
+  ],
+  "firstShotDelay": 0,
+  "excludeFromRoomClear": true,
+  "initial": "charge",
+  "states": [
+    {
+      "id": "charge",
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player"
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          0
+        ]
+      },
+      "transitions": [
+        {
+          "to": "charge2",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 0.45
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "charge2",
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player"
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          1
+        ]
+      },
+      "transitions": [
+        {
+          "to": "charge3",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 0.45
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "charge3",
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player"
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          2
+        ]
+      },
+      "transitions": [
+        {
+          "to": "fire",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 0.45
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fire",
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": true,
+        "facing": "player"
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          3,
+          4
+        ]
+      },
+      "transitions": [
+        {
+          "to": "gone",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 2.1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gone",
+      "despawn": true,
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": false
+      },
+      "fire": {
+        "enabled": false
+      }
+    }
+  ]
+}

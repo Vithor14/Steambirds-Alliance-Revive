@@ -491,6 +491,11 @@ and how often is rebuilt. The minor set-piece bosses are the bosses each zone ke
   that matched when every tile of the game was painted in the world and compared with the videos (09/12/2026). Reconstruction.
   `WorldServer.EventArenas.cs`.
 - `/eventboss [unit]` (the host's PC only, inside the world) calls one now, ignoring the chance and the events; `/worldinfo` lists the ones alive.
+  When no fitting zone has a free spot near the players, a boss asked for this way is placed in any fitting zone of the world
+  (`FindEventBossSpotAnywhere`, the same checks without the distance to the players). The quest pointer of the player who typed it turns to the boss at once (`ClientChooseGuidanceTarget`), whatever their active quest (the
+  first mission and the tutorial missions included) and whatever `eventBossGuidance` says, until no event boss is alive
+  (`Session.EventBossCallers`). The client's teleport to the quest target (`GameClient.CanSquadLeaderTeleportToQuestTarget`) is only for the
+  squad leader, and every room is one squad led by the first player in it, so the host who tests alone can teleport straight to the boss.
 - `world.json`: `eventBosses`, `eventBossChance`, `eventBossCheckSeconds`, `eventBossMaxAlive`, `eventBossLifetimeSeconds`,
   `eventBossAlwaysVisible`, `eventBossGuidance` (also on Server >
   Open world > World settings) and `eventBossList` (in the file).

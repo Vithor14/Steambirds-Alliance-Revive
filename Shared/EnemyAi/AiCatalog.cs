@@ -57,7 +57,7 @@ public static class AiCatalog
         new AiOption("home", "Go back home",
             "Flies to the place where the unit was born and circles there. Uses: speed."),
         new AiOption("path", "Follow a path",
-            "Flies through the points of \"points\" (each one [x, y] relative to where the unit was born) and starts again. Uses: points, speed."),
+            "Flies through the points of \"points\" and starts again, or stops at the last one when loop is off. Each point is [x, y] relative to where the unit was born, or, with frame entry, to where it is and the way it points when the state starts. Uses: points, frame, loop, speed."),
         new AiOption("zigzag", "Zigzag toward the player",
             "Straight dashes toward the player, swapping side after each one. Uses: distance (length of a dash), deviation (how wide), speed, pause, jitter."),
         new AiOption("steps", "Walk a shape",
@@ -65,6 +65,27 @@ public static class AiCatalog
         new AiOption("builtin", "Built-in flight",
             "Runs one of the server's built-in flights (the \"behavior\" of the unit type, or the one named in \"builtin\": chase, circle, charge, turret, route, kamikaze, patrol, escort). Uses: builtin, speedMult. In the simulator it is only an approximation.")
     };
+
+    // path: what the points are measured from (AiMove.Frame).
+    public static readonly AiOption[] PathFrames =
+    {
+        new AiOption("", "where it was born, on the map",
+            "Each point is x to the right of the map and y up the map, from where the unit was born."),
+        new AiOption("entry", "where it is when the state starts, turned with it",
+            "Each point is x to the unit's right and y ahead of it, from where it is and the way it points when the state starts. Entering the state again measures it again, so the same path can be flown from anywhere, toward wherever the unit faces (Kai's dash through his red circles).")
+    };
+
+    public static bool IsPathFrame(string? id) => PathFrames.Any(o => string.Equals(o.Id, (id ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
+
+    // When a state's warning plays again after the start (AiStateFile.WarningOn).
+    public static readonly AiOption[] WarningTimes =
+    {
+        new AiOption("", "on a timer", "Again every \"Warning again every\" seconds while the state lasts."),
+        new AiOption("corner", "at each corner",
+            "Again each time the move reaches a corner: a path reaches one of its points, a zigzag dash ends or a steps move ends a straight step. The timer is not read. A sound of the game played this way marks each turn (enemyDashMedium: Kai at each red circle).")
+    };
+
+    public static bool IsWarningTime(string? id) => WarningTimes.Any(o => string.Equals(o.Id, (id ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
 
     // The places a move's "around" can name (orbit: the circle is around it, empty = the player; wander: the unit wanders around it,
     // empty = home).
@@ -217,12 +238,20 @@ public static class AiCatalog
             "True when the units this unit summoned that are still alive number at most this value (0 = all of them are dead). Unit and role, when set, count only that kind."),
         new AiOption("siblingsAtMost", "Summoner's other summons alive at most",
             "For a summoned unit: the other live units its summoner summoned number at most this value. Unit, when set, counts only that summon type. True when this unit was not summoned."),
+        new AiOption("siblingWithin", "Summoner's other summon within (units)",
+            "For a summoned unit: true when another live unit its summoner summoned is at most this many units away, center to center (a missile that touches a bubble of the same boss). Unit, when set, looks only at that summon type. A unit gone down (downedState) does not count. False when this unit was not summoned."),
+        new AiOption("visited", "Has been in state",
+            "True once the state named in \"state\" has started at least once in this unit's life, even if it left it long ago. With \"not\" it runs a transition only once: a health breakpoint (health at or under 75% and not visited the state it leads to)."),
         new AiOption("legsDone", "Dashes done at least",
             "True after this many zigzag dashes in the state, after a path has reached this many points, or after a steps move has finished this many straight steps."),
         new AiOption("outsideRoom", "Outside its room by (units)",
             "True once the unit is more than this many units outside the room it was placed in (0 = as soon as it crosses the edge). A unit with no room (the open world) is never outside. In the simulator the room is a square of 30 by 30 units around where the unit was born."),
         new AiOption("routeDone", "Route is finished",
             "True once a route flown once has reached its last point and the unit has stopped there. False while it is still on the way, and for a unit that is not flying a route. The simulator never finishes a route."),
+        new AiOption("outsideArena", "Past the arena edge by (units)",
+            "True once the unit is at least this many units past the edge of the square the server keeps units in (0 = as soon as it reaches the edge; a negative value = that many units before it). In the open world that is the arena square of enemies.json (40 units from its middle); in a dungeon the room the unit was placed in. Only a unit on a course gets past it (a course is not held inside). In the simulator the square is 40 units around where the main unit was born."),
+        new AiOption("summonerBeyond", "Farther from its summoner than (units)",
+            "For a summoned unit: true once it is more than this many units from its summoner, center to center, wherever that summoner stands (the lanes of Kai's Tidal Destroyers end 40 units from Kai). False while the summoner is dead or gone, and for a unit nobody summoned."),
         new AiOption("chance", "Chance per second (0-1)", "Every second the transition happens with this probability (0.5 = about once every two seconds).")
     };
 

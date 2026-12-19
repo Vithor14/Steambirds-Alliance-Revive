@@ -551,6 +551,9 @@ internal sealed partial class FormationTab
             Orientation = Orientation.Horizontal,
             SplitterWidth = LogicalToDeviceUnits(5),
             FixedPanel = FixedPanel.Panel1,
+            // A new SplitContainer is 150 x 100 px: on a scaled screen (175%) the minimum sizes below do not fit in it and throw
+            // InvalidOperationException, so the tab did not open. Dock gives it its real size afterwards.
+            Size = new System.Drawing.Size(LogicalToDeviceUnits(1000), LogicalToDeviceUnits(1000)),
             Panel1MinSize = LogicalToDeviceUnits(90),
             Panel2MinSize = LogicalToDeviceUnits(120)
         };

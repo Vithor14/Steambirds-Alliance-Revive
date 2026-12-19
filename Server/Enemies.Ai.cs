@@ -71,10 +71,19 @@ public static partial class Enemies
         // dictionary live throws "Collection was modified" and drops the rest of the tick.
         List<Enemy>? exploded = null;
         List<Enemy>? expired = null;
+        List<Enemy>? lastShotOut = null;
         List<Enemy>? leaving = null;
         foreach (Enemy enemy in inst.Enemies.Values.ToList())
         {
             if (!inst.Enemies.ContainsKey(enemy.ShortId)) continue;
+
+            // Dead, firing its death guns before it goes.
+            if (enemy.DiesAt >= 0)
+            {
+                FocusNearest(inst, enemy);
+                if (TickDeathGuns(inst, enemy, now)) (lastShotOut ??= new List<Enemy>()).Add(enemy);
+                continue;
+            }
 
             // Stunned (EMP): stands still and does not shoot.
             if (now < enemy.StunUntil)
@@ -142,7 +151,14 @@ public static partial class Enemies
         if (exploded != null)
         {
             if (inst.SelfDestructed.Count > 500) inst.SelfDestructed.Clear();
-            foreach (Enemy enemy in exploded) inst.SelfDestructed.Add(enemy.ShortId);
+            foreach (Enemy enemy in exploded)
+            {
+                inst.SelfDestructed.Add(enemy.ShortId);
+                // "noDeathGuns": the blast only, no bullets (Kai's spear missile that hits an orb).
+                if (enemy.Ai?.State is { SelfDestruct: true, NoDeathGuns: true }) enemy.NoDeathGuns = true;
+            }
+            // Units a blast takes with it (a state's "blastKills") go the same way, and at the same time.
+            exploded.AddRange(BlastVictims(inst, exploded, now, log));
             Remove(inst, exploded, ReasonDestroyedByDamage, ResultDamage, now);
             foreach (Enemy enemy in exploded)
                 log("ENEMY", inst.Role + " " + Describe(enemy) + " exploded at (" + Num(enemy.X) + ", " + Num(enemy.Y) + ")");
@@ -153,6 +169,14 @@ public static partial class Enemies
             foreach (Enemy enemy in expired)
                 log("ENEMY", inst.Role + " " + Describe(enemy) + " lived its " + Num(enemy.Ai!.Brain.DurationSeconds) + " s and blew up");
         }
+
+        // Harmless bullets that reached a player end there.
+        UpdateTracers(inst, now);
+
+        if (lastShotOut != null) Remove(inst, lastShotOut, ReasonDestroyedByDamage, ResultDamage, now);
+
+        // Summons of a unit that entered a state that clears them (despawnSummons).
+        KillDoomed(inst, now, log);
 
         if (leaving != null) Despawn(inst, leaving, now, log);
 
@@ -269,10 +293,11 @@ public static partial class Enemies
         inst.PlayerVY = t.VY;
     }
 
-    // With several players: the enemy looks at the nearest live plane (the one it chases, aims at and can blow up on).
+    // With several players: the enemy looks at the nearest live plane (the one it chases, aims at and can blow up on). A unit whose AI
+    // state locks on a player (lockTarget) looks at that one while it lives, however close the others are.
     private static void FocusNearest(Instance inst, Enemy enemy)
     {
-        if (inst.Members.Count < 2) return;
+        if (inst.Members.Count < 2 || FocusLocked(inst, enemy)) return;
         PlayerTrack? best = null;
         float bestDistance = float.MaxValue;
         foreach (PlayerTrack t in inst.Tracks.Values)
@@ -286,6 +311,25 @@ public static partial class Enemies
             }
         }
         if (best != null) Focus(inst, best);
+    }
+
+    // Looks at the player the unit's AI is locked on. False when it is locked on nobody, or that plane fell or left.
+    private static bool FocusLocked(Instance inst, Enemy enemy)
+    {
+        if (enemy.Ai?.LockedPlayer is not long peer) return false;
+        if (!inst.Tracks.TryGetValue(peer, out PlayerTrack? t) || !t.Has || !t.Alive) return false;
+        Focus(inst, t);
+        return true;
+    }
+
+    // Every live plane of the room, for the states that lock on a player. Null with a single member: the player in focus is the only one.
+    private static List<AiPlayerSense>? PlayersInSight(Instance inst)
+    {
+        if (inst.Members.Count < 2) return null;
+        var players = new List<AiPlayerSense>(inst.Tracks.Count);
+        foreach (PlayerTrack t in inst.Tracks.Values)
+            if (t.Has && t.Alive) players.Add(new AiPlayerSense(t.Peer, t.X, t.Y, t.VX, t.VY));
+        return players;
     }
 
     // The plane of this connection spawned again: the estimated velocity restarts from zero (lead aim).
@@ -328,6 +372,13 @@ public static partial class Enemies
         {
             // The AI has not started: a shield its first state asks for already holds.
             HoldSpawnShield(enemy, now);
+            return;
+        }
+
+        // A /guntest unit stands still and faces the player (Enemies.GunTest.cs).
+        if (enemy.GunTestLoop > 0f)
+        {
+            GunTestThink(inst, enemy);
             return;
         }
 
@@ -374,6 +425,7 @@ public static partial class Enemies
         // Set again below while the state flies a course: nothing holds the unit then.
         bool onCourse = enemy.OnCourse;
         enemy.OnCourse = false;
+        enemy.SlideCourse = null;
 
         // A unit with an AI file: the AI decides when it fights (aggroRadius does not apply), unless the state flies the unit
         // with a built-in flight: then the unit type's aggroRadius decides, as it does without an AI.
@@ -667,11 +719,14 @@ public static partial class Enemies
 
         // Turn toward the destination, or slide straight there while the body spins (Shared\EnemyAi\AiMath.cs).
         if (slide && enemy.Ai != null)
-            AiMotion.Slide(ref enemy.X, ref enemy.Y, ref enemy.Rot, ref enemy.Vel, out _, targetX, targetY,
-                brainHold ? 0f : targetVel, velMax, turnRate, SpinOf(enemy), enemy.Ai.Out.FaceRot, dt);
+        {
+            AiMotion.Slide(ref enemy.X, ref enemy.Y, ref enemy.Rot, ref enemy.Vel, out float slideDir, targetX, targetY,
+                brainHold ? 0f : targetVel, velMax, turnRate, SpinOf(enemy), enemy.Ai.Out.FaceRot, dt, enemy.Ai.Out.Accel);
+            enemy.SlideCourse = slideDir;
+        }
         else
             AiMotion.Steer(ref enemy.X, ref enemy.Y, ref enemy.Rot, ref enemy.Vel, targetX, targetY, targetVel,
-                velMin, velMax, turnRate, mode == "turret" || brainHold, dt);
+                velMin, velMax, turnRate, mode == "turret" || brainHold, dt, enemy.Ai?.Out.Accel ?? 0f);
 
         if (enemy.FreeRoam) return;
         if (!standing && !onRails)
@@ -855,6 +910,10 @@ public static partial class Enemies
             always = brain.AlwaysFire && !enemy.Asleep;
         }
         fireRateMult *= DungeonFireScale(inst, enemy, fireRateMult, oneAtATime);
+        // A /guntest unit fires whether or not the player is in range, also the mounts that deal no damage (warnings, markers,
+        // charge-up rings), and restarts its mount soon after each burst (Enemies.GunTest.cs).
+        bool gunTest = enemy.GunTestLoop > 0f;
+        if (gunTest) always = true;
 
         if (oneAtATime && !enemy.GunTurns.Ready(now)) return;
         for (int step = 0; step < enemy.Guns.Count; step++)
@@ -863,13 +922,21 @@ public static partial class Enemies
             int at = oneAtATime ? enemy.GunTurns.Gun(step, enemy.Guns.Count) : step;
             GunState gun = enemy.Guns[at];
             GameGun m = gun.Model;
-            if (!GunAllowed(enemy, m.Index)) continue;
-            // No damage: the shot is only a picture, unless this state named the mount and the shots heal (the repair drone).
-            if (m.Damage <= 0f && !ListedHealGun(enemy, m.Index)) continue;
+            // A harmless mount the state shoots as a tracer (fire.tracerGuns): only at a player in its range and arc.
+            bool tracer = m.Damage <= 0f && !gunTest && brain != null && brain.IsTracer(m.Index);
+            // A harmless mount the state fires as an ordinary shot (fire.harmlessGuns): a warning or a marker the game draws.
+            bool plain = m.Damage <= 0f && !gunTest && !tracer && brain != null && brain.IsHarmless(m.Index);
+            if (!tracer && !plain && !GunAllowed(enemy, m.Index)) continue;
+            // Any other shot with no damage is only a picture, unless this state named the mount and the shots heal (the repair drone).
+            if (m.Damage <= 0f && !gunTest && !tracer && !plain && !ListedHealGun(enemy, m.Index)) continue;
+            if (tracer && !canAim) continue;
             // fire.sweep: this mount's start offset, counted from the beginning of the state.
             if (brain != null && brain.Sweep && m.Pattern != null && enemy.Ai!.StateTime(now) < m.Pattern.SyncOffset) continue;
 
-            if (gun.Ammo <= 0 && now >= gun.ReloadUntil) gun.Ammo = Math.Max(1, m.Burst);
+            int burst = brain?.BurstOf(m.Index, m.Burst) ?? Math.Max(1, m.Burst);
+            if (gun.Ammo <= 0 && now >= gun.ReloadUntil) gun.Ammo = burst;
+            // Loaded with the gun's own burst (at birth, by a mount it follows, in another state): the state's number is the limit.
+            else if (gun.Ammo > burst) gun.Ammo = burst;
             if (gun.Ammo <= 0) continue;    // cooling down (with turns: the next gun may have it)
             // Between two shots of its burst, or nobody to shoot at: with turns, the others wait for it.
             if ((!canAim && !always) || now < gun.NextShot)
@@ -885,7 +952,7 @@ public static partial class Enemies
             float range = rangeOverride > 0f ? rangeOverride : enemy.Type.ShotRange > 0f ? enemy.Type.ShotRange : GunRange(m);
             // A bullet that does not travel is laid along the steps whether or not the player is in range (AiGunAim.IsMarker).
             bool marker = SteambirdsAi.AiGunAim.IsMarker(m.Mode, m.Arc, m.Speed);
-            if (!marker && !always && dist > range) continue;
+            if (!marker && (!always || tracer) && dist > range) continue;
 
             float gunRotation;
             if (IsFixedGun(enemy) || marker)
@@ -905,17 +972,18 @@ public static partial class Enemies
                 // Always fire with no player to aim at: the gun aims along its own mount. A player outside the gun's arc:
                 // the shot leaves out of its mouth anyway.
                 float relative = canAim ? AngleDifference(enemy.Rot, Heading(enemy.X, enemy.Y, tx, ty)) : m.Angle;
-                if (!AimGun(gun, enemy.Type.FreeAim, relative, now, out gunRotation))
+                if (!AimGun(gun, enemy.Type.FreeAim, relative, now, out gunRotation, burst))
                 {
-                    if (!always) continue;
+                    if (!always || tracer) continue;
                     gunRotation = m.Angle;
                 }
             }
 
-            SendShot(inst, enemy, m, gunRotation, now);
-            if (enemy.AttackTarget is Enemy victim && inst.Enemies.ContainsKey(victim.ShortId)) HurtTarget(inst, enemy, victim, now, log ?? ((_, _) => { }));
+            bool follows = tracer && TrackTracer(inst, enemy, m, gunRotation, now);
+            SendShot(inst, enemy, m, gunRotation, now, follows);
+            if (!tracer && !plain && enemy.AttackTarget is Enemy victim && inst.Enemies.ContainsKey(victim.ShortId)) HurtTarget(inst, enemy, victim, now, log ?? ((_, _) => { }));
             float shotRate = (m.FireRate > 0.05f ? m.FireRate : 2f) * fireRateMult;
-            if (ListedHealGun(enemy, m.Index) && enemy.AttackTarget is Enemy healed && inst.Enemies.ContainsKey(healed.ShortId) &&
+            if (!tracer && !plain && ListedHealGun(enemy, m.Index) && enemy.AttackTarget is Enemy healed && inst.Enemies.ContainsKey(healed.ShortId) &&
                 HealByShot(inst, enemy, healed, shotRate, now, log)) return;
             gun.Aim = gunRotation;
             gun.AimAt = now;
@@ -926,9 +994,10 @@ public static partial class Enemies
             gun.NextShot = now + betweenShots;
             double reload = Math.Max(0f, m.Reload) / Math.Max(0.05f, fireRateMult);
             gun.ReloadUntil = now + Math.Max(reload, betweenShots);
+            if (gunTest) gun.ReloadUntil = Math.Min(gun.ReloadUntil, now + Math.Max(enemy.GunTestLoop, betweenShots));
             if (!oneAtATime) continue;
             enemy.GunTurns.Hold(at);
-            if (enemy.GunTurns.Fired(m.Burst, gun.Ammo, fireRate, brain!.TurnSeconds, gun.NextShot)) gun.Ammo = 0;
+            if (enemy.GunTurns.Fired(burst, gun.Ammo, fireRate, brain!.TurnSeconds, gun.NextShot)) gun.Ammo = 0;
             return;
         }
     }
@@ -954,6 +1023,8 @@ public static partial class Enemies
     private static void TickMounts(Enemy enemy, double now)
     {
         if (enemy.Asleep) return;
+        // A /guntest mount fires on its own clock, without waiting for the mount it follows.
+        if (enemy.GunTestLoop > 0f) return;
         SteambirdsAi.MountSyncPlan? plan = SyncPlanOf(enemy);
         if (plan == null || plan.Parent.Length != enemy.Guns.Count) return;
 
@@ -1022,10 +1093,10 @@ public static partial class Enemies
 
     // Angle of the gun (relative to the unit's front) for this shot. False = the player is outside the arc.
     // The patterns live in Shared\EnemyAi\AiMath.cs (AiGunAim), shared with the launcher's simulator.
-    private static bool AimGun(GunState gun, bool freeAim, float relative, double now, out float rotation)
+    private static bool AimGun(GunState gun, bool freeAim, float relative, double now, out float rotation, int burst = 0)
     {
         GameGun m = gun.Model;
-        return AiGunAim.TryAim(m.Mode, m.Angle, m.Arc, m.Burst, gun.Ammo, ref gun.Turn, ref gun.Reverse, freeAim, relative, now, out rotation,
+        return AiGunAim.TryAim(m.Mode, m.Angle, m.Arc, burst > 0 ? burst : m.Burst, gun.Ammo, ref gun.Turn, ref gun.Reverse, freeAim, relative, now, out rotation,
             AiGunAim.IsAnyDirection(m.Mode, m.Arc, m.Name), m.Pattern, m.Multi);
     }
 

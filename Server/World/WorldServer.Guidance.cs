@@ -20,7 +20,9 @@ using Lidgren.Network;
 //     player is far from it.
 //   - The island pointer goes away for everyone when no guard is left.
 //   - While an event boss is alive (WorldServer.EventBosses.cs, world.json "eventBossGuidance") the pointer shows the nearest event
-//     boss, whatever the active quest; when it dies or leaves, the pointer goes back to the quest on the next tick.
+//     boss, whatever the active quest; when it dies or leaves, the pointer goes back to the quest on the next tick. The player who
+//     called it with /eventboss gets it at once, even on the first mission or a tutorial mission and with eventBossGuidance off, so
+//     the squad leader can teleport to it (the client's quest-target teleport goes to the pointer's unit).
 public static partial class WorldServer
 {
     private static float GuidanceInterval =>
@@ -88,6 +90,8 @@ public static partial class WorldServer
         foreach (long peer in s.Guidance.Keys.Where(p => !inside.Contains(p)).ToList()) s.Guidance.Remove(peer);
         foreach (long peer in s.GuidanceNext.Keys.Where(p => !inside.Contains(p)).ToList()) s.GuidanceNext.Remove(peer);
         foreach (long peer in s.ActiveQuest.Keys.Where(p => !inside.Contains(p)).ToList()) s.ActiveQuest.Remove(peer);
+        s.EventBossCallers.RemoveWhere(p => !inside.Contains(p));
+        if (s.EventBosses.Count == 0) s.EventBossCallers.Clear();
 
         if (!GuidanceEnabled)
         {
@@ -110,8 +114,10 @@ public static partial class WorldServer
 
             string quest = ActiveQuestOf(s, peer);
             // An event boss alive: the pointer shows the nearest one, whatever the active quest (eventBossGuidance).
-            // The first mission keeps the pointer on its convoys, and the next tutorial missions on their targets.
-            if (!FirstMission.IsQuest(quest) && TutorialCampaign.Find(quest) == null && settings.EventBossGuidance && s.EventBosses.Count > 0)
+            // The first mission keeps the pointer on its convoys, and the next tutorial missions on their targets, except for the player
+            // who called the boss with /eventboss (to fly or teleport to it at once).
+            bool called = s.EventBossCallers.Contains(peer);
+            if ((called || !FirstMission.IsQuest(quest) && TutorialCampaign.Find(quest) == null && settings.EventBossGuidance) && s.EventBosses.Count > 0)
             {
                 (int bossId, float bossDistance) = NearestEventBoss(s, handle, px, py);
                 if (bossId != 0)

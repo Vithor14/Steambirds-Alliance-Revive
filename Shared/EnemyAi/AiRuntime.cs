@@ -1,5 +1,8 @@
 namespace SteambirdsAi;
 
+// One live player, as the AI of a unit sees them. Key tells one player from another for as long as they are in the room.
+public readonly record struct AiPlayerSense(long Key, float X, float Y, float VX, float VY);
+
 // What the AI of one unit sees this tick.
 public struct AiSense
 {
@@ -9,6 +12,10 @@ public struct AiSense
     public float HealthFraction;
     public bool HasTarget;
     public float TargetX, TargetY, TargetVX, TargetVY;
+    // The player Target is (AiPlayerSense.Key), and every live player of the room. A null list means Target is the only one.
+    // A state with lockTarget reads them (AiRuntime.LockedPlayer).
+    public long TargetKey;
+    public IReadOnlyList<AiPlayerSense>? Players;
     // The leader of the unit's group (open world: the leader of a group of enemies), when it has one that is alive.
     public bool HasLeader;
     public float LeaderX, LeaderY;
@@ -28,6 +35,9 @@ public struct AiSense
     public float SummonerX, SummonerY, SummonerRot;
     // siblingsAtMost: other live units this unit's summoner summoned (argument: only that summon type; "" = any).
     public Func<string, int>? CountSiblings;
+    // siblingWithin: how far the nearest other live unit its summoner summoned is, center to center (argument: only that summon type;
+    // "" = any). A unit gone down (downedState) does not count. float.MaxValue when there is none.
+    public Func<string, float>? SiblingDistance;
     // The id of the state the summoner's AI is in now ("" = it has none): the summonerInState condition.
     public string SummonerState;
     // The unit was summoned and its summoner is dead or gone (HasSummoner is false for that too, and for a unit nobody summoned):
@@ -42,6 +52,9 @@ public struct AiSense
     // the "out" turn of a course move. HasRoom false = no room (the open world).
     public bool HasRoom;
     public float RoomX, RoomY, RoomOutside;
+    // outsideArena: how far past the edge of the square the server keeps units in the unit is (negative = inside by that much).
+    // With a room it is the room's edge (RoomOutside); in the open world the arena square of enemies.json.
+    public float ArenaOutside;
     // The speed of the drill of the dungeon right now (0 while it stands), for a course move that keeps pace with it.
     public bool HasPace;
     public float PaceSpeed;
@@ -65,6 +78,8 @@ public sealed class AiSummonOrder
     public int Max;
     public string Facing = "";
     public float Turn;
+    // front, behind, left and right: degrees between two units (0 = 40), AiSummonEntry.SideAngle.
+    public float Gap;
 
     // The order a summon line gives (a state's line, or a line the unit leaves where it dies).
     public static AiSummonOrder From(AiSummonEntry line)
@@ -81,7 +96,8 @@ public sealed class AiSummonOrder
             Angle = line.Angle,
             Max = line.Max,
             Facing = line.Facing ?? "",
-            Turn = line.Turn
+            Turn = line.Turn,
+            Gap = line.Gap
         };
     }
 }
@@ -101,6 +117,27 @@ public sealed class AiOutput
     public bool AlwaysFire;
     // Negative = use the aim lead of the unit type.
     public float AimLead = -1f;
+    // A state entered this tick asks its guns to start over (AiFire.Reload). The caller reloads the guns the current state fires.
+    public bool ReloadGuns;
+    // AiFire.Burst and AiFire.BurstGuns.
+    public int Burst;
+    public int[] BurstGuns = Array.Empty<int>();
+
+    // How many shots a mount fires before its cooldown: the state's number, or the gun's own.
+    public int BurstOf(int gunIndex, int own) =>
+        Math.Max(1, Burst > 0 && (BurstGuns.Length == 0 || Array.IndexOf(BurstGuns, gunIndex) >= 0) ? Burst : own);
+
+    // AiFire.TracerGuns: harmless mounts the state shoots too.
+    public int[] TracerGuns = Array.Empty<int>();
+    public bool IsTracer(int gunIndex) => Array.IndexOf(TracerGuns, gunIndex) >= 0;
+    // AiFire.HarmlessGuns: harmless mounts the state fires as ordinary shots (warnings, markers).
+    public int[] HarmlessGuns = Array.Empty<int>();
+    public bool IsHarmless(int gunIndex) => Array.IndexOf(HarmlessGuns, gunIndex) >= 0;
+
+    // Short effect to play on the unit this tick (AiStateFile.Warning). Empty most of the time.
+    public string Warning = "";
+    // The AI's own repeated effect, when it plays this tick (AiBrainFile.LoopEffect). Empty most of the time.
+    public string LoopEffect = "";
     // The guns take turns (AiFire.OneAtATime, AiGunTurns); TurnSeconds is the longest turn, 0 = the whole burst.
     public bool OneAtATime;
     public float TurnSeconds;
@@ -137,6 +174,8 @@ public sealed class AiOutput
     public float TurnMult = 1f;
     // When set, replaces the unit's own top speed for this tick (a unit the game gives speed 0 can still move).
     public float TopSpeed;
+    // Units per second each second the unit gains or loses speed (move.accel). 0 = the usual rule of AiMotion.
+    public float Accel;
     // Slide: moves straight to the destination while the body turns on its own (AiMotion.Slide).
     public bool Slide;
     public float SpinRate;
@@ -185,6 +224,9 @@ public sealed class AiRuntime
     // so time spent outside the state still counts. Keyed by state id.
     private readonly Dictionary<string, SummonMemory> summonMemory = new(AiCatalog.StateIdComparer);
 
+    // Next summon time of the lines that name a timer (AiSummonEntry.Timer), shared by every state. Absolute time too.
+    private readonly Dictionary<string, double> sharedTimers = new(StringComparer.OrdinalIgnoreCase);
+
     private sealed class SummonMemory
     {
         public readonly double[] Next;
@@ -196,7 +238,19 @@ public sealed class AiRuntime
         }
     }
     private double shieldUntil;
+    // True while a state with DespawnSummons starts: its lines do not count the units that are about to go.
+    private bool cleanSlate;
+    // When the state's short effect (Warning) plays next.
+    private double warnAt;
+    // When the AI's repeated effect (LoopEffect) plays next. No state starts it over.
+    private double loopEffectAt = double.MinValue;
+    // State the caller asked for (GoTo), entered at the start of the next tick. -1 = none.
+    private int asked = -1;
     private int pathIndex;
+    // path: the point the current leg flies to and when that leg gives up. A point the unit cannot reach (past the arena square
+    // the server keeps it in, or behind a wall) counts as reached once the leg has taken twice its time, so the path goes on.
+    private int pathLegIndex = -1;
+    private double pathLegDeadline;
     // Zigzag dashes finished in this state, and the path points reached, for legsDone.
     private int legsDone;
     public int LegsDone => legsDone;
@@ -215,8 +269,17 @@ public sealed class AiRuntime
     private double turnDeadline;
     private bool cornerDropped;
     // orbit lock: the slot on the circle, kept relative to the summoner's facing.
+    // orbit lock with steady: how far ahead of itself the place is aimed at, one server tick (Enemies.cs TickInterval and the simulator).
+    private const float SteadyLead = 0.05f;
     private float lockAngle = float.NaN;
+    // orbit lock: the radius and the time when that slot was taken (Revolve, CloseSeconds count from them).
+    private float lockRadius;
+    private double lockedAt;
     private float lastSummonerRot = float.NaN;
+    // The states that have started at least once in the unit's life (the visited condition).
+    private readonly HashSet<string> statesStarted = new(AiCatalog.StateIdComparer);
+    // path with frame "entry": where the unit was and the way it pointed when the state started.
+    private float pathFromX, pathFromY, pathFromRot;
     private float summonerTurn = 1f;
     // arc: the heading the unit is flying on, and the side it turns to. hold: the heading it turns to (NaN = none yet).
     private float arcHeading = float.NaN;
@@ -260,6 +323,8 @@ public sealed class AiRuntime
     public AiOutput Out { get; } = new AiOutput();
     public AiCompiledState State => stateIndex >= 0 && stateIndex < Brain.States.Length ? Brain.States[stateIndex] : EmptyState;
     public double StateTime(double now) => now - enteredAt;
+    // The player a state with lockTarget holds on to (null = none): the caller aims the guns at that one.
+    public long? LockedPlayer { get; private set; }
 
     // The number a condition of the current state is waiting for (the random time of a timeInState with a max was rolled when the
     // state started). 0 when there is no such condition.
@@ -269,8 +334,15 @@ public sealed class AiRuntime
         return rolled[transition][condition];
     }
 
-    public AiOutput Step(in AiSense s)
+    // The unit goes to this state at the start of its next tick, whatever the transitions say (AiBrain.Downed).
+    public void GoTo(int index)
     {
+        if (index >= 0 && index < Brain.States.Length) asked = index;
+    }
+
+    public AiOutput Step(in AiSense sensed)
+    {
+        AiSense s = sensed;
         AiOutput o = Out;
         o.Entered = false;
         o.PreviousState = null;
@@ -299,17 +371,31 @@ public sealed class AiRuntime
             o.TopSpeed = 0f;
             o.ShieldOn = false;
             o.Trail = "";
+            o.Warning = "";
+            o.LoopEffect = "";
+            o.TracerGuns = Array.Empty<int>();
+            o.HarmlessGuns = Array.Empty<int>();
             o.LeavePlace = false;
             o.Free = false;
             o.MinTurn = 0f;
             return o;
         }
 
+        HoldLock(ref s);
+
         if (!started)
         {
             started = true;
             Enter(stateIndex, s);
             o.Entered = true;
+        }
+
+        if (asked >= 0)
+        {
+            if (!o.Entered) o.PreviousState = State;
+            Enter(Math.Min(asked, Brain.States.Length - 1), s);
+            o.Entered = true;
+            asked = -1;
         }
 
         float dist = s.HasTarget ? AiMath.Distance(s.X, s.Y, s.TargetX, s.TargetY) : float.MaxValue;
@@ -321,10 +407,8 @@ public sealed class AiRuntime
             for (int t = 0; t < state.Transitions.Length && next < 0; t++)
             {
                 AiCompiledTransition tr = state.Transitions[t];
-                bool all = true;
-                for (int c = 0; c < tr.When.Length && all; c++)
-                    all = Evaluate(tr.When[c], rolled[t][c], s, dist);
-                if (all) next = tr.To;
+                if (Brain.States[tr.To].LockTarget && LockedPlayer == null ? MetByAPlayer(tr, t, ref s, ref dist) : Met(tr, t, s, dist, null))
+                    next = tr.To;
             }
             if (next < 0) break;
             if (!o.Entered) o.PreviousState = state;
@@ -336,6 +420,84 @@ public sealed class AiRuntime
         return o;
     }
 
+    // The player conditions of a transition: the ones that look at where a player is.
+    private static bool IsAboutPlayer(string type) => type is "playerWithin" or "playerBeyond" or "hasTarget" or "facingTarget" or "turned";
+
+    // True when the conditions of a transition are met. aboutPlayer: only the conditions about a player, or only the others (null = all).
+    private bool Met(AiCompiledTransition tr, int index, in AiSense s, float dist, bool? aboutPlayer)
+    {
+        for (int c = 0; c < tr.When.Length; c++)
+        {
+            if (aboutPlayer.HasValue && IsAboutPlayer(tr.When[c].Type) != aboutPlayer.Value) continue;
+            if (!Evaluate(tr.When[c], rolled[index][c], s, dist)) return false;
+        }
+        return true;
+    }
+
+    // A transition into a state with lockTarget: any live player may be the one that meets the conditions, the nearest first, and one
+    // player has to meet them all. That player becomes the target, so the state that starts locks on them. The other conditions (time,
+    // health, chance) do not depend on the player and are read once.
+    private bool MetByAPlayer(AiCompiledTransition tr, int index, ref AiSense s, ref float dist)
+    {
+        if (!Met(tr, index, s, dist, false)) return false;
+        if (Met(tr, index, s, dist, true)) return true;
+        if (s.Players == null) return false;
+        float best = float.MaxValue;
+        AiSense found = s;
+        foreach (AiPlayerSense player in s.Players)
+        {
+            float d = AiMath.Distance(s.X, s.Y, player.X, player.Y);
+            if (d >= best) continue;
+            AiSense seen = s;
+            LookAt(ref seen, player);
+            if (!Met(tr, index, seen, d, true)) continue;
+            best = d;
+            found = seen;
+        }
+        if (best == float.MaxValue) return false;
+        s = found;
+        dist = best;
+        return true;
+    }
+
+    private static void LookAt(ref AiSense s, in AiPlayerSense player)
+    {
+        s.HasTarget = true;
+        s.TargetKey = player.Key;
+        s.TargetX = player.X;
+        s.TargetY = player.Y;
+        s.TargetVX = player.VX;
+        s.TargetVY = player.VY;
+    }
+
+    // Before a tick: a state with lockTarget looks at its player, not at the one the caller picked. A locked player who is gone is no
+    // target at all for this tick; on the next one the state, when it still runs, locks on the player the caller picks (the nearest).
+    private void HoldLock(ref AiSense s)
+    {
+        if (!State.LockTarget)
+        {
+            LockedPlayer = null;
+            return;
+        }
+        if (LockedPlayer == null)
+        {
+            if (s.HasTarget) LockedPlayer = s.TargetKey;
+            return;
+        }
+        if (s.HasTarget && s.TargetKey == LockedPlayer.Value) return;
+        if (s.Players != null)
+        {
+            foreach (AiPlayerSense player in s.Players)
+            {
+                if (player.Key != LockedPlayer.Value) continue;
+                LookAt(ref s, player);
+                return;
+            }
+        }
+        LockedPlayer = null;
+        s.HasTarget = false;
+    }
+
     private void Enter(int index, in AiSense s)
     {
         double now = s.Now;
@@ -343,6 +505,7 @@ public sealed class AiRuntime
         enteredAt = now;
         needPatrol = true;
         pathIndex = 0;
+        pathLegIndex = -1;
         legsDone = 0;
         legsEver = 0;
         needLeg = true;
@@ -358,6 +521,12 @@ public sealed class AiRuntime
         dashHeading = float.NaN;
 
         AiCompiledState state = Brain.States[index];
+        statesStarted.Add(state.Id);
+        pathFromX = s.X;
+        pathFromY = s.Y;
+        pathFromRot = s.Rot;
+        // A state that locks keeps the player of the state before it, when that one locked too (they are this tick's target).
+        LockedPlayer = state.LockTarget && s.HasTarget ? s.TargetKey : null;
         Out.EnteredStates.Add(state);
         if (!string.IsNullOrEmpty(state.Becomes)) Out.BecomeState = state;
         if (state.Despawn) Out.Despawn = true;
@@ -382,6 +551,8 @@ public sealed class AiRuntime
             dashHeading = DashHeading(entering, s);
             wantedHeading = dashHeading;
         }
+        if (entering.Mode == "path" && string.Equals((entering.Facing ?? "").Trim(), "random", StringComparison.OrdinalIgnoreCase))
+            wantedHeading = AiMath.NormalizeAngle((float)(rng.NextDouble() * 360.0 - 180.0));
         if (entering.Mode == "toss")
         {
             StartToss(entering, s);
@@ -391,9 +562,16 @@ public sealed class AiRuntime
         // Shield: for a number of seconds, or for as long as the state lasts.
         shieldUntil = !state.Shield ? 0.0 : state.ShieldSeconds > 0f ? now + state.ShieldSeconds : double.MaxValue;
 
+        warnAt = state.Warning.Length > 0 ? now : double.MaxValue;
+
         // Summons: at once when the state starts, then every "every" seconds, each line on its own clock and its own cap.
         // A line with KeepTimer remembers that clock: leaving and coming back does not summon at once and does not start it over.
+        // DespawnSummons: what it summoned so far goes away first (the caller does it, Out.EnteredStates), so none of it counts for a cap here,
+        // and what a state passed through this very tick asked for never comes.
+        cleanSlate = state.DespawnSummons;
+        if (cleanSlate) Out.Summons.Clear();
         ArmSummons(state, now, s);
+        cleanSlate = false;
 
         Roll(state);
     }
@@ -401,7 +579,7 @@ public sealed class AiRuntime
     private void QueueSummon(AiSummonEntry line, in AiSense s)
     {
         if ((line.Unit.Length == 0 && !AiSummonEntry.IsMemberPlace(line.Place)) || line.Count <= 0) return;
-        if (line.Max > 0)
+        if (line.Max > 0 && !cleanSlate)
         {
             int alive = s.CountMatching != null ? s.CountMatching(line.Unit, line.Role) : s.SummonsAlive;
             if (alive >= line.Max) return;
@@ -432,6 +610,25 @@ public sealed class AiRuntime
                 continue;
             }
 
+            if (line.Timer.Length > 0 && line.Delay > 0f)
+            {
+                // A delayed line starts its shared timer over: it and the lines of that name in the next states summon when it runs out.
+                summonAt[i] = now + line.Delay;
+                sharedTimers[line.Timer] = summonAt[i];
+                continue;
+            }
+            if (line.Timer.Length > 0)
+            {
+                // Due or never started: summon now and start the interval again. Otherwise wait for the time another state chose.
+                if (!sharedTimers.TryGetValue(line.Timer, out summonAt[i]) || now + 0.001 >= summonAt[i])
+                {
+                    QueueSummon(line, s);
+                    summonAt[i] = line.Every > 0f ? now + line.Every : double.MaxValue;
+                    sharedTimers[line.Timer] = summonAt[i];
+                }
+                continue;
+            }
+
             if (line.KeepTimer && memory != null && memory.Started[i])
             {
                 summonAt[i] = memory.Next[i];
@@ -441,6 +638,11 @@ public sealed class AiRuntime
                     QueueSummon(line, s);
                     summonAt[i] = now + line.Every;
                 }
+            }
+            else if (line.Delay > 0f)
+            {
+                // The first summon waits; then "every" goes on from it (Compute).
+                summonAt[i] = now + line.Delay;
             }
             else
             {
@@ -467,6 +669,11 @@ public sealed class AiRuntime
 
     private void StoreSummonClock(AiCompiledState state, int index)
     {
+        if (state.Summons[index].Timer.Length > 0)
+        {
+            sharedTimers[state.Summons[index].Timer] = summonAt[index];
+            return;
+        }
         if (!state.Summons[index].KeepTimer || AiSummonEntry.IsCorner(state.Summons[index].On)) return;
         if (!summonMemory.TryGetValue(state.Id, out SummonMemory? memory) || index >= memory.Next.Length) return;
         memory.Started[index] = true;
@@ -577,6 +784,12 @@ public sealed class AiRuntime
             case "routeDone":
                 result = s.RouteDone;
                 break;
+            case "outsideArena":
+                result = s.ArenaOutside >= value;
+                break;
+            case "summonerBeyond":
+                result = s.HasSummoner && AiMath.Distance(s.X, s.Y, s.SummonerX, s.SummonerY) > value;
+                break;
             case "hasTarget":
                 result = s.HasTarget;
                 break;
@@ -625,6 +838,13 @@ public sealed class AiRuntime
             }
             case "legsDone":
                 result = legsDone >= value;
+                break;
+            case "visited":
+                // That state of this AI has started at least once in the unit's life (a breakpoint that must run only once).
+                result = statesStarted.Contains((c.State ?? "").Trim());
+                break;
+            case "siblingWithin":
+                result = (s.SiblingDistance?.Invoke((c.Unit ?? "").Trim()) ?? float.MaxValue) <= value;
                 break;
             case "siblingsAtMost":
                 result = (s.CountSiblings?.Invoke((c.Unit ?? "").Trim()) ?? 0) <= value;
@@ -724,6 +944,7 @@ public sealed class AiRuntime
                 return;
             }
             legsDone++;
+            CornerWarning(Brain.States[stateIndex], o);
             stepPhase = 2;
             cornerDropped = false;
             nextHeading = NextStepHeading(m, turn);
@@ -809,6 +1030,29 @@ public sealed class AiRuntime
         return AiMath.NormalizeAngle(legHeading + sign * angle);
     }
 
+    // A state whose warning plays at each corner (AiStateFile.WarningOn "corner"): this tick's corner plays it.
+    private static void CornerWarning(AiCompiledState state, AiOutput o)
+    {
+        if (!state.WarningOnCorner || state.Warning.Length == 0) return;
+        o.Warning = state.Warning;
+    }
+
+    // Where a point of a path is on the map: from where the unit was born, or (frame "entry") from where it was and the way it pointed
+    // when the state started, x to its right and y ahead.
+    private void PathPoint(AiMove m, AiPoint point, in AiSense s, out float x, out float y)
+    {
+        if (string.Equals((m.Frame ?? "").Trim(), "entry", StringComparison.OrdinalIgnoreCase))
+        {
+            float r = pathFromRot * AiMath.Rad;
+            float sin = MathF.Sin(r), cos = MathF.Cos(r);
+            x = pathFromX + point.X * cos + point.Y * sin;
+            y = pathFromY - point.X * sin + point.Y * cos;
+            return;
+        }
+        x = s.HomeX + point.X;
+        y = s.HomeY + point.Y;
+    }
+
     private void QueueCornerSummons(in AiSense s)
     {
         foreach (AiSummonEntry line in Brain.States[stateIndex].Summons)
@@ -816,6 +1060,15 @@ public sealed class AiRuntime
     }
 
     // The heading a dash locks when the state starts. Empty facing keeps the way the unit already points.
+    // path with a facing: where the body points while it slides. random holds the heading noted when the state started.
+    private float PathFace(string facing, in AiSense s)
+    {
+        if (facing == "player" && s.HasTarget) return AiMath.Heading(s.X, s.Y, s.TargetX, s.TargetY);
+        if (facing == "away" && s.HasTarget) return AiMath.Heading(s.TargetX, s.TargetY, s.X, s.Y);
+        if (facing == "random" && !float.IsNaN(wantedHeading)) return wantedHeading;
+        return pathFromRot;
+    }
+
     private float DashHeading(AiMove m, in AiSense s)
     {
         string facing = (m.Facing ?? "").Trim().ToLowerInvariant();
@@ -892,10 +1145,22 @@ public sealed class AiRuntime
         for (int i = 0; i < state.Summons.Length && i < summonAt.Length; i++)
         {
             if (AiSummonEntry.IsCorner(state.Summons[i].On)) continue;
+            // Counted from the last one gone: while a unit of the line lives, the next summon stays "every" seconds away.
+            AiSummonEntry repeat = state.Summons[i];
+            if (repeat.AfterGone && s.CountMatching != null && s.CountMatching(repeat.Unit, repeat.Role) > 0)
+            {
+                if (summonAt[i] < s.Now + repeat.Every)
+                {
+                    summonAt[i] = s.Now + repeat.Every;
+                    StoreSummonClock(state, i);
+                }
+                continue;
+            }
             // A millisecond of slack: with a fixed step (the simulator's 0.05 s) 3 steps of 0.05 s may add up to just under a
             // line's "every" of 0.15 s and make every summon wait one more step.
-            if (state.Summons[i].Every <= 0f || s.Now + 0.001 < summonAt[i]) continue;
-            summonAt[i] = s.Now + state.Summons[i].Every;
+            // A line with no "every" waits at double.MaxValue after its one summon; a delayed one waits for its first.
+            if (s.Now + 0.001 < summonAt[i]) continue;
+            summonAt[i] = state.Summons[i].Every > 0f ? s.Now + state.Summons[i].Every : double.MaxValue;
             StoreSummonClock(state, i);
             QueueSummon(state.Summons[i], s);
         }
@@ -903,10 +1168,29 @@ public sealed class AiRuntime
         o.ShieldEffect = state.ShieldEffect;
         o.Trail = state.Trail;
 
+        o.Warning = "";
+        if (state.Warning.Length > 0 && s.Now + 0.001 >= warnAt)
+        {
+            o.Warning = state.Warning;
+                // At each corner instead of on a timer: after the start, CornerWarning plays it.
+            warnAt = state.WarningEvery > 0f && !state.WarningOnCorner ? s.Now + state.WarningEvery : double.MaxValue;
+        }
+
+        o.LoopEffect = "";
+        if (Brain.LoopEffect.Length > 0 && s.Now + 0.001 >= loopEffectAt)
+        {
+            o.LoopEffect = Brain.LoopEffect;
+            // Counted from when it was due, not from this tick: at 0.1 s a late tick would stretch every gap. After a long pause it starts over.
+            loopEffectAt += Brain.LoopEffectEvery;
+            if (loopEffectAt <= s.Now) loopEffectAt = s.Now + Brain.LoopEffectEvery;
+        }
+
         o.TopSpeed = Math.Max(0f, m.TopSpeed);
+        o.Accel = Math.Max(0f, m.Accel);
         float top = o.TopSpeed > 0f ? o.TopSpeed : Math.Max(0f, s.VelMax);
-        o.SpinRate = m.SpinRate;
-        o.Slide = m.SpinRate != 0f;
+        // spinBelow: the body spins only once health is down to that fraction (Kai from 50% on); above it the move runs without the spin.
+        o.SpinRate = m.SpinBelow > 0f && s.HealthFraction > m.SpinBelow ? 0f : m.SpinRate;
+        o.Slide = o.SpinRate != 0f;
         o.FaceRot = float.NaN;
         float speed = Math.Max(0f, m.Speed);
         float ahead = 8f;
@@ -921,16 +1205,48 @@ public sealed class AiRuntime
                     if (m.Lock && m.Around.Length > 0 && !m.Around.Equals("player", StringComparison.OrdinalIgnoreCase))
                     {
                         // A fixed place on the circle, turning with the summoner's body.
-                        float baseRot = m.Around.Equals("summoner", StringComparison.OrdinalIgnoreCase) && s.HasSummoner ? s.SummonerRot : 0f;
+                        bool revolves = m.Revolve > 0f;
+                        float side = m.Spin < 0 ? -1f : 1f;
+                        float baseRot = !revolves && m.Around.Equals("summoner", StringComparison.OrdinalIgnoreCase) && s.HasSummoner ? s.SummonerRot : 0f;
                         float radius = Math.Max(1f, m.Distance);
-                        if (float.IsNaN(lockAngle)) lockAngle = AiMath.NormalizeAngle(AiMath.Heading(ox, oy, s.X, s.Y) - baseRot);
-                        float slot = baseRot + lockAngle;
+                        if (float.IsNaN(lockAngle))
+                        {
+                            lockAngle = AiMath.NormalizeAngle(AiMath.Heading(ox, oy, s.X, s.Y) - baseRot);
+                            lockRadius = AiMath.Distance(s.X, s.Y, ox, oy);
+                            lockedAt = s.Now;
+                        }
+                        // The speed below is four times the gap, so a moving place is aimed at a quarter of a second ahead of itself: the
+                        // unit then flies right on it. An even pace (steady) aims one tick ahead instead, so the unit does not slow down
+                        // before the end of the spiral and goes on into the next move without a stop.
+                        bool steady = m.Steady && m.CloseSeconds > 0f;
+                        float lead = steady ? SteadyLead : 0.25f;
+                        float elapsed = (float)(s.Now - lockedAt) + (revolves || m.CloseSeconds > 0f ? lead : 0f);
+                        float slot;
+                        if (steady)
+                        {
+                            // One speed all along the spiral: the share of its length gone is the share of CloseSeconds gone.
+                            float sweep = revolves ? side * m.Revolve * m.CloseSeconds : 0f;
+                            float along = AiMath.SpiralAt(lockRadius, radius, sweep, Math.Min(1f, elapsed / m.CloseSeconds));
+                            radius = lockRadius + (radius - lockRadius) * along;
+                            slot = baseRot + lockAngle + sweep * along;
+                        }
+                        else
+                        {
+                            if (m.CloseSeconds > 0f) radius = lockRadius + (radius - lockRadius) * Math.Min(1f, elapsed / m.CloseSeconds);
+                            slot = baseRot + lockAngle + (revolves ? side * m.Revolve * elapsed : 0f);
+                        }
                         o.TargetX = ox + MathF.Sin(slot * AiMath.Rad) * radius;
                         o.TargetY = oy + MathF.Cos(slot * AiMath.Rad) * radius;
                         float gap = AiMath.Distance(s.X, s.Y, o.TargetX, o.TargetY);
-                        o.TargetVel = Math.Min(top * Math.Max(0.1f, m.FarSpeed ?? Math.Max(speed, 0.6f)), gap * 4f);
+                        o.TargetVel = Math.Min(top * Math.Max(0.1f, m.FarSpeed ?? Math.Max(speed, 0.6f)), gap / lead);
                         o.Slide = true;
-                        if (m.FaceForward)
+                        if (revolves)
+                        {
+                            // Along the circle, the way it goes (faceForward), or with faceOffset from the line out of the center.
+                            float at = slot - side * m.Revolve * 0.25f;
+                            o.FaceRot = AiMath.NormalizeAngle(at + (m.FaceForward || m.FaceOffset == 0f ? 90f * side : m.FaceOffset));
+                        }
+                        else if (m.FaceForward)
                         {
                             if (!float.IsNaN(lastSummonerRot))
                             {
@@ -954,6 +1270,13 @@ public sealed class AiRuntime
 
             case "path":
             {
+                // A heading (facing) makes the unit slide along the path with its body held that way, as a spin does but steady.
+                string pathFacing = (m.Facing ?? "").Trim().ToLowerInvariant();
+                if (pathFacing.Length > 0)
+                {
+                    o.Slide = true;
+                    o.FaceRot = PathFace(pathFacing, s);
+                }
                 List<AiPoint>? points = m.Points;
                 int count = points?.Count ?? 0;
                 if (count == 0)
@@ -966,22 +1289,31 @@ public sealed class AiRuntime
                 }
                 if (pathIndex >= count) pathIndex = m.Loop ? 0 : count - 1;
                 AiPoint point = points![pathIndex];
-                float px = s.HomeX + point.X;
-                float py = s.HomeY + point.Y;
+                PathPoint(m, point, s, out float px, out float py);
                 float left = AiMath.Distance(s.X, s.Y, px, py);
                 bool last = !m.Loop && pathIndex == count - 1;
                 float reach = o.Slide ? 0.3f : Math.Max(1.5f, top * speed * 0.35f);
-                if (!last && left < reach)
+                float pace = Math.Max(0.5f, top * speed);
+                if (pathLegIndex != pathIndex)
+                {
+                    pathLegIndex = pathIndex;
+                    pathLegDeadline = s.Now + left / pace * 2f + 0.75f;
+                }
+                bool gaveUp = s.Now >= pathLegDeadline;
+                if (!last && (left < reach || gaveUp))
                 {
                     legsDone++;
+                    CornerWarning(state, o);
                     pathIndex = (pathIndex + 1) % count;
                     point = points[pathIndex];
-                    px = s.HomeX + point.X;
-                    py = s.HomeY + point.Y;
+                    PathPoint(m, point, s, out px, out py);
                     left = AiMath.Distance(s.X, s.Y, px, py);
                     last = !m.Loop && pathIndex == count - 1;
+                    pathLegIndex = pathIndex;
+                    pathLegDeadline = s.Now + left / pace * 2f + 0.75f;
+                    gaveUp = false;
                 }
-                if (last && left < 1f)
+                if (last && (left < 1f || gaveUp))
                 {
                     o.Hold = true;
                     o.TargetX = s.HasTarget ? s.TargetX : forwardX;
@@ -1004,6 +1336,7 @@ public sealed class AiRuntime
                 if (!needLeg && (arrived || s.Now >= legDeadline))
                 {
                     legsDone++;
+                    CornerWarning(state, o);
                     legsEver++;
                     needLeg = true;
                     paused = false;
@@ -1201,11 +1534,12 @@ public sealed class AiRuntime
 
             case "dash":
             {
-                // A point well ahead on the locked heading, refreshed every tick, so the unit never arrives and stops.
+                // A point ahead on the locked heading, refreshed every tick, so the unit never arrives and stops. Not too far ahead:
+                // the server keeps the destination inside the room, and a point past the wall would bend the dash toward the middle.
                 // Slide moves along that line at once; the body turns to face it at its own turn rate.
                 float heading = float.IsNaN(dashHeading) ? s.Rot : dashHeading;
-                o.TargetX = s.X + MathF.Sin(heading * AiMath.Rad) * 40f;
-                o.TargetY = s.Y + MathF.Cos(heading * AiMath.Rad) * 40f;
+                o.TargetX = s.X + MathF.Sin(heading * AiMath.Rad) * 8f;
+                o.TargetY = s.Y + MathF.Cos(heading * AiMath.Rad) * 8f;
                 o.TargetVel = top * speed;
                 o.Slide = true;
                 o.FaceRot = heading;
@@ -1312,6 +1646,11 @@ public sealed class AiRuntime
         o.Range = Math.Max(0f, f.Range);
         o.AlwaysFire = f.Always;
         o.AimLead = f.AimLead ?? -1f;
+        o.ReloadGuns = o.Entered && f.Reload;
+        o.TracerGuns = f.TracerGuns is { Count: > 0 } ? f.TracerGuns.ToArray() : Array.Empty<int>();
+        o.HarmlessGuns = f.HarmlessGuns is { Count: > 0 } ? f.HarmlessGuns.ToArray() : Array.Empty<int>();
+        o.Burst = Math.Max(0, f.Burst);
+        o.BurstGuns = f.BurstGuns is { Count: > 0 } ? f.BurstGuns.ToArray() : Array.Empty<int>();
         o.OneAtATime = f.OneAtATime;
         o.TurnSeconds = Math.Max(0f, f.TurnSeconds);
         o.Sweep = f.Sweep;

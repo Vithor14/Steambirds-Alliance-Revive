@@ -41,8 +41,10 @@ public static class LootDrops
     // ------------------------------------------------------------------ kills
 
     // An enemy died (Enemies). Rolls its loot and drops the bags where it fell.
+    // bossMinion: a unit a boss brought or summoned. With items.json "bossMinionLoot" at "packs" it only drops the health and steam
+    // packs of that roll, at the same odds as any other unit: a boss that keeps making units would be a loot farm otherwise.
     public static void EnemyKilled(NetServer server, NetConnection connection, string role, string templateName, int tier, bool boss,
-        float x, float y, double now, Action<string, string> log)
+        float x, float y, double now, Action<string, string> log, bool bossMinion = false)
     {
         // The update loop of the enemies also calls this (chests opening): the loot goes to this player's account.
         using Accounts.Scope accountScope = Accounts.UseFor(connection);
@@ -59,6 +61,11 @@ public static class LootDrops
         if (role == DungeonServer.Role) ctx.Dungeon = DungeonServer.TerrainOf(connection) ?? "";
         if (role == WorldServer.Role) ctx.Region = WorldServer.RegionNameAt(connection, x, y) ?? "";
         DrawnLoot drawn = LootTables.RollForKill(templateName, tier, boss, ctx, settings);
+        if (bossMinion && settings.BossMinionLoot != ItemSettings.BossMinionLootAll)
+        {
+            drawn.Items.RemoveAll(id => !IsPack(id));
+            drawn.Instants.Clear();
+        }
         if (drawn.IsEmpty) return;
 
         foreach (InstantLootDef instant in drawn.Instants)
@@ -75,9 +82,15 @@ public static class LootDrops
             SpawnBag(server, connection, InventoryStore.NewItem(drawn.Items[i]), bx, by, now, templateName);
         }
 
-        log("LOOT", "[" + role + "] " + templateName + " (tier " + tier + (boss ? ", boss" : "") + ") dropped " +
+        log("LOOT", "[" + role + "] " + templateName + " (tier " + tier + (boss ? ", boss" : bossMinion ? ", minion of a boss" : "") + ") dropped " +
             (count > 0 ? count + " bag(s): " + string.Join(", ", drawn.Items) : "no bag") +
             (drawn.Instants.Count > 0 ? " + " + string.Join("; ", drawn.Instants) : "") + " | " + string.Join(", ", drawn.Sources.Distinct()));
+    }
+
+    private static bool IsPack(string defId)
+    {
+        ItemDef? def = ItemCatalog.Get(defId);
+        return def != null && (def.SlotValue == ItemCatalog.SlotHealth || def.SlotValue == ItemCatalog.SlotEnergy);
     }
 
     // ------------------------------------------------------------------ bags

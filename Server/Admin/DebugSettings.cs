@@ -17,12 +17,15 @@ public static class DebugSettings
     public const ushort MsgClientSetStringPlayerDebugSetting = 58246;
     public const ushort MsgClientSimulateLatency = 38607;
 
+    // damageReceivedMultiplier of /god effects: no damage to speak of, and not 0, which would also switch the status effects off.
+    public const float AlmostNoDamage = 0.00001f;
+
     // GameServer.DebugSetting values and what each one does on the client.
     public static readonly (int Index, string Name, bool Switch, string Help)[] All =
     {
         (0, "spawning", true, "on/off: the game's own enemy spawning (the server owns the enemies here)"),
         (1, "damage", false, "multiplier of the damage you deal (1 = normal)"),
-        (2, "damageReceivedMultiplier", false, "multiplier of the damage you take (0 = nothing hurts)"),
+        (2, "damageReceivedMultiplier", false, "multiplier of the damage you take (0 = nothing hurts and no status effect works on you)"),
         (3, "speed", false, "plane speed"),
         (4, "steam", false, "steam (energy) amount"),
         (5, "turnRate", false, "plane turn rate"),

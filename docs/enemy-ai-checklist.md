@@ -48,8 +48,8 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Dungeon: Catipede Nest | 12 | 10 | 10 | 3 |
 | Dungeon: Training Grounds (tutorial) | 45 | 7 | 1 | 0 |
 | Open world: event bosses | 7 | 6 | 6 | 0 |
-| Not in any biome or dungeon | 955 | 387 | 8 | 0 |
-| **Whole game (each unit once)** | **1635** | **860** | **167** | **46** |
+| Not in any biome or dungeon | 955 | 387 | 24 | 0 |
+| **Whole game (each unit once)** | **1635** | **860** | **183** | **46** |
 
 ## Open world: City Ruins
 
@@ -1184,7 +1184,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Not in any biome or dungeon
 
-summons, bullets, mines, allied turrets, tests and leftovers; the long lists are folded - 955 units, 8 of 387 armed units and bosses have an AI.
+summons, bullets, mines, allied turrets, tests and leftovers; the long lists are folded - 955 units, 24 of 387 armed units and bosses have an AI.
 
 **Bosses** (5)
 
@@ -1399,24 +1399,24 @@ summons, bullets, mines, allied turrets, tests and leftovers; the long lists are
 - [ ] `jesterchest`
 - [ ] `jestermissile2`
 - [ ] `jestermissilelaser`
-- [ ] `kaijubigbubble` - Hydrosphere
-- [ ] `kaijubigbubble2` - Shielded Sphere
-- [ ] `kaijubigbubble2bubble` - Mini Hydrosphere
-- [ ] `kaijubigbubble2missile` - Smart Missile
-- [ ] `kaijubigbubblebomb` - Timed Bomb
-- [ ] `kaijuboth` - Tidal Cannon
+- [x] `kaijubigbubble` - Hydrosphere - AI `kaijubigbubble_ai`
+- [x] `kaijubigbubble2` - Shielded Sphere - AI `kaijubigbubble2_ai`
+- [x] `kaijubigbubble2bubble` - Mini Hydrosphere - AI `kaijubigbubble2bubble_ai`
+- [x] `kaijubigbubble2missile` - Smart Missile - AI `kaijubigbubble2missile_ai`
+- [x] `kaijubigbubblebomb` - Timed Bomb - AI `kaijubigbubblebomb_ai`
+- [x] `kaijuboth` - Tidal Cannon - AI `kaijuboth_ai`
 - [ ] `kaijububble` - Kai
-- [ ] `kaijububblemedium` - Kai
-- [ ] `kaijububblesmall` - Kai
-- [ ] `kaijugiantlefty` - Tidal Destroyer
-- [ ] `kaijugrenade` - Bubble Bomber
-- [ ] `kaijugrenadelefty` - Bubble Bomber
-- [ ] `kaijulefty` - Tidal Cannon
-- [ ] `kaijuminion` - Water Serpent
-- [ ] `kaijuringminion` - Siren
+- [x] `kaijububblemedium` - Kai - AI `kaijububblemedium_corner_ai`, `kaijububblemedium_side_ai`
+- [x] `kaijububblesmall` - Kai - AI `kaijububblesmall_ai`
+- [x] `kaijugiantlefty` - Tidal Destroyer - AI `kaijugiantlefty_ai`
+- [x] `kaijugrenade` - Bubble Bomber - AI `kaijugrenade_ai`
+- [x] `kaijugrenadelefty` - Bubble Bomber - AI `kaijugrenadelefty_ai`
+- [x] `kaijulefty` - Tidal Cannon - AI `kaijulefty_ai`
+- [x] `kaijuminion` - Water Serpent - AI `kaijuminion_ai`
+- [x] `kaijuringminion` - Siren - AI `kaijuringminion_ai`
 - [ ] `kaijushieldbubble`
-- [ ] `kaijuspraylefty` - Tidal Cannon
-- [ ] `kaijuspraylefty2` - Tidal Cannon
+- [x] `kaijuspraylefty` - Tidal Cannon - AI `kaijuspraylefty_ai`
+- [x] `kaijuspraylefty2` - Tidal Cannon - AI `kaijuspraylefty2_ai`
 - [ ] `krakentempsquid` - Kraken Squidling
 - [ ] `lasergatediagonal1` - Laser Gate
 - [ ] `lasergatediagonal2` - Laser Gate

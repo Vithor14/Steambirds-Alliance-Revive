@@ -17,6 +17,7 @@ public static class ScreenEffects
     public const ushort MsgClientShowUIEffect = 46628;
 
     private const byte KillReasonBulletDestroyed = 3;   // KillReason.BulletDestroyed
+    private const byte KillReasonFizzled = 11;          // KillReason.Fizzled: the client plays nothing
 
     public sealed class Settings
     {
@@ -82,6 +83,18 @@ public static class ScreenEffects
         m.Write(bulletId);
         WriteKillInfo(m, KillReasonBulletDestroyed, x, y, rotation, result);
         m.Write(0f);                                   // time: now (the client uses its own server clock)
+        server.SendMessage(m, connection, NetDeliveryMethod.ReliableOrdered, 0);
+    }
+
+    // The bullet goes away at (x, y) with no spark and no sound, when the client's server clock reaches time (the clock of the shots).
+    public static void VanishBullet(NetServer server, NetConnection connection, ulong bulletId, float x, float y, float time)
+    {
+        if (connection.Status != NetConnectionStatus.Connected) return;
+        NetOutgoingMessage m = server.CreateMessage();
+        m.Write(MsgClientKillBullet);
+        m.Write(bulletId);
+        WriteKillInfo(m, KillReasonFizzled, x, y, 0f, 0);
+        m.Write(time);
         server.SendMessage(m, connection, NetDeliveryMethod.ReliableOrdered, 0);
     }
 

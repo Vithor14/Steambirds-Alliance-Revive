@@ -243,7 +243,9 @@ internal sealed class AiGraphView : Panel
         if (Json.Num(state, "heal") > 0) parts.Add(L.F("heals {0}", Json.Num(state, "heal").ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)));
         if (Json.Bool(state, "shield")) parts.Add(L.T("shield") + (Json.Num(state, "shieldSeconds") > 0 ? " " + Json.Num(state, "shieldSeconds").ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "s" : ""));
         if (Json.Str(state, "effect").Length > 0) parts.Add(L.T("effect") + " " + Json.Str(state, "effect"));
+        if (Json.Str(state, "effect2").Length > 0) parts.Add(L.F("second effect {0}", Json.Str(state, "effect2")));
         if (Json.Str(state, "trail").Length > 0) parts.Add(L.F("engine trail {0}", Json.Str(state, "trail")));
+        if (Json.Bool(state, "lockTarget")) parts.Add(L.T("locks on one player"));
         JsonObject? fire = Json.ObjOrNull(state, "fire");
         if (fire != null && !Json.Bool(fire, "enabled", true)) parts.Add(L.T("does not shoot"));
         return string.Join(", ", parts);
@@ -279,7 +281,11 @@ internal sealed class AiGraphView : Panel
             "signaled" => L.T("signaled") + " \"" + Json.Str(c, "signal") + "\"",
             "summonsAtMost" => L.T("summons alive") + " ≤ " + num,
             "siblingsAtMost" => L.T("other summons alive") + " ≤ " + num,
+            "siblingWithin" => L.T("other summon") + " < " + num,
+            "visited" => L.T("was in") + " \"" + Json.Str(c, "state") + "\"",
             "legsDone" => L.T("dashes") + " ≥ " + num,
+            "outsideArena" => L.T("past the arena edge") + " ≥ " + num,
+            "summonerBeyond" => L.T("from its summoner") + " > " + num,
             "chance" => L.T("chance") + " " + num + "/s",
             _ => type
         };

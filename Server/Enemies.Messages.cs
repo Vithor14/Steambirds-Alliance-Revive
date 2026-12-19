@@ -43,10 +43,11 @@ public static partial class Enemies
                 m.Write((short)0);                                      // artReplacement
                 m.Write(inst.Server.UniqueIdentifier);                // authority = server
                 m.WriteVariableInt32(0);                                // null unitOptions (GenericUnit does not read options)
-                WriteFields(m, enemy, true, enemy.EffectId != 0, enemy.StatusFlags != 0 || enemy.FlagsChanged);
+                WriteFields(m, enemy, true, enemy.EffectId != 0, enemy.StatusFlags != 0 || enemy.FlagsChanged, null, enemy.EffectId2 != 0);
                 if (only == null)
                 {
                     enemy.EffectChanged = false;
+                    enemy.Effect2Changed = false;
                     enemy.FlagsChanged = false;
                     enemy.HealthChanged = false;
                     enemy.LastHealthSent = now;
@@ -87,8 +88,9 @@ public static partial class Enemies
             // Non-zero flags go out on every update, so a client that missed the change still paints them.
             // A change to 0 goes out once (FlagsChanged), which is what turns the paint off.
             bool withFlags = enemy.FlagsChanged || enemy.StatusFlags != 0;
-            items.Add(new UnitUpdate(enemy, withHealth, withEffect, withFlags, BuildGunSignal(inst, enemy, now)));
+            items.Add(new UnitUpdate(enemy, withHealth, withEffect, withFlags, BuildGunSignal(inst, enemy, now), enemy.Effect2Changed));
             enemy.EffectChanged = false;
+            enemy.Effect2Changed = false;
             enemy.FlagsChanged = false;
             if (withHealth)
             {
@@ -111,7 +113,7 @@ public static partial class Enemies
         }
     }
 
-    private readonly record struct UnitUpdate(Enemy Enemy, bool WithHealth, bool WithEffect, bool WithFlags, byte[]? Guns);
+    private readonly record struct UnitUpdate(Enemy Enemy, bool WithHealth, bool WithEffect, bool WithFlags, byte[]? Guns, bool WithEffect2);
 
     private static void WriteUpdateBatch(Instance inst, NetConnection? only, List<UnitUpdate> items, double now)
     {
@@ -122,7 +124,7 @@ public static partial class Enemies
         {
             m.WriteVariableInt32(item.Enemy.ShortId);
             m.Write((byte)0);
-            WriteFields(m, item.Enemy, item.WithHealth, item.WithEffect, item.WithFlags, item.Guns);
+            WriteFields(m, item.Enemy, item.WithHealth, item.WithEffect, item.WithFlags, item.Guns, item.WithEffect2);
         }
         m.Write((float)now);
         Broadcast(inst, m, only);
@@ -133,11 +135,14 @@ public static partial class Enemies
     // the order of FieldUpdateSerializer: position, velocity, rotation, (aim, state), health, flags, guns, effect state 1.
     // flags: FIELDMASK_FLAGS (2048), the status bits. Bit 0x800 is the enemy shield paint (it is not a statefulEffects name).
     // guns: FIELDMASK_GUNS (4096), the angle of each turret (Enemies.Guns.cs); null = nothing to say.
-    private static void WriteFields(NetBuffer m, Enemy enemy, bool withHealth, bool withEffect = false, bool withFlags = false, byte[]? guns = null)
+    // withEffect2: the second visual effect (EFFECTSTATE2 = 16384, short id), read right after the first one. The client shows both.
+    private static void WriteFields(NetBuffer m, Enemy enemy, bool withHealth, bool withEffect = false, bool withFlags = false, byte[]? guns = null,
+        bool withEffect2 = false)
     {
-        uint mask = 1u | 2u | 4u | (withHealth ? 8u : 0u) | (withFlags ? 2048u : 0u) | (guns != null ? 4096u : 0u) | (withEffect ? 8192u : 0u);
+        uint mask = 1u | 2u | 4u | (withHealth ? 8u : 0u) | (withFlags ? 2048u : 0u) | (guns != null ? 4096u : 0u) | (withEffect ? 8192u : 0u) |
+            (withEffect2 ? 16384u : 0u);
         // The velocity has its own direction: the client draws the unit facing Rot and moves it along the velocity.
-        float course = enemy.Course ?? enemy.Rot;
+        float course = enemy.Course ?? enemy.SlideCourse ?? enemy.Rot;
         float vx = MathF.Sin(course * Rad) * enemy.Vel;
         float vy = MathF.Cos(course * Rad) * enemy.Vel;
 
@@ -155,6 +160,7 @@ public static partial class Enemies
             m.Write(guns);
         }
         if (withEffect) m.Write(enemy.EffectId);
+        if (withEffect2) m.Write(enemy.EffectId2);
     }
 
     // Enemy shield paint. While ShieldUntil is in the future the bit is on, on top of the type's statusEffect.
@@ -207,10 +213,11 @@ public static partial class Enemies
     // order of GunFireSpecSerializer.Write, for a unit that is not a player:
     // byte (seed 0-31 | 64 if it has a target), ownerId, time, ownerPos (x64), ownerRotation (x256), mountIndex (byte),
     // mountRotation (x256), idCounter, multiple (byte) and, with a target, targetShortId.
-    // With a target the bullet becomes homing (BulletScript follows the target in a curve): only with "homingBullets".
-    private static void SendShot(Instance inst, Enemy enemy, GameGun gun, float gunRotation, double now)
+    // With a target the bullet becomes homing (BulletScript follows the target in a curve): only with "homingBullets",
+    // or a harmless dot that follows its player (follows: Enemies.Tracers.cs).
+    private static void SendShot(Instance inst, Enemy enemy, GameGun gun, float gunRotation, double now, bool follows = false)
     {
-        bool homing = enemy.Homing && inst.PlayerShortId != 0;
+        bool homing = (enemy.Homing || follows) && inst.PlayerShortId != 0;
         byte seed = (byte)rng.Next(32);
 
         // The target is a plane, known by the same id on every client (PlaneSpawn.NewPlaneShortId).
@@ -247,8 +254,20 @@ public static partial class Enemies
     // in the +-2000 range, rotation in 8 bits in the +-180 range and the bullet result.
     private static void Remove(Instance inst, List<Enemy> dead, byte reason, byte result, double now)
     {
+        // A unit that dies with guns to fire first stays a moment longer (Enemies.DeathGuns.cs).
+        if (reason == ReasonDestroyedByDamage)
+        {
+            dead = dead.ToList();
+            dead.RemoveAll(e => HoldForDeathGuns(e, now));
+        }
         if (dead.Count == 0) return;
         bool hadBoss = false;
+        // Before the kills: the box takes the unit's name from the unit when it has no portrait.
+        if (reason == ReasonDestroyedByDamage)
+        {
+            foreach (Enemy enemy in dead)
+                if (!enemy.Wreck && !enemy.NoDeathGuns && enemy.Ai != null && enemy.Ai.Brain.DeathBark.Length > 0) SpeakLastWords(inst, enemy, enemy.Ai.Brain);
+        }
 
         for (int start = 0; start < dead.Count; start += 30)
         {
@@ -272,7 +291,7 @@ public static partial class Enemies
                 if (enemy.Boss) hadBoss = true;
                 // A death (not a unit that only vanished, nor the end of a wreck's death show): what its AI leaves on the spot comes
                 // on the next tick (SummonOnDeath), so no caller sees new units appear while it goes through the room.
-                if (reason == ReasonDestroyedByDamage && !enemy.Wreck && enemy.Ai != null && enemy.Ai.Brain.DeathSummons.Length > 0 &&
+                if (reason == ReasonDestroyedByDamage && !enemy.Wreck && !enemy.NoDeathGuns && enemy.Ai != null && enemy.Ai.Brain.DeathSummons.Length > 0 &&
                     !inst.DeathSummonsDue.Contains(enemy))
                     inst.DeathSummonsDue.Add(enemy);
             }
@@ -404,6 +423,18 @@ public static partial class Enemies
         float pick = (float)Random.Shared.NextDouble();
         foreach (NetConnection member in inst.Members.ToList())
             WorldObjects.SendSpeech(inst.Server, member, enemy.ShortId, barkKey, 5f, WorldObjects.SpeechBig, "", pick);
+    }
+
+    // "deathBark" of an AI file: the client's dialogue box (bottom right of the screen) with the portrait, and the line in the chat. Only for
+    // the players who were told about the unit: the box needs no unit on the screen, so it would show to the whole open world.
+    private static void SpeakLastWords(Instance inst, Enemy enemy, SteambirdsAi.AiBrain brain)
+    {
+        float pick = (float)Random.Shared.NextDouble();
+        foreach (NetConnection member in inst.Members.ToList())
+        {
+            if (IsKnownTo(inst, member, enemy))
+                WorldObjects.SendSpeech(inst.Server, member, enemy.ShortId, brain.DeathBark, 5f, WorldObjects.SpeechDialog, brain.DeathBarkPortrait, pick);
+        }
     }
 
     // ClientReceiveText with type ServerSays: it shows in the game chat.

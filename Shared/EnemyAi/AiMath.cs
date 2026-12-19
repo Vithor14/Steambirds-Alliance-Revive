@@ -12,6 +12,32 @@ public static class AiMath
         return MathF.Atan2(x1 - x0, y1 - y0) / Rad;
     }
 
+    // A spiral whose radius goes evenly from r0 to r1 while it turns sweep degrees: how far along it (0-1, in radius and turn) a unit
+    // is once it has flown that share of its length (0-1). Flying it at one speed means taking this of an even share of the time.
+    public static float SpiralAt(float r0, float r1, float sweep, float share)
+    {
+        share = Math.Clamp(share, 0f, 1f);
+        const int Steps = 48;
+        float dr = r1 - r0;
+        float turn = Math.Abs(sweep) * Rad;
+        Span<float> length = stackalloc float[Steps + 1];
+        length[0] = 0f;
+        for (int i = 0; i < Steps; i++)
+        {
+            float r = r0 + dr * (i + 0.5f) / Steps;
+            length[i + 1] = length[i] + MathF.Sqrt(dr * dr + r * r * turn * turn) / Steps;
+        }
+        if (length[Steps] <= 0.0001f) return share;
+        float want = share * length[Steps];
+        for (int i = 0; i < Steps; i++)
+        {
+            if (length[i + 1] < want) continue;
+            float piece = length[i + 1] - length[i];
+            return (i + (piece > 0f ? (want - length[i]) / piece : 0f)) / Steps;
+        }
+        return 1f;
+    }
+
     public static float NormalizeAngle(float a)
     {
         a %= 360f;
@@ -48,8 +74,18 @@ public static class AiMath
 // wanted speed. Same rule the server used for its built-in behaviors.
 public static class AiMotion
 {
+    // The speed a unit is born with: its usual one, but never more than its first AI state flies at. A unit that starts in a hold
+    // state is born at rest, and one whose first state has a topSpeed starts no faster than it. Without this a unit fast in the
+    // game data lunges before it creeps, because a low topSpeed also brakes slowly (Steer). usual = halfway between its speeds.
+    public static float BirthSpeed(AiCompiledState? first, float usual)
+    {
+        if (first == null) return usual;
+        if (first.Move.Mode == "hold") return 0f;
+        return first.Move.TopSpeed > 0f ? Math.Min(usual, first.Move.TopSpeed) : usual;
+    }
+
     public static void Steer(ref float x, ref float y, ref float rot, ref float vel, float targetX, float targetY, float targetVel,
-        float velMin, float velMax, float maxTurn, bool hold, float dt)
+        float velMin, float velMax, float maxTurn, bool hold, float dt, float accelRate = 0f)
     {
         float desired = AiMath.Heading(x, y, targetX, targetY);
         float delta = AiMath.AngleDifference(rot, desired);
@@ -58,7 +94,8 @@ public static class AiMotion
 
         // A sharp turn slows the plane down.
         if (!hold && Math.Abs(delta) > 100f) targetVel = Math.Max(velMin, targetVel * 0.7f);
-        float accel = Math.Max(3f, velMax * 1.5f) * dt;
+        // accelRate (move.accel) replaces the usual rule when it is set.
+        float accel = (accelRate > 0f ? accelRate : Math.Max(3f, velMax * 1.5f)) * dt;
         vel = AiMath.Approach(vel, targetVel, accel);
 
         if (vel > 0f)
@@ -94,7 +131,7 @@ public static class AiMotion
     // Moves straight to the destination (never past it) while the body turns on its own: toward faceRot when it is a
     // number, otherwise spinRate degrees per second. moveDir is the heading of the step.
     public static void Slide(ref float x, ref float y, ref float rot, ref float vel, out float moveDir, float targetX, float targetY,
-        float targetVel, float velMax, float maxTurn, float spinRate, float faceRot, float dt)
+        float targetVel, float velMax, float maxTurn, float spinRate, float faceRot, float dt, float accelRate = 0f)
     {
         if (!float.IsNaN(faceRot))
         {
@@ -105,7 +142,7 @@ public static class AiMotion
 
         float left = AiMath.Distance(x, y, targetX, targetY);
         moveDir = left > 0.0001f ? AiMath.Heading(x, y, targetX, targetY) : rot;
-        float accel = Math.Max(3f, velMax * 3f) * dt;
+        float accel = (accelRate > 0f ? accelRate : Math.Max(3f, velMax * 3f)) * dt;
         vel = AiMath.Approach(vel, Math.Clamp(targetVel, 0f, Math.Max(0f, velMax)), accel);
         float step = Math.Min(vel * dt, left);
         if (step <= 0f) return;
