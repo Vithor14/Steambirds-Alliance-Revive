@@ -200,7 +200,7 @@ Base: 0.17.3 (18/12/2026). Client **201219.1413**. Steambirds Quieter **1.42.0**
   way; then four big hands (`kaijuboth`) facing away from Kai to the north, east, south and west, with the same charges and shots, vanish
   after `fire2`. 10 seconds later it starts over. Rebuilt from a description of the fight.
 - The timings of the dance, the speed of the dash, the size of the rectangles (`dangerRect_3`) and the sound are reconstructions from a
-  description of the fight. Not played in the game yet: checked in a headless run of the shared simulator, which also showed the dash on each
+  description of the fight. Played in the game, and checked in a headless run of the shared simulator, which also showed the dash on each
   circle at the second it goes.
 
 ## Enemy AI: Kai from 50% health, its missiles and its lanes (16/12)
@@ -245,7 +245,7 @@ Base: 0.17.3 (18/12/2026). Client **201219.1413**. Steambirds Quieter **1.42.0**
   `explodeOnDespawn` ("Blows up when its summoner sends it away": a summon sent away by its summoner's "Its summons vanish" blows up, with no
   XP, loot, death guns or death summons, instead of vanishing) and the condition `summonerBeyond` ("Farther from its summoner than (units)").
   Server, simulator and the editor.
-- Checked in a headless run of the shared simulator; not played in the game yet. The spin rate, the two-per-wave lanes and the distances are
+- Checked in a headless run of the shared simulator and played in the game. The spin rate, the two-per-wave lanes and the distances are
   reconstructions from a description of the fight.
 
 ## Enemy AI: Kai's triangle, orbs and smart missiles (19/12)
@@ -280,7 +280,7 @@ Base: 0.17.3 (18/12/2026). Client **201219.1413**. Steambirds Quieter **1.42.0**
   portrait and the name Commander Kai, and in the chat (the game's own line, `kaijuDEATH`).
 - **New in the Enemy AI editor:** *Said by* (`barkBy`, another unit of the same summoner says a state's speech), *Speech on death*
   (`deathBark`) and *Portrait of that speech* (`deathBarkPortrait`). Only the players who had the unit near them get a speech on death.
-- Checked in a headless run of the shared simulator; not played in the game yet. The lock distances and the turn rate are estimates.
+- Checked in a headless run of the shared simulator and played in the game. The lock distances and the turn rate are estimates.
 
 ## Enemy AI: effects that repeat in every state (19/12)
 
