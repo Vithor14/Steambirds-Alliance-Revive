@@ -164,7 +164,7 @@
       "type": "DungeonRescue",
       "map": "dungeon_rescue_by_ulisesvolador",
       "name": "The Dig",
-      "enabled": false,
+      "enabled": true,
       "inNexus": true,
       "healthMultiplier": 1.0,
       "opensAt": "",

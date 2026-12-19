@@ -23,8 +23,7 @@ community-made project. The game itself is **not** included: you need your own c
 - **Map editor**: builds dungeon, Nexus and tutorial maps from the game's own assets, as files the server reads.
 - **Enemy AI editor**: builds enemy behavior (states, summons, shields, boss phases) as data files, with a graph view and a simulator.
 
-Not done yet: quests and missions, the Combat Sim, the original boss AI and most dungeon-specific scripts (only
-Iron Lair and Bomb Factory are switched on in `dungeons.json`; the others are ready to try). The last big in-game test is 23/11/2026:
+Not done yet: quests and missions, the Combat Sim, the original boss AI and most dungeon-specific scripts (Iron Lair, Bomb Factory and The Dig are switched on in `dungeons.json`; the others are ready to try). The last big in-game test is 23/11/2026:
 friends, the default flock, loot, and six dungeons. Whisper, flock chat, teleport, safe trade, most store shelves, dungeon keys and the
 0.6.0–0.17.3 editor work still need a game test. See [CHECKLIST.md](CHECKLIST.md), [0.8.0](docs/release-notes-0.8.0.md),
 [0.8.1](docs/update-notes-0.8.1.md), [0.9.0](docs/release-notes-0.9.0.md), [0.10.0](docs/release-notes-0.10.0.md),

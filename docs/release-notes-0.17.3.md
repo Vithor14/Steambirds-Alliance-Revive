@@ -12,7 +12,7 @@ On top of 0.17.2. Client **201219.1413**. Plugin **Steambirds Quieter 1.41.0**: 
 - **Buried Guardian:** shields for 15 seconds at 90, 80, 70, 60 and 50 percent of its health. At the end of the tunnel it launches turret missiles and magnet bombs at the drill.
 - Spawns follow the drill. A grunt or spotter that would appear on a pilot is moved ahead. After the drill dies, the map stays 18 seconds.
 
-The Dig is still off by default, and its fights are reconstructions.
+A new install has The Dig on. Its fights are reconstructions. An existing `dungeons.json` keeps the host's own switch.
 
 ## Client
 
