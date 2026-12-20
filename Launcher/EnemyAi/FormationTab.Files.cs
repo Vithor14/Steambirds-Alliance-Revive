@@ -281,6 +281,17 @@ internal sealed partial class FormationTab
         file.BasedOn = info.BasedOn.Length > 0 ? info.BasedOn : null;
     }
 
+    // Every file says how it was made: one that does not is asked about before it is written. False = cancelled.
+    private bool KnowsOrigin(FormationFile file)
+    {
+        if (AiCredits.IsKnown(file.MadeBy)) return true;
+        var from = new ContentInfo { Author = file.Author, Description = file.Description, BasedOn = file.BasedOn ?? "" };
+        ContentInfo? info = ContentInfoForm.Ask(FindForm(), context.Settings, L.F("Who made \"{0}\"?", file.Id), from, null, true);
+        if (info == null) return false;
+        Stamp(file, info);
+        return true;
+    }
+
     private void Duplicate()
     {
         if (current == null) return;
@@ -367,10 +378,14 @@ internal sealed partial class FormationTab
     {
         if (current == null) return;
         Pull();
+        bool asked = !AiCredits.IsKnown(current.MadeBy);
+        if (!KnowsOrigin(current)) return;
         try
         {
             store.Save(current);
             dirtyIds.Remove(current.Id);
+            // The About page shows what the window wrote.
+            if (asked) Show(current);
             RefreshCurrentLabel();
             UpdateHeader();
             ShowProblems();
@@ -395,6 +410,11 @@ internal sealed partial class FormationTab
         bool saved = true;
         foreach (FormationFile file in Unsaved())
         {
+            if (!KnowsOrigin(file))
+            {
+                saved = false;
+                break;
+            }
             try
             {
                 store.Save(file);

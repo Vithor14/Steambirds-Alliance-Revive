@@ -19,6 +19,7 @@
 # map editor pictures (editor-assets) belong to the game. Each player makes them from their own copy with
 # SteambirdsGameFiles.exe. Player accounts, launcher settings, logs and backups stay out too.
 # Before zipping, the script checks the package for those files and stops if it finds one.
+# It also stops, before building, when an enemy AI, behavior or formation file does not say how it was made ("madeBy").
 #
 # Before building, the script compares Launcher\dist\server with Server\ (maps, ai, loot tables, procedural dungeons
 # and the host settings). It lists files that are only in the testing copy, files that differ (the zip keeps the
@@ -143,6 +144,19 @@ function FindDuplicatedCode([string[]]$projects) {
         $found += ("{0} (same file in: {1})" -f $group.Name, (($group.Group | ForEach-Object { $_.DirectoryName }) -join ", "))
     }
     return $found
+}
+
+# ---------------------------------------------------------------- who made the enemy AI
+
+# Every AI, behavior and formation file says how it was made (Shared\EnemyAi\AiCredits.cs): the ones that do not.
+function FindAiWithoutOrigin([string]$serverFolder) {
+    foreach ($part in "brains", "behaviors", "formations") {
+        $folder = Join-Path $serverFolder "ai\$part"
+        if (-not (Test-Path -LiteralPath $folder)) { continue }
+        Get-ChildItem -LiteralPath $folder -Filter "*.json" -File -Recurse |
+            Where-Object { (Get-Content -LiteralPath $_.FullName -Raw) -notmatch '"madeBy"\s*:\s*"(hand|assisted|original|batch)"' } |
+            ForEach-Object { $_.FullName.Substring($serverFolder.Length + 1) }
+    }
 }
 
 # ---------------------------------------------------------------- copying
@@ -426,6 +440,14 @@ if ($duplicates.Count -gt 0) {
     Say "Duplicated .cs files (the build fails with CS0101/CS0111):" Yellow
     foreach ($item in $duplicates) { Say "  $item" }
     Fail "delete the extra copies (or run Build launcher.ps1, which offers to move them) and run this script again."
+}
+
+$noOrigin = @(FindAiWithoutOrigin $serverFolder)
+if ($noOrigin.Count -gt 0) {
+    Say ""
+    Say "Enemy AI files that do not say how they were made (madeBy: hand, assisted, original or batch):" Yellow
+    foreach ($item in $noOrigin) { Say "  $item" }
+    Fail "say how each one was made (in the launcher: Settings > Units > AI files) and run this script again."
 }
 
 # Before the long builds, so a missing or uncommitted AI is visible in time to stop.

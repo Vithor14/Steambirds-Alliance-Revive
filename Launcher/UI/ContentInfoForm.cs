@@ -95,12 +95,15 @@ internal static class ContentInfoForm
         if (author.Length == 0 || author == ProjectAuthor) author = settings.CreatorName;
         var authorBox = Field(new ThemedTextBox { Text = author });
 
-        Caption(L.T("How it was made"));
+        Caption(L.T("How it was made (required)"));
         var madeBy = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
         foreach ((string _, string label) in AiCredits.MadeBy) madeBy.Items.Add(L.T(label));
-        string chosen = initial.MadeBy.Length > 0 ? initial.MadeBy : settings.CreatorMadeBy;
+        // The way the last file was made is offered for a file of the same person only; else nothing is picked and Save waits.
+        string given = initial.Author.Trim();
+        bool own = given.Length == 0 || given == ProjectAuthor || given.Equals(settings.CreatorName, StringComparison.OrdinalIgnoreCase);
+        string chosen = AiCredits.IsKnown(initial.MadeBy) ? initial.MadeBy : own ? settings.CreatorMadeBy : "";
         int at = Array.FindIndex(AiCredits.MadeBy, o => o.Id.Equals(chosen, StringComparison.OrdinalIgnoreCase));
-        madeBy.SelectedIndex = Math.Max(0, at);
+        madeBy.SelectedIndex = at;
         Field(madeBy);
 
         Caption(L.T("Description (what it does, in a few words)"));
@@ -119,7 +122,7 @@ internal static class ContentInfoForm
             ready = new ThemedCheckBox
             {
                 Text = L.T("Finished (stays in the open world when only finished units spawn)"), AutoSize = true,
-                Checked = initial.MadeBy.Length > 0 ? initial.Ready : !AiCredits.IsBatch(AiCredits.MadeBy[madeBy.SelectedIndex].Id)
+                Checked = initial.MadeBy.Length > 0 ? initial.Ready : !AiCredits.IsBatch(chosen)
             };
             Field(ready, 22);
             // Follows how it was made until the box is clicked.
@@ -127,7 +130,7 @@ internal static class ContentInfoForm
             ready.Click += (_, _) => touched = true;
             madeBy.SelectedIndexChanged += (_, _) =>
             {
-                if (!touched) ready.Checked = !AiCredits.IsBatch(AiCredits.MadeBy[madeBy.SelectedIndex].Id);
+                if (!touched && madeBy.SelectedIndex >= 0) ready.Checked = !AiCredits.IsBatch(AiCredits.MadeBy[madeBy.SelectedIndex].Id);
             };
         }
 
@@ -136,8 +139,9 @@ internal static class ContentInfoForm
         controls.Add(ok);
         controls.Add(cancel);
 
-        void Check() => ok.Enabled = authorBox.Text.Trim().Length > 0 && (name == null || name.Text.Trim().Length > 0);
+        void Check() => ok.Enabled = authorBox.Text.Trim().Length > 0 && madeBy.SelectedIndex >= 0 && (name == null || name.Text.Trim().Length > 0);
         authorBox.TextChanged += (_, _) => Check();
+        madeBy.SelectedIndexChanged += (_, _) => Check();
         if (name != null) name.TextChanged += (_, _) => Check();
         Check();
 
@@ -159,9 +163,13 @@ internal static class ContentInfoForm
             Description = description.Text.Replace("\r\n", "\n").Trim(),
             BasedOn = basedOn.Text.Trim()
         };
-        settings.CreatorName = result.Author;
-        settings.CreatorMadeBy = result.MadeBy;
-        settings.Save(out _);
+        // What is remembered is this person's own: naming the origin of someone else's file does not change it.
+        if (own)
+        {
+            settings.CreatorName = result.Author;
+            settings.CreatorMadeBy = result.MadeBy;
+            settings.Save(out _);
+        }
         return result;
     }
 }

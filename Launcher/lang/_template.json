@@ -6175,5 +6175,7 @@
   "- Armed only hides units whose guns do no damage (walls, scenery, units that only fly).": "",
   "- Unfinished only keeps what still has to be finished.": "",
   "To review batch files: open the AI files view, click In batch and tick Unfinished only. Try one in its editor, then turn Ready on: it leaves the list and the next one is selected. Several can be marked at once. Only the madeBy and ready fields of the files are written; the rest of each file, comments included, stays as it is.": "",
-  "Every unit shows its default AI already selected, in the Default AI column: gray when it follows the default of the page, white when one was picked for that unit. Click the arrow of a cell (or use the panel, or right click > Default AI for several units) to pick another: the AIs made for the unit, then the generic ones.": ""
+  "Every unit shows its default AI already selected, in the Default AI column: gray when it follows the default of the page, white when one was picked for that unit. Click the arrow of a cell (or use the panel, or right click > Default AI for several units) to pick another: the AIs made for the unit, then the generic ones.": "",
+  "Who made \"{0}\"?": "",
+  "How it was made (required)": ""
 }

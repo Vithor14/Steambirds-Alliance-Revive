@@ -368,7 +368,8 @@ The dungeon twin, Greater Pooper (`DQ_CS_21MID_minelayer`, grenade `DQ_CS_21MID_
 - The projects whose code changed build, and no AI or formation problem is listed. `python tools/make_ai_checklist.py` was run.
 - A change to the editor was looked at in the real launcher window.
 - The description tells a reader what they would see, and that it is a reconstruction.
-- `author` and `madeBy` say who made it (`Server\ai\README.md`, *Who made a file*): `assisted` for a unit made from a person's
-  description of it, `batch` for units generated together that nobody described or reviewed (they are left out of a world that only
-  spawns finished units).
+- **Every** file (AI, behavior and formation) has `author` and `madeBy` (`Server\ai\README.md`, *Who made a file*): `assisted` for
+  a unit made from a person's description of it, `batch` for units generated together that nobody described or reviewed (they are
+  left out of a world that only spawns finished units). Never leave it out. If you do not know how a file you were given was made,
+  ask.
 - The user was told which files changed and what to test in the game.

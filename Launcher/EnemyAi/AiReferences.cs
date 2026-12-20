@@ -172,7 +172,7 @@ internal static class AiReferences
             if (!clean) continue;
             try
             {
-                store.Save(doc);
+                store.Save(doc, askOrigin: false);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException)
             {

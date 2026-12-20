@@ -67,8 +67,8 @@ internal sealed partial class AiTab
     // The window of who made it, with the answer written into the file's content. False = cancelled.
     private bool AskFirstSave(AiDoc doc)
     {
-        ContentInfo? info = ContentInfoForm.Ask(FindForm(), context.Settings, L.F("Save the new AI \"{0}\"", doc.Id),
-            ContentInfo.From(doc.Root), null, true);
+        string title = doc.IsNew && doc.Kind == AiKind.Brain ? L.F("Save the new AI \"{0}\"", doc.Id) : L.F("Who made \"{0}\"?", doc.Id);
+        ContentInfo? info = ContentInfoForm.Ask(FindForm(), context.Settings, title, ContentInfo.From(doc.Root), null, true);
         if (info == null) return false;
         info.WriteTo(doc.Root, true);
         // The About section shows what was just written.
@@ -163,7 +163,7 @@ internal sealed partial class AiTab
         {
             try
             {
-                store.Save(doc);
+                store.Save(doc, askOrigin: false);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException)
             {

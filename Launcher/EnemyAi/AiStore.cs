@@ -161,13 +161,16 @@ internal sealed class AiStore
         }
     }
 
-    // False = the user cancelled the window of the first save, so the file was not written.
-    public bool Save(AiDoc doc)
+    // False = the user cancelled the window that asks who made the file, so it was not written.
+    // askOrigin false: only names or references change (a rename), so nothing is asked.
+    public bool Save(AiDoc doc, bool askOrigin = true)
     {
         if (doc.LoadError != null) throw new InvalidOperationException(doc.LoadError);
         if (IsProtected(doc)) throw new InvalidOperationException(L.T(ProtectedText));
-        // Behavior files are pieces of an AI: only AIs are asked about.
-        if (doc.IsNew && doc.AskInfo && doc.Kind == AiKind.Brain && FirstSave != null && !FirstSave(doc)) return false;
+        // A new AI says who made it on its first save. Any file that does not say how it was made (someone's, imported, a new
+        // behavior) is asked about too: every file of the project has to.
+        if (askOrigin && FirstSave != null && ((doc.IsNew && doc.AskInfo && doc.Kind == AiKind.Brain) || !AiCredits.IsKnown(Json.Str(doc.Root, "madeBy")))
+            && !FirstSave(doc)) return false;
         doc.Root["format"] = AiCatalog.FormatVersion;
         doc.Root["id"] = doc.Id;
         doc.Root["name"] = doc.Id;
@@ -606,9 +609,16 @@ internal sealed class AiStore
     {
         var added = new List<AiDoc>();
         var renamedBehaviors = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        JsonObject? said = contents.Brains.Select(b => b.Root).FirstOrDefault(b => AiCredits.IsKnown(Json.Str(b, "madeBy")));
         foreach ((string id, JsonObject root) in contents.Behaviors)
         {
-            AiDoc doc = Add(AiKind.Behavior, id, (JsonObject)root.DeepClone(), save, askInfo: false);
+            var piece = (JsonObject)root.DeepClone();
+            if (said != null && !AiCredits.IsKnown(Json.Str(piece, "madeBy")))
+            {
+                piece["madeBy"] = Json.Str(said, "madeBy");
+                if (Json.Str(piece, "author").Length == 0) piece["author"] = Json.Str(said, "author");
+            }
+            AiDoc doc = Add(AiKind.Behavior, id, piece, save, askInfo: false);
             if (!string.Equals(doc.Id, AiCatalog.CleanId(id), StringComparison.Ordinal)) renamedBehaviors[AiCatalog.CleanId(id)] = doc.Id;
             added.Add(doc);
         }

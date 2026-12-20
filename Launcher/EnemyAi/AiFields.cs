@@ -18,6 +18,8 @@ internal static class AiFields
             Choices = () => AiCredits.MadeBy.Select(o => o.Id),
             ChoiceLabel = id => L.T(AiCredits.LabelOf(id)),
             PlainIds = true,
+            // Every file says how it was made: no empty entry that would take it out again.
+            AllowEmpty = false,
             Help = "By a person, or with an AI assistant: from a person's description, converted from the original game's files, or in batch and not reviewed."
         };
         yield return new FieldSpec("basedOn", "Based on", FieldKind.Text) { Help = "What it was made from: a video, the wiki, your memory of the game." };

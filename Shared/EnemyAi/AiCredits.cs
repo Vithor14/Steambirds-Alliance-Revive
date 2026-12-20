@@ -22,6 +22,14 @@ public static class AiCredits
         (Batch, "AI assistant, in batch, not reviewed")
     };
 
+    // Every file has to say how it was made: one of the values above.
+    public static bool IsKnown(string? madeBy)
+    {
+        foreach ((string id, string _) in MadeBy)
+            if (id.Equals((madeBy ?? "").Trim(), System.StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
+
     public static bool IsBatch(string? madeBy) => string.Equals((madeBy ?? "").Trim(), Batch, StringComparison.OrdinalIgnoreCase);
 
     // "ready" in the file decides. A file without it is ready, unless it says it was made in batch: what a person made before these

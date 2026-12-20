@@ -39,7 +39,10 @@ Base: 0.18.0 (20/12/2026). Client **201219.1413**. Steambirds Quieter **1.42.1**
   it was made from and, for AIs and formations, whether it is finished. A map and an AI also take their name there. Cancel writes
   nothing. The author and the way it was made are remembered for the next file.
 - The same fields can be edited later: *About* in the map's page, in the room's page, in the AI's *Whole AI* and in the formation's
-  *Leader* page. Imported files keep what they say and are not asked about; a copy says who made the copy.
+  *Leader* page. Imported files keep what they say; a copy says who made the copy.
+- **How it was made is required:** an AI, behavior or formation file that does not say it is asked about before it is saved (imported
+  ones and new behaviors too), the list in *About* has no empty entry, *By hand* is no longer picked by itself, and
+  `Build launcher release.ps1` stops on a file without it.
 - **The AIs and formations of the project say who made them** (`madeBy` and `author` in the file): Vithor14 by hand or with an AI
   assistant, Melchi88 with an AI assistant, Yebin by hand, the original boss scripts, and the ones generated in batch.
 - New maps no longer get a default *Source* text.

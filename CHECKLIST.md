@@ -343,7 +343,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Ground asset picker with big pictures, areas and kinds (0.10.0): decoration, single floor pieces and the floor pieces of the map; checked in the launcher window
 - [x] Unit picker with pictures, in-game names and a size from big tiles down to a list (0.10.0): map editor, Formation, open world enemies and the Enemy AI tab; checked in the launcher window
 - [x] Export to the server: saving checks the map; with errors it writes a draft (`"draft": true`)
-- [x] Author, how it was made and description of maps, rooms, AI and formations, asked on the first save; checked in the launcher window (map, AI, formation)
+- [x] Author, how it was made and description of maps, rooms, AI and formations, asked on the first save and required in every AI, behavior and formation file (editors and release script)
 - [x] The 17 dungeons open in the editor (the `.json` is the source); the host chooses the file of each dungeon, and the community can swap versions
 - [x] Map editor: Shielded gate tool (a gate of invulnerable boxes, the unit type made by itself) and Storage carrier tool; checked in the editor window
 - [ ] 🟡 Map editor: several enemies selected at once, their room picked from a list, *Auto rooms* by position and enemies of no room (`freeEnemies`, server included); checked with a scripted run of the editor, not played

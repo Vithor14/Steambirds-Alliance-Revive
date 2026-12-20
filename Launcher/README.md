@@ -125,6 +125,10 @@ The first save of a new map, room, AI or formation opens a window: author, how i
 for AIs and formations, whether it is finished (`UI\ContentInfoForm.cs`; the fields: `Server\ai\README.md`, *Who made a file*).
 The author and the way it was made are remembered (`launcher.json` `creatorName`, `creatorMadeBy`).
 
+An AI, behavior or formation file is never saved without *How it was made*: the editors also ask about one that was on the disk or
+was imported without it, and the list in *About* has no empty entry. For someone else's file nothing is picked by itself, and naming
+its origin does not change what is remembered.
+
 ## Enemy AI tab
 
 Every AI and every behavior is its own file (`server\ai\brains\<id>.json`, `server\ai\behaviors\<id>.json`), so they can be edited, shared and loaded as needed; the server reads the folder again by itself when a file changes. Format: `server\ai\README.md`; code map: `docs\enemy-ai.md`.

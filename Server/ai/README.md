@@ -45,7 +45,8 @@ Files accept `//` comments and trailing commas. Unknown fields are ignored (and 
 
 ## Who made a file
 
-AI, behavior and formation files say it beside `name` (the launcher asks on the first save of an AI or a formation):
+Every AI, behavior and formation file has to say it, beside `name`. The launcher asks on the first save, and before saving or
+importing any file that does not say how it was made; `Build launcher release.ps1` stops on one.
 
 | Field | What it is |
 |---|---|

@@ -250,6 +250,10 @@ In-game testing is done by the user. When they report a test, read `server-repor
   English (`floor`, `decor`, `buildings`...).
 - **New units:** before you make or change a unit (its AI, a behavior, a formation or a boss fight), read
   `docs\writing-enemy-ai.md` and follow it, its "Before you finish" list included.
+- **Every AI, behavior and formation file has a known origin** (rule of 20/12/2026): `author` and `madeBy` (`hand`, `assisted`,
+  `original`, `batch`; `Shared\EnemyAi\AiCredits.cs`) in every file written or taken in, contributions included. If it is not
+  known how a file was made, ask: never guess and never leave it out. The editors do not save a file without it and
+  `Build launcher release.ps1` stops on one.
 - Launcher: workflows and editors are tabs, sub-tabs and drop-downs, not windows (only short confirmations and small pickers are dialogs). Creator tools
   (CREATE) and host tools (Server) stay apart: a settings file is either the creator's or the host's (`_dungeonassets.json` / `_dungeonhost.json`).
 - Launcher: a feature that does not exist yet in the game/server still gets its menu, greyed out and disabled. New screens use
