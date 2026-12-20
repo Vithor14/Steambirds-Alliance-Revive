@@ -3,6 +3,7 @@
   "id": "kaijubigbubble2bubble_ai",
   "name": "kaijubigbubble2bubble_ai",
   "author": "Melchi88",
+  "madeBy": "assisted",
   "description": "An orb of Kai's upgraded Hydrosphere (from 50% health on). Kai's AI (kaiju_ai, state hydrosphere_plus) makes four in its center, facing northeast, southeast, southwest and northwest. Each one carries a pulsing blue circle (enemyShieldWaterZone_1) all its life and flies out the way it faces, 4 units per second for 2.25 seconds, to about 9.2 units from Kai, well inside Kai's blue ring of the frost (10.7) (out; until 16/12 it crept out at 2 for 5.4 seconds, to 11.1), and waits there (posted), always firing its red pulse and its frost (core2 and water). Until it is downed it shows the red target rings of the Timed Bomb (effect2 weakspot_stateful). When its health runs out it does not die (downedState): it cannot be hurt any more, loses the target rings (clearEffect, the blue circle set again), fires core and burst instead, and flies back to Kai's center in 1.5 seconds (returning); there, a tenth of a second before it vanishes (gone), it has the Shielded Sphere say \"Damage detected.\" (arriving, barkBy kaijubigbubble2). When all four are back, Kai's Hydrosphere goes and Kai can be hurt. One of Kai's spear missiles (kaijubigbubble2missile_ai) that touches it does the same: the blast of the missile downs it instead of destroying it. Reconstruction from a description of the fight: the original AI is not in the game files.",
   "units": [
     "kaijubigbubble2bubble"

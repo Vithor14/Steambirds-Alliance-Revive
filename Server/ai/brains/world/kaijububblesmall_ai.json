@@ -3,6 +3,7 @@
   "id": "kaijububblesmall_ai",
   "name": "kaijububblesmall_ai",
   "author": "Melchi88",
+  "madeBy": "assisted",
   "description": "One of the three small bubbles that chase players in Kai's second phase. It is born in Kai's center facing a corner of the triangle of bigger bubbles, locks on the nearest player and flies after them for 10 seconds at the speed of its game data (4 units per second). It turns at 50 degrees per second, five times its game data (turnMult 5; the plain 10 never came around to the player), so it curves after the player (a circle of about 4.6 units) instead of turning on the spot. Then it vanishes without an explosion, and Kai (kaiju_ai) makes three new ones every 8 seconds. It cannot be hurt (its game data gives it 1000 seconds of invulnerability) and always fires its two mounts: the core ring and the water stars it leaves behind for 2 seconds. It wears the small red zapping ring (enemyEffect_DamageZone_small, radius about 1.5) while it chases. A higher turnMult makes it turn tighter. Reconstruction: the original AI is not in the game files.",
   "units": [
     "kaijububblesmall"

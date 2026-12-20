@@ -3,6 +3,7 @@
   "id": "kaijuspraylefty_ai",
   "name": "kaijuspraylefty_ai",
   "author": "Melchi88",
+  "madeBy": "assisted",
   "description": "The small Tidal Cannon of Kai's first phase. It stays where it was made and turns to the nearest player: it winds up for half a second (mount charge), sprays water where it points for 1.5 seconds (mount fire, about 8 units of reach), still turning after that player, and blows up. It cannot be hurt at any time. Kai's AI (kaiju_ai) makes two volleys of three inside its blue ring, 8 units from it, before every wave of Timed Bombs, the second one 15 degrees farther counter-clockwise. Reconstruction: the original AI is not in the game files.",
   "units": [
     "kaijuspraylefty"

@@ -41,7 +41,7 @@ Base: 0.18.0 (20/12/2026). Client **201219.1413**. Steambirds Quieter **1.42.1**
 - The same fields can be edited later: *About* in the map's page, in the room's page, in the AI's *Whole AI* and in the formation's
   *Leader* page. Imported files keep what they say and are not asked about; a copy says who made the copy.
 - **The AIs and formations of the project say who made them** (`madeBy` and `author` in the file): Vithor14 by hand or with an AI
-  assistant, Melchi88, Yebin, the original boss scripts, and the ones generated in batch.
+  assistant, Melchi88 with an AI assistant, Yebin by hand, the original boss scripts, and the ones generated in batch.
 - New maps no longer get a default *Source* text.
 
 ## Open world: only finished units

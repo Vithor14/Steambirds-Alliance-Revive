@@ -3,6 +3,7 @@
   "id": "meowzahealthnode_ai",
   "name": "meowzahealthnode_ai",
   "author": "Yebin",
+  "madeBy": "hand",
   "description": "A protector of Godleader Meowza: it orbits its summoner and raises a shield for 15 seconds each time another protector dies.",
   "units": [
     "meowzahealthnode"

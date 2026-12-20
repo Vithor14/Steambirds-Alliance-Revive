@@ -3,6 +3,7 @@
   "id": "kaijuringminion_ai",
   "name": "kaijuringminion_ai",
   "author": "Melchi88",
+  "madeBy": "assisted",
   "description": "The Siren of Kai's first phase: appears inside Kai's pulsing blue ring and circles Kai clockwise, a lap every 5 seconds (72 degrees per second), so the three always keep the same gap. The circle shrinks from 9.3 to 3.8 units, the edge of Kai's body, in the first 3 seconds. It circles there for 7 seconds more and blows up, 10 seconds after it appeared. It cannot be hurt for the first second only, the game's own time for this unit (shieldSeconds is 0.35: the unit is shielded from its birth to its first AI tick, and for 0.35 seconds after the shield stops being asked for), and always fires its splash gun along its way. Kai's AI (kaiju_ai) summons three, 2 seconds before each wave of Timed Bombs blows up, and at the same moment of the round in the upgraded Hydrosphere, which has no bombs. Reconstruction: the original AI is not in the game files.",
   "units": [
     "kaijuringminion"

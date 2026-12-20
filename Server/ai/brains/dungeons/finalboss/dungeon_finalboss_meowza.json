@@ -3,6 +3,7 @@
   "id": "dungeon_finalboss_meowza",
   "name": "dungeon_finalboss_meowza",
   "author": "Yebin",
+  "madeBy": "hand",
   "description": "Godleader Meowza starts shielded and summons five protectors. It can be hurt once all of them are dead; then the phases follow its health.",
   "units": [
     "meowza"
