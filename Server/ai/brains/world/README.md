@@ -9,7 +9,7 @@ thunderboss3B). Each one goes through the gun groups its unit data names, one st
 end of the boss's health. They are reconstructions (the original AI is not in the game files), so a host can choose another AI for any of
 those bosses in Server > Open world. An AI whose `units` list names a unit is the open world's default for that unit (when exactly one does).
 
-Kai (`kaiju_ai`) has a first phase since 0.17.4: it is shielded while the Hydrosphere on it (`kaijubigbubble_ai`) lives, and two Water Serpents
+Kai (`kaiju_ai`) has a first phase since 0.18.0: it is shielded while the Hydrosphere on it (`kaijubigbubble_ai`) lives, and two Water Serpents
 (`kaijuminion_ai`) wander in straight steps, stop and turn, then straight ahead, and go after a player within 8 units the same way; every 30 seconds two more come when none is left (three in the upgraded phase). Before every wave of bombs two volleys of
 three small Tidal Cannons (`kaijuspraylefty_ai`) appear inside the blue ring, 8 units from Kai, the second one 15 degrees farther counter-clockwise: each turns to the nearest player,
 sprays for 2 seconds and blows up, and cannot be hurt. Then six Timed Bombs (`kaijubigbubblebomb_ai`) fly out of Kai's center past the blue ring and blow up

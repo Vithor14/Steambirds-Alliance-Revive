@@ -11,6 +11,10 @@ internal sealed class UnitOrigin
     public HashSet<string> Dungeons { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     public HashSet<string> World { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     public bool Generic { get; set; }
+    // Folder of a unit that is in no dungeon and no biome (UnitLeftoverCategories). Empty = classify from the name.
+    public string Category { get; set; } = "";
+    // Default AI of this unit when a dungeon type or another place with no AI of its own does not name one. Empty = the page default.
+    public string Ai { get; set; } = "";
 
     // Keys of the entry this version does not know: kept when the file is saved.
     public JsonObject? Extra { get; set; }
@@ -27,8 +31,8 @@ internal sealed record UnitPlace(string Id, string Label);
 //
 //   {
 //     "format": "steambirds-unit-origins", "version": 1,
-//     "options": { "showAllGameUnits": true, "showGeneric": true, "showUnassigned": true },
-//     "units": { "<unit name>": { "dungeons": ["bomb"], "world": ["lowlands"], "generic": false } }
+//     "options": { "showAllGameUnits": true, "showGeneric": true, "showUnassigned": true, "defaultAi": "generic_chase" },
+//     "units": { "<unit name>": { "dungeons": ["bomb"], "world": ["lowlands"], "generic": false, "category": "wrecks", "ai": "generic_circle" } }
 //   }
 //
 // Saving keeps every key this version does not know (top level, "options" and each unit).
@@ -40,6 +44,8 @@ internal sealed class UnitOriginsFile
     public const string TutorialId = "tutorial";
     // Not a biome of the map: the "world" entry of the targets of the tutorial missions played in the open world (tut_02, tut_04).
     public const string TutorialMissionsBiome = "tutorial";
+    // Not a biome of the map: the event bosses of world.json, which appear anywhere in the open world.
+    public const string EventBossesBiome = "events";
 
     public static string FilePath => LauncherPaths.ServerFile(FileName);
 
@@ -56,8 +62,10 @@ internal sealed class UnitOriginsFile
     public bool ShowAllGameUnits { get; set; } = true;
     // ... the "Generic" folder.
     public bool ShowGeneric { get; set; } = true;
-    // ... an "Unassigned" folder with the units that have no origin at all (so no unit is ever out of sight).
+    // ... folders of the units that have no dungeon and no biome, grouped by category (so no unit is ever out of sight).
     public bool ShowUnassigned { get; set; } = true;
+    // The AI a unit runs when a dungeon type, a summon or another place with no AI of its own does not name one.
+    public string DefaultAi { get; set; } = SteambirdsShared.DefaultUnitAi.BuiltIn;
 
     public Dictionary<string, UnitOrigin> Units { get; } = new Dictionary<string, UnitOrigin>(StringComparer.OrdinalIgnoreCase);
 
@@ -90,6 +98,8 @@ internal sealed class UnitOriginsFile
             file.ShowAllGameUnits = Flag(options, "showAllGameUnits", true);
             file.ShowGeneric = Flag(options, "showGeneric", true);
             file.ShowUnassigned = Flag(options, "showUnassigned", true);
+            if (options["defaultAi"] is JsonValue aiValue && aiValue.TryGetValue(out string? ai) && !string.IsNullOrWhiteSpace(ai))
+                file.DefaultAi = ai.Trim();
         }
         if (top["units"] is JsonObject units)
         {
@@ -101,10 +111,14 @@ internal sealed class UnitOriginsFile
                 if (Flag(entry, "generic", false)) origin.Generic = true;
                 foreach (string id in Strings(entry["dungeons"])) origin.Dungeons.Add(id);
                 foreach (string id in Strings(entry["world"])) origin.World.Add(id);
+                if (entry["category"] is JsonValue categoryValue && categoryValue.TryGetValue(out string? category) && !string.IsNullOrWhiteSpace(category))
+                    origin.Category = category.Trim();
+                if (entry["ai"] is JsonValue aiValue && aiValue.TryGetValue(out string? unitAi) && !string.IsNullOrWhiteSpace(unitAi))
+                    origin.Ai = unitAi.Trim();
                 JsonObject extra = origin.Extra ?? new JsonObject();
                 foreach (KeyValuePair<string, JsonNode?> field in entry)
                 {
-                    if (field.Key is "dungeons" or "world" or "generic") continue;
+                    if (field.Key is "dungeons" or "world" or "generic" or "category" or "ai") continue;
                     extra[field.Key] = field.Value?.DeepClone();
                 }
                 origin.Extra = extra.Count > 0 ? extra : null;
@@ -138,6 +152,13 @@ internal sealed class UnitOriginsFile
     public List<string> UnitsOfDungeon(string dungeon) => Select(o => o.Dungeons.Contains(dungeon));
     public List<string> UnitsOfBiome(string biome) => Select(o => o.World.Contains(biome));
     public List<string> GenericUnits() => Select(o => o.Generic);
+
+    // The leftover category of a unit: the one stored on it, else the one its name and flags give.
+    public string CategoryOf(string unit, bool wall, bool player, bool boss, bool armed)
+    {
+        string stored = Units.TryGetValue(unit, out UnitOrigin? origin) ? origin.Category : "";
+        return SteambirdsShared.UnitLeftoverCategories.Of(unit, wall, player, boss, armed, stored);
+    }
 
     private List<string> Select(Func<UnitOrigin, bool> test) =>
         Units.Where(p => test(p.Value)).Select(p => p.Key).OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
@@ -220,6 +241,7 @@ internal sealed class UnitOriginsFile
         List<WorldEnemyRegion> regions = WorldEnemyFiles.LoadDefaults(out _) ?? new List<WorldEnemyRegion>();
         List<UnitPlace> places = regions.Select(r => new UnitPlace(r.Key, (r.Zone.Length > 0 ? r.Zone : r.Key) + " (" + r.Key + ")")).ToList();
         places.Add(new UnitPlace(TutorialMissionsBiome, L.T("Tutorial missions")));
+        places.Add(new UnitPlace(EventBossesBiome, L.T("Event bosses")));
         return places;
     }
 
@@ -247,8 +269,9 @@ internal sealed class UnitOriginsFile
     // ------------------------------------------------------------------ fill from the project
 
     // Adds what the project already says, and never removes anything: the units of the types of each dungeon map (and of the tutorial),
-    // the types of enemies.json that belong to no dungeon (generic) and the enemies of each biome of the open world (the lists the host
-    // changed, else the game's own). Returns how many origins were added; running it again adds 0.
+    // the controllers those maps name, the types of enemies.json that belong to no dungeon (generic), the enemies of each biome of the
+    // open world (the lists the host changed, else the game's own), the event bosses, and a category for every leftover unit.
+    // Returns how many origins were added; running it again adds 0.
     public int FillFromProject()
     {
         int added = 0;
@@ -266,6 +289,7 @@ internal sealed class UnitOriginsFile
                 {
                     foreach (string unit in TemplateNames(template)) Dungeon(unit, id);
                 }
+                foreach (string unit in MapControllers(path)) Dungeon(unit, id);
             }
         }
 
@@ -313,8 +337,126 @@ internal sealed class UnitOriginsFile
             }
         }
 
+        foreach (string unit in EventBossNames())
+        {
+            if (Origin(unit).World.Add(EventBossesBiome)) added++;
+        }
+
+        added += CategorizeLeftovers();
         DropEmpty();
         return added;
+    }
+
+    // Gives a category to every game unit that is in no dungeon, no biome and not generic. A category already stored stays.
+    private int CategorizeLeftovers()
+    {
+        int added = 0;
+        Dictionary<string, UnitFlags> flags = ReadUnitFlags();
+        foreach (KeyValuePair<string, UnitFlags> pair in flags)
+        {
+            UnitOrigin origin = Origin(pair.Key);
+            if (origin.Any) continue;
+            if (origin.Category.Length > 0) continue;
+            origin.Category = SteambirdsShared.UnitLeftoverCategories.Classify(pair.Key, pair.Value.Wall, pair.Value.Player, pair.Value.Boss, pair.Value.Armed);
+            added++;
+        }
+        return added;
+    }
+
+    private readonly record struct UnitFlags(bool Wall, bool Player, bool Boss, bool Armed);
+
+    private static Dictionary<string, UnitFlags> ReadUnitFlags()
+    {
+        var flags = new Dictionary<string, UnitFlags>(StringComparer.OrdinalIgnoreCase);
+        var armed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string path = LauncherPaths.ServerFile(Path.Combine("data", "units_config.txt"));
+        if (!File.Exists(path)) return flags;
+        try
+        {
+            foreach (string line in File.ReadLines(path))
+            {
+                string[] f = line.Split('\t');
+                if (f.Length >= 16 && f[0] == "unit")
+                    flags[f[1]] = new UnitFlags(f[13] == "1", f[14] == "1", f[15] == "1", false);
+                else if (f.Length > 11 && f[0] == "gun" && float.TryParse(f[11], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float damage) && damage > 0)
+                    armed.Add(f[1]);
+            }
+        }
+        catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+        {
+            return flags;
+        }
+        foreach (string name in armed)
+        {
+            if (flags.TryGetValue(name, out UnitFlags known)) flags[name] = known with { Armed = true };
+        }
+        return flags;
+    }
+
+    // Controllers named by a dungeon map ("controllers" of a room). A range such as "arenawave_harassers_1..3" is expanded.
+    private static IEnumerable<string> MapControllers(string path)
+    {
+        var found = new List<string>();
+        try
+        {
+            if (JsonNode.Parse(TextFiles.ReadShared(path), null, JsoncFile.ParseOptions) is not JsonObject top) return found;
+            if (top["encounters"] is not JsonArray encounters) return found;
+            foreach (JsonNode? encounter in encounters)
+            {
+                if (encounter is not JsonObject room || room["controllers"] is not JsonArray controllers) continue;
+                foreach (JsonNode? item in controllers)
+                {
+                    if (item is JsonValue v && v.TryGetValue(out string? name) && !string.IsNullOrWhiteSpace(name))
+                        found.AddRange(ExpandRange(name.Trim()));
+                }
+            }
+        }
+        catch (Exception e) when (e is JsonException || e is IOException || e is UnauthorizedAccessException)
+        {
+        }
+        return found;
+    }
+
+    private static IEnumerable<string> ExpandRange(string name)
+    {
+        int dots = name.IndexOf("..", StringComparison.Ordinal);
+        if (dots <= 0) { yield return name; yield break; }
+        int startDigits = dots;
+        while (startDigits > 0 && char.IsDigit(name[startDigits - 1])) startDigits--;
+        if (startDigits == dots || !int.TryParse(name.AsSpan(startDigits, dots - startDigits), out int from))
+        {
+            yield return name;
+            yield break;
+        }
+        if (!int.TryParse(name.AsSpan(dots + 2), out int to) || to < from || to - from > 40)
+        {
+            yield return name;
+            yield break;
+        }
+        string prefix = name.Substring(0, startDigits);
+        for (int n = from; n <= to; n++) yield return prefix + n;
+    }
+
+    private static IEnumerable<string> EventBossNames()
+    {
+        var found = new List<string>();
+        string path = LauncherPaths.ServerFile("world.json");
+        try
+        {
+            if (!File.Exists(path) || JsonNode.Parse(TextFiles.ReadShared(path), null, JsoncFile.ParseOptions) is not JsonObject top)
+                return found;
+            if (top["eventBossList"] is not JsonArray list) return found;
+            foreach (JsonNode? item in list)
+            {
+                string name = item is JsonObject entry && entry["boss"] is JsonValue v && v.TryGetValue(out string? boss) ? boss ?? ""
+                    : item is JsonValue plain && plain.TryGetValue(out string? text) ? text ?? "" : "";
+                if (name.Trim().Length > 0) found.Add(name.Trim());
+            }
+        }
+        catch (Exception e) when (e is JsonException || e is IOException || e is UnauthorizedAccessException)
+        {
+        }
+        return found;
     }
 
     // The "template" of every type of a map file.
@@ -364,7 +506,7 @@ internal sealed class UnitOriginsFile
 
     private void DropEmpty()
     {
-        foreach (string name in Units.Where(p => !p.Value.Any && p.Value.Extra == null).Select(p => p.Key).ToList()) Units.Remove(name);
+        foreach (string name in Units.Where(p => !p.Value.Any && p.Value.Category.Length == 0 && p.Value.Ai.Length == 0 && p.Value.Extra == null).Select(p => p.Key).ToList()) Units.Remove(name);
     }
 
     // ------------------------------------------------------------------ save
@@ -378,7 +520,8 @@ internal sealed class UnitOriginsFile
         {
             ["showAllGameUnits"] = ShowAllGameUnits,
             ["showGeneric"] = ShowGeneric,
-            ["showUnassigned"] = ShowUnassigned
+            ["showUnassigned"] = ShowUnassigned,
+            ["defaultAi"] = string.IsNullOrWhiteSpace(DefaultAi) ? SteambirdsShared.DefaultUnitAi.BuiltIn : DefaultAi.Trim()
         });
         var units = new JsonObject();
         foreach (KeyValuePair<string, UnitOrigin> pair in Units.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase))
@@ -387,6 +530,8 @@ internal sealed class UnitOriginsFile
             if (pair.Value.Dungeons.Count > 0) entry["dungeons"] = new JsonArray(pair.Value.Dungeons.OrderBy(d => d, StringComparer.OrdinalIgnoreCase).Select(d => (JsonNode?)JsonValue.Create(d)).ToArray());
             if (pair.Value.World.Count > 0) entry["world"] = new JsonArray(pair.Value.World.OrderBy(w => w, StringComparer.OrdinalIgnoreCase).Select(w => (JsonNode?)JsonValue.Create(w)).ToArray());
             if (pair.Value.Generic) entry["generic"] = true;
+            if (pair.Value.Category.Length > 0) entry["category"] = pair.Value.Category;
+            if (pair.Value.Ai.Length > 0) entry["ai"] = pair.Value.Ai;
             if (pair.Value.Extra != null)
             {
                 foreach (KeyValuePair<string, JsonNode?> field in pair.Value.Extra) entry[field.Key] = field.Value?.DeepClone();

@@ -57,7 +57,7 @@ public static partial class Game
             PlayerRelay.ClockSample(j.Peer, clientFixedTime, clientChosenServerTime, log);
         }
 
-        if (e.HasCheck)
+        if (e.HasCheck && float.IsFinite(e.X) && float.IsFinite(e.Y) && float.IsFinite(e.Rotation) && float.IsFinite(e.Aim))
         {
             j.HasPosition = true;
             j.X = e.X;

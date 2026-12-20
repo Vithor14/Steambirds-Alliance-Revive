@@ -18,6 +18,7 @@ public static class ItemDropFix
     private static MethodInfo getButtonDown;
     private static bool dropThisDrag;
     private static bool warned;
+    private static readonly object[] dropArg = new object[1];
 
     public static void Apply(Harmony harmony, ManualLogSource logger)
     {
@@ -87,7 +88,8 @@ public static class ItemDropFix
             int[] ids = InventoryInput.cargoButtonInputDropIds;
             for (int i = 0; i < ids.Length; i++)
             {
-                if ((bool)getButtonDown.Invoke(player, new object[] { ids[i] }))
+                dropArg[0] = ids[i];
+                if ((bool)getButtonDown.Invoke(player, dropArg))
                     __instance.DropItemInCargoSlot(i);
             }
         }

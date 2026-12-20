@@ -151,7 +151,7 @@ public sealed class WorldEnemyFiles
     }
 
     // The AI every open-world unit runs unless one is picked for it (Server\World\WorldEnemyLists.DefaultAi).
-    public const string DefaultAi = "generic_chase";
+    public static string DefaultAi => SteambirdsShared.DefaultUnitAi.Current;
 
     // The AI a unit of the open world runs when the host picked none. The same rule as the server (WorldServer.Sites EnsureType): the leader
     // AI of the formation bound to the unit (the train, the Sergeant Pup), else the one AI of ai\brains\world made for it (the Ambassador,
@@ -170,13 +170,13 @@ public sealed class WorldEnemyFiles
         catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is System.Text.Json.JsonException)
         {
             // Files being written right now: the default AI until the next read.
-            return _ => DefaultAi;
+            return unit => SteambirdsShared.DefaultUnitAi.For(unit);
         }
         return unit =>
         {
             string ai = formations.ForUnit(unit)?.LeaderAi ?? "";
             if (ai.Trim().Length > 0) return ai.Trim();
-            return brains.WorldAiMadeFor(unit) ?? DefaultAi;
+            return brains.WorldAiMadeFor(unit) ?? SteambirdsShared.DefaultUnitAi.For(unit);
         };
     }
 

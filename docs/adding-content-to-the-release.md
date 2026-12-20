@@ -19,8 +19,9 @@ Something made in the launcher is in `dist` only. **Copy it to `Server\`** or it
 Copy-Item C:\Steambirds\Launcher\dist\server\maps\my_map.json C:\Steambirds\Server\maps\
 ```
 
-`Build launcher.ps1` never replaces a file that `dist` already has (it lists the ones that differ). To test the project's
-version of a file, delete it in `dist` and build again.
+`Build launcher.ps1` creates a file in `dist` when it is missing. When a file already there differs from `Server\`, the
+build opens a window with the differences and asks, for each file, whether to keep the dist version or take the project's
+(the dist copy goes to `dist\server\_backup` first). Closing the window keeps every dist version.
 
 `Build launcher release.ps1` prints the comparison before it compiles, and again at the end. For `maps`, `ai`,
 `loot_tables` and `procedural_dungeons` it lists what is only in `dist`, what differs (the zip keeps the `Server\` copy,
@@ -103,7 +104,7 @@ are only **created** when missing (`docs\recomplauncher.md`):
 | change a setting that already shipped | **nothing**: the player keeps theirs (deleting theirs brings the new one) |
 | change a setting, such as `"nexusMap"` | **nothing**: their `dungeons.json` stays |
 | add a dungeon to `Server\dungeons.json` (a new `type`) | the entry is added to their `dungeons.json`, after the one before it in yours (`Shared\Defaults\DungeonListDefaults.cs`); a later change to that entry does not reach them |
-| add units of a new group to `Server\unit-origins.json` | a unit their file has no entry for is added, once, when its group is one of `NewPlaces` (`Shared\Defaults\UnitOriginDefaults.cs`: add the new group there) |
+| add units of a new group to `Server\unit-origins.json` | a unit their file has no entry for is added, once, when its group is one of `NewPlaces` (`Shared\Defaults\UnitOriginDefaults.cs`: add the new group there; now also `events`) |
 
 So the new default Nexus reaches new installs by itself. Players who already have the project get the map file, and have to
 pick it in *Server > Maps and dungeons*: say so in the release notes. A corrected map keeps its name and reaches everyone. The

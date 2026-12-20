@@ -286,6 +286,7 @@ public static partial class Enemies
 
             foreach (Enemy enemy in part)
             {
+                ForgetNear(inst, enemy, enemy.X, enemy.Y);
                 inst.Enemies.Remove(enemy.ShortId);
                 foreach (HashSet<int> known in inst.Known.Values) known.Remove(enemy.ShortId);
                 if (enemy.Boss) hadBoss = true;

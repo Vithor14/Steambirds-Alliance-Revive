@@ -18,7 +18,7 @@ public static class UnitOriginDefaults
     private const string RecordPrefix = FileName + "#";
 
     // The dungeons and pseudo biomes whose units a release introduced after hosts already had the file.
-    private static readonly string[] NewPlaces = { "tutorial", "forward_base", "catipede_nest" };
+    private static readonly string[] NewPlaces = { "tutorial", "forward_base", "catipede_nest", "events" };
 
     private static readonly JsonDocumentOptions ReadOptions = new JsonDocumentOptions
     {

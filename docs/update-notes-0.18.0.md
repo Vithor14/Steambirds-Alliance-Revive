@@ -1,8 +1,8 @@
-# Steambirds Alliance Revive 0.17.4
+# Steambirds Alliance Revive 0.18.0
 
-**Status: not released.** Changes for 0.17.4 go here until the release.
+**Status: released (20/12/2026).** English notes for GitHub: `release-notes-0.18.0.md`. Later changes go to `update-notes-0.18.1.md`.
 
-Base: 0.17.3 (18/12/2026). Client **201219.1413**. Steambirds Quieter **1.42.0** (was 1.41.0).
+Base: 0.17.3 (18/12/2026). Client **201219.1413**. Steambirds Quieter **1.42.1** (was 1.41.0; 1.42.0 was the sparks, not released).
 
 ## Enemy AI: testing guns
 
@@ -352,7 +352,28 @@ Base: 0.17.3 (18/12/2026). Client **201219.1413**. Steambirds Quieter **1.42.0**
 - **`/eventboss` no longer gives up when no fitting zone is near the players:** the boss then appears in any fitting zone of the world, and
   the chat says so. The bosses that appear by chance still keep to 140 to 420 units from a player.
 
+## Build
+
+- **`Build launcher.ps1` asks which version to keep when `Server\` and `Launcher\dist\server` differ.** Maps, rooms, AI files, loot tables
+  and settings are still created in `dist` only when missing. A file that is already there and differs opens a window: the files on the left
+  (name, folder, which copy is newer, and the choice), and on the right the date and size of each copy, *Keep the testing copy* or *Use the
+  project copy*, and a colored diff. A filter narrows the list. *Keep every testing copy* and *Use the project for every file* set every file.
+  The footer counts the choices. *Continue build* applies them. Taking the project version first copies the testing copy to
+  `dist\server\_backup\<date>`. Closing the window keeps every testing copy.
+
 ## Launcher
+
+- **Settings > Units sets the default AI of every unit, and groups the units that belong to no dungeon and no biome.** The *Default AI* box
+  starts as `generic_chase` and is saved in `unit-origins.json` (`options.defaultAi`). A dungeon type with an empty AI, a summon with no AI of
+  its own, a Combat Sim wave unit and `/enemy` of a game unit with no AI made for it use that AI. A map, a biome row, a formation or an AI
+  made for the unit still wins. The open world keeps its own picks in Server > Open world > Enemies of each biome; this AI is only the last
+  fallback there. Units that belong to no dungeon and no biome are listed in leftover categories (daily quests, special missions, sky bosses,
+  escort missions, Meowza, Combat Sim, event-boss parts, wrecks, chests, walls, belts, traps, shots, spawners, markers, tests, player planes
+  and gear, dungeon extras, other enemies and other units), in Settings > Units and in every unit picker. *Fill from maps and world lists*
+  also assigns the controllers a dungeon map names and the event bosses (`world` `events`).
+- **Each row of Settings > Units has an AI drop-down** with the AIs made for that unit and the generic ones. Empty uses the
+  *Default AI* of the page. The pick is saved on the unit in `unit-origins.json` (`ai`) and is what a dungeon type with an empty
+  AI, a summon, the Combat Sim and `/enemy` use when nothing more specific names an AI.
 
 - **The Enemy AI and Formation tabs open on a scaled screen (175%).** A list split of each tab (the states list over the graph, and the
   list pages of the Formation tab) set its minimum sizes while it was still 150 x 100 pixels, which does not fit them at that scale, so the
@@ -363,3 +384,25 @@ Base: 0.17.3 (18/12/2026). Client **201219.1413**. Steambirds Quieter **1.42.0**
   each word it accepts (`on`, `off`, `effects`...) as its own row: a click writes that word after the command. The list now also has the
   commands that were missing from it (`/conversation`, `/eventboss`, `/events`, `/seed`, `/wreck`, `/guntest`, `/redeem`, `/stall`,
   `/addfriend`) and the arguments of every command (`Launcher\UI\CommandBrowser.cs`, `Launcher\Core\ServerCommandList.cs`).
+- **Settings is grouped by what the host is looking for.** *General* puts Appearance with Language, Start with the controller, and Community
+  with Discord presence; the notes wrap to the width of the window. The old *Server* sub-tab is *This PC*: the report and the search port,
+  with a line that the rules of the game are on the Server tab. *Folders and files* has four groups (game and launcher, server data with
+  rooms and enemy AI, logs, every host settings file including `world.json`, `crafting.json` and `quests.json`). The Client tab, the world
+  map and the settings pages that watch a file do that work only while they are on screen. The Enemy AI simulator does not redraw at 30
+  frames a second while it is paused.
+
+## Server
+
+- **Enemies keep their distance with a grid of 4 units,** instead of each unit walking every other unit of the room 20 times a second
+  (`Server\Enemies.Near.cs`). The push is the same. A bomb, a mine and a state's `pilotRadius` go off on any live plane inside the radius,
+  not only the one the AI is looking at. A hit or a plane position that is not a finite number is ignored, so a NaN can no longer leave an
+  enemy that never dies. An unreadable `account.json` or `inventory.json` is copied aside and the login is refused: the file is no longer
+  replaced by an empty one. `AtomicFile` no longer writes over the real file when the move keeps failing.
+
+## Plugin
+
+- **Steambirds Quieter 1.42.1.** `StorageShortcuts` asked Harmony for `UGUIStorage.Init` with no argument list, and the storage class and its
+  base both have that name, so `Awake` stopped there: the island mission, the radar at any distance, the GIF recorder and the storage scrap
+  key never started (seen in `BepInEx\LogOutput.log` on 20/12/2026). The patch now names the storage `Init`, and a failure of the shortcuts
+  no longer stops the features that follow. The engine trail reads the unit flags without boxing, and pauses only the unit's own mounts of
+  that plume. The cargo drop keys reuse one argument array.

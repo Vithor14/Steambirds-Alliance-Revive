@@ -536,10 +536,17 @@ public static class Accounts
             }
             catch (Exception e)
             {
-                // A broken file is kept aside instead of being overwritten.
+                // A broken file is kept aside. The original stays, and the player is refused: a new empty account
+                // used to be written over the broken file on the next save.
                 string copy = path + ".broken-" + DateTime.Now.ToString("yyyyMMddHHmmss");
                 try { File.Copy(path, copy, true); } catch { }
-                log("ACCOUNT", "could not read " + path + " (" + e.Message + "): copy in " + copy + ", starting a new account");
+                log("ACCOUNT", "could not read " + path + " (" + e.Message + "): copy in " + copy + ", login refused");
+                throw new InvalidDataException("account file could not be read: " + path, e);
+            }
+            if (read == null)
+            {
+                log("ACCOUNT", path + " is empty: login refused");
+                throw new InvalidDataException("account file is empty: " + path);
             }
         }
 

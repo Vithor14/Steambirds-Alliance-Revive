@@ -235,25 +235,37 @@ def places(units):
 
     result = []
     for b in sorted(by_world, key=lambda k: (regions.get(k, {}).get("tier", 99), k)):
-        zone = regions.get(b, {}).get("zone", b)
+        zone = {"events": "Event bosses", "tutorial": "Tutorial missions"}.get(b, regions.get(b, {}).get("zone", b))
         tier = regions.get(b, {}).get("tier")
         result.append(("Open world: %s" % zone, "`%s`%s" % (b, ", tier %s" % tier if tier is not None else ""), by_world[b]))
     ordered = [d for d in dungeon_names if d in by_dungeon] + sorted(d for d in by_dungeon if d not in dungeon_names)
     for d in ordered:
         result.append(("Dungeon: %s" % dungeon_names.get(d, d), "`%s`" % d, by_dungeon[d]))
-    listed = set(origins)
-    events = []
-    world_file = first_existing(ROOT / "Server/world.json")
-    if world_file:
-        for entry in load_json(world_file).get("eventBossList", []):
-            name = entry.get("boss") if isinstance(entry, dict) else entry
-            if name and name in units and name not in events:
-                events.append(name)
-    if events:
-        result.append(("Open world: event bosses", "`world.json` > `eventBossList`: they appear anywhere in the open world", events))
-    rest = sorted(u for u, i in units.items() if not i["player"] and u not in listed and u not in events)
-    if rest:
-        result.append(("Not in any biome or dungeon", "summons, bullets, mines, allied turrets, tests and leftovers; the long lists are folded", rest))
+    assigned = {u for u, info in origins.items() if info.get("dungeons") or info.get("world") or info.get("generic")}
+    leftover_labels = [
+        ("player_planes", "Player planes"), ("player_gear", "Player turrets and mines"),
+        ("event_bosses", "Event bosses"), ("daily_quests", "Daily quests"),
+        ("special_missions", "Special missions"), ("sky_bosses", "Sky bosses"),
+        ("escort_missions", "Escort missions"), ("meowza", "Meowza"), ("combat_sim", "Combat Sim"),
+        ("dungeon_extras", "Dungeon extras"), ("wrecks", "Wrecks"), ("chests", "Chests and loot"),
+        ("walls_gates", "Walls and gates"), ("belts", "Belts and carts"),
+        ("traps_lasers", "Traps, mines and lasers"), ("shots", "Shots and bombs"),
+        ("spawners", "Spawners and controllers"), ("markers", "Markers and beacons"),
+        ("tests", "Tests"), ("other_enemies", "Other enemies"), ("other", "Other units")
+    ]
+    by_category = {}
+    for unit, info in units.items():
+        if unit in assigned or info["player"]:
+            continue
+        stored = (origins.get(unit) or {}).get("category") or ""
+        category = stored if stored else "other"
+        by_category.setdefault(category, []).append(unit)
+    for category, label in leftover_labels:
+        listed = sorted(by_category.pop(category, []), key=str.lower)
+        if listed:
+            result.append(("Leftover: %s" % label, "units in no dungeon and no biome; Settings > Units", listed))
+    for category, listed in sorted(by_category.items()):
+        result.append(("Leftover: %s" % category, "units in no dungeon and no biome; Settings > Units", sorted(listed, key=str.lower)))
     return result
 
 
@@ -303,7 +315,7 @@ def main():
     out.append("Written by `tools/make_ai_checklist.py` from `Server/unit-origins.json` (where a unit belongs; Settings > Units), the AI files in `Server/ai`,")
     out.append("the types of the dungeon maps and `Server/enemies.json`. Run it again after making AIs; do not tick boxes by hand.\n")
     out.append("- `[x]` a non-generic AI is made for the unit: an AI file that lists it in `units`, a map or `enemies.json` type that runs one, or a formation that gives it one.")
-    out.append("  The unit is then green in the Enemy AI tab. `[ ]` the unit runs a generic AI or none (a unit of the open world with no entry in the host's list runs `generic_chase`).")
+    out.append("  The unit is then green in the Enemy AI tab. `[ ]` the unit runs a generic AI or none (a unit of the open world with no entry in the host's list runs the default AI of Settings > Units, `generic_chase` until the host picks another).")
     out.append("- **leads formation** the unit is the leader of that formation file (`Server/ai/formations`).")
     out.append("- **part of formation** the unit is one of the pieces another unit brings (shields, a chain, escorts): its own AI is the formation's, not a file of its own.")
     out.append("- *Walls and scenery* and *unarmed units* rarely need an AI; they are listed so no unit of the game is missing. A unit that is in several places is listed in each.\n")
@@ -323,7 +335,7 @@ def main():
         n, f, d = counts(listed)
         out.append("## %s\n" % heading)
         out.append("%s - %d units, %d of %d armed units and bosses have an AI.\n" % (note, n, d, f))
-        fold = heading.startswith("Not in any")
+        fold = heading.startswith("Leftover:")
         for kind in KINDS:
             chosen = sorted((u for u in listed if kind_of(u) == kind), key=str.lower)
             if not chosen:

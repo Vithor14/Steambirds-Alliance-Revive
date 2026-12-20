@@ -193,6 +193,21 @@ internal static class Ui
         return row;
     }
 
+    // Notes made with Wrapping keep a fixed width. Call this when the page is resized so the text uses the width it has.
+    public static void FitWrap(Control root, int width)
+    {
+        int wrap = Math.Max(160, width);
+        foreach (Control child in root.Controls)
+        {
+            if (child is Label label && label.MaximumSize.Width > 0)
+                label.MaximumSize = new Size(wrap, 0);
+            // A wrapping row of buttons only wraps when its width is limited; AutoSize otherwise keeps one long row.
+            if (child is FlowLayoutPanel flow && flow.WrapContents)
+                flow.MaximumSize = new Size(wrap, 0);
+            if (child.HasChildren) FitWrap(child, wrap);
+        }
+    }
+
     // A titled plate for a group of related controls (replaces the old GroupBox).
     public static Card Group(string title, Control content)
     {

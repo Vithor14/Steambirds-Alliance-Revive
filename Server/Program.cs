@@ -86,6 +86,7 @@ public static partial class Program
         // The defaults\ folder is next to the program, which is not the working folder when a data folder is in use.
         var release = new SteambirdsShared.ReleaseContent.Changes();
         List<string> created = SteambirdsShared.SettingsDefaults.CopyMissing(Directory.GetCurrentDirectory(), AppContext.BaseDirectory, release);
+        SteambirdsShared.DefaultUnitAi.UseFolder(Directory.GetCurrentDirectory());
         if (dataRoot != null) Log("DATA", "data folder: " + dataRoot);
         if (created.Count > 0)
             Log("SETTINGS", "created from " + SteambirdsShared.SettingsDefaults.FolderName + "\\: " + SteambirdsShared.SettingsDefaults.Describe(created));

@@ -17,6 +17,7 @@ public static class DashTrail
     private static bool warnedHolder;
     private static bool warnedManager;
     private static FieldInfo flagsField;
+    private static AccessTools.FieldRef<Entity, uint> flagsRef;
     private static readonly List<Vector3> offsets = new List<Vector3>(4);
     private static readonly List<UnitScript> gone = new List<UnitScript>(8);
     private static readonly Dictionary<UnitScript, Running> running = new Dictionary<UnitScript, Running>();
@@ -32,6 +33,14 @@ public static class DashTrail
     {
         log = logger;
         flagsField = AccessTools.Field(typeof(Entity), "_flags");
+        try
+        {
+            flagsRef = AccessTools.FieldRefAccess<Entity, uint>("_flags");
+        }
+        catch (Exception)
+        {
+            flagsRef = null;
+        }
         MethodInfo update = AccessTools.Method(typeof(ExplicitParticleManager), "Update");
         if (update == null || flagsField == null)
         {
@@ -95,9 +104,14 @@ public static class DashTrail
     // The plume the server is asking for, from the flag bits (EngineTrails). "" when neither bit is on.
     private static string Wanted(UnitScript unit)
     {
-        object value = flagsField.GetValue(unit);
-        if (!(value is uint)) return "";
-        uint flags = (uint)value;
+        uint flags;
+        if (flagsRef != null) flags = flagsRef(unit);
+        else
+        {
+            object value = flagsField.GetValue(unit);
+            if (!(value is uint)) return "";
+            flags = (uint)value;
+        }
         if ((flags & EngineTrails.FlagDarkSmoke) != 0) return EngineTrails.DarkSmoke;
         if ((flags & EngineTrails.FlagDarkSmokeSlow) != 0) return EngineTrails.DarkSmokeSlow;
         return "";
@@ -129,7 +143,7 @@ public static class DashTrail
         Transform transform = unit.artParent != null ? unit.artParent : unit.transform;
         OffsetsOf(unit, name);
         var on = new Running { Name = name };
-        PauseStock(unit, on);
+        PauseStock(unit, on, name);
         for (int i = 0; i < holder.Systems.Count; i++)
         {
             ParticleSystem system = holder.Systems[i];
@@ -177,19 +191,36 @@ public static class DashTrail
     // The game's own emitters of this unit stay out of the player while ours play, so a unit that already has the
     // plume (buried under the ground) does not also draw a second copy. They are not pooled here: the unit puts them
     // back when its art goes away, and a pooled emitter has no transform so it is not started again.
-    private static void PauseStock(UnitScript unit, Running on)
+    private static void PauseStock(UnitScript unit, Running on, string name)
     {
         ExplicitParticleManager manager = ExplicitParticleManager.Instance;
         List<ExplicitEmitter> stock = unit.particleEmitters;
-        if (manager == null || stock == null) return;
+        UnitConfig config = unit.unitConfig;
+        if (manager == null || stock == null || config == null || config.particlePositions == null) return;
         for (int i = 0; i < stock.Count; i++)
         {
             ExplicitEmitter emitter = stock[i];
             if (emitter == null || !emitter.enabled) continue;
+            if (!StockIsTrail(config, emitter, name)) continue;
             emitter.enabled = false;
             manager.Remove(emitter);
             on.Paused.Add(emitter);
         }
+    }
+
+    // Only the unit's own mounts of this plume. Other emitters (damage rings, sparks) stay on.
+    private static bool StockIsTrail(UnitConfig config, ExplicitEmitter emitter, string name)
+    {
+        Vector3 offset = emitter.offsetRelativeToTransform;
+        for (int i = 0; i < config.particlePositions.Length; i++)
+        {
+            ParticlePositionConfig position = config.particlePositions[i];
+            if (position == null || !string.Equals(position.name, name, StringComparison.OrdinalIgnoreCase)) continue;
+            Vector3 pos = position.pos;
+            float dx = offset.x - pos.x, dy = offset.y - pos.y, dz = offset.z - pos.z;
+            if (dx * dx + dy * dy + dz * dz < 0.01f) return true;
+        }
+        return false;
     }
 
     private static void ResumeStock(Running on)

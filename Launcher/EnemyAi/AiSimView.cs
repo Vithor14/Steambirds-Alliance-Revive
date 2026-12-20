@@ -68,7 +68,11 @@ internal sealed partial class AiSimView : Panel
         canvas = new SimCanvas(this) { Dock = DockStyle.Fill };
         if (forFormation) canvas.DefaultZoom = FormationZoom;
         toolbar = new SimToolbar { Dock = DockStyle.Top };
-        toolbar.PlayingChanged += () => lastTick = clock.Elapsed.TotalSeconds;
+        toolbar.PlayingChanged += () =>
+        {
+            lastTick = clock.Elapsed.TotalSeconds;
+            canvas.Invalidate();
+        };
         toolbar.RestartClicked += Restart;
 
         playerBox = Combo(new[] { L.T("Flies in a circle"), L.T("Goes where I click"), L.T("Stands still") }, 0, 150);
@@ -479,7 +483,7 @@ internal sealed partial class AiSimView : Panel
         }
         UpdateStatus();
         if (forFormation) ReportFormationState();
-        canvas.Invalidate();
+        if (toolbar.Playing) canvas.Invalidate();
     }
 
     private void AddLog(string line)

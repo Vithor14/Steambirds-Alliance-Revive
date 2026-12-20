@@ -160,6 +160,10 @@ internal sealed partial class ClientTab : UserControl
 
         Controls.Add(subTabs);
         Controls.Add(playHost);
+        VisibleChanged += (_, _) =>
+        {
+            if (Visible) RefreshStatus();
+        };
 
         context.GameFolderChanged += OnGameFolderChanged;
         context.GameDataChanged += RefreshStatus;
@@ -309,6 +313,7 @@ internal sealed partial class ClientTab : UserControl
     // Called once per second by the main window.
     public void RefreshStatus()
     {
+        if (!Visible) return;
         string folder = context.GameFolder;
         bool hasGame = GameInstall.HasGame(folder);
         int? gameId = hasGame ? context.Game.FindRunningId(folder) : null;

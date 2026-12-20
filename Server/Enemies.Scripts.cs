@@ -77,7 +77,7 @@ public static partial class Enemies
                 Name = template,
                 Template = template,
                 Behavior = "chase",
-                Ai = "generic_chase",
+                Ai = SteambirdsShared.DefaultUnitAi.For(template),
                 FreeAim = true,
                 Boss = boss,
                 Team = 2

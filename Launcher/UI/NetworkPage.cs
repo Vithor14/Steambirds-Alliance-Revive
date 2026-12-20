@@ -123,7 +123,7 @@ internal sealed class NetworkPage : UserControl
         {
             string address = file.HttpPort == ServerNetworkFile.DefaultHttpPort ? network.Address.ToString() : network.Address + ":" + file.HttpPort;
             Label label = Ui.Text(network.Kind + ":  " + address);
-            label.Font = new Font(Control.DefaultFont, network.IsVpn ? FontStyle.Bold : FontStyle.Regular);
+            label.Font = network.IsVpn ? Ui.BoldFont : Control.DefaultFont;
             Button copy = Ui.Button(L.T("Copy"), (_, _) => CopyText(address));
             addresses.Controls.Add(Ui.Flow(label, copy));
         }

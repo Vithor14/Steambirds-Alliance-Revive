@@ -4,12 +4,12 @@ using SteambirdsLauncher.Core.GameData;
 namespace SteambirdsLauncher.UI;
 
 // "Settings" tab, in five sub-tabs:
-//  - General: theme and launcher language.
+//  - General: theme, language, start, controller, updates, editors, community, Discord presence.
 //  - Game: game folder and game language.
-//  - Server: report option and the server search port.
+//  - This PC: the report when the server stops, and the server search port.
 //  - Units: where each unit of the game comes from (UnitOriginsPage; the unit pickers list what is assigned there).
-//  - Folders and files: every folder and file the launcher can open (game, BepInEx, server, maps, accounts, logs,
-//    backups, languages, config files).
+//  - Folders and files: every folder and file the launcher can open (game, BepInEx, server, maps, rooms, AI, accounts,
+//    logs, backups, languages, host settings files).
 internal sealed class SettingsTab : UserControl
 {
     private readonly LauncherContext context;
@@ -73,7 +73,7 @@ internal sealed class SettingsTab : UserControl
 
         TableLayoutPanel communityTable = Ui.Table(1);
         communityTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        Ui.AddRow(communityTable, Ui.Wrapping(L.T("Questions, bugs, maps and servers to join: the Steambirds Alliance Revive community is on Discord."), 420, true));
+        Ui.AddRow(communityTable, Ui.Wrapping(L.T("Questions, bugs, maps and servers to join: the Steambirds Alliance Revive community is on Discord."), 720, true));
         Ui.AddRow(communityTable, Ui.Flow(
             Ui.DiscordButton(L.T("Join the Discord"), (_, _) => Ui.OpenUrl(FindForm(), LauncherInfo.DiscordUrl)),
             Ui.KofiButton(L.T("Support on Ko-fi"), (_, _) => Ui.OpenUrl(FindForm(), LauncherInfo.KofiUrl))));
@@ -100,7 +100,7 @@ internal sealed class SettingsTab : UserControl
         Disposed += (_, _) => context.Presence.StatusChanged -= updatePresenceStatus;
         TableLayoutPanel presenceTable = Ui.Table(1);
         presenceTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        Ui.AddRow(presenceTable, Ui.Wrapping(L.T("Playing: your plane, its level, your pilot rank and where you are. Hosting: the name of your server and how many pilots are online. Nothing else: never your IP address, your account or your name."), 420, true));
+        Ui.AddRow(presenceTable, Ui.Wrapping(L.T("Playing: your plane, its level, your pilot rank and where you are. Hosting: the name of your server and how many pilots are online. Nothing else: never your IP address, your account or your name."), 720, true));
         Ui.AddRow(presenceTable, Ui.Flow(presenceSwitch));
         Ui.AddRow(presenceTable, presenceStatus);
 
@@ -119,7 +119,7 @@ internal sealed class SettingsTab : UserControl
         };
         TableLayoutPanel startTable = Ui.Table(1);
         startTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        Ui.AddRow(startTable, Ui.Wrapping(L.T("The launcher starts on a welcome page with nothing loaded. With this on, it opens PLAY (the Client and Server tabs) by itself. CREATE (the editors) is always opened by hand."), 420, true));
+        Ui.AddRow(startTable, Ui.Wrapping(L.T("The launcher starts on a welcome page with nothing loaded. With this on, it opens PLAY (the Client and Server tabs) by itself. CREATE (the editors) is always opened by hand."), 720, true));
         Ui.AddRow(startTable, Ui.Flow(playOnStart));
 
         // Game controller (Controller\): moves between controls and presses, only while the launcher is in front.
@@ -137,7 +137,7 @@ internal sealed class SettingsTab : UserControl
         };
         TableLayoutPanel controllerTable = Ui.Table(1);
         controllerTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        Ui.AddRow(controllerTable, Ui.Wrapping(L.T("With a controller connected: the D-pad or the left stick moves between buttons and lists, A presses, B goes back, LB and RB change tabs, Start opens PLAY and then plays, the right stick scrolls. It only works while the launcher is in front, never while the game is."), 420, true));
+        Ui.AddRow(controllerTable, Ui.Wrapping(L.T("With a controller connected: the D-pad or the left stick moves between buttons and lists, A presses, B goes back, LB and RB change tabs, Start opens PLAY and then plays, the right stick scrolls. It only works while the launcher is in front, never while the game is."), 720, true));
         Ui.AddRow(controllerTable, Ui.Flow(controllerSwitch));
 
         // A newer GitHub release. RecompLauncher brings its own, so the check stays off when it started the launcher.
@@ -190,12 +190,10 @@ internal sealed class SettingsTab : UserControl
 
         var generalPage = Page(L.T("General"),
             Stack(Columns(Ui.Group(L.T("Appearance"), appearance), Ui.Group(L.T("Language"), languageTable)),
-                  Ui.Group(L.T("When the launcher starts"), startTable),
-                  Ui.Group(L.T("Game controller"), controllerTable),
+                  Columns(Ui.Group(L.T("When the launcher starts"), startTable), Ui.Group(L.T("Game controller"), controllerTable)),
                   Ui.Group(L.T("Updates"), updateTable),
                   Ui.Group(L.T("Editors"), editorsTable),
-                  Ui.Group(L.T("Community"), communityTable),
-                  Ui.Group(L.T("Discord Rich Presence"), presenceTable)));
+                  Columns(Ui.Group(L.T("Community"), communityTable), Ui.Group(L.T("Discord Rich Presence"), presenceTable))));
 
         // ------------------------------------------------------------ game: folder and language
         folderBox = new ThemedTextBox { Text = settings.GameFolder, Dock = DockStyle.Fill, Margin = new Padding(3, 4, 3, 3) };
@@ -266,24 +264,31 @@ internal sealed class SettingsTab : UserControl
         searchTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
         Ui.AddRow(searchTable, Ui.Note(L.T("Server search port (UDP):")), Ui.Flow(searchPort, searchHelp));
 
-        var serverPage = Page(L.T("Server"),
-            Columns(Ui.Group(L.T("Server"), Ui.Flow(reportOnStop, reportHelp)), Ui.Group(L.T("Multiplayer"), searchTable)));
+        TableLayoutPanel thisPcIntro = Ui.Table(1);
+        thisPcIntro.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        Ui.AddRow(thisPcIntro, Ui.Wrapping(L.T("These two settings belong to this PC. The rules of the game (experience, loot, enemies, accounts, the world) are on the Server tab, after PLAY."), 720, true));
+        var serverPage = Page(L.T("This PC"),
+            Stack(thisPcIntro, Columns(Ui.Group(L.T("Server report"), Ui.Flow(reportOnStop, reportHelp)), Ui.Group(L.T("Multiplayer"), searchTable))));
 
         // ------------------------------------------------------------ folders and files
-        FlowLayoutPanel folders = Ui.WrapFlow(
+        FlowLayoutPanel gameFolders = Ui.WrapFlow(
             Ui.Button(L.T("Game"), (_, _) => Ui.OpenFolder(FindForm(), context.GameFolder)),
             Ui.Button("BepInEx", (_, _) => Ui.OpenFolder(FindForm(), GameInstall.BepInExFolder(context.GameFolder))),
             Ui.Button(L.T("Launcher"), (_, _) => Ui.OpenFolder(FindForm(), LauncherPaths.BaseFolder)),
+            Ui.Button(L.T("Languages"), (_, _) => OpenFolderCreating(LauncherPaths.LangFolder)));
+
+        FlowLayoutPanel serverFolders = Ui.WrapFlow(
             Ui.Button(L.T("Server"), (_, _) => Ui.OpenFolder(FindForm(), LauncherPaths.ServerFolder)),
             Ui.Button(L.T("Maps"), (_, _) => Ui.OpenFolder(FindForm(), LauncherPaths.MapsFolder)),
-            Ui.Button(L.T("Accounts"), (_, _) => OpenFolderCreating(AccountStore.AccountsFolder)),
+            Ui.Button(L.T("Rooms"), (_, _) => OpenFolderCreating(LauncherPaths.ProceduralFolder)),
+            Ui.Button(L.T("Enemy AI"), (_, _) => OpenFolderCreating(LauncherPaths.AiFolder)),
             Ui.Button(L.T("Loot tables"), (_, _) => Ui.OpenFolder(FindForm(), LauncherPaths.ServerFile("loot_tables"))),
+            Ui.Button(L.T("Accounts"), (_, _) => OpenFolderCreating(AccountStore.AccountsFolder)),
             Ui.Button(L.T("Logs"), (_, _) => OpenFolderCreating(LauncherPaths.LogsFolder)),
-            Ui.Button(L.T("Backups"), (_, _) => OpenFolderCreating(LauncherPaths.BackupFolder)),
-            Ui.Button(L.T("Languages"), (_, _) => OpenFolderCreating(LauncherPaths.LangFolder)));
+            Ui.Button(L.T("Backups"), (_, _) => OpenFolderCreating(LauncherPaths.BackupFolder)));
         HelpButton foldersHelp = Ui.Help(L.T("The accounts are in server\\accounts (one folder per player, with account.json and inventory.json). Editing them by hand only works with the server stopped: the server keeps the accounts of the players who joined in memory and writes over the files."),
             L.T("Accounts"));
-        folders.Controls.Add(foldersHelp);
+        serverFolders.Controls.Add(foldersHelp);
 
         FlowLayoutPanel logFiles = Ui.WrapFlow(
             Ui.Button(L.T("Report (server-report.txt)"), (_, _) => Ui.OpenFile(FindForm(), LauncherPaths.ReportFile)),
@@ -296,6 +301,14 @@ internal sealed class SettingsTab : UserControl
             FileButton("items.json"),
             FileButton("enemies.json"),
             FileButton("dungeons.json"),
+            FileButton("world.json"),
+            FileButton("stores.json"),
+            FileButton("social.json"),
+            FileButton("crafting.json"),
+            FileButton("quests.json"),
+            FileButton("redeem-codes.json"),
+            FileButton("death-clips.json"),
+            FileButton("unit-origins.json"),
             FileButton(ServerNetworkFile.FileName),
             Ui.Button("launcher.json", (_, _) => Ui.OpenFile(FindForm(), LauncherPaths.SettingsFile)));
 
@@ -314,9 +327,10 @@ internal sealed class SettingsTab : UserControl
         filesPage = Page(L.T("Folders and files"), Stack(
             new Control[]
             {
-                Ui.Group(L.T("Folders"), folders),
+                Ui.Group(L.T("Game and launcher"), gameFolders),
+                Ui.Group(L.T("Server data"), serverFolders),
                 Ui.Group(L.T("Logs"), logFiles),
-                Ui.Group(L.T("Server files"), configFiles)
+                Ui.Group(L.T("Host settings files"), configFiles)
             }.Concat(folderNotes).ToArray()));
 
         tabs = new ThemedTabControl { Dock = DockStyle.Fill };
@@ -385,6 +399,16 @@ internal sealed class SettingsTab : UserControl
         var page = new TabPage(title) { Padding = new Padding(2, 14, 2, 4), AutoScroll = true };
         content.Dock = DockStyle.Top;
         page.Controls.Add(content);
+        void Fit()
+        {
+            int width = Math.Max(200, page.ClientSize.Width - 36);
+            Ui.FitWrap(content, width);
+        }
+        page.Resize += (_, _) => Fit();
+        page.VisibleChanged += (_, _) =>
+        {
+            if (page.Visible) Fit();
+        };
         return page;
     }
 

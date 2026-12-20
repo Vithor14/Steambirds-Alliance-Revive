@@ -85,7 +85,7 @@ The original islands were separate servers. The client does not store their name
 - No site is placed within `spawn.safeZoneRadius` of the spawn point (30 units; it was 70 until 0.14.0, which covered the whole starting beach,
   about 68 units wide in the `rings` layout, and left City Ruins with no enemy). A biome that ends up with no site has no enemies and cannot
   keep its `minimum`; the Map tab's *Spawn sites* layer counts the sites per biome and warns about a biome with none.
-- The type is `world/<template>` (the game's unit, free to roam, no area limit). A unit with no AI picked for its biome runs `generic_chase`. Biome lists, exact group counts, `generic_orbit_leader` and the boss formations are in *Lists, bosses and requests* (`world-enemies.json`, `formations.json`, `Server/ai/brains/world`).
+- The type is `world/<template>` (the game's unit, free to roam, no area limit). A unit with no AI picked for its biome runs the formation bound to it, else the AI made for it, else the default AI of Settings > Units (`generic_chase` until the host picks another). Biome lists, exact group counts, `generic_orbit_leader` and the boss formations are in *Lists, bosses and requests* (`world-enemies.json`, `formations.json`, `Server/ai/brains/world`).
 - A dungeon instance starts at 140 enemies. The open world raises that to the cap of the sites plus 300 (0.17.2: room for summons, formation pieces and event bosses, so a full world does not refuse a Zookeeper's fence) before it spawns, because one player can keep more than 140.
 
 ### What each client is told about (`Enemies.Interest.cs`, `viewRadius`)

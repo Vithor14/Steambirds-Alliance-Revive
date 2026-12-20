@@ -84,10 +84,16 @@ public static class InventoryStore
             }
             catch (Exception e)
             {
-                // A broken file is kept aside instead of being overwritten.
+                // A broken file is kept aside. The original stays: an empty inventory used to be saved over it.
                 string backup = path + ".broken-" + DateTime.Now.ToString("yyyyMMddHHmmss");
                 try { File.Copy(path, backup, true); } catch { }
-                log("INVENTORY", "could not read " + path + " (" + e.Message + "): copy in " + backup + ", starting empty");
+                log("INVENTORY", "could not read " + path + " (" + e.Message + "): copy in " + backup + ", inventory refused");
+                throw new InvalidDataException("inventory file could not be read: " + path, e);
+            }
+            if (read == null)
+            {
+                log("INVENTORY", path + " is empty: inventory refused");
+                throw new InvalidDataException("inventory file is empty: " + path);
             }
         }
 

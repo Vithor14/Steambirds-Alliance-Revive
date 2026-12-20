@@ -14,7 +14,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>SteambirdsLauncher</AssemblyName>
     <RootNamespace>SteambirdsLauncher</RootNamespace>
-    <Version>0.17.3</Version>
+    <Version>0.18.0</Version>
     <Product>Steambirds Alliance Revive Launcher</Product>
     <Company>Steambirds Alliance Revive community</Company>
     <Description>Launcher for the community revival of Steambirds Alliance</Description>
@@ -107,6 +107,11 @@
   <!-- Keeps BepInEx's log window off before the game opens, shared with SteambirdsGameFiles. -->
   <ItemGroup>
     <Compile Include="..\Shared\Game\*.cs" LinkBase="Shared\Game" />
+  </ItemGroup>
+
+  <!-- The default AI of Settings > Units, and the leftover unit categories, shared with the server. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Units\*.cs" LinkBase="Shared\Units" />
   </ItemGroup>
 
 </Project>

@@ -87,7 +87,15 @@ public static partial class Program
     // Session of a logged in account: the login log line and the Ozy answer.
     static object StartSession(HttpContext ctx, Accounts.Account account, string name, string how, string? launcherName, string note)
     {
-        PrepareAccount(account);
+        try
+        {
+            PrepareAccount(account);
+        }
+        catch (InvalidDataException e)
+        {
+            Log("LOGIN", $"{name} refused: {e.Message}");
+            return new HttpError(500, new[] { "account_unreadable" });
+        }
         IPAddress? client = ctx.Connection.RemoteIpAddress is IPAddress remote ? PlayerSessions.Normalize(remote) : null;
         bool fromThisPc = PlayerSessions.IsThisPc(client);
         IPAddress serverAddress = ServerAddressForClient(ctx);
@@ -139,13 +147,31 @@ public static partial class Program
         var (key, steamId, how) = SteamTicket.AccountKey(steamTicket, guid, client?.ToString());
         string name = PlayerNamePath.Clean(launcherName ?? bodyUser);
 
-        Accounts.Account account = Accounts.GetOrCreate(key, name, steamId, out string note);
+        Accounts.Account account;
+        string note;
+        try
+        {
+            account = Accounts.GetOrCreate(key, name, steamId, out note);
+        }
+        catch (InvalidDataException e)
+        {
+            Log("LOGIN", $"login from {client} refused: {e.Message}");
+            return new HttpError(500, new[] { "account_unreadable" });
+        }
         if (name.Length == 0)
         {
             // No name in the launcher (game opened from outside): the name saved in the account, or "Pilot" + the end of the Steam ID.
             name = account.SavedName.Length > 0 ? account.SavedName
                 : "Pilot " + (steamId != null && steamId.Length >= 4 ? steamId.Substring(steamId.Length - 4) : key.Substring(Math.Max(0, key.Length - 4)));
-            Accounts.GetOrCreate(key, name, steamId, out _);
+            try
+            {
+                Accounts.GetOrCreate(key, name, steamId, out _);
+            }
+            catch (InvalidDataException e)
+            {
+                Log("LOGIN", $"login from {client} refused: {e.Message}");
+                return new HttpError(500, new[] { "account_unreadable" });
+            }
         }
         return StartSession(ctx, account, name, how, launcherName, note);
     }

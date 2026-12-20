@@ -73,6 +73,7 @@ public static partial class Enemies
         List<Enemy>? expired = null;
         List<Enemy>? lastShotOut = null;
         List<Enemy>? leaving = null;
+        BuildNear(inst);
         foreach (Enemy enemy in inst.Enemies.Values.ToList())
         {
             if (!inst.Enemies.ContainsKey(enemy.ShortId)) continue;
@@ -104,7 +105,9 @@ public static partial class Enemies
             Enemy? target = enemy.AttackTarget = TargetOf(inst, enemy);
             Looking pilot = target != null ? LookAt(inst, target) : default;
             bool blows = false;
+            float wasX = enemy.X, wasY = enemy.Y;
             Think(inst, enemy, dt, now, log);
+            Rebucket(inst, enemy, wasX, wasY);
             // A state with "despawn", or a repair drone that reached the start of the route: it leaves before it shoots
             // or blows up on anybody. No explosion, no loot.
             bool vanished = enemy.Ai != null && enemy.Ai.Out.Despawn;
@@ -122,11 +125,11 @@ public static partial class Enemies
             // Bombs ("kamikaze") and mines ("mine"): a player inside the contact radius blows them up (no XP, no loot: the
             // bomb used itself). A mine does nothing until it is armed: that happens once no player is inside its radius.
             if ((enemy.Ai == null || enemy.Ai.Out.UseBuiltin) && (enemy.Behavior == "kamikaze" || enemy.Behavior == "mine") &&
-                !enemy.Asleep && enemy.Aggro && inst.HasPlayer && inst.PlayerAlive &&
+                !enemy.Asleep && enemy.Aggro && AnyLivePlayer(inst) &&
                 (enemy.Behavior == "kamikaze" || now >= enemy.ActiveAt))
             {
                 float reach = Math.Max(0.5f, enemy.Type.ContactRadius);
-                bool inside = Distance(enemy.X, enemy.Y, inst.PlayerX, inst.PlayerY) <= reach;
+                bool inside = AnyLivePlayerWithin(inst, enemy.X, enemy.Y, reach);
                 if (enemy.Behavior == "mine" && !inside) enemy.Armed = true;
                 if (inside && (enemy.Behavior == "kamikaze" || enemy.Armed)) blows = true;
             }
@@ -139,8 +142,8 @@ public static partial class Enemies
                 LookBack(inst, pilot);
                 if (blows) BlastTarget(inst, enemy, target, now, log);
                 // "contact.pilotRadius": a pilot who flies into it sets it off too (its blast is on the target only).
-                else if (!enemy.Asleep && now >= enemy.ActiveAt && enemy.Ai?.Out.PilotRadius > 0f && inst.HasPlayer &&
-                    inst.PlayerAlive && Distance(enemy.X, enemy.Y, inst.PlayerX, inst.PlayerY) <= enemy.Ai.Out.PilotRadius)
+                else if (!enemy.Asleep && now >= enemy.ActiveAt && enemy.Ai?.Out.PilotRadius > 0f &&
+                    AnyLivePlayerWithin(inst, enemy.X, enemy.Y, enemy.Ai.Out.PilotRadius))
                     blows = true;
             }
             if (blows) (exploded ??= new List<Enemy>()).Add(enemy);
@@ -150,7 +153,6 @@ public static partial class Enemies
         }
         if (exploded != null)
         {
-            if (inst.SelfDestructed.Count > 500) inst.SelfDestructed.Clear();
             foreach (Enemy enemy in exploded)
             {
                 inst.SelfDestructed.Add(enemy.ShortId);
@@ -208,6 +210,7 @@ public static partial class Enemies
             inst.LastSend = now;
             SendUpdates(inst, now);
         }
+        inst.NearReady = false;
     }
 
     // Position and velocity of the planes of the players of the instance (the velocity is estimated from samples, for
@@ -668,21 +671,7 @@ public static partial class Enemies
         // that holds does not move anyway: the push would only swing its nose off where its state points it.
         // A unit that attacks another one goes straight for it: it does not keep its distance from the others on the way.
         if (!slide && !brainHold && mode != "drill" && !onRails && enemy.AttackTarget == null)
-        {
-            foreach (Enemy outro in inst.Enemies.Values)
-            {
-                if (outro == enemy || outro.Lobbed) continue;
-                if (enemy.Formation != null && ReferenceEquals(outro.Formation, enemy.Formation)) continue;   // its own cars and pods
-                float ox = enemy.X - outro.X;
-                float oy = enemy.Y - outro.Y;
-                float d2 = ox * ox + oy * oy;
-                if (d2 >= 16f || d2 < 0.0001f) continue;
-                float d = MathF.Sqrt(d2);
-                float push = (4f - d) * 3f;
-                targetX += ox / d * push;
-                targetY += oy / d * push;
-            }
-        }
+            SeparateFromNeighbors(inst, enemy, ref targetX, ref targetY);
 
         // A turret stands where it was placed. The room margin below is for units that fly: on a corridor only a few
         // units wide (The Dig's tunnel is 9) it clamps a turret on the wall into the middle of the room.
@@ -772,7 +761,6 @@ public static partial class Enemies
             if (enemy.Formation == null || !ReferenceEquals(enemy.Formation.Leader, enemy)) continue;
             gone.AddRange(enemy.Formation.Parts.Where(part => inst.Enemies.ContainsKey(part.ShortId) && !gone.Contains(part)));
         }
-        if (inst.Despawned.Count > 500) inst.Despawned.Clear();
         foreach (Enemy enemy in gone) inst.Despawned.Add(enemy.ShortId);
         Remove(inst, gone, ReasonVanished, ResultNone, now);
         foreach (Enemy enemy in gone) log("ENEMY", inst.Role + " " + Describe(enemy) + " left at (" + Num(enemy.X) + ", " + Num(enemy.Y) + ")");

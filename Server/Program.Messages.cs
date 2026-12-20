@@ -51,7 +51,7 @@ public static partial class Program
     }
 
     // ServerSetSessionTicket: binds the connection to the login session (account and name). With no known session, an account by IP.
-    static PlayerSession BindSession(NetConnection connection, string ticket, string user, out string howFound)
+    static PlayerSession? BindSession(NetConnection connection, string ticket, string user, out string howFound)
     {
         PlayerSession? session = PlayerSessions.Bind(connection, ticket, out howFound);
         if (session != null) return session;
@@ -60,9 +60,29 @@ public static partial class Program
         var (key, steamId, _) = SteamTicket.AccountKey(null, null, remote?.ToString());
         bool fromThisPc = PlayerSessions.IsThisPc(remote);
         string name = PlayerNamePath.Clean(user);
-        Accounts.Account account = Accounts.GetOrCreate(key, name, steamId, out string note);
+        Accounts.Account account;
+        string note;
+        try
+        {
+            account = Accounts.GetOrCreate(key, name, steamId, out note);
+        }
+        catch (InvalidDataException e)
+        {
+            howFound = "account unreadable: " + e.Message;
+            connection.Disconnect("Account file could not be read");
+            return null;
+        }
         if (name.Length == 0) name = account.Name;
-        PrepareAccount(account);
+        try
+        {
+            PrepareAccount(account);
+        }
+        catch (InvalidDataException e)
+        {
+            howFound = "account unreadable: " + e.Message;
+            connection.Disconnect("Account file could not be read");
+            return null;
+        }
         IPAddress address = remote == null ? IPAddress.Loopback : PlayerSessions.LocalAddressToward(remote);
         session = PlayerSessions.Create(account, name, address, remote);
         PlayerSessions.BindTo(connection, session);
@@ -118,7 +138,8 @@ public static partial class Program
             var user = msg.ReadString();
             NetConnection connection = msg.SenderConnection;
 
-            PlayerSession player = BindSession(connection, session, user, out string howFound);
+            PlayerSession? player = BindSession(connection, session, user, out string howFound);
+            if (player == null) return;
             using Accounts.Scope playerScope = Accounts.Use(player.Account);
             string name = player.Name;
             // Map test mode: a plane and the tutorial done, before the welcome tells the client what the account has.

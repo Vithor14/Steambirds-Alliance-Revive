@@ -56,4 +56,9 @@
     <Compile Include="..\Shared\Items\*.cs" LinkBase="Shared\Items" />
   </ItemGroup>
 
+  <!-- The default AI of Settings > Units, and the leftover unit categories, shared with the launcher. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Units\*.cs" LinkBase="Shared\Units" />
+  </ItemGroup>
+
 </Project>

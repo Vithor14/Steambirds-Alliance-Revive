@@ -248,7 +248,8 @@ def biome_places(origins):
     extra = {place for entry in origins.values() for place in entry.get("world", [])
              if isinstance(place, str) and place.casefold() not in known}
     # "tutorial" is no biome of the map: the targets of the tutorial missions played in the open world.
-    ordered.extend((place, "Tutorial missions" if place == "tutorial" else place) for place in sorted(extra, key=str.casefold))
+    labels = {"tutorial": "Tutorial missions", "events": "Event bosses"}
+    ordered.extend((place, labels.get(place, place)) for place in sorted(extra, key=str.casefold))
     return ordered
 
 
@@ -566,7 +567,20 @@ def make_enemies(normal, bosses, origins, dungeons, biomes):
             add_group("generic", "generic", "Generic", name)
             assigned = True
         if not assigned:
-            add_group("unassigned", "unassigned", "Unassigned", name)
+            category = origin.get("category") if isinstance(origin.get("category"), str) else ""
+            labels = {
+                "player_planes": "Player planes", "player_gear": "Player turrets and mines",
+                "event_bosses": "Event bosses", "daily_quests": "Daily quests",
+                "special_missions": "Special missions", "sky_bosses": "Sky bosses",
+                "escort_missions": "Escort missions", "meowza": "Meowza", "combat_sim": "Combat Sim",
+                "dungeon_extras": "Dungeon extras", "wrecks": "Wrecks", "chests": "Chests and loot",
+                "walls_gates": "Walls and gates", "belts": "Belts and carts",
+                "traps_lasers": "Traps, mines and lasers", "shots": "Shots and bombs",
+                "spawners": "Spawners and controllers", "markers": "Markers and beacons",
+                "tests": "Tests", "other_enemies": "Other enemies", "other": "Other units"
+            }
+            key = category if category else "other"
+            add_group("leftover", key, labels.get(key, key), name)
 
     ordered_groups = []
     for place, label in dungeons:
@@ -577,7 +591,15 @@ def make_enemies(normal, bosses, origins, dungeons, biomes):
         key = ("world", place)
         if key in grouped:
             ordered_groups.append((key, grouped.pop(key)))
-    for key in (("generic", "generic"), ("unassigned", "unassigned")):
+    if ("generic", "generic") in grouped:
+        ordered_groups.append((("generic", "generic"), grouped.pop(("generic", "generic"))))
+    leftover_order = [
+        "player_planes", "player_gear", "event_bosses", "daily_quests", "special_missions", "sky_bosses",
+        "escort_missions", "meowza", "combat_sim", "dungeon_extras", "wrecks", "chests", "walls_gates",
+        "belts", "traps_lasers", "shots", "spawners", "markers", "tests", "other_enemies", "other"
+    ]
+    for category in leftover_order:
+        key = ("leftover", category)
         if key in grouped:
             ordered_groups.append((key, grouped.pop(key)))
     ordered_groups.extend(sorted(grouped.items(), key=lambda item: (item[0][0], item[0][1].casefold())))

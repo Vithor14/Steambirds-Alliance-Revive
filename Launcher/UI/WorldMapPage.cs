@@ -160,7 +160,10 @@ internal sealed class WorldMapPage : UserControl
         Controls.Add(actions);
 
         clock = new System.Windows.Forms.Timer { Interval = 1000 };
-        clock.Tick += (_, _) => RefreshData();
+        clock.Tick += (_, _) =>
+        {
+            if (Visible) RefreshData();
+        };
         clock.Start();
         VisibleChanged += (_, _) =>
         {

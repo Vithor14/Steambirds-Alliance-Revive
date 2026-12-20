@@ -185,13 +185,22 @@ public static class AccountLogins
         {
             key = "user_" + SteamTicket.Clean(Normalize(name));
             how = "username";
-            if (Accounts.FindExisting(key) != null && Has(key))
+            if (ExistingAccount(key) && Has(key))
             {
                 error = "username_duplicate";
                 return null;
             }
         }
-        Accounts.Account account = Accounts.GetOrCreate(key, name, steamId, out _);
+        Accounts.Account account;
+        try
+        {
+            account = Accounts.GetOrCreate(key, name, steamId, out _);
+        }
+        catch (InvalidDataException)
+        {
+            error = "account_unreadable";
+            return null;
+        }
         Save(key, name, password!, email);
         return account;
     }
@@ -216,7 +225,28 @@ public static class AccountLogins
             error = "password_wrong";
             return null;
         }
-        return Accounts.GetOrCreate(key, UsernameOf(key) ?? "", null, out _);
+        try
+        {
+            return Accounts.GetOrCreate(key, UsernameOf(key) ?? "", null, out _);
+        }
+        catch (InvalidDataException)
+        {
+            error = "account_unreadable";
+            return null;
+        }
+    }
+
+    // True when the account file is there. An unreadable file still counts: creating a new account would hide it.
+    private static bool ExistingAccount(string key)
+    {
+        try
+        {
+            return Accounts.FindExisting(key) != null;
+        }
+        catch (InvalidDataException)
+        {
+            return true;
+        }
     }
 
     // true when this Steam ID already has an account folder (a Steam player who is not new keeps logging in without a password).
@@ -224,6 +254,14 @@ public static class AccountLogins
     {
         if (!SteamTicket.TryGetSteamId(steamTicket, out ulong id)) return true;
         string key = "steam_" + id.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        return Accounts.FindExisting(key) != null;
+        try
+        {
+            return Accounts.FindExisting(key) != null;
+        }
+        catch (InvalidDataException)
+        {
+            // The file is there and unreadable: treat it as an existing account so login does not create a new one.
+            return true;
+        }
     }
 }

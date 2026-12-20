@@ -24,14 +24,15 @@ internal sealed class AiUnitGroup
 //   World > <biome>        the enemies of each biome of the open world, with the AI the host picked for each one; and
 //                          "Tutorial missions", the targets of the tutorial missions played there
 //   Generic                the unit types of enemies.json that are not part of a dungeon (tests and commands)
+//   leftover categories    units in no dungeon and no biome, grouped (daily quests, wrecks, player gear...)
 //   All game units         every unit of the game, once (plain: no AI of its own), so none is ever missing from a list
 // A unit that lives in several places is listed in each of them, and each entry runs the AI that place gives it.
 //
 // server\unit-origins.json (Settings > Units, UnitOriginsFile) says which units belong to each dungeon, each biome and "Generic": the
 // folders then list exactly those units (a unit that a map type or a world list already uses keeps the AI it runs there; the others are
 // plain units). Without the file the folders list what the maps and the lists of the world use, as before. It only governs what can be
-// picked: the maps and the world lists are never read through it. Two more folders come from its options: "Unassigned" (units with no
-// origin, so none is out of sight) and "All game units".
+// picked: the maps and the world lists are never read through it. Two more kinds of folder come from its options: the leftover
+// categories (units with no origin, so none is out of sight) and "All game units".
 internal static class AiUnitOrigins
 {
     // "dungeonId" / "biomeKey": a picker that works for one dungeon (the units table of its settings form) or one biome (adding enemies to
@@ -138,10 +139,12 @@ internal static class AiUnitOrigins
 
         if (origins != null && origins.ShowUnassigned && !contextual)
         {
-            var unassigned = new AiUnitGroup(L.T("Unassigned"));
-            foreach (GameUnit unit in listed.Where(u => !origins.IsAssigned(u.Name)))
-                unassigned.Units.Add(new AiUnitChoice { Label = unit.Name, UnitName = unit.Name });
-            if (unassigned.Units.Count > 0) groups.Add(unassigned);
+            foreach (AiUnitGroup folder in LeftoverFolders(listed, origins)) groups.Add(folder);
+        }
+        else if (origins == null && !contextual)
+        {
+            // Without the file the leftover units still need a place: one folder per category, from the names.
+            foreach (AiUnitGroup folder in LeftoverFolders(listed, null)) groups.Add(folder);
         }
 
         bool showAll = origins == null || origins.ShowAllGameUnits || groups.SelectMany(g => g.AllUnits()).All(c => c.UnitName.Length == 0);
@@ -292,17 +295,47 @@ internal static class AiUnitOrigins
         // for them (no WorldBiome), and they run the AI the server gives them (their formation, else the AI made for the unit).
         if (origins != null && onlyBiome == null)
         {
-            var missions = new AiUnitGroup(L.T("Tutorial missions"));
-            foreach (string unit in origins.UnitsOfBiome(UnitOriginsFile.TutorialMissionsBiome))
-            {
-                if (armedOnly && EditorAssets.Current.Units.TryGetValue(unit, out GameUnit? known) && !known.Armed) continue;
-                var type = new JsonObject { ["name"] = unit, ["template"] = unit, [EnemyAiEditors.AiField] = defaultAi(unit) };
-                AiUnitChoice choice = AiUnits.FromType(unit, type, L.T("tutorial mission"));
-                choice.AiFolder = SteambirdsAi.AiCatalog.WorldFolder;
-                missions.Units.Add(choice);
-            }
-            if (missions.Units.Count > 0) world.Children.Add(missions);
+            AddWorldFolder(world, origins, UnitOriginsFile.TutorialMissionsBiome, L.T("Tutorial missions"), L.T("tutorial mission"), armedOnly, defaultAi, biome: false);
+            AddWorldFolder(world, origins, UnitOriginsFile.EventBossesBiome, L.T("Event bosses"), L.T("event boss"), armedOnly, defaultAi, biome: false);
         }
         return world.Children.Count > 0 ? world : null;
+    }
+
+    private static void AddWorldFolder(AiUnitGroup world, UnitOriginsFile origins, string id, string title, string kind, bool armedOnly, Func<string, string> defaultAi, bool biome)
+    {
+        var folder = new AiUnitGroup(title);
+        foreach (string unit in origins.UnitsOfBiome(id))
+        {
+            if (armedOnly && EditorAssets.Current.Units.TryGetValue(unit, out GameUnit? known) && !known.Armed) continue;
+            var type = new JsonObject { ["name"] = unit, ["template"] = unit, [EnemyAiEditors.AiField] = defaultAi(unit) };
+            AiUnitChoice choice = AiUnits.FromType(unit, type, kind);
+            choice.AiFolder = SteambirdsAi.AiCatalog.WorldFolder;
+            if (biome) choice.WorldBiome = id;
+            folder.Units.Add(choice);
+        }
+        if (folder.Units.Count > 0) world.Children.Add(folder);
+    }
+
+    // Units that belong to no dungeon, biome or Generic, one folder per leftover category.
+    private static IEnumerable<AiUnitGroup> LeftoverFolders(List<GameUnit> listed, UnitOriginsFile? origins)
+    {
+        var byCategory = new Dictionary<string, AiUnitGroup>(StringComparer.OrdinalIgnoreCase);
+        foreach (GameUnit unit in listed)
+        {
+            if (origins != null && origins.IsAssigned(unit.Name)) continue;
+            string id = origins != null
+                ? origins.CategoryOf(unit.Name, unit.Wall, unit.Player, unit.Boss, unit.Armed)
+                : SteambirdsShared.UnitLeftoverCategories.Classify(unit.Name, unit.Wall, unit.Player, unit.Boss, unit.Armed);
+            if (!byCategory.TryGetValue(id, out AiUnitGroup? folder))
+            {
+                folder = new AiUnitGroup(L.T(SteambirdsShared.UnitLeftoverCategories.LabelOf(id)));
+                byCategory[id] = folder;
+            }
+            folder.Units.Add(new AiUnitChoice { Label = unit.Name, UnitName = unit.Name });
+        }
+        foreach (SteambirdsShared.UnitLeftoverCategories.Category category in SteambirdsShared.UnitLeftoverCategories.All)
+        {
+            if (byCategory.TryGetValue(category.Id, out AiUnitGroup? folder) && folder.Units.Count > 0) yield return folder;
+        }
     }
 }

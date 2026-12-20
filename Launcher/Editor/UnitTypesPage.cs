@@ -350,7 +350,7 @@ internal sealed class UnitTypesPage : EditorPage
         {
             ["name"] = shown.Length > 0 ? shown : name,
             ["template"] = known ? name : "",
-            [EnemyAiEditors.AiField] = EnemyAiEditors.DefaultAi
+            [EnemyAiEditors.AiField] = known ? SteambirdsShared.DefaultUnitAi.For(name) : EnemyAiEditors.DefaultAi
         };
     }
 

@@ -5,7 +5,7 @@ Written by `tools/make_ai_checklist.py` from `Server/unit-origins.json` (where a
 the types of the dungeon maps and `Server/enemies.json`. Run it again after making AIs; do not tick boxes by hand.
 
 - `[x]` a non-generic AI is made for the unit: an AI file that lists it in `units`, a map or `enemies.json` type that runs one, or a formation that gives it one.
-  The unit is then green in the Enemy AI tab. `[ ]` the unit runs a generic AI or none (a unit of the open world with no entry in the host's list runs `generic_chase`).
+  The unit is then green in the Enemy AI tab. `[ ]` the unit runs a generic AI or none (a unit of the open world with no entry in the host's list runs the default AI of Settings > Units, `generic_chase` until the host picks another).
 - **leads formation** the unit is the leader of that formation file (`Server/ai/formations`).
 - **part of formation** the unit is one of the pieces another unit brings (shields, a chain, escorts): its own AI is the formation's, not a file of its own.
 - *Walls and scenery* and *unarmed units* rarely need an AI; they are listed so no unit of the game is missing. A unit that is in several places is listed in each.
@@ -26,30 +26,50 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Open world: Robot Factory | 18 | 15 | 4 | 3 |
 | Open world: Noble Estates | 15 | 15 | 6 | 0 |
 | Open world: Imperial Palace | 31 | 29 | 8 | 2 |
-| Open world: tutorial | 11 | 6 | 6 | 2 |
-| Dungeon: Iron Lair | 4 | 3 | 1 | 0 |
+| Open world: Event bosses | 7 | 6 | 6 | 0 |
+| Open world: Tutorial missions | 11 | 6 | 6 | 2 |
+| Dungeon: Iron Lair | 5 | 3 | 1 | 0 |
 | Dungeon: Bomb Factory | 26 | 10 | 2 | 0 |
 | Dungeon: Laser Playground | 28 | 21 | 1 | 0 |
-| Dungeon: The Arena | 18 | 11 | 1 | 0 |
+| Dungeon: The Arena | 32 | 11 | 1 | 0 |
 | Dungeon: Home for Special Children | 32 | 23 | 2 | 0 |
 | Dungeon: Crypt of Cathulhu | 28 | 21 | 1 | 0 |
-| Dungeon: Reeducation Camp | 31 | 22 | 2 | 0 |
-| Dungeon: Frozen Owl Monastery | 34 | 27 | 2 | 0 |
-| Dungeon: Venom Compound | 36 | 22 | 1 | 0 |
-| Dungeon: The Vaults | 31 | 15 | 0 | 0 |
-| Dungeon: Super Secret Base | 33 | 26 | 2 | 0 |
-| Dungeon: Temple of Bast | 28 | 18 | 2 | 0 |
-| Dungeon: The Elder Arena | 22 | 16 | 1 | 0 |
-| Dungeon: The Dig | 30 | 11 | 11 | 1 |
-| Dungeon: The Great Leader's Command Center | 20 | 16 | 1 | 0 |
-| Dungeon: The Three Brothers | 13 | 5 | 4 | 0 |
-| Dungeon: The Great Leader's Inner Sanctum | 16 | 15 | 1 | 0 |
+| Dungeon: Reeducation Camp | 32 | 22 | 2 | 0 |
+| Dungeon: Frozen Owl Monastery | 35 | 27 | 2 | 0 |
+| Dungeon: Venom Compound | 37 | 22 | 1 | 0 |
+| Dungeon: The Vaults | 35 | 15 | 0 | 0 |
+| Dungeon: Super Secret Base | 37 | 26 | 2 | 0 |
+| Dungeon: Temple of Bast | 33 | 19 | 2 | 0 |
+| Dungeon: The Elder Arena | 35 | 16 | 1 | 0 |
+| Dungeon: The Dig | 32 | 12 | 12 | 1 |
+| Dungeon: The Great Leader's Command Center | 32 | 17 | 1 | 0 |
+| Dungeon: The Three Brothers | 16 | 5 | 4 | 0 |
+| Dungeon: The Great Leader's Inner Sanctum | 25 | 16 | 1 | 0 |
+| Dungeon: The Urchin's Sea | 1 | 1 | 0 | 0 |
 | Dungeon: Forward Base | 12 | 10 | 9 | 4 |
 | Dungeon: Catipede Nest | 12 | 10 | 10 | 3 |
 | Dungeon: Training Grounds (tutorial) | 45 | 7 | 1 | 0 |
-| Open world: event bosses | 7 | 6 | 6 | 0 |
-| Not in any biome or dungeon | 955 | 387 | 24 | 0 |
-| **Whole game (each unit once)** | **1635** | **860** | **183** | **46** |
+| Leftover: Player turrets and mines | 41 | 28 | 0 | 0 |
+| Leftover: Event bosses | 68 | 49 | 16 | 0 |
+| Leftover: Daily quests | 86 | 59 | 2 | 0 |
+| Leftover: Special missions | 36 | 4 | 0 | 0 |
+| Leftover: Sky bosses | 44 | 12 | 0 | 0 |
+| Leftover: Escort missions | 46 | 1 | 0 | 0 |
+| Leftover: Meowza | 15 | 5 | 0 | 0 |
+| Leftover: Combat Sim | 15 | 1 | 0 | 0 |
+| Leftover: Dungeon extras | 25 | 13 | 0 | 0 |
+| Leftover: Wrecks | 15 | 1 | 0 | 0 |
+| Leftover: Chests and loot | 56 | 2 | 0 | 0 |
+| Leftover: Walls and gates | 15 | 6 | 0 | 0 |
+| Leftover: Belts and carts | 98 | 38 | 0 | 0 |
+| Leftover: Traps, mines and lasers | 53 | 24 | 1 | 0 |
+| Leftover: Shots and bombs | 26 | 25 | 1 | 0 |
+| Leftover: Spawners and controllers | 30 | 1 | 0 | 0 |
+| Leftover: Markers and beacons | 21 | 0 | 0 | 0 |
+| Leftover: Tests | 12 | 1 | 0 | 0 |
+| Leftover: Other enemies | 112 | 112 | 3 | 0 |
+| Leftover: Other units | 72 | 0 | 0 | 0 |
+| **Whole game (each unit once)** | **1637** | **860** | **183** | **46** |
 
 ## Open world: City Ruins
 
@@ -349,7 +369,24 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `hammerplanet` - Crowd Control
 - [ ] `hammerplanet2` - Crowd Control II
 
-## Open world: tutorial
+## Open world: Event bosses
+
+`events` - 7 units, 6 of 6 armed units and bosses have an AI.
+
+**Bosses** (6)
+
+- [x] `kaiju` - Kai - AI `kaiju_ai`
+- [x] `kraken` - Kraken - AI `kraken_ai`
+- [x] `raceboss` - Chariot Judge - AI `raceboss_ai`
+- [x] `raijin` - Jinn - AI `raijin_ai`
+- [x] `spiderboss` - White Spider - AI `spiderboss_ai`
+- [x] `thunderboss` - Rei - AI `thunderboss_ai`
+
+**Unarmed units** (1)
+
+- [ ] `treasureship` - Great Trawler
+
+## Open world: Tutorial missions
 
 `tutorial` - 11 units, 6 of 6 armed units and bosses have an AI.
 
@@ -372,7 +409,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Dungeon: Iron Lair
 
-`sneezy` - 4 units, 1 of 3 armed units and bosses have an AI.
+`sneezy` - 5 units, 1 of 3 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -383,9 +420,10 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `bombbossexploderBIG` - The Bomb Maker
 - [ ] `sneezybomb` - SN-Z Beacon
 
-**Unarmed units** (1)
+**Unarmed units** (2)
 
 - [ ] `sneezyDEATH` - SN-Z
+- [ ] `sneezymaster` - SN-Z
 
 ## Dungeon: Bomb Factory
 
@@ -475,7 +513,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Dungeon: The Arena
 
-`arena` - 18 units, 1 of 11 armed units and bosses have an AI.
+`arena` - 32 units, 1 of 11 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -498,13 +536,27 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 - [ ] `arena2_destructiblewall1` - Wall
 
-**Unarmed units** (6)
+**Unarmed units** (20)
 
 - [ ] `arenadungeontreasure` - Treasure
 - [ ] `arenadungeontreasureBIG` - Big Treasure
 - [ ] `arenadungeontreasureBIG_reward` - Big Treasure
+- [ ] `arenamaster` - (invisible master unit)
+- [ ] `arenamasterbaby` - Lord of the Arena
+- [ ] `arenaswarminstantleader1`
+- [ ] `arenaswarminstantleader2` - Drop Ship
+- [ ] `arenaswarminstantleader3` - Drop Ship
+- [ ] `arenaswarminstantleader4` - Drop Ship
+- [ ] `arenaswarmspawner`
+- [ ] `arenawave_harassers_1`
+- [ ] `arenawave_harassers_2`
+- [ ] `arenawave_harassers_3`
+- [ ] `arenawave_swarm_1`
+- [ ] `arenawave_swarm_2`
+- [ ] `arenawave_swarm_3`
 - [ ] `bonusswarm` - Bonus Pinata
 - [ ] `swarmbossDEATH` - Commodus
+- [ ] `swarmbossswarmspawner`
 - [ ] `swarmbosstrap`
 
 ## Dungeon: Home for Special Children
@@ -601,7 +653,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Dungeon: Reeducation Camp
 
-`fire` - 31 units, 2 of 22 armed units and bosses have an AI.
+`fire` - 32 units, 2 of 22 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -637,7 +689,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `prisondestroyablewall` - Wall
 - [ ] `prisonsniper` - Sniper Tower
 
-**Unarmed units** (6)
+**Unarmed units** (7)
 
 - [ ] `firebarrel` - Flame Probe Cache
 - [ ] `firedungeontreasure` - Treasure
@@ -645,10 +697,11 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `prisonescapee` - Prisoner
 - [ ] `riotguardleader` - MaxSec Guard
 - [ ] `riotguardshield` - MaxSec Guard
+- [ ] `trapmaster_fast` - trap mechanism
 
 ## Dungeon: Frozen Owl Monastery
 
-`ice` - 34 units, 2 of 27 armed units and bosses have an AI.
+`ice` - 35 units, 2 of 27 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -687,18 +740,19 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 - [ ] `icedungeondestroyablewall` - Wall
 
-**Unarmed units** (6)
+**Unarmed units** (7)
 
 - [ ] `huskyfreezing` - Husky
 - [ ] `huskyfreezingminion` - Husky
 - [ ] `icebossDEATH` - The Frozen Horror
+- [ ] `icebossnodemaster`
 - [ ] `icebosssnowflake` - The Frozen Horror
 - [ ] `icedungeontreasure` - Treasure
 - [ ] `icesnakeegg` - Frost Serpent Hatchling
 
 ## Dungeon: Venom Compound
 
-`snake` - 36 units, 1 of 22 armed units and bosses have an AI.
+`snake` - 37 units, 1 of 22 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -736,13 +790,14 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `snakedungeondestroyablewall_barricade`
 - [ ] `snakedungeondestroyablewallstrong` - Wall
 
-**Unarmed units** (9)
+**Unarmed units** (10)
 
 - [ ] `coilsnake01neck`
 - [ ] `conveyorbelt_straight_N_12` - Conveyor Belt
 - [ ] `conveyorbeltZ_N` - Conveyor Belt
 - [ ] `dragonsnakeDEATH` - Poison God
 - [ ] `dragonsnakeegg` - Giant Egg
+- [ ] `dragonsnakemaster` - Poison God
 - [ ] `snakedungeontreasure` - Treasure
 - [ ] `snakeegg2` - Egg
 - [ ] `snakeegg3` - Egg
@@ -750,7 +805,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Dungeon: The Vaults
 
-`thief` - 31 units, 0 of 15 armed units and bosses have an AI.
+`thief` - 35 units, 0 of 15 armed units and bosses have an AI.
 
 **Armed units** (15)
 
@@ -776,9 +831,13 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `thiefdungeonwallgate2` - Locked
 - [ ] `thiefdungeonwallgate3`
 
-**Unarmed units** (13)
+**Unarmed units** (17)
 
 - [ ] `cart` - Delivery Drone
+- [ ] `cartspawnerN` - cartspawner
+- [ ] `cartspawnerS` - cartspawner
+- [ ] `cartstopper` - cartstopper
+- [ ] `cartwheelmaster` - cartwheelmaster
 - [ ] `thiefchest` - Strange Altar to Horus
 - [ ] `thiefchesttreasure` - Strange Altar to Horus
 - [ ] `thiefdungeontreasure` - Treasure
@@ -794,7 +853,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Dungeon: Super Secret Base
 
-`space` - 33 units, 2 of 26 armed units and bosses have an AI.
+`space` - 37 units, 2 of 26 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -833,8 +892,12 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `ambushgate`
 - [ ] `spacedungeondestroyablewall` - Wall
 
-**Unarmed units** (5)
+**Unarmed units** (9)
 
+- [ ] `ambushgatespawner`
+- [ ] `ambushmaster`
+- [ ] `avatarbattlemechmaster`
+- [ ] `avatarcannonmarkerhandler`
 - [ ] `avatarDEATH` - Doomsday Mechanism
 - [ ] `avatarlaunchtower`
 - [ ] `avatarlaunchtower2`
@@ -843,19 +906,20 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Dungeon: Temple of Bast
 
-`temple` - 28 units, 2 of 18 armed units and bosses have an AI.
+`temple` - 33 units, 2 of 19 armed units and bosses have an AI.
 
 **Bosses** (1)
 
 - [x] `smokeboss` - High Priestess Tiffany - AI `dungeon_temple_smokeboss`
 
-**Armed units** (17)
+**Armed units** (18)
 
 - [x] `bansheeleader5` - Bast Statue - AI `dungeon_temple_bansheeleader5`
 - [ ] `bansheeleader5treasureroom` - Bast Statue
 - [ ] `bansheesacrifice` - Sacrificial Cultist
 - [ ] `duoguard` - Bast Guardian
 - [ ] `smokebossswarm` - Shade
+- [ ] `smokebosstrainA` - High Priestess Tiffany
 - [ ] `temple_cultist` - Bishop
 - [ ] `temple_droneBIG` - Godly Drone
 - [ ] `temple_fireball` - Fire Ball
@@ -875,19 +939,23 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `templedungeondestroyablewall` - Wall
 - [ ] `templedungeondestroyablewallstrong` - Wall
 
-**Unarmed units** (7)
+**Unarmed units** (11)
 
 - [ ] `bansheefake` - Bast Statue
+- [ ] `duoguardmaster` - Bast Guardian
 - [ ] `smokebossDEATH` - High Priestess Tiffany
+- [ ] `smokebossmarker` - High Priestess Tiffany
 - [ ] `temple_banishee` - Banishee
 - [ ] `temple_cultistBIG` - High Priestess Tiffany
+- [ ] `temple_spawner_tower` - Summoning Circle
+- [ ] `temple_spawner_tower2` - Summoning Circle
 - [ ] `temple_spawner_tower_visible`
 - [ ] `templedungeontreasure` - Treasure
 - [ ] `templemonk2` - Claw Guardian
 
 ## Dungeon: The Elder Arena
 
-`arena2` - 22 units, 1 of 16 armed units and bosses have an AI.
+`arena2` - 35 units, 1 of 16 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -916,25 +984,39 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `arena2_destructiblewall1` - Wall
 - [ ] `arena2_destructiblewall3`
 
-**Unarmed units** (4)
+**Unarmed units** (17)
 
+- [ ] `arena2ballnchainsleeping`
+- [ ] `arena2master` - Arena Master
+- [ ] `arena2masterbaby` - Arena Master
+- [ ] `arena2spotterspawner` - Arena Master
 - [ ] `arena2tripodminionmaster` - Hex
+- [ ] `arena2wave_harassers_1` - Arena Master
+- [ ] `arena2wave_harassers_2` - Arena Master
+- [ ] `arena2wave_harassers_3` - Arena Master
+- [ ] `arena2wave_swarm_1` - Arena Master
+- [ ] `arena2wave_swarm_2` - Arena Master
+- [ ] `arena2wave_swarm_3` - Arena Master
 - [ ] `arenacubeDEATH` - Dark Sphinx
 - [ ] `arenacubemini` - Arena Bomber
+- [ ] `arenacubenodemaster1`
+- [ ] `arenacubenodemaster2`
+- [ ] `arenacubenodemaster3`
 - [ ] `bonusswarm` - Bonus Pinata
 
 ## Dungeon: The Dig
 
-`rescue` - 30 units, 11 of 11 armed units and bosses have an AI.
+`rescue` - 32 units, 12 of 12 armed units and bosses have an AI.
 
 **Bosses** (1)
 
 - [x] `escortevilorb` - Buried Guardian - AI `dungeon_rescue_escortevilorb`
 
-**Armed units** (10)
+**Armed units** (11)
 
 - [x] `escortgoliath` - Deep Leviathan - AI `dungeon_rescue_escortgoliath`
 - [x] `escortgrunt1` - Rust Borer - AI `escortgrunt_strafe_ai`
+- [x] `escortgrunt1fat` - Steel Borer - AI `escortgrunt_strafe_ai`
 - [x] `escortgrunt2` - Stone Crawler - AI `escortgrunt_strafe_ai`
 - [x] `escortgrunt2fat` - Stone Soldier - AI `escortgrunt_strafe_ai`
 - [x] `escortgrunt3` - Stone Elite - AI `escortgrunt_strafe_ai`
@@ -949,7 +1031,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `escort_wallgate` - Vault Door
 - [ ] `escortdungeondestroyablewall` - Stone Wall
 
-**Unarmed units** (17)
+**Unarmed units** (18)
 
 - [ ] `escort_milestone1`
 - [ ] `escort_milestone2`
@@ -967,19 +1049,21 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `escortmissionDEATH` - ALLY: Tunneling Drill
 - [x] `escortturret` - Ancient Turret - AI `dungeon_rescue_escortturret`
 - [x] `escortturretmissile` - Missile - AI `dungeon_rescue_escortturretmissile`
+- [ ] `escortturretpillar`
 - [x] `escortturretstrong` - Large Ancient Turret - AI `dungeon_rescue_escortturretstrong`
 
 ## Dungeon: The Great Leader's Command Center
 
-`finalboss` - 20 units, 1 of 16 armed units and bosses have an AI.
+`finalboss` - 32 units, 1 of 17 armed units and bosses have an AI.
 
 **Bosses** (1)
 
 - [x] `meowza` - Godleader Meowza - AI `dungeon_finalboss_meowza`
 
-**Armed units** (15)
+**Armed units** (16)
 
 - [ ] `meowzaB1m` - Godleader Meowza
+- [ ] `meowzaB2` - Godleader Meowza
 - [ ] `meowzaB2m` - Godleader Meowza
 - [ ] `meowzablocker` - The Viceroy
 - [ ] `meowzaC1m1` - Godleader Meowza
@@ -999,15 +1083,26 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 - [ ] `meowzadungeondestroyablewall`
 
-**Unarmed units** (3)
+**Unarmed units** (14)
 
 - [ ] `meowza_playerkicker` - Banishee
+- [ ] `meowzaB1` - Godleader Meowza
+- [ ] `meowzaC1` - Godleader Meowza
+- [ ] `meowzaC2` - Godleader Meowza
+- [ ] `meowzaD2` - Godleader Meowza
 - [ ] `meowzaDEATH` - Godleader Meowza
+- [ ] `meowzafinallaserminion` - Godleader Meowza
+- [ ] `meowzahealthleader2` - Godleader Meowza
 - [x] `meowzahealthnode` - Spirit Vessel of Meowza - AI `meowzahealthnode_ai`
+- [ ] `meowzahurtsnakespawner` - Godleader Meowza
+- [ ] `meowzanuke1` - Godleader Meowza
+- [ ] `meowzaportalmaker`
+- [ ] `meowzastardogspawner1` - Hound of Meowza
+- [ ] `meowzastardogspawner2` - Hound of Meowza
 
 ## Dungeon: The Three Brothers
 
-`3brothers` - 13 units, 4 of 5 armed units and bosses have an AI.
+`3brothers` - 16 units, 4 of 5 armed units and bosses have an AI.
 
 **Bosses** (3)
 
@@ -1025,30 +1120,34 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `3brothers_gate`
 - [ ] `3brothersdungeondestroyablewall`
 
-**Unarmed units** (6)
+**Unarmed units** (9)
 
 - [ ] `3brosportalally`
 - [ ] `3brothers_portalmaker`
 - [ ] `3brothers_reward` - Treasure
+- [ ] `3brothersmaster` - Three Brothers
+- [ ] `hallwayturretcontroller`
 - [ ] `kaiju3BDEATH` - Golden Kai
+- [ ] `orbitroid_entrance` - Mysterious Spiky Box
 - [ ] `raijin3BDEATH` - Golden Jinn
 - [ ] `thunderboss3BDEATH` - Golden Rei
 
 ## Dungeon: The Great Leader's Inner Sanctum
 
-`finalboss2` - 16 units, 1 of 15 armed units and bosses have an AI.
+`finalboss2` - 25 units, 1 of 16 armed units and bosses have an AI.
 
 **Bosses** (2)
 
 - [x] `meowza2` - Godleader Meowza - AI `dungeon_finalboss2_meowza2`
 - [ ] `meowza2DEATH`
 
-**Armed units** (13)
+**Armed units** (14)
 
 - [ ] `9star2`
 - [ ] `meowza2_claw_2` - Godleader Meowza
 - [ ] `meowza2_firering` - Godleader Meowza
 - [ ] `meowza2_hunter` - Meowzaghast
+- [ ] `meowza2_infinity_1` - Godleader Meowza
 - [ ] `meowza2_infinity_2` - Godleader Meowza
 - [ ] `meowza2_lasereye` - Godleader Meowza
 - [ ] `meowza2_lightningspiral` - Godleader Meowza
@@ -1059,9 +1158,25 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `meowza2_turret_S` - Godleader Defense Grid
 - [ ] `meowza2_turret_W` - Godleader Defense Grid
 
-**Unarmed units** (1)
+**Unarmed units** (9)
 
+- [ ] `9star1`
+- [ ] `meowza2_claw_1` - Godleader Meowza
 - [ ] `meowza2_frost_1` - Godleader Meowza
+- [ ] `meowza2_hunter_spawner`
+- [ ] `meowza2_lasereyegrid_1` - Godleader Meowza
+- [ ] `meowza2_lasereyegrid_2` - Godleader Meowza
+- [ ] `meowza2_nukestorm` - Godleader Meowza
+- [ ] `meowza2_orochi_1` - Godleader Meowza
+- [ ] `meowza2spawner`
+
+## Dungeon: The Urchin's Sea
+
+`orbitroid` - 1 units, 0 of 1 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [ ] `orbitroid` - Urchin
 
 ## Dungeon: Forward Base
 
@@ -1165,36 +1280,11 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `tutorialwalkerdungeontreasure2` - Treasure
 - [ ] `tutrefugee`
 
-## Open world: event bosses
+## Leftover: Player turrets and mines
 
-`world.json` > `eventBossList`: they appear anywhere in the open world - 7 units, 6 of 6 armed units and bosses have an AI.
+units in no dungeon and no biome; Settings > Units - 41 units, 0 of 28 armed units and bosses have an AI.
 
-**Bosses** (6)
-
-- [x] `kaiju` - Kai - AI `kaiju_ai`
-- [x] `kraken` - Kraken - AI `kraken_ai`
-- [x] `raceboss` - Chariot Judge - AI `raceboss_ai`
-- [x] `raijin` - Jinn - AI `raijin_ai`
-- [x] `spiderboss` - White Spider - AI `spiderboss_ai`
-- [x] `thunderboss` - Rei - AI `thunderboss_ai`
-
-**Unarmed units** (1)
-
-- [ ] `treasureship` - Great Trawler
-
-## Not in any biome or dungeon
-
-summons, bullets, mines, allied turrets, tests and leftovers; the long lists are folded - 955 units, 24 of 387 armed units and bosses have an AI.
-
-**Bosses** (5)
-
-- [ ] `DQ_KS_23MID_whalesharkDEATH` - Jumbo Whale Shark
-- [ ] `orbitroid` - Urchin
-- [ ] `orbitroid_lasergrid`
-- [ ] `orbitroid_minion` - Urchin Spawn
-- [ ] `orbitroidDEATH`
-
-<details><summary><b>Armed units</b> (382)</summary>
+<details><summary><b>Armed units</b> (28)</summary>
 
 - [ ] `allyanchorminion`
 - [ ] `allymine10_explode`
@@ -1224,64 +1314,119 @@ summons, bullets, mines, allied turrets, tests and leftovers; the long lists are
 - [ ] `allyturret_charmer`
 - [ ] `allyturret_special1`
 - [ ] `allyturret_special2`
-- [ ] `arena2ballnchainminion` - Chains
-- [ ] `arena2tripodminion` - Corpse Minion
-- [ ] `arena2warpergrenade` - Smoke Ninja
-- [ ] `arenacloudleaderbolt`
-- [ ] `arenacubesmalllaserwall`
-- [ ] `arenaswarminstant`
-- [ ] `arenaturret` - Arena Turret
-- [ ] `avatarbattlemech2` - Mammoth-2
-- [ ] `avatarbattlemech4` - Mammoth-2
-- [ ] `avatarnova2` - Omega
-- [ ] `avatarnova3` - Omega
-- [ ] `avatarnova4` - Omega
-- [ ] `avatarnova5` - Omega
-- [ ] `avatarnova6` - Omega
-- [ ] `barragermissile` - Riot Guard
-- [ ] `battlemechshieldbomb2` - Bomb
-- [ ] `beartrap2` - Dark Sphinx
-- [ ] `berserkerclaw` - Berserker
-- [ ] `berserkerclawlong` - Berserker
-- [ ] `berserkerclawshort` - Berserker
-- [ ] `berserkermine` - Berserker Mine
-- [ ] `bigspiral`
-- [ ] `birdcatchermissile`
-- [ ] `blizzard2` - Blizzard
-- [ ] `blizzardicicles`
-- [ ] `blizzardicicles2`
-- [ ] `blizzardiciclesmaster_noxp` - Ice Node
-- [ ] `blocker2` - Sentinel-2B
-- [ ] `bombfuse`
-- [ ] `bosstrain01grenade`
-- [ ] `bulletbeltchunky_all`
-- [ ] `bulletbeltchunkyE2` - Bullet Belt
-- [ ] `bulletbeltchunkyE2_T10`
-- [ ] `bulletbeltchunkyE_T10`
-- [ ] `bulletbeltchunkyN2` - Bullet Belt
-- [ ] `bulletbeltchunkyN2_T10`
-- [ ] `bulletbeltchunkyN_T10`
-- [ ] `bulletbeltchunkyS2` - Bullet Belt
-- [ ] `bulletbeltchunkyS2_T10`
-- [ ] `bulletbeltchunkyS_T10`
-- [ ] `bulletbeltchunkyW` - Bullet Belt
-- [ ] `bulletbeltchunkyW2_T10`
-- [ ] `bulletbeltchunkyW_T10`
-- [ ] `bulletbeltE`
-- [ ] `bulletbeltN`
-- [ ] `bulletbeltS`
-- [ ] `bulletbeltW`
-- [ ] `cloudleaderbigbolt`
-- [ ] `cloudleaderbolt`
-- [ ] `conveyorbelt_egg2`
-- [ ] `convoybase` - Convoy Colony
-- [ ] `convoybasebroken` - Convoy Colony
-- [ ] `convoydrone` - Convoy Colonizer
-- [ ] `convoyleader` - Convoy
-- [ ] `convoypod` - Convoy
-- [ ] `convoytri` - Convoy Colony
-- [ ] `destroyerbomb` - Retaliator
-- [ ] `destroyermissile` - Retaliator
+
+</details>
+
+<details><summary><b>Unarmed units</b> (13)</summary>
+
+- [ ] `allyanchor`
+- [ ] `allymine` - Aerial Mine
+- [ ] `allymine1` - Aerial Mine
+- [ ] `allymine10` - Aerial Mine
+- [ ] `allymine2` - Aerial Mine
+- [ ] `allymine3` - Aerial Mine
+- [ ] `allymine4` - Aerial Mine
+- [ ] `allymine5` - Aerial Mine
+- [ ] `allymine6` - Aerial Mine
+- [ ] `allymine7` - Aerial Mine
+- [ ] `allymine8` - Aerial Mine
+- [ ] `allymine9` - Aerial Mine
+- [ ] `allymine_spec`
+
+</details>
+
+## Leftover: Event bosses
+
+units in no dungeon and no biome; Settings > Units - 68 units, 16 of 49 armed units and bosses have an AI.
+
+<details><summary><b>Armed units</b> (49)</summary>
+
+- [x] `kaijubigbubble` - Hydrosphere - AI `kaijubigbubble_ai`
+- [x] `kaijubigbubble2` - Shielded Sphere - AI `kaijubigbubble2_ai`
+- [x] `kaijubigbubble2bubble` - Mini Hydrosphere - AI `kaijubigbubble2bubble_ai`
+- [x] `kaijubigbubble2missile` - Smart Missile - AI `kaijubigbubble2missile_ai`
+- [x] `kaijubigbubblebomb` - Timed Bomb - AI `kaijubigbubblebomb_ai`
+- [x] `kaijuboth` - Tidal Cannon - AI `kaijuboth_ai`
+- [ ] `kaijububble` - Kai
+- [x] `kaijububblemedium` - Kai - AI `kaijububblemedium_corner_ai`, `kaijububblemedium_side_ai`
+- [x] `kaijububblesmall` - Kai - AI `kaijububblesmall_ai`
+- [x] `kaijugiantlefty` - Tidal Destroyer - AI `kaijugiantlefty_ai`
+- [x] `kaijugrenade` - Bubble Bomber - AI `kaijugrenade_ai`
+- [x] `kaijugrenadelefty` - Bubble Bomber - AI `kaijugrenadelefty_ai`
+- [x] `kaijulefty` - Tidal Cannon - AI `kaijulefty_ai`
+- [x] `kaijuminion` - Water Serpent - AI `kaijuminion_ai`
+- [x] `kaijuringminion` - Siren - AI `kaijuringminion_ai`
+- [ ] `kaijushieldbubble`
+- [x] `kaijuspraylefty` - Tidal Cannon - AI `kaijuspraylefty_ai`
+- [x] `kaijuspraylefty2` - Tidal Cannon - AI `kaijuspraylefty2_ai`
+- [ ] `krakentempsquid` - Kraken Squidling
+- [ ] `racebossminion01` - Racer
+- [ ] `racebossminion02` - Racer
+- [ ] `raijinminion` - Holy Serpent
+- [ ] `raijinring` - Flame Disc
+- [ ] `raijinringminion` - Flame Disc
+- [ ] `raijinthunderball` - Jinn Inferno
+- [ ] `raijinthunderball2` - Jinn Inferno
+- [ ] `spiderbossblink`
+- [ ] `spiderbossfence` - White Spider
+- [ ] `spiderbossswarmer` - Dreadful Spider
+- [ ] `spiderbossswarmer2` - Hateful Spider
+- [ ] `spiderbossswarmer3` - Dutiful Spider
+- [ ] `spiderbossswarmer4` - Bashful Spider
+- [ ] `spiderbossswarmer5` - Fearful Spider
+- [ ] `spiderbossswarmer5_2` - Blissful Spider
+- [ ] `spiderbossweb1` - White Spider
+- [ ] `spiderbossweb2` - White Spider
+- [ ] `spiderbossweb3` - White Spider
+- [ ] `spiderbossweb4` - White Spider
+- [ ] `spiderbossweb5` - White Spider
+- [ ] `squidclone`
+- [ ] `thunderbossgrid` - Defence Grid
+- [ ] `thunderbossgridleader` - Defence Grid
+- [ ] `thunderbosslightningwall` - Suppressor
+- [ ] `thunderbossorb` - Defence Orb
+- [ ] `thunderbossorb2` - Defence Orb
+- [ ] `thunderbossorb3` - Defence Orb
+- [ ] `thunderbossshieldblade` - Defence Grid 2
+- [ ] `thunderbossthunderball` - Rei Plasma
+- [ ] `thunderbossthunderball2` - Rei Plasma
+
+</details>
+
+<details><summary><b>Unarmed units</b> (19)</summary>
+
+- [ ] `kaijububblemaster` - Kai
+- [ ] `kaijuDEATH` - Kai
+- [ ] `kaijuringminionleader` - Siren
+- [ ] `krakenDEATH` - Kraken
+- [ ] `racebossDEATH` - Chariot Judge
+- [ ] `raijinDEATH` - Jinn
+- [ ] `raijinringmaster` - Flame Disc
+- [ ] `spiderbossDEATH` - White Spider
+- [ ] `spiderbossfence2` - White Spider
+- [ ] `spiderbossfencemaster` - White Spider
+- [ ] `spiderbosswebmaster1` - White Spider
+- [ ] `spiderbosswebmaster2` - White Spider
+- [ ] `spiderbosswebmaster3` - White Spider
+- [ ] `thunderbosscloud` - Rei's Storm
+- [ ] `thunderbosscloudleader` - Rei's Storm
+- [ ] `thunderbossDEATH` - Rei
+- [ ] `thunderbossorbmaster` - Defence Orb
+- [ ] `thunderbossshieldbladeleader` - Defence Grid 2
+- [ ] `treasureshiptreasure`
+
+</details>
+
+## Leftover: Daily quests
+
+units in no dungeon and no biome; Settings > Units - 86 units, 2 of 59 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [ ] `DQ_KS_23MID_whalesharkDEATH` - Jumbo Whale Shark
+
+<details><summary><b>Armed units</b> (58)</summary>
+
 - [ ] `DQ_CS_11LOW_deer` - Mecha-Moose
 - [ ] `DQ_CS_12LOW_ninjaA` - Bomb Cat
 - [ ] `DQ_CS_12LOW_ninjaAgrenade` - Bomb Cat
@@ -1340,160 +1485,102 @@ summons, bullets, mines, allied turrets, tests and leftovers; the long lists are
 - [ ] `DQ_SP_5XHMT_mine_snakemancersnake03` - Spark Snake
 - [ ] `DQ_SP_5XHMT_mine_thumper` - Thumper
 - [ ] `DQ_SP_5XHMT_mine_thumpernavi` - Thumperling
-- [ ] `dragonbabyfireball` - Guard Beast
-- [ ] `dragonmamafireball` - Guard Lion
-- [ ] `dragonsnake02_2` - Poison God Engine
-- [ ] `dragonsnake03` - Poison God
-- [ ] `dragonsnake03_inv`
-- [ ] `dragonsnake03_inv_big` - Poison God
-- [ ] `dragonsnakeminion03` - Snake Servant
-- [ ] `drifter`
-- [ ] `electricbeltA`
-- [ ] `electricbeltA_start_4`
-- [ ] `electricbeltA_start_8`
-- [ ] `electricbeltA_T10`
-- [ ] `electricbeltA_T10_start_4`
-- [ ] `electricbeltB`
-- [ ] `electricbeltB_start_4`
-- [ ] `electricbeltB_start_8`
-- [ ] `electricbeltB_T10`
-- [ ] `electricbeltB_T10_start_6`
-- [ ] `electricfenceA`
-- [ ] `electricfenceA_NW`
-- [ ] `electricfenceB`
-- [ ] `electricfenceB_NW`
-- [ ] `electricfenceC`
-- [ ] `electricfenceC_NW`
-- [ ] `electricfenceD`
-- [ ] `electricfenceD_NW`
-- [x] `escortgrunt1fat` - Steel Borer - AI `escortgrunt_strafe_ai`
-- [ ] `escortlasergate` - Laser Gate
-- [ ] `evo3fireball` - Monstrous Orphan
-- [ ] `explodertemplate`
-- [ ] `fireeye` - Flame Thrower
-- [x] `flakblimp2exploder` - Brother Bomber - AI `flakblimp2exploder_ai`
-- [x] `flakbossexploder` - Robo Bomber - AI `flakbossexploder_ai`
-- [ ] `ghostshipghost1` - Ghost
-- [ ] `hammerplanet2_hammer` - Crowd Control II
-- [ ] `hammerplanet_hammer` - Crowd Control
-- [ ] `healattacker` - Water Base
-- [ ] `healbase` - Water Base
-- [ ] `healdrone` - Water Base
-- [ ] `healleader` - Water Base
-- [ ] `heatventAC`
-- [ ] `heatventalways`
-- [ ] `heatventBD`
-- [ ] `homingbombboom` - Stored Bomb
-- [ ] `hypnotistClone` - Lobbyist
-- [ ] `hypnotistClone2` - Lobbyist
-- [ ] `icebossicicles` - The Frozen Horror
-- [ ] `icebossicicles2` - The Frozen Horror
-- [ ] `icebosssnake` - Fresh Frost Serpent Hatchling
-- [ ] `icebosssnowflakespike` - The Frozen Horror
-- [ ] `icebosssnowflakespike2` - The Frozen Horror
-- [ ] `icebosssnowflakespike2short` - The Frozen Horror
-- [ ] `icecrystalC`
-- [ ] `icecrystalD`
-- [ ] `ikaruga` - Ikaruga
-- [ ] `ikarugaMinion` - Ikaruga Minion
-- [ ] `jesterchest`
-- [ ] `jestermissile2`
-- [ ] `jestermissilelaser`
-- [x] `kaijubigbubble` - Hydrosphere - AI `kaijubigbubble_ai`
-- [x] `kaijubigbubble2` - Shielded Sphere - AI `kaijubigbubble2_ai`
-- [x] `kaijubigbubble2bubble` - Mini Hydrosphere - AI `kaijubigbubble2bubble_ai`
-- [x] `kaijubigbubble2missile` - Smart Missile - AI `kaijubigbubble2missile_ai`
-- [x] `kaijubigbubblebomb` - Timed Bomb - AI `kaijubigbubblebomb_ai`
-- [x] `kaijuboth` - Tidal Cannon - AI `kaijuboth_ai`
-- [ ] `kaijububble` - Kai
-- [x] `kaijububblemedium` - Kai - AI `kaijububblemedium_corner_ai`, `kaijububblemedium_side_ai`
-- [x] `kaijububblesmall` - Kai - AI `kaijububblesmall_ai`
-- [x] `kaijugiantlefty` - Tidal Destroyer - AI `kaijugiantlefty_ai`
-- [x] `kaijugrenade` - Bubble Bomber - AI `kaijugrenade_ai`
-- [x] `kaijugrenadelefty` - Bubble Bomber - AI `kaijugrenadelefty_ai`
-- [x] `kaijulefty` - Tidal Cannon - AI `kaijulefty_ai`
-- [x] `kaijuminion` - Water Serpent - AI `kaijuminion_ai`
-- [x] `kaijuringminion` - Siren - AI `kaijuringminion_ai`
-- [ ] `kaijushieldbubble`
-- [x] `kaijuspraylefty` - Tidal Cannon - AI `kaijuspraylefty_ai`
-- [x] `kaijuspraylefty2` - Tidal Cannon - AI `kaijuspraylefty2_ai`
-- [ ] `krakentempsquid` - Kraken Squidling
-- [ ] `lasergatediagonal1` - Laser Gate
-- [ ] `lasergatediagonal2` - Laser Gate
-- [ ] `lasergateNS` - Laser Gate
-- [ ] `laserpointer_N`
-- [ ] `laserpointer_S`
-- [ ] `laserspinner_CCW_E`
-- [ ] `laserspinner_CCW_S`
-- [ ] `laserspinner_CCW_W`
-- [ ] `laserspinner_CW_E`
-- [ ] `laserspinner_CW_S`
-- [ ] `laserspinner_CW_W`
-- [ ] `lion_3Bclone` - Royal Guard Lion
-- [ ] `lioncub_3Bclone` - Royal Guard Lion Cub
-- [ ] `lioncubfireball`
-- [ ] `lioncubfireball_3Bclone` - Royal Guard Lion
-- [ ] `lionfireball`
-- [ ] `lionfireball_3Bclone` - Royal Guard Lion Cub
-- [ ] `magnetbeltA` - Poison Belt
-- [ ] `magnetbeltA_alt` - Poison Belt
-- [ ] `magnetbeltB` - Poison Belt
-- [ ] `magnetbeltB_alt` - Poison Belt
-- [ ] `magnetbeltP_alt_E` - Poison Belt
-- [ ] `magnetbeltP_alt_N` - Poison Belt
-- [ ] `magnetbeltP_alt_S` - Poison Belt
-- [ ] `magnetbeltP_alt_W` - Poison Belt
-- [ ] `magnetbeltP_E` - Poison Belt
-- [ ] `magnetbeltP_W` - Poison Belt
-- [ ] `marksman_magicbullet`
-- [ ] `meowza2_frost_1_2` - Godleader Meowza
-- [ ] `meowza2_frost_2_2` - Godleader Meowza
-- [ ] `meowza2_infinity_1` - Godleader Meowza
-- [ ] `meowza2_shine` - Godleader Meowza
-- [ ] `meowzaB2` - Godleader Meowza
-- [ ] `meowzaC1m2` - Godleader Meowza
-- [ ] `meowzanuke1m2` - Godleader Meowza
-- [x] `minelayergrenade` - Waste Bomb - AI `minelayergrenade_ai`
-- [ ] `molehead`
-- [ ] `molering`
-- [x] `ninjaAgrenade` - Bomb Kitten Grenade - AI `ninjaagrenade_ai`
-- [ ] `ninjagrenade` - Secret Police
-- [ ] `ninjaleadergrenade`
-- [ ] `octotriguard`
-- [ ] `orbitersolo`
-- [ ] `orbitroid_minionmaster`
-- [ ] `orbitroidhopper`
-- [ ] `pacifist` - Gate Guardian
-- [ ] `pacifistgate` - Gate Guardian
-- [ ] `pacifisthunter` - Gate Guard
-- [ ] `pacifistleader` - Gate Guardian
-- [ ] `pacifistsnakebody` - Gate Snake
-- [ ] `pacifistsnakeleader` - Gate Snake
-- [ ] `poisonventB`
-- [ ] `poisonventD`
-- [ ] `racebossminion01` - Racer
-- [ ] `racebossminion02` - Racer
-- [ ] `racehunter` - Race Meddler
-- [ ] `racehunter2` - Race Meddler
-- [ ] `racetrack` - Slave Chariot
-- [ ] `racetracktail` - Slave Chariot
-- [ ] `raijinminion` - Holy Serpent
-- [ ] `raijinring` - Flame Disc
-- [ ] `raijinringminion` - Flame Disc
-- [ ] `raijinthunderball` - Jinn Inferno
-- [ ] `raijinthunderball2` - Jinn Inferno
-- [ ] `raildocB` - Blood Nurse
-- [ ] `raildocBmini` - Nurse
-- [ ] `raildocbolt`
-- [ ] `raildocC` - Blood Nurse
-- [ ] `raildocCmini` - Nurse
-- [ ] `ring`
-- [ ] `ringtailleader`
-- [ ] `robomineshieldgrenade`
-- [ ] `robotowerlaser`
-- [ ] `roftest`
-- [ ] `sentinellaser` - Sentinel
-- [ ] `shieldswarm`
+
+</details>
+
+<details><summary><b>Walls and scenery</b> (5)</summary>
+
+- [ ] `DQ_SP_2XMID_gasstation_wallgate`
+- [ ] `DQ_SP_5XHMT_heist_hackdoorchain_wallgate` - Locked Door
+- [ ] `DQ_SP_5XHMT_mine_avalancheparent_destructiblewall` - Avalanche Worm
+- [ ] `DQ_SP_5XHMT_mine_keystone_destructiblewall` - Keystone
+- [ ] `DQ_SP_5XHMT_mine_rock_destructiblewall` - Rock
+
+</details>
+
+<details><summary><b>Unarmed units</b> (22)</summary>
+
+- [ ] `DQ_CS_21MID_minelayer` - Greater Pooper
+- [ ] `DQ_CS_22MID_loot` - Soul Collector
+- [ ] `DQ_CS_22MID_master` - Suspicious Location
+- [ ] `DQ_CS_22MID_wraithtrap` - Soul Collector
+- [ ] `DQ_CS_31HGH_angel2master` - Mecha-Angel Squadron
+- [ ] `DQ_CS_32HGH_sweeperminionmaster` - Eradicator
+- [ ] `DQ_KS_21MID_dogturret` - Broken Turret
+- [ ] `DQ_KS_21MID_master` - Mission Beacon
+- [ ] `DQ_KS_21MID_reward` - Reward
+- [ ] `DQ_KS_23MID_whalesharkANGRY` - Jumbo Whale Shark
+- [ ] `DQ_KS_23MID_whalesharkANGRY2` - Jumbo Whale Shark
+- [ ] `DQ_KS_33HGH_snipermaster` - Disciple of Bast
+- [ ] `DQ_SP_2XMID_gasstation_command` - Fuel Station Command
+- [ ] `DQ_SP_2XMID_gasstation_commandDEATH` - Fuel Station Command
+- [ ] `DQ_SP_2XMID_gasstation_gastank` - Fuel Tank
+- [ ] `DQ_SP_5XHMT_heist_barracks` - Bank Barracks
+- [ ] `DQ_SP_5XHMT_heist_hackconsole` - Lock Console
+- [ ] `DQ_SP_5XHMT_heist_hackdoorchainsignal` - Locked Door
+- [ ] `DQ_SP_5XHMT_heist_treasure` - Coin Cache
+- [ ] `DQ_SP_5XHMT_mine_avalanchesignal` - Avalanche Worm
+- [ ] `DQ_SP_5XHMT_mine_snakemancersnake01neck` - Spark Snake
+- [ ] `DQ_SP_5XHMT_mine_treasure` - Buried Treasure
+
+</details>
+
+## Leftover: Special missions
+
+units in no dungeon and no biome; Settings > Units - 36 units, 0 of 4 armed units and bosses have an AI.
+
+<details><summary><b>Armed units</b> (4)</summary>
+
+- [ ] `SP_5XHMT_arena2entrance_mazerunner` - Minotaur
+- [ ] `SP_5XHMT_arena2entrance_mazerunnerbomb` - Mazer Beam
+- [ ] `SP_5XHMT_fireentrance_flamebatleader` - Converted Prisoner
+- [ ] `SP_5XHMT_iceentrance_blizzardcore` - Blizzard Generator
+
+</details>
+
+<details><summary><b>Unarmed units</b> (32)</summary>
+
+- [ ] `SP_5XHMT_arena2entrance_mazerunnerDEATH`
+- [ ] `SP_5XHMT_arena2entrance_mazerunnergoeast`
+- [ ] `SP_5XHMT_arena2entrance_mazerunnergoeast_switcher`
+- [ ] `SP_5XHMT_arena2entrance_mazerunnergonorth`
+- [ ] `SP_5XHMT_arena2entrance_mazerunnergonorth_switcher`
+- [ ] `SP_5XHMT_arena2entrance_mazerunnergosouth`
+- [ ] `SP_5XHMT_arena2entrance_mazerunnergosouth_switcher`
+- [ ] `SP_5XHMT_arena2entrance_mazerunnergowest`
+- [ ] `SP_5XHMT_arena2entrance_mazerunnergowest_switcher`
+- [ ] `SP_5XHMT_arena2entrance_thiefdungeonmaster`
+- [ ] `SP_5XHMT_arena2entrance_treasure` - Treasure
+- [ ] `SP_5XHMT_arena2entrance_treasurelocked` - Treasure
+- [ ] `SP_5XHMT_fireentrance_treasure` - Treasure
+- [ ] `SP_5XHMT_fireentrance_treasurelocked` - Treasure
+- [ ] `SP_5XHMT_iceentrance_hackdoorchain1`
+- [ ] `SP_5XHMT_iceentrance_hackdoorchain2`
+- [ ] `SP_5XHMT_iceentrance_hackdoorchain3`
+- [ ] `SP_5XHMT_iceentrance_hackdoorchain4`
+- [ ] `SP_5XHMT_iceentrance_hackdoorchainsignal1`
+- [ ] `SP_5XHMT_iceentrance_hackdoorchainsignal2`
+- [ ] `SP_5XHMT_iceentrance_hackdoorchainsignal3`
+- [ ] `SP_5XHMT_iceentrance_hackdoorchainsignal4`
+- [ ] `SP_5XHMT_iceentrance_treasure` - Treasure
+- [ ] `SP_5XHMT_iceentrance_treasurelocked` - Treasure
+- [ ] `SP_5XHMT_thiefentrance_key` - Vault Key
+- [ ] `SP_5XHMT_thiefentrance_keyspawner1`
+- [ ] `SP_5XHMT_thiefentrance_keyspawner2`
+- [ ] `SP_5XHMT_thiefentrance_keyspawner3`
+- [ ] `SP_5XHMT_thiefentrance_keyspawner4`
+- [ ] `SP_5XHMT_thiefentrance_lock` - Vault Lock
+- [ ] `SP_5XHMT_thiefentrance_treasure` - Treasure
+- [ ] `SP_5XHMT_thiefentrance_treasurelocked` - Treasure
+
+</details>
+
+## Leftover: Sky bosses
+
+units in no dungeon and no biome; Settings > Units - 44 units, 0 of 12 armed units and bosses have an AI.
+
+<details><summary><b>Armed units</b> (12)</summary>
+
 - [ ] `sky_boss1` - Gunrunner
 - [ ] `sky_boss1_turret` - Stasis Coil
 - [ ] `sky_boss2` - Zoner
@@ -1506,159 +1593,251 @@ summons, bullets, mines, allied turrets, tests and leftovers; the long lists are
 - [ ] `sky_boss6_spirit` - Summoned
 - [ ] `sky_boss7_infiltrator` - Infiltrator
 - [ ] `skyboss` - Control Unit
-- [ ] `smokebosstrainA` - High Priestess Tiffany
+
+</details>
+
+<details><summary><b>Walls and scenery</b> (1)</summary>
+
+- [ ] `sky_destructiblewall`
+
+</details>
+
+<details><summary><b>Unarmed units</b> (31)</summary>
+
+- [ ] `sky_boss1_hotspot`
+- [ ] `sky_boss2_hotspot`
+- [ ] `sky_boss3_hotspot`
+- [ ] `sky_boss3_hotspot2`
+- [ ] `sky_boss3_reticle`
+- [ ] `sky_boss4` - Bomber
+- [ ] `sky_boss4_hotspot`
+- [ ] `sky_boss5_shield`
+- [ ] `sky_boss6_spirit_controller`
+- [ ] `sky_boss7`
+- [ ] `sky_boss7_sunfoxtrap`
+- [ ] `sky_boss8` - Fixer
+- [ ] `sky_boss_markerremover`
+- [ ] `sky_capturepoint01`
+- [ ] `sky_capturepoint01_complete`
+- [ ] `sky_capturepoint02`
+- [ ] `sky_capturepoint02_complete`
+- [ ] `sky_capturepoint03`
+- [ ] `sky_capturepoint03_complete`
+- [ ] `sky_capturepoint04`
+- [ ] `sky_capturepoint04_complete`
+- [ ] `sky_capturepoint05`
+- [ ] `sky_capturepoint05_complete`
+- [ ] `sky_capturepoint_child` - Capture Point
+- [ ] `sky_capturepoint_next` - Capture Point
+- [ ] `sky_spawner_marker`
+- [ ] `sky_spawner_master`
+- [ ] `sky_spawner_spawnpoint`
+- [ ] `skybossDEATH`
+- [ ] `skydungeon_steamdropper`
+- [ ] `skydungeontreasure`
+
+</details>
+
+## Leftover: Escort missions
+
+units in no dungeon and no biome; Settings > Units - 46 units, 0 of 1 armed units and bosses have an AI.
+
+<details><summary><b>Armed units</b> (1)</summary>
+
+- [ ] `escortlasergate` - Laser Gate
+
+</details>
+
+<details><summary><b>Unarmed units</b> (45)</summary>
+
+- [ ] `escort_01_escortmission` - Goose
+- [ ] `escort_01_escortmissionDEATH` - Goose
+- [ ] `escort_01_escortmissionOUCH`
+- [ ] `escort_01_goal` - Destination
+- [ ] `escort_01_master` - Mobile Bird Com Tower
+- [ ] `escort_01_missile` - Missile
+- [ ] `escort_01_missilespawner` - Missile
+- [ ] `escort_01_reward` - Reward
+- [ ] `escort_01_startbutton` - Mission Beacon
+- [ ] `escort_02_escortmission` - Goose
+- [ ] `escort_02_escortmissionDEATH` - Goose
+- [ ] `escort_02_escortmissionOUCH`
+- [ ] `escort_02_goal` - Destination
+- [ ] `escort_02_master` - Mobile Bird Com Tower
+- [ ] `escort_02_missile` - Missile
+- [ ] `escort_02_missilespawner` - Missile
+- [ ] `escort_02_reward` - Reward
+- [ ] `escort_02_startbutton` - Mission Beacon
+- [ ] `escort_03_escortmission` - Goose
+- [ ] `escort_03_escortmissionDEATH` - Goose
+- [ ] `escort_03_escortmissionOUCH`
+- [ ] `escort_03_goal` - Destination
+- [ ] `escort_03_master` - Mobile Bird Com Tower
+- [ ] `escort_03_missile` - Missile
+- [ ] `escort_03_missilespawner` - Missile
+- [ ] `escort_03_reward` - Reward
+- [ ] `escort_03_startbutton` - Mission Beacon
+- [ ] `escort_milestone1_spawner`
+- [ ] `escort_milestone2_spawner`
+- [ ] `escort_milestone3_spawner`
+- [ ] `escortblank`
+- [ ] `escortbombspawner` - Magnet Bomb
+- [ ] `escortbossstopper`
+- [ ] `escortevilorbmaster` - Buried Guardian
+- [ ] `escortfastforward`
+- [ ] `escortfleetspawner`
+- [ ] `escortfleetspawner2`
+- [ ] `escortgoliathmasterleft` - Deep Leviathan
+- [ ] `escortgoliathmasterright` - Deep Leviathan
+- [ ] `escortgrunt3spawner`
+- [ ] `escortspotter1spawner`
+- [ ] `escortspotter2spawner`
+- [ ] `escorttrainmaster` - Stone Worm
+- [ ] `escortturretspawner` - Shock Turret
+- [ ] `escortturretstrongspawner`
+
+</details>
+
+## Leftover: Meowza
+
+units in no dungeon and no biome; Settings > Units - 15 units, 0 of 5 armed units and bosses have an AI.
+
+<details><summary><b>Armed units</b> (5)</summary>
+
+- [ ] `meowza2_frost_1_2` - Godleader Meowza
+- [ ] `meowza2_frost_2_2` - Godleader Meowza
+- [ ] `meowza2_shine` - Godleader Meowza
+- [ ] `meowzaC1m2` - Godleader Meowza
+- [ ] `meowzanuke1m2` - Godleader Meowza
+
+</details>
+
+<details><summary><b>Unarmed units</b> (10)</summary>
+
+- [ ] `meowza2_animationtest`
+- [ ] `meowza2_chaser` - Godleader Meowza
+- [ ] `meowza2_frost_2` - Godleader Meowza
+- [ ] `meowza2_silence`
+- [ ] `meowza2_silence2`
+- [ ] `meowza2_steamdropper` - Steam Drop
+- [ ] `meowzaDeath3BrothersPortal`
+- [ ] `meowzaDeathPortal`
+- [ ] `meowzahealthnode2` - Spirit Vessel of Meowza
+- [ ] `meowzanukeminion`
+
+</details>
+
+## Leftover: Combat Sim
+
+units in no dungeon and no biome; Settings > Units - 15 units, 0 of 1 armed units and bosses have an AI.
+
+<details><summary><b>Armed units</b> (1)</summary>
+
+- [ ] `sunfoxbig_combatsim`
+
+</details>
+
+<details><summary><b>Unarmed units</b> (14)</summary>
+
+- [ ] `blizzardcore_combatsim`
+- [ ] `blizzardcore_combatsim_spawner`
+- [ ] `combatsim_floor_art`
+- [ ] `combatsim_floor_art_spawner`
+- [ ] `combatsim_master` - Combat Simulator
+- [ ] `combatsim_master_startbutton` - Start Beacon
+- [ ] `combatsim_spawner_boss`
+- [ ] `combatsim_spawner_harasser`
+- [ ] `combatsim_spawner_heavy`
+- [ ] `combatsim_spawner_leader`
+- [ ] `combatsim_spawner_miniboss`
+- [ ] `combatsim_spawner_minion`
+- [ ] `sneezymaster_combatsim`
+- [ ] `sunfoxtrap3_combatsim`
+
+</details>
+
+## Leftover: Dungeon extras
+
+units in no dungeon and no biome; Settings > Units - 25 units, 0 of 13 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [ ] `orbitroid_minion` - Urchin Spawn
+
+<details><summary><b>Armed units</b> (12)</summary>
+
+- [ ] `arena2ballnchainminion` - Chains
+- [ ] `arena2tripodminion` - Corpse Minion
+- [ ] `arenaswarminstant`
+- [ ] `arenaturret` - Arena Turret
+- [ ] `fireeye` - Flame Thrower
+- [ ] `orbitroidhopper`
 - [ ] `sneezyforce1` - Robo Squadron I
 - [ ] `sneezyforce2` - Robo Squadron II
 - [ ] `sneezyforce3` - Robo Squadron III
-- [ ] `SP_5XHMT_arena2entrance_mazerunner` - Minotaur
-- [ ] `SP_5XHMT_arena2entrance_mazerunnerbomb` - Mazer Beam
-- [ ] `SP_5XHMT_fireentrance_flamebatleader` - Converted Prisoner
-- [ ] `SP_5XHMT_iceentrance_blizzardcore` - Blizzard Generator
-- [ ] `spiderbossblink`
-- [ ] `spiderbossfence` - White Spider
-- [ ] `spiderbossswarmer` - Dreadful Spider
-- [ ] `spiderbossswarmer2` - Hateful Spider
-- [ ] `spiderbossswarmer3` - Dutiful Spider
-- [ ] `spiderbossswarmer4` - Bashful Spider
-- [ ] `spiderbossswarmer5` - Fearful Spider
-- [ ] `spiderbossswarmer5_2` - Blissful Spider
-- [ ] `spiderbossweb1` - White Spider
-- [ ] `spiderbossweb2` - White Spider
-- [ ] `spiderbossweb3` - White Spider
-- [ ] `spiderbossweb4` - White Spider
-- [ ] `spiderbossweb5` - White Spider
-- [ ] `sprinkleschest` - Bribes
-- [ ] `squidclone`
-- [ ] `summoner3` - Breeder Class III
-- [ ] `summonercentipede02` - The Conjoined
-- [ ] `summonercentipede03` - The Conjoined
-- [ ] `sunfoxbig_combatsim`
-- [x] `tailtrain01` - Shield Convoy - AI `world_formation_turret`
-- [ ] `tankmine` - Dogmine
-- [ ] `tankmissile` - Dog Missile
 - [ ] `temple_iceball`
 - [ ] `templemonk2attack` - Claw Guardian
-- [ ] `teslaclonelaser` - Shock Doc
-- [ ] `teslaeyelaser`
-- [ ] `teslaeyelaser2`
-- [ ] `teslaeyelaser3`
-- [ ] `teslahqlaser` - Temple of Ra
-- [ ] `teslahqlaser2` - Temple of Ra
-- [ ] `teslatower` - Tower of Ra
-- [ ] `teslatowercannon` - Minion of Ra
-- [ ] `teslatowercannon_hq` - Minion of Ra
-- [ ] `teslatowercannon_noparent` - Minion of Ra
-- [ ] `teslatowerlaser` - Tower of Ra
 - [ ] `thiefguard2` - Immortal Guard
-- [ ] `thunderbeam` - Transimitter
-- [ ] `thunderbolt` - Rei's Lightning
-- [ ] `thunderboltmini` - Rei's Lightning
-- [ ] `thunderbossgrid` - Defence Grid
-- [ ] `thunderbossgridleader` - Defence Grid
-- [ ] `thunderbosslightningwall` - Suppressor
-- [ ] `thunderbossorb` - Defence Orb
-- [ ] `thunderbossorb2` - Defence Orb
-- [ ] `thunderbossorb3` - Defence Orb
-- [ ] `thunderbossshieldblade` - Defence Grid 2
-- [ ] `thunderbossthunderball` - Rei Plasma
-- [ ] `thunderbossthunderball2` - Rei Plasma
-- [ ] `thunderminion` - Rei
-- [ ] `thunderminion2` - Rei
-- [ ] `turretleader` - Altar of Death
-- [ ] `wallsnake3` - Containment Barrier
-- [ ] `wasp` - Wasp
-- [ ] `waspbaby` - Baby Wasp
-- [ ] `waterzoneA`
-- [ ] `waterzoneB`
-- [ ] `waterzoneC`
-- [ ] `waterzoneD`
-- [ ] `wavemaker` - Grater
-- [ ] `wavemaker4_T10_inv`
-- [ ] `wavemakerN_inv` - Greater Grater
-- [ ] `wavemakerN_T10_inv`
-- [ ] `wavemakerW_inv` - Greater Grater
-- [ ] `wavemakerW_T10_inv`
 
 </details>
 
-<details><summary><b>Walls and scenery</b> (14)</summary>
+<details><summary><b>Unarmed units</b> (12)</summary>
 
-- [ ] `arena2_destructiblewall2`
-- [ ] `bigspiraldestroyablewall`
-- [ ] `bigspiralindestructiblewall`
-- [ ] `DQ_SP_2XMID_gasstation_wallgate`
-- [ ] `DQ_SP_5XHMT_heist_hackdoorchain_wallgate` - Locked Door
-- [ ] `DQ_SP_5XHMT_mine_avalancheparent_destructiblewall` - Avalanche Worm
-- [ ] `DQ_SP_5XHMT_mine_keystone_destructiblewall` - Keystone
-- [ ] `DQ_SP_5XHMT_mine_rock_destructiblewall` - Rock
-- [ ] `fairygate`
-- [ ] `sky_destructiblewall`
-- [ ] `wallgate`
-- [ ] `wallgate2`
-- [ ] `wallgate_roomclear`
-- [ ] `wallgate_roomclear_visible`
-
-</details>
-
-<details><summary><b>Unarmed units</b> (554)</summary>
-
-- [ ] `3brothersmaster` - Three Brothers
-- [ ] `9star1`
-- [ ] `allyanchor`
-- [ ] `allymine` - Aerial Mine
-- [ ] `allymine1` - Aerial Mine
-- [ ] `allymine10` - Aerial Mine
-- [ ] `allymine2` - Aerial Mine
-- [ ] `allymine3` - Aerial Mine
-- [ ] `allymine4` - Aerial Mine
-- [ ] `allymine5` - Aerial Mine
-- [ ] `allymine6` - Aerial Mine
-- [ ] `allymine7` - Aerial Mine
-- [ ] `allymine8` - Aerial Mine
-- [ ] `allymine9` - Aerial Mine
-- [ ] `allymine_spec`
-- [ ] `ambushenemyspawner_blocker0_3`
-- [ ] `ambushenemyspawner_mage`
-- [ ] `ambushenemyspawner_nova1`
-- [ ] `ambushenemyspawner_spaceturret`
-- [ ] `ambushenemyspawner_sunfoxleaderchill`
-- [ ] `ambushenemyspawner_sunfoxtrap1_4`
-- [ ] `ambushenemyspawner_sunfoxtrap5_8`
-- [ ] `ambushgatespawner`
-- [ ] `ambushmaster`
-- [ ] `arena2ballnchainsleeping`
-- [ ] `arena2master` - Arena Master
-- [ ] `arena2masterbaby` - Arena Master
-- [ ] `arena2spotterspawner` - Arena Master
-- [ ] `arena2wave_harassers_1` - Arena Master
-- [ ] `arena2wave_harassers_2` - Arena Master
-- [ ] `arena2wave_harassers_3` - Arena Master
-- [ ] `arena2wave_swarm_1` - Arena Master
-- [ ] `arena2wave_swarm_2` - Arena Master
-- [ ] `arena2wave_swarm_3` - Arena Master
-- [ ] `arenacubeminispawner`
-- [ ] `arenacubenodemaster`
-- [ ] `arenacubenodemaster2`
-- [ ] `arenacubenodemaster3`
-- [ ] `arenamaster` - (invisible master unit)
-- [ ] `arenamasterbaby` - Lord of the Arena
 - [ ] `arenaswarminstantleader` - Drop Ship
-- [ ] `arenaswarminstantleader2` - Drop Ship
-- [ ] `arenaswarminstantleader3` - Drop Ship
-- [ ] `arenaswarminstantleader4` - Drop Ship
-- [ ] `arenaswarmspawner`
-- [ ] `arenawave_harassers_1`
-- [ ] `arenawave_harassers_2`
-- [ ] `arenawave_harassers_3`
-- [ ] `arenawave_swarm_1`
-- [ ] `arenawave_swarm_2`
-- [ ] `arenawave_swarm_3`
-- [ ] `avatarbattlemechmaster`
-- [ ] `avatarcannonmarkerhandler`
+- [ ] `snakeegg4` - Egg
+- [ ] `snakeeggNW` - Egg
+- [ ] `snakeeggSW` - Egg
+- [ ] `snaketurretshield`
+- [ ] `snaketurretshield2`
+- [ ] `sneezyblackbox` - Mysterious Black Box
+- [ ] `temple_altar_heal`
+- [ ] `thiefidol1_key`
+- [ ] `thiefidol2_key`
+- [ ] `thiefidol3_key`
+- [ ] `thiefkey_old`
+
+</details>
+
+## Leftover: Wrecks
+
+units in no dungeon and no biome; Settings > Units - 15 units, 0 of 1 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [ ] `orbitroidDEATH`
+
+<details><summary><b>Unarmed units</b> (14)</summary>
+
 - [ ] `berserkerDEATH` - Berserker
-- [ ] `blizzardcore_combatsim`
-- [ ] `blizzardcore_combatsim_spawner`
-- [ ] `bonesnake01neck` - Robot Snake
+- [ ] `bosstrain01DEATH` - Doctor Octo
+- [ ] `clockbossDEATH` - Time Ghost
+- [ ] `crawlerDEATH` - Fisher Crab
+- [ ] `gargantuaDEATH` - Gargantua
+- [ ] `hypnotistDEATH` - Lobbyist
+- [ ] `jesterDEATH` - Jester
+- [ ] `notraDEATH` - Doctor Notra
+- [ ] `pharaohDEATH` - Doom Scarab
+- [ ] `solarissunDEATH` - Ra Generator
+- [ ] `sprinklesDEATH` - Noble Politician
+- [ ] `tankDEATH` - Big Dog
+- [ ] `teslahqDEATH` - Temple of Ra
+- [ ] `ufoDEATH` - Ambassador
+
+</details>
+
+## Leftover: Chests and loot
+
+units in no dungeon and no biome; Settings > Units - 56 units, 0 of 2 armed units and bosses have an AI.
+
+<details><summary><b>Armed units</b> (2)</summary>
+
+- [ ] `jesterchest`
+- [ ] `sprinkleschest` - Bribes
+
+</details>
+
+<details><summary><b>Unarmed units</b> (54)</summary>
+
 - [ ] `bossarenatreasure1` - Reward
 - [ ] `bossarenatreasure10` - Reward
 - [ ] `bossarenatreasure2` - Reward
@@ -1669,18 +1848,6 @@ summons, bullets, mines, allied turrets, tests and leftovers; the long lists are
 - [ ] `bossarenatreasure7` - Reward
 - [ ] `bossarenatreasure8` - Reward
 - [ ] `bossarenatreasure9` - Reward
-- [ ] `bossdefeatmusicplayer`
-- [ ] `bosstrain01DEATH` - Doctor Octo
-- [ ] `cartspawnerE` - cartspawner
-- [ ] `cartspawnerN` - cartspawner
-- [ ] `cartspawnerS` - cartspawner
-- [ ] `cartspawnerW` - cartspawner
-- [ ] `cartstopper` - cartstopper
-- [ ] `cartwheelmaster` - cartwheelmaster
-- [ ] `cartwheelmastershort` - cartwheelmaster
-- [ ] `cartwheelmastershortspawner` - cartwheelmaster
-- [ ] `chainreaction`
-- [ ] `chainreaction2`
 - [ ] `chest1` - Treasure
 - [ ] `chest10` - Treasure
 - [ ] `chest10spawner`
@@ -1703,24 +1870,118 @@ summons, bullets, mines, allied turrets, tests and leftovers; the long lists are
 - [ ] `chest8spawner`
 - [ ] `chest9` - Treasure
 - [ ] `chest9spawner`
-- [ ] `clockbossDEATH` - Time Ghost
-- [ ] `combatsim_floor_art`
-- [ ] `combatsim_floor_art_spawner`
-- [ ] `combatsim_master` - Combat Simulator
-- [ ] `combatsim_master_startbutton` - Start Beacon
-- [ ] `combatsim_spawner_boss`
-- [ ] `combatsim_spawner_harasser`
-- [ ] `combatsim_spawner_heavy`
-- [ ] `combatsim_spawner_leader`
-- [ ] `combatsim_spawner_miniboss`
-- [ ] `combatsim_spawner_minion`
-- [ ] `compass`
-- [ ] `compass_turn_CCW`
-- [ ] `compass_turn_CCW_slow`
-- [ ] `compass_turn_CW`
-- [ ] `compass_turn_CW_slow`
-- [ ] `compassN`
-- [ ] `compassW`
+- [ ] `crawlerchestspawner` - Crab Treasure
+- [ ] `groupchest1` - Treasure
+- [ ] `groupchest10` - Treasure
+- [ ] `groupchest2` - Treasure
+- [ ] `groupchest3` - Treasure
+- [ ] `groupchest4` - Treasure
+- [ ] `groupchest5` - Treasure
+- [ ] `groupchest6` - Treasure
+- [ ] `groupchest7` - Treasure
+- [ ] `groupchest8` - Treasure
+- [ ] `groupchest9` - Treasure
+- [ ] `pacifistchest1`
+- [ ] `pacifistchest10`
+- [ ] `pacifistchest2`
+- [ ] `pacifistchest3`
+- [ ] `pacifistchest4`
+- [ ] `pacifistchest5`
+- [ ] `pacifistchest6`
+- [ ] `pacifistchest7`
+- [ ] `pacifistchest8`
+- [ ] `pacifistchest9`
+- [ ] `pacifistchesthealth`
+
+</details>
+
+## Leftover: Walls and gates
+
+units in no dungeon and no biome; Settings > Units - 15 units, 0 of 6 armed units and bosses have an AI.
+
+<details><summary><b>Armed units</b> (6)</summary>
+
+- [ ] `arenacubesmalllaserwall`
+- [ ] `lasergatediagonal1` - Laser Gate
+- [ ] `lasergatediagonal2` - Laser Gate
+- [ ] `lasergateNS` - Laser Gate
+- [ ] `pacifistgate` - Gate Guardian
+- [ ] `wallsnake3` - Containment Barrier
+
+</details>
+
+<details><summary><b>Walls and scenery</b> (8)</summary>
+
+- [ ] `arena2_destructiblewall2`
+- [ ] `bigspiraldestroyablewall`
+- [ ] `bigspiralindestructiblewall`
+- [ ] `fairygate`
+- [ ] `wallgate`
+- [ ] `wallgate2`
+- [ ] `wallgate_roomclear`
+- [ ] `wallgate_roomclear_visible`
+
+</details>
+
+<details><summary><b>Unarmed units</b> (1)</summary>
+
+- [ ] `wallsnakeleader2_noxp` - Venom Barrier
+
+</details>
+
+## Leftover: Belts and carts
+
+units in no dungeon and no biome; Settings > Units - 98 units, 0 of 38 armed units and bosses have an AI.
+
+<details><summary><b>Armed units</b> (38)</summary>
+
+- [ ] `bulletbeltchunky_all`
+- [ ] `bulletbeltchunkyE2` - Bullet Belt
+- [ ] `bulletbeltchunkyE2_T10`
+- [ ] `bulletbeltchunkyE_T10`
+- [ ] `bulletbeltchunkyN2` - Bullet Belt
+- [ ] `bulletbeltchunkyN2_T10`
+- [ ] `bulletbeltchunkyN_T10`
+- [ ] `bulletbeltchunkyS2` - Bullet Belt
+- [ ] `bulletbeltchunkyS2_T10`
+- [ ] `bulletbeltchunkyS_T10`
+- [ ] `bulletbeltchunkyW` - Bullet Belt
+- [ ] `bulletbeltchunkyW2_T10`
+- [ ] `bulletbeltchunkyW_T10`
+- [ ] `bulletbeltE`
+- [ ] `bulletbeltN`
+- [ ] `bulletbeltS`
+- [ ] `bulletbeltW`
+- [ ] `conveyorbelt_egg2`
+- [ ] `electricbeltA`
+- [ ] `electricbeltA_start_4`
+- [ ] `electricbeltA_start_8`
+- [ ] `electricbeltA_T10`
+- [ ] `electricbeltA_T10_start_4`
+- [ ] `electricbeltB`
+- [ ] `electricbeltB_start_4`
+- [ ] `electricbeltB_start_8`
+- [ ] `electricbeltB_T10`
+- [ ] `electricbeltB_T10_start_6`
+- [ ] `magnetbeltA` - Poison Belt
+- [ ] `magnetbeltA_alt` - Poison Belt
+- [ ] `magnetbeltB` - Poison Belt
+- [ ] `magnetbeltB_alt` - Poison Belt
+- [ ] `magnetbeltP_alt_E` - Poison Belt
+- [ ] `magnetbeltP_alt_N` - Poison Belt
+- [ ] `magnetbeltP_alt_S` - Poison Belt
+- [ ] `magnetbeltP_alt_W` - Poison Belt
+- [ ] `magnetbeltP_E` - Poison Belt
+- [ ] `magnetbeltP_W` - Poison Belt
+
+</details>
+
+<details><summary><b>Unarmed units</b> (60)</summary>
+
+- [ ] `cartspawnerE` - cartspawner
+- [ ] `cartspawnerW` - cartspawner
+- [ ] `cartwheelmastershort` - cartwheelmaster
+- [ ] `cartwheelmastershortspawner` - cartwheelmaster
 - [ ] `conveyorbelt_straight_E_12` - Conveyor Belt
 - [ ] `conveyorbelt_straight_E_4` - Conveyor Belt
 - [ ] `conveyorbelt_straight_E_8` - Conveyor Belt
@@ -1767,367 +2028,69 @@ summons, bullets, mines, allied turrets, tests and leftovers; the long lists are
 - [ ] `conveyorbeltZ_intersection_SW` - Conveyor Belt
 - [ ] `conveyorbeltZ_S` - Conveyor Belt
 - [ ] `conveyorbeltZ_W` - Conveyor Belt
-- [ ] `crawlerchestspawner` - Crab Treasure
-- [ ] `crawlerDEATH` - Fisher Crab
-- [ ] `DQ_CS_21MID_minelayer` - Greater Pooper
-- [ ] `DQ_CS_22MID_loot` - Soul Collector
-- [ ] `DQ_CS_22MID_master` - Suspicious Location
-- [ ] `DQ_CS_22MID_wraithtrap` - Soul Collector
-- [ ] `DQ_CS_31HGH_angel2master` - Mecha-Angel Squadron
-- [ ] `DQ_CS_32HGH_sweeperminionmaster` - Eradicator
-- [ ] `DQ_KS_21MID_dogturret` - Broken Turret
-- [ ] `DQ_KS_21MID_master` - Mission Beacon
-- [ ] `DQ_KS_21MID_reward` - Reward
-- [ ] `DQ_KS_23MID_whalesharkANGRY` - Jumbo Whale Shark
-- [ ] `DQ_KS_23MID_whalesharkANGRY2` - Jumbo Whale Shark
-- [ ] `DQ_KS_33HGH_snipermaster` - Disciple of Bast
-- [ ] `DQ_SP_2XMID_gasstation_command` - Fuel Station Command
-- [ ] `DQ_SP_2XMID_gasstation_commandDEATH` - Fuel Station Command
-- [ ] `DQ_SP_2XMID_gasstation_gastank` - Fuel Tank
-- [ ] `DQ_SP_5XHMT_heist_barracks` - Bank Barracks
-- [ ] `DQ_SP_5XHMT_heist_hackconsole` - Lock Console
-- [ ] `DQ_SP_5XHMT_heist_hackdoorchainsignal` - Locked Door
-- [ ] `DQ_SP_5XHMT_heist_treasure` - Coin Cache
-- [ ] `DQ_SP_5XHMT_mine_avalanchesignal` - Avalanche Worm
-- [ ] `DQ_SP_5XHMT_mine_snakemancersnake01neck` - Spark Snake
-- [ ] `DQ_SP_5XHMT_mine_treasure` - Buried Treasure
-- [ ] `dragonsnakemaster` - Poison God
-- [ ] `duoguardmaster` - Bast Guardian
 - [ ] `electricbeltA_end`
 - [ ] `electricbeltA_T10_end`
 - [ ] `electricbeltB_end`
 - [ ] `electricbeltB_T10_end`
-- [ ] `escort_01_escortmission` - Goose
-- [ ] `escort_01_escortmissionDEATH` - Goose
-- [ ] `escort_01_escortmissionOUCH`
-- [ ] `escort_01_goal` - Destination
-- [ ] `escort_01_master` - Mobile Bird Com Tower
-- [ ] `escort_01_missile` - Missile
-- [ ] `escort_01_missilespawner` - Missile
-- [ ] `escort_01_reward` - Reward
-- [ ] `escort_01_startbutton` - Mission Beacon
-- [ ] `escort_02_escortmission` - Goose
-- [ ] `escort_02_escortmissionDEATH` - Goose
-- [ ] `escort_02_escortmissionOUCH`
-- [ ] `escort_02_goal` - Destination
-- [ ] `escort_02_master` - Mobile Bird Com Tower
-- [ ] `escort_02_missile` - Missile
-- [ ] `escort_02_missilespawner` - Missile
-- [ ] `escort_02_reward` - Reward
-- [ ] `escort_02_startbutton` - Mission Beacon
-- [ ] `escort_03_escortmission` - Goose
-- [ ] `escort_03_escortmissionDEATH` - Goose
-- [ ] `escort_03_escortmissionOUCH`
-- [ ] `escort_03_goal` - Destination
-- [ ] `escort_03_master` - Mobile Bird Com Tower
-- [ ] `escort_03_missile` - Missile
-- [ ] `escort_03_missilespawner` - Missile
-- [ ] `escort_03_reward` - Reward
-- [ ] `escort_03_startbutton` - Mission Beacon
-- [ ] `escort_milestone1_spawner`
-- [ ] `escort_milestone2_spawner`
-- [ ] `escort_milestone3_spawner`
-- [ ] `escortblank`
-- [ ] `escortbombspawner` - Magnet Bomb
-- [ ] `escortbossstopper`
-- [ ] `escortevilorbmaster` - Buried Guardian
-- [ ] `escortfastforward`
-- [ ] `escortfleetspawner`
-- [ ] `escortfleetspawner2`
-- [ ] `escortgoliathmasterleft` - Deep Leviathan
-- [ ] `escortgoliathmasterright` - Deep Leviathan
-- [ ] `escortgrunt3spawner`
-- [ ] `escortspotter1spawner`
-- [ ] `escortspotter2spawner`
-- [ ] `escorttrainmaster` - Stone Worm
-- [ ] `escortturretpillar`
-- [ ] `escortturretspawner` - Shock Turret
-- [ ] `escortturretstrongspawner`
-- [ ] `fairy`
-- [ ] `fairyfountain`
-- [ ] `fivestarleadertest`
-- [ ] `fivestartest`
-- [ ] `fivestartestrotate`
-- [ ] `forcecapture`
-- [ ] `gargantuaDEATH` - Gargantua
-- [ ] `groupchest1` - Treasure
-- [ ] `groupchest10` - Treasure
-- [ ] `groupchest2` - Treasure
-- [ ] `groupchest3` - Treasure
-- [ ] `groupchest4` - Treasure
-- [ ] `groupchest5` - Treasure
-- [ ] `groupchest6` - Treasure
-- [ ] `groupchest7` - Treasure
-- [ ] `groupchest8` - Treasure
-- [ ] `groupchest9` - Treasure
-- [ ] `hallwayturretcontroller`
-- [ ] `highmountaingrunt_controller` - City Guard
-- [ ] `hypnotistDEATH` - Lobbyist
-- [ ] `icebossnodemaster`
-- [ ] `icebosssnakeegg` - Fresh Frost Serpent Hatchling
-- [ ] `jesterDEATH` - Jester
-- [ ] `jestermissile`
-- [ ] `kaijububblemaster` - Kai
-- [ ] `kaijuDEATH` - Kai
-- [ ] `kaijuringminionleader` - Siren
-- [ ] `killfamtestchild`
-- [ ] `killfamtestparent`
-- [ ] `krakenDEATH` - Kraken
-- [ ] `lasergridspawner` - Laser Grid
-- [ ] `lasergridspawner2`
-- [ ] `lavapillarmaster`
-- [ ] `lavapillarmaster2`
-- [ ] `lavapillarmaster_30seconddelay`
 - [ ] `magnetbeltA_end` - Poison Belt
 - [ ] `magnetbeltA_start` - Poison Belt
 - [ ] `magnetbeltB_end` - Poison Belt
 - [ ] `magnetbeltB_start` - Poison Belt
 - [ ] `magnetbeltP_end` - Poison Belt
 - [ ] `magnetbeltP_start` - Poison Belt
-- [ ] `meatshield` - Meatshield
-- [ ] `meatshieldbig` - Big Meatshield
-- [ ] `meowza2_animationtest`
-- [ ] `meowza2_chaser` - Godleader Meowza
-- [ ] `meowza2_claw_1` - Godleader Meowza
-- [ ] `meowza2_frost_2` - Godleader Meowza
-- [ ] `meowza2_hunter_spawner`
-- [ ] `meowza2_lasereyegrid_1` - Godleader Meowza
-- [ ] `meowza2_lasereyegrid_2` - Godleader Meowza
-- [ ] `meowza2_nukestorm` - Godleader Meowza
-- [ ] `meowza2_orochi_1` - Godleader Meowza
-- [ ] `meowza2_silence`
-- [ ] `meowza2_silence2`
-- [ ] `meowza2_steamdropper` - Steam Drop
-- [ ] `meowza2spawner`
-- [ ] `meowzaB1` - Godleader Meowza
-- [ ] `meowzaC1` - Godleader Meowza
-- [ ] `meowzaC2` - Godleader Meowza
-- [ ] `meowzaD2` - Godleader Meowza
-- [ ] `meowzaDeath3BrothersPortal`
-- [ ] `meowzaDeathPortal`
-- [ ] `meowzafinallaserminion` - Godleader Meowza
-- [ ] `meowzahealthleader2` - Godleader Meowza
-- [ ] `meowzahealthnode2` - Spirit Vessel of Meowza
-- [ ] `meowzahurtsnakespawner` - Godleader Meowza
-- [ ] `meowzanuke1` - Godleader Meowza
-- [ ] `meowzanukeminion`
-- [ ] `meowzaportalmaker`
-- [ ] `meowzastardogspawner1` - Hound of Meowza
-- [ ] `meowzastardogspawner2` - Hound of Meowza
-- [ ] `missionbeacon` - Mission Beacon
-- [ ] `mole`
-- [ ] `moleringparent`
-- [ ] `notraDEATH` - Doctor Notra
-- [ ] `octotriguardleader` - Gazer
-- [ ] `orbitermaster` - Cat Eye
-- [ ] `orbitermaster2` - Cat Eye
-- [ ] `orbitroid_entrance` - Mysterious Spiky Box
-- [ ] `orbitroid_spawner`
-- [ ] `pacifist_healthdropper`
-- [ ] `pacifistchest1`
-- [ ] `pacifistchest10`
-- [ ] `pacifistchest2`
-- [ ] `pacifistchest3`
-- [ ] `pacifistchest4`
-- [ ] `pacifistchest5`
-- [ ] `pacifistchest6`
-- [ ] `pacifistchest7`
-- [ ] `pacifistchest8`
-- [ ] `pacifistchest9`
-- [ ] `pacifistchesthealth`
-- [ ] `pharaohDEATH` - Doom Scarab
-- [ ] `pharaohsignal1`
-- [ ] `pharaohsignal2`
-- [ ] `pharaohsignal3`
-- [ ] `pharaohsignal4`
-- [ ] `prisonescapeeleader`
-- [x] `pufferfishpre` - Pufferfish - AI `puffer_small`
-- [ ] `racebossDEATH` - Chariot Judge
-- [ ] `racetracksignal` - Slave Chariot
-- [ ] `raijinDEATH` - Jinn
-- [ ] `raijinringmaster` - Flame Disc
-- [ ] `raildoc_patient_help`
-- [ ] `raildocA_master`
-- [ ] `raildocA_node_1`
-- [ ] `raildocA_node_10`
-- [ ] `raildocA_node_2`
-- [ ] `raildocA_node_3`
-- [ ] `raildocA_node_4`
-- [ ] `raildocA_node_5`
-- [ ] `raildocA_node_6`
-- [ ] `raildocA_node_7`
-- [ ] `raildocA_node_8`
-- [ ] `raildocA_node_9`
-- [ ] `raildocB_master`
-- [ ] `raildocB_node_1`
-- [ ] `raildocB_node_10`
-- [ ] `raildocB_node_2`
-- [ ] `raildocB_node_3`
-- [ ] `raildocB_node_4`
-- [ ] `raildocB_node_5`
-- [ ] `raildocB_node_6`
-- [ ] `raildocB_node_7`
-- [ ] `raildocB_node_8`
-- [ ] `raildocB_node_9`
-- [ ] `raildocC_master`
-- [ ] `raildocC_node_1`
-- [ ] `raildocC_node_10`
-- [ ] `raildocC_node_2`
-- [ ] `raildocC_node_3`
-- [ ] `raildocC_node_4`
-- [ ] `raildocC_node_5`
-- [ ] `raildocC_node_6`
-- [ ] `raildocC_node_7`
-- [ ] `raildocC_node_8`
-- [ ] `raildocC_node_9`
-- [ ] `rebelcitybeacon` - Mission Beacon
-- [ ] `ringtail`
-- [ ] `riotguardleader2`
-- [ ] `shieldswarmspawner`
-- [ ] `sky_boss1_hotspot`
-- [ ] `sky_boss2_hotspot`
-- [ ] `sky_boss3_hotspot`
-- [ ] `sky_boss3_hotspot2`
-- [ ] `sky_boss3_reticle`
-- [ ] `sky_boss4` - Bomber
-- [ ] `sky_boss4_hotspot`
-- [ ] `sky_boss5_shield`
-- [ ] `sky_boss6_spirit_controller`
-- [ ] `sky_boss7`
-- [ ] `sky_boss7_sunfoxtrap`
-- [ ] `sky_boss8` - Fixer
-- [ ] `sky_boss_markerremover`
-- [ ] `sky_capturepoint01`
-- [ ] `sky_capturepoint01_complete`
-- [ ] `sky_capturepoint02`
-- [ ] `sky_capturepoint02_complete`
-- [ ] `sky_capturepoint03`
-- [ ] `sky_capturepoint03_complete`
-- [ ] `sky_capturepoint04`
-- [ ] `sky_capturepoint04_complete`
-- [ ] `sky_capturepoint05`
-- [ ] `sky_capturepoint05_complete`
-- [ ] `sky_capturepoint_child` - Capture Point
-- [ ] `sky_capturepoint_next` - Capture Point
-- [ ] `sky_spawner_marker`
-- [ ] `sky_spawner_master`
-- [ ] `sky_spawner_spawnpoint`
-- [ ] `skybossDEATH`
-- [ ] `skydungeon_steamdropper`
-- [ ] `skydungeontreasure`
-- [ ] `smokebossmarker` - High Priestess Tiffany
-- [ ] `snakeegg4` - Egg
-- [ ] `snakeeggNW` - Egg
-- [ ] `snakeeggSW` - Egg
-- [ ] `snaketurretshield`
-- [ ] `snaketurretshield2`
-- [ ] `sneezyblackbox` - Mysterious Black Box
-- [ ] `sneezymaster` - SN-Z
-- [ ] `sneezymaster_combatsim`
-- [ ] `solarisplanetmaster`
-- [ ] `solarisplanetmaster2`
-- [ ] `solarisringleader` - Ra Generator
-- [ ] `solarisringleader2`
-- [ ] `solarissunDEATH` - Ra Generator
-- [ ] `SP_5XHMT_arena2entrance_mazerunnerDEATH`
-- [ ] `SP_5XHMT_arena2entrance_mazerunnergoeast`
-- [ ] `SP_5XHMT_arena2entrance_mazerunnergoeast_switcher`
-- [ ] `SP_5XHMT_arena2entrance_mazerunnergonorth`
-- [ ] `SP_5XHMT_arena2entrance_mazerunnergonorth_switcher`
-- [ ] `SP_5XHMT_arena2entrance_mazerunnergosouth`
-- [ ] `SP_5XHMT_arena2entrance_mazerunnergosouth_switcher`
-- [ ] `SP_5XHMT_arena2entrance_mazerunnergowest`
-- [ ] `SP_5XHMT_arena2entrance_mazerunnergowest_switcher`
-- [ ] `SP_5XHMT_arena2entrance_thiefdungeonmaster`
-- [ ] `SP_5XHMT_arena2entrance_treasure` - Treasure
-- [ ] `SP_5XHMT_arena2entrance_treasurelocked` - Treasure
-- [ ] `SP_5XHMT_fireentrance_treasure` - Treasure
-- [ ] `SP_5XHMT_fireentrance_treasurelocked` - Treasure
-- [ ] `SP_5XHMT_iceentrance_hackdoorchain1`
-- [ ] `SP_5XHMT_iceentrance_hackdoorchain2`
-- [ ] `SP_5XHMT_iceentrance_hackdoorchain3`
-- [ ] `SP_5XHMT_iceentrance_hackdoorchain4`
-- [ ] `SP_5XHMT_iceentrance_hackdoorchainsignal1`
-- [ ] `SP_5XHMT_iceentrance_hackdoorchainsignal2`
-- [ ] `SP_5XHMT_iceentrance_hackdoorchainsignal3`
-- [ ] `SP_5XHMT_iceentrance_hackdoorchainsignal4`
-- [ ] `SP_5XHMT_iceentrance_treasure` - Treasure
-- [ ] `SP_5XHMT_iceentrance_treasurelocked` - Treasure
-- [ ] `SP_5XHMT_thiefentrance_key` - Vault Key
-- [ ] `SP_5XHMT_thiefentrance_keyspawner1`
-- [ ] `SP_5XHMT_thiefentrance_keyspawner2`
-- [ ] `SP_5XHMT_thiefentrance_keyspawner3`
-- [ ] `SP_5XHMT_thiefentrance_keyspawner4`
-- [ ] `SP_5XHMT_thiefentrance_lock` - Vault Lock
-- [ ] `SP_5XHMT_thiefentrance_treasure` - Treasure
-- [ ] `SP_5XHMT_thiefentrance_treasurelocked` - Treasure
-- [ ] `spaceturretspawner`
-- [ ] `spawneffect`
-- [ ] `spawneffectminion`
-- [ ] `spawneffectminion2`
-- [ ] `spiderbossDEATH` - White Spider
-- [ ] `spiderbossfence2` - White Spider
-- [ ] `spiderbossfencemaster` - White Spider
-- [ ] `spiderbosswebmaster1` - White Spider
-- [ ] `spiderbosswebmaster2` - White Spider
-- [ ] `spiderbosswebmaster3` - White Spider
-- [ ] `spiralmaster` - Orderly
-- [ ] `spiralmasterjr` - Orderly
-- [ ] `spirit_controller`
-- [ ] `spiritleader_controller`
-- [ ] `spiritleader_controller2`
-- [ ] `sprinklesDEATH` - Noble Politician
+
+</details>
+
+## Leftover: Traps, mines and lasers
+
+units in no dungeon and no biome; Settings > Units - 53 units, 1 of 24 armed units and bosses have an AI.
+
+**Bosses** (1)
+
+- [ ] `orbitroid_lasergrid`
+
+<details><summary><b>Armed units</b> (23)</summary>
+
+- [ ] `beartrap2` - Dark Sphinx
+- [ ] `berserkermine` - Berserker Mine
+- [ ] `jestermissilelaser`
+- [ ] `laserpointer_N`
+- [ ] `laserpointer_S`
+- [ ] `laserspinner_CCW_E`
+- [ ] `laserspinner_CCW_S`
+- [ ] `laserspinner_CCW_W`
+- [ ] `laserspinner_CW_E`
+- [ ] `laserspinner_CW_S`
+- [ ] `laserspinner_CW_W`
+- [x] `minelayergrenade` - Waste Bomb - AI `minelayergrenade_ai`
+- [ ] `robomineshieldgrenade`
+- [ ] `robotowerlaser`
+- [ ] `sentinellaser` - Sentinel
+- [ ] `tankmine` - Dogmine
+- [ ] `teslaclonelaser` - Shock Doc
+- [ ] `teslaeyelaser`
+- [ ] `teslaeyelaser2`
+- [ ] `teslaeyelaser3`
+- [ ] `teslahqlaser` - Temple of Ra
+- [ ] `teslahqlaser2` - Temple of Ra
+- [ ] `teslatowerlaser` - Tower of Ra
+
+</details>
+
+<details><summary><b>Unarmed units</b> (29)</summary>
+
+- [ ] `ambushenemyspawner_sunfoxtrap1_4`
+- [ ] `ambushenemyspawner_sunfoxtrap5_8`
+- [ ] `lasergridspawner` - Laser Grid
+- [ ] `lasergridspawner2`
 - [ ] `sunfoxtrap2` - Winter Guard
 - [ ] `sunfoxtrap3` - Winter Guard
-- [ ] `sunfoxtrap3_combatsim`
 - [ ] `sunfoxtrap4` - Winter Guard
 - [ ] `sunfoxtrap5` - Winter Guard
 - [ ] `sunfoxtrap6` - Winter Guard
 - [ ] `sunfoxtrap7` - Winter Guard
 - [ ] `sunfoxtrap8`
-- [ ] `swarmbossswarmspawner`
-- [ ] `sweeperminionmaster`
-- [ ] `tankDEATH` - Big Dog
-- [ ] `tavernbeacon` - Mission Beacon
-- [ ] `temple_altar_heal`
-- [ ] `temple_spawner_tower` - Summoning Circle
-- [ ] `temple_spawner_tower2` - Summoning Circle
-- [ ] `teslahqDEATH` - Temple of Ra
-- [ ] `teslaroachhatcher`
-- [ ] `test_buffcheck`
-- [ ] `test_buffer`
-- [ ] `test_simprogresser`
-- [ ] `testChooseEvent`
-- [ ] `testDescendants`
-- [ ] `testDescendants_Egg`
-- [ ] `testDescendants_Hen`
-- [ ] `testVariable`
-- [ ] `thief_marker_1`
-- [ ] `thief_marker_10`
-- [ ] `thief_marker_2`
-- [ ] `thief_marker_3`
-- [ ] `thief_marker_4`
-- [ ] `thief_marker_5`
-- [ ] `thief_marker_6`
-- [ ] `thief_marker_7`
-- [ ] `thief_marker_8`
-- [ ] `thief_marker_9`
-- [ ] `thiefdungeonevent1spawner` - Event1spawner
-- [ ] `thiefidol1_key`
-- [ ] `thiefidol2_key`
-- [ ] `thiefidol3_key`
-- [ ] `thiefkey_old`
-- [ ] `thieftrooperleaderspawner` - Guard Dropship
-- [ ] `thiefwatcherspawnerE` - Thief Zapper
-- [ ] `thiefwatcherspawnerS` - Thief Zapper
-- [ ] `thiefwatcherspawnerW` - Thief Zapper
-- [ ] `thunderbeammaster` - Transimitter
 - [ ] `thunderboltmine` - Attack Orb
-- [ ] `thunderbosscloud` - Rei's Storm
-- [ ] `thunderbosscloudleader` - Rei's Storm
-- [ ] `thunderbossDEATH` - Rei
-- [ ] `thunderbossorbmaster` - Defence Orb
-- [ ] `thunderbossshieldbladeleader` - Defence Grid 2
 - [ ] `trapbutton`
 - [ ] `trapbuttonchild`
 - [ ] `trapmaster` - trap mechanism
@@ -2139,20 +2102,351 @@ summons, bullets, mines, allied turrets, tests and leftovers; the long lists are
 - [ ] `trapmaster_3count_fast` - trap mechanism
 - [ ] `trapmaster_3count_randomspeed` - trap mechanism
 - [ ] `trapmaster_3count_slow` - trap mechanism
-- [ ] `trapmaster_fast` - trap mechanism
 - [ ] `trapmaster_fast_ABC_CBA` - trap mechanism
 - [ ] `trapmaster_randomspeed` - trap mechanism
 - [ ] `trapmaster_slow` - trap mechanism
 - [ ] `trapmineorbiter`
 - [ ] `trapmineorbitermaster`
 - [ ] `trapmineorbitermaster2`
-- [ ] `treasureshiptreasure`
+
+</details>
+
+## Leftover: Shots and bombs
+
+units in no dungeon and no biome; Settings > Units - 26 units, 1 of 25 armed units and bosses have an AI.
+
+<details><summary><b>Armed units</b> (25)</summary>
+
+- [ ] `arena2warpergrenade` - Smoke Ninja
+- [ ] `arenacloudleaderbolt`
+- [ ] `barragermissile` - Riot Guard
+- [ ] `battlemechshieldbomb2` - Bomb
+- [ ] `birdcatchermissile`
+- [ ] `blizzardicicles`
+- [ ] `blizzardicicles2`
+- [ ] `blizzardiciclesmaster_noxp` - Ice Node
+- [ ] `bombfuse`
+- [ ] `bosstrain01grenade`
+- [ ] `cloudleaderbigbolt`
+- [ ] `cloudleaderbolt`
+- [ ] `destroyerbomb` - Retaliator
+- [ ] `destroyermissile` - Retaliator
+- [ ] `homingbombboom` - Stored Bomb
+- [ ] `icebossicicles` - The Frozen Horror
+- [ ] `icebossicicles2` - The Frozen Horror
+- [ ] `jestermissile2`
+- [x] `ninjaAgrenade` - Bomb Kitten Grenade - AI `ninjaagrenade_ai`
+- [ ] `ninjagrenade` - Secret Police
+- [ ] `ninjaleadergrenade`
+- [ ] `raildocbolt`
+- [ ] `tankmissile` - Dog Missile
+- [ ] `thunderbolt` - Rei's Lightning
+- [ ] `thunderboltmini` - Rei's Lightning
+
+</details>
+
+<details><summary><b>Unarmed units</b> (1)</summary>
+
+- [ ] `jestermissile`
+
+</details>
+
+## Leftover: Spawners and controllers
+
+units in no dungeon and no biome; Settings > Units - 30 units, 0 of 1 armed units and bosses have an AI.
+
+<details><summary><b>Armed units</b> (1)</summary>
+
+- [ ] `orbitroid_minionmaster`
+
+</details>
+
+<details><summary><b>Unarmed units</b> (29)</summary>
+
+- [ ] `ambushenemyspawner_blocker0_3`
+- [ ] `ambushenemyspawner_mage`
+- [ ] `ambushenemyspawner_nova1`
+- [ ] `ambushenemyspawner_spaceturret`
+- [ ] `ambushenemyspawner_sunfoxleaderchill`
+- [ ] `arenacubeminispawner`
+- [ ] `arenacubenodemaster`
+- [ ] `highmountaingrunt_controller` - City Guard
+- [ ] `lavapillarmaster`
+- [ ] `orbitermaster` - Cat Eye
+- [ ] `orbitroid_spawner`
+- [ ] `raildocA_master`
+- [ ] `raildocB_master`
+- [ ] `raildocC_master`
+- [ ] `shieldswarmspawner`
+- [ ] `solarisplanetmaster`
+- [ ] `spaceturretspawner`
+- [ ] `spiralmaster` - Orderly
+- [ ] `spirit_controller`
+- [ ] `spiritleader_controller`
+- [ ] `spiritleader_controller2`
+- [ ] `sweeperminionmaster`
+- [ ] `thiefdungeonevent1spawner` - Event1spawner
+- [ ] `thieftrooperleaderspawner` - Guard Dropship
+- [ ] `thiefwatcherspawnerE` - Thief Zapper
+- [ ] `thiefwatcherspawnerS` - Thief Zapper
+- [ ] `thiefwatcherspawnerW` - Thief Zapper
+- [ ] `thunderbeammaster` - Transimitter
 - [ ] `triguardmaster`
-- [ ] `ufoDEATH` - Ambassador
-- [ ] `ufosaucermanager` - Ambassador
-- [ ] `wallsnakeleader2_noxp` - Venom Barrier
-- [ ] `weapontestmaster`
+
+</details>
+
+## Leftover: Markers and beacons
+
+units in no dungeon and no biome; Settings > Units - 21 units, 0 of 0 armed units and bosses have an AI.
+
+<details><summary><b>Unarmed units</b> (21)</summary>
+
+- [ ] `compass`
+- [ ] `compass_turn_CCW`
+- [ ] `compass_turn_CCW_slow`
+- [ ] `compass_turn_CW`
+- [ ] `compass_turn_CW_slow`
+- [ ] `compassN`
+- [ ] `compassW`
+- [ ] `missionbeacon` - Mission Beacon
+- [ ] `rebelcitybeacon` - Mission Beacon
+- [ ] `tavernbeacon` - Mission Beacon
+- [ ] `thief_marker_1`
+- [ ] `thief_marker_10`
+- [ ] `thief_marker_2`
+- [ ] `thief_marker_3`
+- [ ] `thief_marker_4`
+- [ ] `thief_marker_5`
+- [ ] `thief_marker_6`
+- [ ] `thief_marker_7`
+- [ ] `thief_marker_8`
+- [ ] `thief_marker_9`
 - [ ] `weapontestrangemarker`
+
+</details>
+
+## Leftover: Tests
+
+units in no dungeon and no biome; Settings > Units - 12 units, 0 of 1 armed units and bosses have an AI.
+
+<details><summary><b>Armed units</b> (1)</summary>
+
+- [ ] `roftest`
+
+</details>
+
+<details><summary><b>Unarmed units</b> (11)</summary>
+
+- [ ] `fivestarleadertest`
+- [ ] `fivestartest`
+- [ ] `test_buffcheck`
+- [ ] `test_buffer`
+- [ ] `test_simprogresser`
+- [ ] `testChooseEvent`
+- [ ] `testDescendants`
+- [ ] `testDescendants_Egg`
+- [ ] `testDescendants_Hen`
+- [ ] `testVariable`
+- [ ] `weapontestmaster`
+
+</details>
+
+## Leftover: Other enemies
+
+units in no dungeon and no biome; Settings > Units - 112 units, 3 of 112 armed units and bosses have an AI.
+
+<details><summary><b>Armed units</b> (112)</summary>
+
+- [ ] `avatarbattlemech2` - Mammoth-2
+- [ ] `avatarbattlemech4` - Mammoth-2
+- [ ] `avatarnova2` - Omega
+- [ ] `avatarnova3` - Omega
+- [ ] `avatarnova4` - Omega
+- [ ] `avatarnova5` - Omega
+- [ ] `avatarnova6` - Omega
+- [ ] `berserkerclaw` - Berserker
+- [ ] `berserkerclawlong` - Berserker
+- [ ] `berserkerclawshort` - Berserker
+- [ ] `bigspiral`
+- [ ] `blizzard2` - Blizzard
+- [ ] `blocker2` - Sentinel-2B
+- [ ] `convoybase` - Convoy Colony
+- [ ] `convoybasebroken` - Convoy Colony
+- [ ] `convoydrone` - Convoy Colonizer
+- [ ] `convoyleader` - Convoy
+- [ ] `convoypod` - Convoy
+- [ ] `convoytri` - Convoy Colony
+- [ ] `dragonbabyfireball` - Guard Beast
+- [ ] `dragonmamafireball` - Guard Lion
+- [ ] `dragonsnake02_2` - Poison God Engine
+- [ ] `dragonsnake03` - Poison God
+- [ ] `dragonsnake03_inv`
+- [ ] `dragonsnake03_inv_big` - Poison God
+- [ ] `dragonsnakeminion03` - Snake Servant
+- [ ] `drifter`
+- [ ] `electricfenceA`
+- [ ] `electricfenceA_NW`
+- [ ] `electricfenceB`
+- [ ] `electricfenceB_NW`
+- [ ] `electricfenceC`
+- [ ] `electricfenceC_NW`
+- [ ] `electricfenceD`
+- [ ] `electricfenceD_NW`
+- [ ] `evo3fireball` - Monstrous Orphan
+- [ ] `explodertemplate`
+- [x] `flakblimp2exploder` - Brother Bomber - AI `flakblimp2exploder_ai`
+- [x] `flakbossexploder` - Robo Bomber - AI `flakbossexploder_ai`
+- [ ] `ghostshipghost1` - Ghost
+- [ ] `hammerplanet2_hammer` - Crowd Control II
+- [ ] `hammerplanet_hammer` - Crowd Control
+- [ ] `healattacker` - Water Base
+- [ ] `healbase` - Water Base
+- [ ] `healdrone` - Water Base
+- [ ] `healleader` - Water Base
+- [ ] `heatventAC`
+- [ ] `heatventalways`
+- [ ] `heatventBD`
+- [ ] `hypnotistClone` - Lobbyist
+- [ ] `hypnotistClone2` - Lobbyist
+- [ ] `icebosssnake` - Fresh Frost Serpent Hatchling
+- [ ] `icebosssnowflakespike` - The Frozen Horror
+- [ ] `icebosssnowflakespike2` - The Frozen Horror
+- [ ] `icebosssnowflakespike2short` - The Frozen Horror
+- [ ] `icecrystalC`
+- [ ] `icecrystalD`
+- [ ] `ikaruga` - Ikaruga
+- [ ] `ikarugaMinion` - Ikaruga Minion
+- [ ] `lion_3Bclone` - Royal Guard Lion
+- [ ] `lioncub_3Bclone` - Royal Guard Lion Cub
+- [ ] `lioncubfireball`
+- [ ] `lioncubfireball_3Bclone` - Royal Guard Lion
+- [ ] `lionfireball`
+- [ ] `lionfireball_3Bclone` - Royal Guard Lion Cub
+- [ ] `marksman_magicbullet`
+- [ ] `molehead`
+- [ ] `molering`
+- [ ] `octotriguard`
+- [ ] `orbitersolo`
+- [ ] `pacifist` - Gate Guardian
+- [ ] `pacifisthunter` - Gate Guard
+- [ ] `pacifistleader` - Gate Guardian
+- [ ] `pacifistsnakebody` - Gate Snake
+- [ ] `pacifistsnakeleader` - Gate Snake
+- [ ] `poisonventB`
+- [ ] `poisonventD`
+- [ ] `racehunter` - Race Meddler
+- [ ] `racehunter2` - Race Meddler
+- [ ] `racetrack` - Slave Chariot
+- [ ] `racetracktail` - Slave Chariot
+- [ ] `raildocB` - Blood Nurse
+- [ ] `raildocBmini` - Nurse
+- [ ] `raildocC` - Blood Nurse
+- [ ] `raildocCmini` - Nurse
+- [ ] `ring`
+- [ ] `ringtailleader`
+- [ ] `shieldswarm`
+- [ ] `summoner3` - Breeder Class III
+- [ ] `summonercentipede02` - The Conjoined
+- [ ] `summonercentipede03` - The Conjoined
+- [x] `tailtrain01` - Shield Convoy - AI `world_formation_turret`
+- [ ] `teslatower` - Tower of Ra
+- [ ] `teslatowercannon` - Minion of Ra
+- [ ] `teslatowercannon_hq` - Minion of Ra
+- [ ] `teslatowercannon_noparent` - Minion of Ra
+- [ ] `thunderbeam` - Transimitter
+- [ ] `thunderminion` - Rei
+- [ ] `thunderminion2` - Rei
+- [ ] `turretleader` - Altar of Death
+- [ ] `wasp` - Wasp
+- [ ] `waspbaby` - Baby Wasp
+- [ ] `waterzoneA`
+- [ ] `waterzoneB`
+- [ ] `waterzoneC`
+- [ ] `waterzoneD`
+- [ ] `wavemaker` - Grater
+- [ ] `wavemaker4_T10_inv`
+- [ ] `wavemakerN_inv` - Greater Grater
+- [ ] `wavemakerN_T10_inv`
+- [ ] `wavemakerW_inv` - Greater Grater
+- [ ] `wavemakerW_T10_inv`
+
+</details>
+
+## Leftover: Other units
+
+units in no dungeon and no biome; Settings > Units - 72 units, 0 of 0 armed units and bosses have an AI.
+
+<details><summary><b>Unarmed units</b> (72)</summary>
+
+- [ ] `bonesnake01neck` - Robot Snake
+- [ ] `bossdefeatmusicplayer`
+- [ ] `chainreaction`
+- [ ] `chainreaction2`
+- [ ] `fairy`
+- [ ] `fairyfountain`
+- [ ] `fivestartestrotate`
+- [ ] `forcecapture`
+- [ ] `icebosssnakeegg` - Fresh Frost Serpent Hatchling
+- [ ] `killfamtestchild`
+- [ ] `killfamtestparent`
+- [ ] `lavapillarmaster2`
+- [ ] `lavapillarmaster_30seconddelay`
+- [ ] `meatshield` - Meatshield
+- [ ] `meatshieldbig` - Big Meatshield
+- [ ] `mole`
+- [ ] `moleringparent`
+- [ ] `octotriguardleader` - Gazer
+- [ ] `orbitermaster2` - Cat Eye
+- [ ] `pacifist_healthdropper`
+- [ ] `pharaohsignal1`
+- [ ] `pharaohsignal2`
+- [ ] `pharaohsignal3`
+- [ ] `pharaohsignal4`
+- [ ] `prisonescapeeleader`
+- [x] `pufferfishpre` - Pufferfish - AI `puffer_small`
+- [ ] `racetracksignal` - Slave Chariot
+- [ ] `raildoc_patient_help`
+- [ ] `raildocA_node_1`
+- [ ] `raildocA_node_10`
+- [ ] `raildocA_node_2`
+- [ ] `raildocA_node_3`
+- [ ] `raildocA_node_4`
+- [ ] `raildocA_node_5`
+- [ ] `raildocA_node_6`
+- [ ] `raildocA_node_7`
+- [ ] `raildocA_node_8`
+- [ ] `raildocA_node_9`
+- [ ] `raildocB_node_1`
+- [ ] `raildocB_node_10`
+- [ ] `raildocB_node_2`
+- [ ] `raildocB_node_3`
+- [ ] `raildocB_node_4`
+- [ ] `raildocB_node_5`
+- [ ] `raildocB_node_6`
+- [ ] `raildocB_node_7`
+- [ ] `raildocB_node_8`
+- [ ] `raildocB_node_9`
+- [ ] `raildocC_node_1`
+- [ ] `raildocC_node_10`
+- [ ] `raildocC_node_2`
+- [ ] `raildocC_node_3`
+- [ ] `raildocC_node_4`
+- [ ] `raildocC_node_5`
+- [ ] `raildocC_node_6`
+- [ ] `raildocC_node_7`
+- [ ] `raildocC_node_8`
+- [ ] `raildocC_node_9`
+- [ ] `ringtail`
+- [ ] `riotguardleader2`
+- [ ] `solarisplanetmaster2`
+- [ ] `solarisringleader` - Ra Generator
+- [ ] `solarisringleader2`
+- [ ] `spawneffect`
+- [ ] `spawneffectminion`
+- [ ] `spawneffectminion2`
+- [ ] `spiralmasterjr` - Orderly
+- [ ] `teslaroachhatcher`
+- [ ] `ufosaucermanager` - Ambassador
 - [ ] `willowispBUG`
 - [ ] `xpgiver`
 - [ ] `xpgiver_5`

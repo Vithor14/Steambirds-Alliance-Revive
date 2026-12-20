@@ -714,7 +714,7 @@ public static partial class WorldServer
     {
         string ai = WorldEnemyLists.AiFor(regionName, template);
         if (ai.Equals(WorldEnemyLists.DefaultAi, StringComparison.OrdinalIgnoreCase))
-            ai = Formations.DefaultAi(template) ?? Enemies.WorldAiMadeFor(template) ?? ai;
+            ai = Formations.DefaultAi(template) ?? Enemies.WorldAiMadeFor(template) ?? SteambirdsShared.DefaultUnitAi.For(template);
         return ai;
     }
 
@@ -735,7 +735,7 @@ public static partial class WorldServer
         string ai = WorldAiOf(regionName, template);
         formation = BiomeFormation(regionName, template, formation);
         string key = "world/" + template
-            + (ai.Equals(WorldEnemyLists.DefaultAi, StringComparison.OrdinalIgnoreCase) ? "" : "~" + ai)
+            + (ai.Equals(SteambirdsShared.DefaultUnitAi.For(template), StringComparison.OrdinalIgnoreCase) ? "" : "~" + ai)
             + (formation.Length == 0 ? "" : "~f-" + formation);
         Enemies.RegisterDefaultType(key, new Enemies.EnemyType
         {

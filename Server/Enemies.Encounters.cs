@@ -270,6 +270,7 @@ public static partial class Enemies
         if (enemy.ShieldUntil > now) enemy.StatusFlags |= FlagShielded;
 
         inst.Enemies[enemy.ShortId] = enemy;
+        RememberNear(inst, enemy);
         return enemy;
     }
 

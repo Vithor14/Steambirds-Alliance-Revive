@@ -533,6 +533,10 @@ public static partial class Enemies
 
         // Is there a wall at this world point? Set by the server of the map (Enemies.SetWallTest); null = no walls known.
         public Func<float, float, bool>? SolidAt;
+
+        // Units by cell of 4 units, rebuilt each AI tick (Enemies.Near.cs). Lists are reused.
+        public readonly Dictionary<long, List<Enemy>> Near = new Dictionary<long, List<Enemy>>();
+        public bool NearReady;
     }
 
     // Position of one player of the instance, with the velocity estimated from samples (lead aim).
@@ -702,7 +706,7 @@ public static partial class Enemies
             catch (Exception e)
             {
                 tickErrors++;
-                if (tickErrors <= 5 || tickErrors % 200 == 0)
+                if (tickErrors <= 20 || tickErrors % 50 == 0)
                 {
                     string stack = (e.StackTrace ?? "").Split('\n').FirstOrDefault()?.Trim() ?? "";
                     log("ENEMY", "AI error (" + tickErrors + "): " + e.GetType().Name + ": " + e.Message + " | " + stack);
@@ -722,7 +726,7 @@ public static partial class Enemies
             if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return null;
             if (!inst.Enemies.TryGetValue(target, out Enemy? enemy)) return null;
 
-            if (damage <= 0f) return "enemy " + Describe(enemy) + " no damage";
+            if (!float.IsFinite(damage) || damage <= 0f) return "enemy " + Describe(enemy) + " no damage";
 
             // A shot at someone who was waiting: the whole group wakes up.
             if (enemy.Asleep) WakeGroupInternal(inst, enemy, now);

@@ -25,14 +25,9 @@ public static class AtomicFile
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
-                // The move keeps failing (the file is held open): write over the file itself, once, before giving up.
-                try
-                {
-                    File.WriteAllText(path, text);
-                    try { File.Delete(temp); } catch (Exception) { /* a leftover .tmp is harmless */ }
-                    return;
-                }
-                catch (Exception) { throw e; }
+                // The move keeps failing (the file is held open). Writing over the file itself could leave half a JSON
+                // if the process stops in the middle, which is the case this helper exists to avoid.
+                throw;
             }
         }
     }

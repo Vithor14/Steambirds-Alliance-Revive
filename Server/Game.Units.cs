@@ -46,6 +46,8 @@ public static partial class Game
 
             if (!j.Units.TryGetValue(shortId, out var u))
             {
+                // An update of a unit the client never spawned is ignored: a made-up shortId used to stay until disconnect.
+                if (shortId != j.PlaneShortId) continue;
                 u = new Unit { ShortId = shortId, Prefab = -1 };
                 j.Units[shortId] = u;
             }
@@ -190,14 +192,14 @@ public static partial class Game
 
     private static void ApplyToPlayer(Player j, CopperReader.Fields c)
     {
-        if (c.Has(1u))
+        if (c.Has(1u) && float.IsFinite(c.X) && float.IsFinite(c.Y))
         {
             j.HasPosition = true;
             j.X = c.X;
             j.Y = c.Y;
         }
-        if (c.Has(4u)) j.Rotation = c.Rotation;
-        if (c.Has(64u)) j.Aim = c.Aim;
+        if (c.Has(4u) && float.IsFinite(c.Rotation)) j.Rotation = c.Rotation;
+        if (c.Has(64u) && float.IsFinite(c.Aim)) j.Aim = c.Aim;
         if (c.Has(2048u)) j.Flags = c.Flags;
         if (c.Has(8u))
         {

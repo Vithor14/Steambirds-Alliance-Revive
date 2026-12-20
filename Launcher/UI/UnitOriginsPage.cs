@@ -1,11 +1,13 @@
 using SteambirdsLauncher.Core;
 using SteambirdsLauncher.Editor;
+using SteambirdsLauncher.EnemyAi;
 
 namespace SteambirdsLauncher.UI;
 
-// Settings > Units: where each unit of the game comes from (server\unit-origins.json, UnitOriginsFile). The unit pickers of the launcher
-// (Enemy AI, Formation, the map editor, the enemies of a biome, the units table of a procedural dungeon) list under "Dungeons > <dungeon>",
-// "World > <biome>" and "Generic" exactly the units assigned here. The server does not read the file.
+// Settings > Units: where each unit of the game comes from (server\unit-origins.json, UnitOriginsFile), the leftover category of
+// units that belong to no dungeon and no biome, and the default AI used in dungeons and in places that have no AI of their own.
+// The unit pickers of the launcher (Enemy AI, Formation, the map editor, the enemies of a biome, the units table of a procedural
+// dungeon) list under "Dungeons > <dungeon>", "World > <biome>", "Generic" and the leftover categories exactly the units assigned here.
 //
 // The table lists every unit of the game (and any name the file already has). A change is saved at once. Without the file the pickers list
 // what the maps and the world lists use, so the first change builds the file from them (Fill from maps and world lists) before it
@@ -20,6 +22,7 @@ internal sealed class UnitOriginsPage : UserControl
     private readonly DataGridView grid;
     private readonly ThemedTextBox filterBox;
     private readonly ThemedComboBox showBox;
+    private readonly ThemedComboBox defaultAiBox;
     private readonly ThemedCheckBox armedOnly;
     private readonly ThemedCheckBox optionAll;
     private readonly ThemedCheckBox optionGeneric;
@@ -42,6 +45,12 @@ internal sealed class UnitOriginsPage : UserControl
     {
         Dock = DockStyle.Fill;
 
+        defaultAiBox = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 220, Margin = new Padding(3, 4, 3, 3) };
+        defaultAiBox.SelectedIndexChanged += (_, _) => SaveDefaultAi();
+        FlowLayoutPanel defaultAiRow = Ui.WrapFlow(Ui.Text(L.T("Default AI:")), defaultAiBox,
+            Ui.Help(L.T("The AI a unit runs when nothing more specific names one. A dungeon type with an empty AI, a summon with no AI, the Combat Sim and a unit spawned by name use it. A map, a biome row, a formation or an AI made for the unit still wins. The open world keeps its own picks in Server > Open world > Enemies of each biome; this AI is only the last fallback there, after the formation and the AI made for the unit."),
+                L.T("Default AI")));
+
         filterBox = new ThemedTextBox { Width = 200, Margin = new Padding(3, 4, 3, 3) };
         filterBox.TextChanged += (_, _) => Fill();
         showBox = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 280, Margin = new Padding(3, 4, 3, 3) };
@@ -52,7 +61,7 @@ internal sealed class UnitOriginsPage : UserControl
         ThemedButton help = Ui.Button(L.T("Help"), (_, _) => ShowHelp());
         help.Tip = L.T("Opens the help of this page (F1).");
         FlowLayoutPanel filters = Ui.WrapFlow(Ui.Text(L.T("Find:")), filterBox, Ui.Text(L.T("Show:")), showBox, armedOnly, reload, help,
-            Ui.Help(L.T("Every unit of the game, and where it comes from. The unit pickers of the launcher (Enemy AI, Formation, the map editor, the enemies of a biome, the units of a procedural dungeon) list under each dungeon, each biome and Generic exactly the units assigned here. The server does not read this file, and the maps and the lists of the open world keep the units they already use: it only decides what can be picked. A unit may belong to several places."),
+            Ui.Help(L.T("Every unit of the game, and where it comes from. The unit pickers of the launcher (Enemy AI, Formation, the map editor, the enemies of a biome, the units of a procedural dungeon) list under each dungeon, each biome and Generic exactly the units assigned here. Units that belong to no dungeon and no biome are listed in leftover categories, so they are easy to find. A unit may belong to several places."),
                 L.T("Units and where they come from")));
 
         grid = new DataGridView
@@ -61,19 +70,28 @@ internal sealed class UnitOriginsPage : UserControl
             AllowUserToAddRows = false,
             AllowUserToDeleteRows = false,
             AllowUserToResizeRows = false,
-            ReadOnly = true,
+            ReadOnly = false,
             RowHeadersVisible = false,
             MultiSelect = true,
             SelectionMode = DataGridViewSelectionMode.FullRowSelect,
-            AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None
+            AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None,
+            EditMode = DataGridViewEditMode.EditOnEnter
         };
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "unit", HeaderText = L.T("Unit"), Width = 200 });
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "armed", HeaderText = L.T("Armed"), Width = 60 });
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "dungeons", HeaderText = L.T("Dungeons"), Width = 260 });
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "world", HeaderText = L.T("World"), AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, MinimumWidth = 160 });
-        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "generic", HeaderText = L.T("Generic"), Width = 70 });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "unit", HeaderText = L.T("Unit"), Width = 200, ReadOnly = true });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "armed", HeaderText = L.T("Armed"), Width = 60, ReadOnly = true });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "dungeons", HeaderText = L.T("Dungeons"), Width = 180, ReadOnly = true });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "world", HeaderText = L.T("World"), Width = 140, ReadOnly = true });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "generic", HeaderText = L.T("Generic"), Width = 70, ReadOnly = true });
+        grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "category", HeaderText = L.T("Category"), Width = 150, ReadOnly = true });
+        grid.Columns.Add(new DataGridViewComboBoxColumn { Name = "ai", HeaderText = L.T("AI"), AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill, MinimumWidth = 180, FlatStyle = FlatStyle.Flat, DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton });
         grid.SelectionChanged += (_, _) => UpdateButtons();
-        grid.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0) EditSelected(); };
+        grid.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0 && grid.Columns[e.ColumnIndex].Name != "ai") EditSelected(); };
+        grid.CurrentCellDirtyStateChanged += (_, _) =>
+        {
+            if (grid.IsCurrentCellDirty && grid.CurrentCell is DataGridViewComboBoxCell) grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
+        };
+        grid.CellValueChanged += (_, e) => { if (e.RowIndex >= 0 && grid.Columns[e.ColumnIndex].Name == "ai") SaveRowAi(grid.Rows[e.RowIndex]); };
+        grid.DataError += (_, e) => e.ThrowException = false;
 
         addButton = Ui.Primary(L.T("Add to..."), (_, _) => Apply(UnitOriginsMode.Add));
         removeButton = Ui.Button(L.T("Take out of..."), (_, _) => Apply(UnitOriginsMode.Remove));
@@ -82,12 +100,12 @@ internal sealed class UnitOriginsPage : UserControl
         genericOff = Ui.Button(L.T("Unmark generic"), (_, _) => SetGeneric(false));
         ThemedButton fill = Ui.Button(L.T("Fill from maps and world lists"), (_, _) => FillFromProject());
         FlowLayoutPanel buttons = Ui.WrapFlow(addButton, removeButton, editButton, genericOn, genericOff, fill,
-            Ui.Help(L.T("Fill from maps and world lists adds what the project already uses: the units of the types of every dungeon map (and of the tutorial), the types of enemies.json that are in no dungeon (Generic) and the enemies of each biome. It never takes anything away, and running it again changes nothing. Select several units (Ctrl or Shift) to add them to a dungeon or a biome in one go; double-click a unit to set exactly where it comes from."),
+            Ui.Help(L.T("Fill from maps and world lists adds what the project already uses: the units of the types of every dungeon map (and of the tutorial), the controllers those maps name, the types of enemies.json that are in no dungeon (Generic), the enemies of each biome and the event bosses. It also gives a leftover category to every unit that is in no dungeon and no biome. It never takes anything away, and running it again changes nothing. Select several units (Ctrl or Shift) to add them to a dungeon or a biome in one go; double-click a unit to set exactly where it comes from."),
                 L.T("Fill from maps and world lists")));
 
         optionAll = new ThemedCheckBox { Text = L.T("Show the \"All game units\" folder in the pickers") };
         optionGeneric = new ThemedCheckBox { Text = L.T("Show the \"Generic\" folder in the pickers") };
-        optionUnassigned = new ThemedCheckBox { Text = L.T("Show an \"Unassigned\" folder with the units that have no origin") };
+        optionUnassigned = new ThemedCheckBox { Text = L.T("Show the leftover category folders in the pickers") };
         optionAll.CheckedChanged += (_, _) => SaveOption(f => f.ShowAllGameUnits = optionAll.Checked);
         optionGeneric.CheckedChanged += (_, _) => SaveOption(f => f.ShowGeneric = optionGeneric.Checked);
         optionUnassigned.CheckedChanged += (_, _) => SaveOption(f => f.ShowUnassigned = optionUnassigned.Checked);
@@ -98,7 +116,7 @@ internal sealed class UnitOriginsPage : UserControl
 
         var top = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 1 };
         top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        foreach (Control c in new Control[] { fileNote, filters, buttons, options })
+        foreach (Control c in new Control[] { fileNote, defaultAiRow, filters, buttons, options })
         {
             c.Dock = DockStyle.Top;
             top.Controls.Add(c);
@@ -148,8 +166,11 @@ internal sealed class UnitOriginsPage : UserControl
             showBox.Items.Add(L.T("Generic units"));
             foreach (UnitPlace d in dungeons) showBox.Items.Add(L.T("Dungeon:") + " " + d.Label);
             foreach (UnitPlace b in biomes) showBox.Items.Add(L.T("World:") + " " + b.Label);
+            foreach (SteambirdsShared.UnitLeftoverCategories.Category category in SteambirdsShared.UnitLeftoverCategories.All)
+                showBox.Items.Add(L.T("Category:") + " " + L.T(category.Label));
             showBox.SelectedIndex = keep >= 0 && keep < showBox.Items.Count ? keep : ShowAll;
 
+            FillDefaultAiBox();
             optionAll.Checked = file?.ShowAllGameUnits ?? true;
             optionGeneric.Checked = file?.ShowGeneric ?? true;
             optionUnassigned.Checked = file?.ShowUnassigned ?? true;
@@ -157,13 +178,24 @@ internal sealed class UnitOriginsPage : UserControl
                 ? L.F("{0} cannot be read ({1}): the unit pickers list what the maps and the world lists use. Fix the file, or make a new one with Fill from maps and world lists.", UnitOriginsFile.FileName, fileError)
                 : file == null
                     ? L.F("{0} does not exist yet: the unit pickers list what the maps and the world lists use. The first change here (or Fill from maps and world lists) makes it.", UnitOriginsFile.FileName)
-                    : L.F("{0}: the unit pickers list the units assigned here.", UnitOriginsFile.FileName);
+                    : L.F("{0}: the unit pickers list the units assigned here. The default AI is used in dungeons and wherever no other AI is named.", UnitOriginsFile.FileName);
         }
         finally
         {
             loading = false;
         }
         Fill();
+    }
+
+    private void FillDefaultAiBox()
+    {
+        string current = file?.DefaultAi ?? SteambirdsShared.DefaultUnitAi.Current;
+        defaultAiBox.Items.Clear();
+        foreach (string id in UnitLists.BrainIds().Where(id => id.StartsWith("generic_", StringComparison.OrdinalIgnoreCase)))
+            defaultAiBox.Items.Add(id);
+        if (current.Length > 0 && !defaultAiBox.Items.Contains(current)) defaultAiBox.Items.Insert(0, current);
+        int index = defaultAiBox.Items.IndexOf(current);
+        defaultAiBox.SelectedIndex = index >= 0 ? index : (defaultAiBox.Items.Count > 0 ? 0 : -1);
     }
 
     private List<string> AllUnitNames()
@@ -180,6 +212,9 @@ internal sealed class UnitOriginsPage : UserControl
     private void Fill()
     {
         if (loading) return;
+        loading = true;
+        try
+        {
         string keepUnit = (grid.CurrentRow?.Tag as string) ?? "";
         string find = filterBox.Text.Trim();
         int show = showBox.SelectedIndex < 0 ? ShowAll : showBox.SelectedIndex;
@@ -194,13 +229,25 @@ internal sealed class UnitOriginsPage : UserControl
             EditorAssets.Current.Units.TryGetValue(name, out GameUnit? game);
             if (find.Length > 0 && name.IndexOf(find, StringComparison.OrdinalIgnoreCase) < 0) continue;
             if (armedOnly.Checked && (game == null || !game.Armed)) continue;
-            if (!Matches(show, o)) continue;
+            if (!Matches(show, name, o, game)) continue;
+
+            string category = "";
+            if (o == null || !o.Any)
+            {
+                string id = file != null
+                    ? file.CategoryOf(name, game?.Wall ?? false, game?.Player ?? false, game?.Boss ?? false, game?.Armed ?? false)
+                    : SteambirdsShared.UnitLeftoverCategories.Classify(name, game?.Wall ?? false, game?.Player ?? false, game?.Boss ?? false, game?.Armed ?? false);
+                category = L.T(SteambirdsShared.UnitLeftoverCategories.LabelOf(id));
+            }
 
             int index = grid.Rows.Add(name, game == null ? "" : game.Armed ? L.T("yes") : "",
                 o == null ? "" : string.Join(", ", o.Dungeons.OrderBy(d => d, StringComparer.OrdinalIgnoreCase)),
                 o == null ? "" : string.Join(", ", o.World.OrderBy(w => w, StringComparer.OrdinalIgnoreCase)),
-                o != null && o.Generic ? L.T("yes") : "");
+                o != null && o.Generic ? L.T("yes") : "",
+                category,
+                "");
             grid.Rows[index].Tag = name;
+            FillAiCell(grid.Rows[index], name, o?.Ai ?? "");
             shown++;
         }
         foreach (DataGridViewRow row in grid.Rows)
@@ -214,9 +261,14 @@ internal sealed class UnitOriginsPage : UserControl
         int assigned = file == null ? 0 : names.Count(n => file.IsAssigned(n));
         status.Text = L.F("{0} of {1} units shown; {2} have an origin.", shown, names.Count, assigned);
         UpdateButtons();
+        }
+        finally
+        {
+            loading = false;
+        }
     }
 
-    private bool Matches(int show, UnitOrigin? origin)
+    private bool Matches(int show, string name, UnitOrigin? origin, GameUnit? game)
     {
         if (show == ShowAll) return true;
         if (show == ShowNoOrigin) return origin == null || !origin.Any;
@@ -224,7 +276,14 @@ internal sealed class UnitOriginsPage : UserControl
         int place = show - ShowFirstPlace;
         if (place < dungeons.Count) return origin != null && origin.Dungeons.Contains(dungeons[place].Id);
         place -= dungeons.Count;
-        return place < biomes.Count && origin != null && origin.World.Contains(biomes[place].Id);
+        if (place < biomes.Count) return origin != null && origin.World.Contains(biomes[place].Id);
+        place -= biomes.Count;
+        if (place < 0 || place >= SteambirdsShared.UnitLeftoverCategories.All.Length) return false;
+        if (origin != null && origin.Any) return false;
+        string id = file != null
+            ? file.CategoryOf(name, game?.Wall ?? false, game?.Player ?? false, game?.Boss ?? false, game?.Armed ?? false)
+            : SteambirdsShared.UnitLeftoverCategories.Classify(name, game?.Wall ?? false, game?.Player ?? false, game?.Boss ?? false, game?.Armed ?? false);
+        return id.Equals(SteambirdsShared.UnitLeftoverCategories.All[place].Id, StringComparison.OrdinalIgnoreCase);
     }
 
     private List<string> SelectedUnits()
@@ -281,6 +340,47 @@ internal sealed class UnitOriginsPage : UserControl
         Reload();
     }
 
+    private void SaveDefaultAi()
+    {
+        if (loading) return;
+        string id = defaultAiBox.SelectedItem as string ?? "";
+        if (id.Length == 0) return;
+        UnitOriginsFile f = EnsureFile();
+        if (f.DefaultAi.Equals(id, StringComparison.OrdinalIgnoreCase)) return;
+        f.DefaultAi = id;
+        Save(f);
+        Reload();
+    }
+
+    // The AI list of a row: the page default first, then the AIs made for that unit, then the generic ones.
+    private void FillAiCell(DataGridViewRow row, string unit, string stored)
+    {
+        string pageDefault = file?.DefaultAi ?? SteambirdsShared.DefaultUnitAi.Current;
+        var cell = new DataGridViewComboBoxCell { FlatStyle = FlatStyle.Flat, DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton };
+        cell.Items.Add("");
+        var fit = UnitLists.Applicable(unit);
+        foreach ((string id, bool _) in fit) cell.Items.Add(id);
+        string shown = stored.Length > 0 ? stored : "";
+        if (shown.Length > 0 && !cell.Items.Contains(shown)) cell.Items.Add(shown);
+        row.Cells["ai"] = cell;
+        cell.Value = shown;
+        cell.ToolTipText = stored.Length > 0
+            ? stored
+            : L.F("Uses the default AI of the page ({0}).", pageDefault);
+    }
+
+    private void SaveRowAi(DataGridViewRow row)
+    {
+        if (loading || row.Tag is not string unit) return;
+        string id = (Convert.ToString(row.Cells["ai"].Value) ?? "").Trim();
+        UnitOriginsFile f = EnsureFile();
+        UnitOrigin origin = f.Origin(unit);
+        if (origin.Ai.Equals(id, StringComparison.OrdinalIgnoreCase)) return;
+        origin.Ai = id;
+        Save(f);
+        file = f;
+    }
+
     private void Apply(UnitOriginsMode mode)
     {
         List<string> units = SelectedUnits();
@@ -318,7 +418,11 @@ internal sealed class UnitOriginsPage : UserControl
         string unit = units[0];
         UnitOrigin? current = null;
         file?.Units.TryGetValue(unit, out current);
-        using var form = new UnitOriginsPickForm(UnitOriginsMode.Set, unit, dungeons, biomes, current?.Dungeons, current?.World, current?.Generic ?? false);
+        EditorAssets.Current.Units.TryGetValue(unit, out GameUnit? game);
+        string category = current?.Category ?? "";
+        if (category.Length == 0 && (current == null || !current.Any))
+            category = SteambirdsShared.UnitLeftoverCategories.Classify(unit, game?.Wall ?? false, game?.Player ?? false, game?.Boss ?? false, game?.Armed ?? false);
+        using var form = new UnitOriginsPickForm(UnitOriginsMode.Set, unit, dungeons, biomes, current?.Dungeons, current?.World, current?.Generic ?? false, category);
         if (form.ShowDialog(FindForm()) != DialogResult.OK) return;
 
         UnitOriginsFile f = EnsureFile();
@@ -329,6 +433,7 @@ internal sealed class UnitOriginsPage : UserControl
         foreach (string d in form.Dungeons) origin.Dungeons.Add(d);
         foreach (string b in form.Biomes) origin.World.Add(b);
         origin.Generic = form.Generic;
+        origin.Category = origin.Any ? "" : form.Category;
         Save(f);
         Reload();
     }

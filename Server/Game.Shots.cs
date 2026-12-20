@@ -60,7 +60,10 @@ public static partial class Game
         // The elemental part takes the enemy's weakness or resistance to that element (GameData\ElementSusceptibility.cs), like the
         // client's UnitScript.takeDamage does on its own copy of the unit: 2 for a weakness, 0.5 for a resistance, 0 for an armor.
         float elementMultiplier = elementalDamage > 0f ? Enemies.ElementMultiplier(msg.SenderConnection, target, effect) : 1f;
+        if (!float.IsFinite(damage) || !float.IsFinite(elementalDamage) || !float.IsFinite(effectAmount) || !float.IsFinite(effectTime))
+            return;
         float totalDamage = (damage + Math.Max(0f, elementalDamage) * elementMultiplier) * Math.Max(1, multiple);
+        if (!float.IsFinite(totalDamage)) return;
 
         // Damage boost of damage clouds/blasts (walker Attack Area): kept by the server, see Skills\DamageBoost.cs.
         // Only hits of the player's own plane (owner = shortId of the plane), like the main gun boost of the client.

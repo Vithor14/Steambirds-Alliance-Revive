@@ -1,4 +1,4 @@
-# Build launcher.ps1
+﻿# Build launcher.ps1
 # Builds the full launcher into C:\Steambirds\Launcher\dist, ready to run without dotnet and without typing commands:
 #   dist\SteambirdsLauncher.exe        launcher (Client, Server and Settings tabs)
 #   dist\lang\                         launcher languages (copied from Launcher\lang; English is built into the .exe)
@@ -12,10 +12,10 @@
 #
 # Run it again whenever the server, plugin or launcher code changes. Data copied into dist\server:
 #   - maps, procedural_dungeons (rooms), ai (enemy AI files), loot_tables and the configs (progression.json, items.json,
-#     network.json...): created ONLY when dist does not have the file. What is already there is yours (the launcher's editors
-#     work on these files) and is never replaced, even when the Server file is newer; the build lists the ones that differ.
-#     To take the project's version of one, delete it in dist and build again. Any other folder of Server\ without code is
-#     picked up automatically with the same rule.
+#     network.json...): created ONLY when dist does not have the file. When a file is already in dist and its content differs
+#     from Server\, the build opens a window with the differences: for each file, keep the dist version or take the project's
+#     (the dist copy goes to dist\server\_backup\<date> first). Closing the window keeps every dist version. Any other folder
+#     of Server\ without code is picked up automatically with the same rule.
 #   - data and catalog (generated from the game, not edited by hand) and the README files: also replaced when the Server
 #     file is newer, after the dist version goes to dist\server\_backup\<date>. appsettings.json is always copied.
 #   - accounts: the server keeps one per player in server\accounts\<key> (account.json, inventory.json, acceptances.json).
@@ -242,16 +242,565 @@ function CopyIfNewer($source, $target, $relative) {
 }
 
 # For the files a player makes or changes (rooms, maps, AI, loot tables, settings): creates the file when dist does not have
-# it and never replaces one that is there.
+# it. A file that is already there and differs is listed; the window after the copy asks which version to keep.
 function CopyIfMissing($source, $target, $relative) {
     if (Test-Path -LiteralPath $target) {
         if (SameContent $source $target) { $script:unchanged++ }
-        else { $script:kept += $relative }
+        else {
+            $script:kept = @($script:kept) + @([pscustomobject]@{
+                Relative = $relative
+                Source = $source
+                Target = $target
+            })
+        }
         return
     }
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $target) | Out-Null
     Copy-Item -LiteralPath $source -Destination $target -Force
     $script:newFiles++
+}
+
+function TestBinaryFile($path) {
+    $stream = [System.IO.File]::Open($path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+    try {
+        $buffer = New-Object byte[] 8000
+        $read = $stream.Read($buffer, 0, $buffer.Length)
+        for ($i = 0; $i -lt $read; $i++) {
+            if ($buffer[$i] -eq 0) { return $true }
+        }
+        return $false
+    }
+    finally { $stream.Dispose() }
+}
+
+function Format-FileStamp($path) {
+    $item = Get-Item -LiteralPath $path
+    $size = if ($item.Length -ge 1MB) { "{0:N1} MB" -f ($item.Length / 1MB) }
+        elseif ($item.Length -ge 1KB) { "{0:N0} KB" -f ($item.Length / 1KB) }
+        else { "{0} bytes" -f $item.Length }
+    return "{0}  ·  {1}" -f $item.LastWriteTime.ToString("dd/MM/yyyy HH:mm"), $size
+}
+
+function NewerSide($source, $target) {
+    $a = (Get-Item -LiteralPath $source).LastWriteTimeUtc
+    $b = (Get-Item -LiteralPath $target).LastWriteTimeUtc
+    if ($a -gt $b) { return "Project" }
+    if ($b -gt $a) { return "Testing copy" }
+    return "Same time"
+}
+
+function KeepLabel($value) {
+    if ($value -eq "project") { return "Use project" }
+    return "Keep testing copy"
+}
+
+# Diff lines for the window: Kind is meta, del (only in the project), add (only in the testing copy) or ctx.
+function Get-DiffLines($source, $target) {
+    $result = New-Object System.Collections.Generic.List[object]
+    if ((TestBinaryFile $source) -or (TestBinaryFile $target)) {
+        $result.Add([pscustomobject]@{ Kind = "meta"; Text = "These files are not text, so there is no line comparison." })
+        $result.Add([pscustomobject]@{ Kind = "meta"; Text = "Project:      " + (Format-FileStamp $source) })
+        $result.Add([pscustomobject]@{ Kind = "meta"; Text = "Testing copy: " + (Format-FileStamp $target) })
+        return $result
+    }
+    $raw = @()
+    if (Get-Command git -ErrorAction SilentlyContinue) {
+        $raw = @(& git -c core.safecrlf=false diff --no-index --unified=3 -- $source $target 2>&1 | ForEach-Object { "$_" })
+    }
+    if ($raw.Count -eq 0) {
+        $left = @(Get-Content -LiteralPath $source -ErrorAction SilentlyContinue)
+        $right = @(Get-Content -LiteralPath $target -ErrorAction SilentlyContinue)
+        $max = [Math]::Max($left.Count, $right.Count)
+        $shown = 0
+        for ($i = 0; $i -lt $max; $i++) {
+            $a = if ($i -lt $left.Count) { $left[$i] } else { $null }
+            $b = if ($i -lt $right.Count) { $right[$i] } else { $null }
+            if ($a -ceq $b) { continue }
+            if ($null -ne $a) { $result.Add([pscustomobject]@{ Kind = "del"; Text = "- " + $a }) }
+            if ($null -ne $b) { $result.Add([pscustomobject]@{ Kind = "add"; Text = "+ " + $b }) }
+            $shown++
+            if ($shown -ge 2000) {
+                $result.Add([pscustomobject]@{ Kind = "meta"; Text = "Diff cut at 2000 changed lines." })
+                break
+            }
+        }
+        if ($result.Count -eq 0) {
+            $result.Add([pscustomobject]@{ Kind = "meta"; Text = "The files differ, but no line difference was found (line endings or encoding)." })
+        }
+        return $result
+    }
+    $shown = 0
+    foreach ($line in $raw) {
+        if ($line -match '^(diff --git |index |--- |\+\+\+ )') { continue }
+        $kind = "ctx"
+        if ($line.StartsWith("@@")) { $kind = "meta" }
+        elseif ($line.StartsWith("-")) { $kind = "del" }
+        elseif ($line.StartsWith("+")) { $kind = "add" }
+        $result.Add([pscustomobject]@{ Kind = $kind; Text = $line })
+        $shown++
+        if ($shown -ge 4000) {
+            $result.Add([pscustomobject]@{ Kind = "meta"; Text = "Diff cut at 4000 lines." })
+            break
+        }
+    }
+    if ($result.Count -eq 0) {
+        $result.Add([pscustomobject]@{ Kind = "meta"; Text = "The files differ, but no line difference was found (line endings or encoding)." })
+    }
+    return $result
+}
+
+function Show-DiffLines($box, $source, $target) {
+    $box.Clear()
+    foreach ($line in (Get-DiffLines $source $target)) {
+        $box.SelectionStart = $box.TextLength
+        $box.SelectionLength = 0
+        switch ($line.Kind) {
+            "del" {
+                $box.SelectionColor = [System.Drawing.Color]::FromArgb(140, 32, 32)
+                $box.SelectionBackColor = [System.Drawing.Color]::FromArgb(255, 236, 236)
+            }
+            "add" {
+                $box.SelectionColor = [System.Drawing.Color]::FromArgb(22, 96, 52)
+                $box.SelectionBackColor = [System.Drawing.Color]::FromArgb(230, 245, 232)
+            }
+            "meta" {
+                $box.SelectionColor = [System.Drawing.Color]::FromArgb(90, 84, 72)
+                $box.SelectionBackColor = [System.Drawing.Color]::FromArgb(245, 242, 234)
+            }
+            default {
+                $box.SelectionColor = [System.Drawing.Color]::FromArgb(40, 38, 34)
+                $box.SelectionBackColor = [System.Drawing.Color]::White
+            }
+        }
+        $box.AppendText($line.Text + "`n")
+    }
+    $box.SelectionStart = 0
+    $box.ScrollToCaret()
+}
+
+function Add-CardBorder($panel) {
+    $panel.Add_Paint({
+        param($sender, $e)
+        $pen = New-Object System.Drawing.Pen ([System.Drawing.Color]::FromArgb(210, 204, 190))
+        $e.Graphics.DrawRectangle($pen, 0, 0, $sender.ClientSize.Width - 1, $sender.ClientSize.Height - 1)
+        $pen.Dispose()
+    })
+}
+
+function New-FlatButton($text) {
+    $button = New-Object System.Windows.Forms.Button
+    $button.Text = $text
+    $button.AutoSize = $true
+    $button.FlatStyle = "Flat"
+    $button.FlatAppearance.BorderColor = [System.Drawing.Color]::FromArgb(196, 188, 172)
+    $button.BackColor = [System.Drawing.Color]::FromArgb(255, 252, 246)
+    $button.ForeColor = [System.Drawing.Color]::FromArgb(40, 38, 34)
+    $button.Padding = New-Object System.Windows.Forms.Padding(8, 2, 8, 2)
+    $button.Margin = New-Object System.Windows.Forms.Padding(0, 0, 8, 0)
+    return $button
+}
+
+function Update-DiffSummary {
+    $keep = 0
+    $take = 0
+    foreach ($key in @($script:diffChoice.Keys)) {
+        if ($script:diffChoice[$key] -eq "project") { $take++ } else { $keep++ }
+    }
+    $script:diffSummary.Text = "{0} keep the testing copy    ·    {1} use the project" -f $keep, $take
+}
+
+function Fill-DiffList {
+    $filter = ""
+    if ($script:diffFilter) { $filter = $script:diffFilter.Text.Trim() }
+    $keepRelative = $null
+    if ($script:diffList.SelectedItems.Count -gt 0) { $keepRelative = [string]$script:diffList.SelectedItems[0].Tag }
+    $script:diffList.BeginUpdate()
+    $script:diffList.Items.Clear()
+    $restore = $null
+    foreach ($relative in @($script:diffOrder)) {
+        $file = $script:diffFiles[$relative]
+        $name = [System.IO.Path]::GetFileName($relative)
+        $folder = [System.IO.Path]::GetDirectoryName($relative)
+        if (-not $folder) { $folder = "" }
+        if ($filter.Length -gt 0 -and $relative.IndexOf($filter, [StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
+        $item = New-Object System.Windows.Forms.ListViewItem($name)
+        [void]$item.SubItems.Add($folder)
+        [void]$item.SubItems.Add((NewerSide $file.Source $file.Target))
+        [void]$item.SubItems.Add((KeepLabel $script:diffChoice[$relative]))
+        $item.Tag = $relative
+        if ($script:diffChoice[$relative] -eq "project") {
+            $item.ForeColor = [System.Drawing.Color]::FromArgb(140, 84, 16)
+        }
+        else {
+            $item.ForeColor = [System.Drawing.Color]::FromArgb(28, 84, 58)
+        }
+        [void]$script:diffList.Items.Add($item)
+        if ($keepRelative -and $relative -eq $keepRelative) { $restore = $item }
+    }
+    $script:diffList.EndUpdate()
+    if ($restore) { $restore.Selected = $true }
+    elseif ($script:diffList.Items.Count -gt 0 -and $script:diffList.SelectedItems.Count -eq 0) {
+        $script:diffList.Items[0].Selected = $true
+    }
+    Update-DiffSummary
+}
+
+function Show-SelectedDiff {
+    if ($script:diffList.SelectedItems.Count -eq 0) {
+        $script:diffTitle.Text = "Pick a file"
+        $script:diffMetaDist.Text = ""
+        $script:diffMetaProject.Text = ""
+        $script:diffBox.Clear()
+        return
+    }
+    $relative = [string]$script:diffList.SelectedItems[0].Tag
+    $file = $script:diffFiles[$relative]
+    $script:diffTitle.Text = $relative
+    $script:diffMetaDist.Text = Format-FileStamp $file.Target
+    $script:diffMetaProject.Text = Format-FileStamp $file.Source
+    $pick = $script:diffChoice[$relative]
+    # The two choices sit in different cards, so they are not one radio group: set both here.
+    $wasFilling = $script:diffFilling
+    $script:diffFilling = $true
+    $script:diffKeepDist.Checked = ($pick -ne "project")
+    $script:diffUseProject.Checked = ($pick -eq "project")
+    $script:diffFilling = $wasFilling
+    Show-DiffLines $script:diffBox $file.Source $file.Target
+}
+
+# Window: every file that exists in Server\ and in dist\server with different content. Returns a map relative -> "project" or "dist".
+# Closing the window keeps the testing copy. A missing window (no desktop) also keeps the testing copy.
+function ChooseKeptVersions($files) {
+    $choice = @{}
+    foreach ($file in $files) { $choice[$file.Relative] = "dist" }
+    try {
+        Add-Type -AssemblyName System.Windows.Forms
+        Add-Type -AssemblyName System.Drawing
+    }
+    catch {
+        Say "  WARNING: the difference window could not open. Every testing copy was kept." Yellow
+        return $choice
+    }
+
+    [System.Windows.Forms.Application]::EnableVisualStyles()
+    $cream = [System.Drawing.Color]::FromArgb(245, 242, 234)
+    $ink = [System.Drawing.Color]::FromArgb(40, 38, 34)
+    $muted = [System.Drawing.Color]::FromArgb(110, 104, 94)
+
+    $form = New-Object System.Windows.Forms.Form
+    $form.Text = "Which server files should the test copy keep?"
+    $form.StartPosition = "CenterScreen"
+    $form.Width = 1180
+    $form.Height = 760
+    $form.MinimumSize = New-Object System.Drawing.Size(900, 560)
+    $form.MinimizeBox = $false
+    $form.BackColor = $cream
+    $form.Font = New-Object System.Drawing.Font("Segoe UI", 9)
+
+    $header = New-Object System.Windows.Forms.Panel
+    $header.Dock = "Top"
+    $header.Height = 78
+    $header.BackColor = [System.Drawing.Color]::FromArgb(30, 31, 37)
+    $header.Padding = New-Object System.Windows.Forms.Padding(18, 12, 18, 8)
+
+    $title = New-Object System.Windows.Forms.Label
+    $title.AutoSize = $true
+    $title.ForeColor = [System.Drawing.Color]::White
+    $title.Font = New-Object System.Drawing.Font("Segoe UI", 14, [System.Drawing.FontStyle]::Bold)
+    $title.Text = "Which server files should the test copy keep?"
+    $title.Location = New-Object System.Drawing.Point(18, 12)
+
+    $subtitle = New-Object System.Windows.Forms.Label
+    $subtitle.AutoSize = $false
+    $subtitle.ForeColor = [System.Drawing.Color]::FromArgb(210, 206, 196)
+    $subtitle.Location = New-Object System.Drawing.Point(20, 42)
+    $subtitle.Size = New-Object System.Drawing.Size(1100, 28)
+    $subtitle.Anchor = "Top, Left, Right"
+    $subtitle.Text = "These files differ between Server\ and Launcher\dist\server. The testing copy is what the launcher runs. Closing this window keeps every testing copy."
+
+    $header.Controls.Add($title)
+    $header.Controls.Add($subtitle)
+
+    $footer = New-Object System.Windows.Forms.Panel
+    $footer.Dock = "Bottom"
+    $footer.Height = 56
+    $footer.BackColor = [System.Drawing.Color]::FromArgb(236, 231, 220)
+    $footer.Padding = New-Object System.Windows.Forms.Padding(16, 10, 16, 10)
+
+    $summary = New-Object System.Windows.Forms.Label
+    $summary.AutoSize = $true
+    $summary.ForeColor = $ink
+    $summary.Location = New-Object System.Drawing.Point(16, 18)
+    $summary.Text = ""
+
+    $continue = New-FlatButton "Continue build"
+    $continue.Anchor = "Top, Right"
+    $continue.BackColor = [System.Drawing.Color]::FromArgb(232, 184, 74)
+    $continue.FlatAppearance.BorderColor = [System.Drawing.Color]::FromArgb(196, 148, 42)
+    $continue.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
+    $continue.DialogResult = [System.Windows.Forms.DialogResult]::OK
+    $continue.Location = New-Object System.Drawing.Point(1020, 12)
+    $continue.AutoSize = $false
+    $continue.Width = 140
+    $continue.Height = 32
+
+    $footer.Controls.Add($summary)
+    $footer.Controls.Add($continue)
+    $footer.Add_Resize({
+        $continue.Left = $footer.ClientSize.Width - $continue.Width - 16
+    })
+
+    $split = New-Object System.Windows.Forms.SplitContainer
+    $split.Dock = "Fill"
+    $split.BackColor = $cream
+    # A new SplitContainer is 150 x 100 px: the real minimums are set once the window has its size.
+    $split.Panel1MinSize = 25
+    $split.Panel2MinSize = 25
+    $split.Panel1.Padding = New-Object System.Windows.Forms.Padding(12, 10, 6, 10)
+    $split.Panel2.Padding = New-Object System.Windows.Forms.Padding(6, 10, 12, 10)
+
+    $leftTop = New-Object System.Windows.Forms.Panel
+    $leftTop.Dock = "Top"
+    $leftTop.Height = 96
+    $leftTop.BackColor = $cream
+
+    $filterLabel = New-Object System.Windows.Forms.Label
+    $filterLabel.Location = New-Object System.Drawing.Point(0, 0)
+    $filterLabel.Size = New-Object System.Drawing.Size(400, 18)
+    $filterLabel.ForeColor = $muted
+    $filterLabel.Text = "Filter the files"
+
+    $filter = New-Object System.Windows.Forms.TextBox
+    $filter.Location = New-Object System.Drawing.Point(0, 20)
+    $filter.Size = New-Object System.Drawing.Size(400, 26)
+    $filter.Anchor = "Top, Left, Right"
+
+    $keepAll = New-FlatButton "Keep every testing copy"
+    $keepAll.Location = New-Object System.Drawing.Point(0, 54)
+    $useAll = New-FlatButton "Use the project for every file"
+    $useAll.Location = New-Object System.Drawing.Point(168, 54)
+
+    $leftTop.Controls.Add($filterLabel)
+    $leftTop.Controls.Add($filter)
+    $leftTop.Controls.Add($keepAll)
+    $leftTop.Controls.Add($useAll)
+    $script:diffFilterBox = $filter
+    $script:diffLeftTop = $leftTop
+    $leftTop.Add_Resize({
+        $script:diffFilterBox.Width = [Math]::Max(120, $script:diffLeftTop.ClientSize.Width)
+    })
+
+    $list = New-Object System.Windows.Forms.ListView
+    $list.Dock = "Fill"
+    $list.View = "Details"
+    $list.FullRowSelect = $true
+    $list.HideSelection = $false
+    $list.MultiSelect = $false
+    $list.BorderStyle = "FixedSingle"
+    $list.BackColor = [System.Drawing.Color]::White
+    [void]$list.Columns.Add("File", 150)
+    [void]$list.Columns.Add("Folder", 120)
+    [void]$list.Columns.Add("Newer", 90)
+    [void]$list.Columns.Add("Choice", 110)
+
+    $split.Panel1.Controls.Add($list)
+    $split.Panel1.Controls.Add($leftTop)
+
+    $right = New-Object System.Windows.Forms.Panel
+    $right.Dock = "Fill"
+    $right.BackColor = $cream
+
+    $fileTitle = New-Object System.Windows.Forms.Label
+    $fileTitle.Dock = "Top"
+    $fileTitle.Height = 24
+    $fileTitle.Font = New-Object System.Drawing.Font("Segoe UI", 10, [System.Drawing.FontStyle]::Bold)
+    $fileTitle.ForeColor = $ink
+    $fileTitle.Text = ""
+
+    $cards = New-Object System.Windows.Forms.TableLayoutPanel
+    $cards.Dock = "Top"
+    $cards.Height = 112
+    $cards.ColumnCount = 2
+    $cards.RowCount = 1
+    [void]$cards.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle([System.Windows.Forms.SizeType]::Percent, 50)))
+    [void]$cards.ColumnStyles.Add((New-Object System.Windows.Forms.ColumnStyle([System.Windows.Forms.SizeType]::Percent, 50)))
+    $cards.Padding = New-Object System.Windows.Forms.Padding(0, 4, 0, 6)
+
+    $distCard = New-Object System.Windows.Forms.Panel
+    $distCard.Dock = "Fill"
+    $distCard.BackColor = [System.Drawing.Color]::White
+    $distCard.Padding = New-Object System.Windows.Forms.Padding(10, 8, 10, 6)
+    $distCard.Margin = New-Object System.Windows.Forms.Padding(0, 0, 6, 0)
+    $keepDist = New-Object System.Windows.Forms.RadioButton
+    $keepDist.Text = "Keep the testing copy"
+    $keepDist.AutoSize = $true
+    $keepDist.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
+    $keepDist.ForeColor = [System.Drawing.Color]::FromArgb(28, 84, 58)
+    $keepDist.Location = New-Object System.Drawing.Point(10, 8)
+    $metaDist = New-Object System.Windows.Forms.Label
+    $metaDist.AutoSize = $true
+    $metaDist.ForeColor = $muted
+    $metaDist.Location = New-Object System.Drawing.Point(28, 34)
+    $distNote = New-Object System.Windows.Forms.Label
+    $distNote.AutoSize = $true
+    $distNote.ForeColor = $muted
+    $distNote.Location = New-Object System.Drawing.Point(28, 54)
+    $distNote.Text = "Launcher\dist\server  ·  what the test server runs"
+    $distCard.Controls.Add($keepDist)
+    $distCard.Controls.Add($metaDist)
+    $distCard.Controls.Add($distNote)
+    Add-CardBorder $distCard
+
+    $projectCard = New-Object System.Windows.Forms.Panel
+    $projectCard.Dock = "Fill"
+    $projectCard.BackColor = [System.Drawing.Color]::White
+    $projectCard.Padding = New-Object System.Windows.Forms.Padding(10, 8, 10, 6)
+    $projectCard.Margin = New-Object System.Windows.Forms.Padding(6, 0, 0, 0)
+    $useProject = New-Object System.Windows.Forms.RadioButton
+    $useProject.Text = "Use the project copy"
+    $useProject.AutoSize = $true
+    $useProject.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
+    $useProject.ForeColor = [System.Drawing.Color]::FromArgb(140, 84, 16)
+    $useProject.Location = New-Object System.Drawing.Point(10, 8)
+    $metaProject = New-Object System.Windows.Forms.Label
+    $metaProject.AutoSize = $true
+    $metaProject.ForeColor = $muted
+    $metaProject.Location = New-Object System.Drawing.Point(28, 34)
+    $projectNote = New-Object System.Windows.Forms.Label
+    $projectNote.AutoSize = $true
+    $projectNote.ForeColor = $muted
+    $projectNote.Location = New-Object System.Drawing.Point(28, 54)
+    $projectNote.Text = "Server\  ·  the testing copy is backed up first"
+    $projectCard.Controls.Add($useProject)
+    $projectCard.Controls.Add($metaProject)
+    $projectCard.Controls.Add($projectNote)
+    Add-CardBorder $projectCard
+
+    [void]$cards.Controls.Add($distCard, 0, 0)
+    [void]$cards.Controls.Add($projectCard, 1, 0)
+
+    $legend = New-Object System.Windows.Forms.Label
+    $legend.Dock = "Top"
+    $legend.Height = 22
+    $legend.ForeColor = $muted
+    $legend.Text = "Red lines are only in the project. Green lines are only in the testing copy."
+
+    $diffBox = New-Object System.Windows.Forms.RichTextBox
+    $diffBox.Dock = "Fill"
+    $diffBox.ReadOnly = $true
+    $diffBox.ScrollBars = "Both"
+    $diffBox.WordWrap = $false
+    $diffBox.DetectUrls = $false
+    $diffBox.Font = New-Object System.Drawing.Font("Consolas", 9)
+    $diffBox.BackColor = [System.Drawing.Color]::White
+    $diffBox.BorderStyle = "FixedSingle"
+
+    $right.Controls.Add($diffBox)
+    $right.Controls.Add($legend)
+    $right.Controls.Add($cards)
+    $right.Controls.Add($fileTitle)
+    $split.Panel2.Controls.Add($right)
+
+    $form.Controls.Add($split)
+    $form.Controls.Add($footer)
+    $form.Controls.Add($header)
+    $form.AcceptButton = $continue
+
+    # WinForms calls the handlers later, outside this function, so the controls and the choices live in script scope.
+    $script:diffChoice = $choice
+    $script:diffFiles = @{}
+    $script:diffOrder = @($files | ForEach-Object { $_.Relative } | Sort-Object)
+    $script:diffList = $list
+    $script:diffBox = $diffBox
+    $script:diffFilter = $filter
+    $script:diffSummary = $summary
+    $script:diffTitle = $fileTitle
+    $script:diffMetaDist = $metaDist
+    $script:diffMetaProject = $metaProject
+    $script:diffKeepDist = $keepDist
+    $script:diffUseProject = $useProject
+    $script:diffFilling = $false
+    foreach ($file in $files) { $script:diffFiles[$file.Relative] = $file }
+
+    $list.Add_SelectedIndexChanged({
+        if ($script:diffFilling) { return }
+        Show-SelectedDiff
+    })
+    $filter.Add_TextChanged({
+        $script:diffFilling = $true
+        Fill-DiffList
+        $script:diffFilling = $false
+        Show-SelectedDiff
+    })
+    $keepDist.Add_CheckedChanged({
+        if ($script:diffFilling -or -not $script:diffKeepDist.Checked) { return }
+        Set-DiffChoice "dist" $false
+    })
+    $useProject.Add_CheckedChanged({
+        if ($script:diffFilling -or -not $script:diffUseProject.Checked) { return }
+        Set-DiffChoice "project" $false
+    })
+    $keepAll.Add_Click({ Set-DiffChoice "dist" $true })
+    $useAll.Add_Click({ Set-DiffChoice "project" $true })
+
+    $script:diffFilling = $true
+    Fill-DiffList
+    $script:diffFilling = $false
+    Show-SelectedDiff
+    $continue.Left = $footer.ClientSize.Width - $continue.Width - 16
+    $form.Add_Shown({
+        $width = $script:diffSplit.Width
+        if ($width -gt 700) {
+            $script:diffSplit.Panel1MinSize = 280
+            $script:diffSplit.Panel2MinSize = 360
+            $script:diffSplit.SplitterDistance = [Math]::Max(320, [int]($width * 0.42))
+        }
+        $script:diffFilterBox.Width = [Math]::Max(120, $script:diffLeftTop.ClientSize.Width)
+    })
+    $script:diffSplit = $split
+
+    $result = $form.ShowDialog()
+    $choice = $script:diffChoice
+    $form.Dispose()
+    if ($result -ne [System.Windows.Forms.DialogResult]::OK) {
+        foreach ($file in $files) { $choice[$file.Relative] = "dist" }
+        Say "  Difference window closed: every testing copy was kept."
+    }
+    return $choice
+}
+
+function Set-DiffChoice($value, $all) {
+    if ($all) {
+        foreach ($relative in @($script:diffChoice.Keys)) { $script:diffChoice[$relative] = $value }
+    }
+    elseif ($script:diffList.SelectedItems.Count -gt 0) {
+        $script:diffChoice[[string]$script:diffList.SelectedItems[0].Tag] = $value
+    }
+    else { return }
+    $script:diffFilling = $true
+    Fill-DiffList
+    $script:diffFilling = $false
+    Show-SelectedDiff
+}
+
+function ApplyKeptChoices($files, $choice) {
+    $keptNow = @()
+    foreach ($file in $files) {
+        $pick = $choice[$file.Relative]
+        if ($pick -eq "project") {
+            $backup = Join-Path $backupFolder $file.Relative
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $backup) | Out-Null
+            Copy-Item -LiteralPath $file.Target -Destination $backup -Force
+            Copy-Item -LiteralPath $file.Source -Destination $file.Target -Force
+            $script:updated++
+            Say "  updated from the project: $($file.Relative) (the dist version is in server\_backup\$copyStamp)"
+        }
+        else {
+            $keptNow += $file.Relative
+            Say "  kept dist: $($file.Relative)"
+        }
+    }
+    $script:kept = $keptNow
 }
 
 function CopyServerData() {
@@ -296,9 +845,15 @@ function CopyServerData() {
         Say "  accounts: $accountCount player account(s) in server\accounts (kept)"
     }
 
+    if ($script:kept.Count -gt 0) {
+        Say ("  {0} file(s) of dist\server differ from Server\. The difference window asks which version to keep." -f $script:kept.Count) Yellow
+        $choice = ChooseKeptVersions $script:kept
+        ApplyKeptChoices $script:kept $choice
+    }
+
     Say ("  {0} new file(s), {1} updated, {2} unchanged, {3} kept as they are in dist" -f $script:newFiles, $script:updated, $script:unchanged, $script:kept.Count)
     if ($script:kept.Count -gt 0) {
-        Say "  These files of dist\server differ from the project's and were NOT replaced (delete one in dist and build again to take the project's):" Yellow
+        Say "  These files of dist\server were kept:" Yellow
         foreach ($name in $script:kept) { Say "    $name" }
     }
 }

@@ -128,6 +128,7 @@ internal sealed class GameUnit
     public double MaxHealth { get; init; }
     public double Radius { get; init; }
     public bool Wall { get; init; }
+    public bool Player { get; init; }
     public bool Boss { get; init; }
     public int Weapons { get; init; }
     // Name of the prefab that draws the unit ("arte" column).
@@ -510,6 +511,7 @@ internal sealed partial class EditorAssets
                         Turn = ParseNumber(f[8]),
                         Radius = ParseNumber(f[9]),
                         Wall = f[13] == "1",
+                        Player = f[14] == "1",
                         Boss = f[15] == "1",
                         Weapons = (int)ParseNumber(f[18]),
                         Art = f[19]

@@ -47,7 +47,8 @@ public static class StorageShortcuts
             }
             else
             {
-                Patch(harmony, AccessTools.Method(typeof(UGUIStorage), "Init"), null, nameof(AfterStorageInit));
+                // UGUIStorage.Init(leftMenu, storeId) and the base Init(leftMenu) share the name: pick the storage one.
+                Patch(harmony, AccessTools.Method(typeof(UGUIStorage), "Init", new[] { typeof(UGUIGenericLeftMenu), typeof(string) }), null, nameof(AfterStorageInit));
                 Patch(harmony, AccessTools.Method(typeof(UGUILeftMenuList), "PutSelfAway"), nameof(BeforePutAway), null);
                 Patch(harmony, AccessTools.Method(typeof(InventoryInput), "Update"), nameof(BeforeInventoryUpdate), null);
                 scrapReady = true;

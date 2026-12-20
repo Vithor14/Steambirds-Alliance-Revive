@@ -68,7 +68,7 @@ internal sealed class DungeonUnitsPanel : UserControl
         addButton = Ui.Button(L.T("Add unit..."), (_, _) => AddUnit());
         removeButton = Ui.Button(L.T("Remove the selected unit"), (_, _) => RemoveUnit());
         Label help = Ui.Wrapping(hostSide
-            ? L.T("What each unit type of the dungeon does, the same in every room. A unit that has a formation always comes with it, whatever its AI is. Formation: empty = the unit's own; an id = that one (the leader runs the AI saved on it); none = the unit comes alone. AI: empty = the default AI (generic_chase). What a unit leaves when it dies and what it summons are in the text below. The base types (id, name, game unit, health, guns...) are the creator's, in the Room editor.")
+            ? L.T("What each unit type of the dungeon does, the same in every room. A unit that has a formation always comes with it, whatever its AI is. Formation: empty = the unit's own; an id = that one (the leader runs the AI saved on it); none = the unit comes alone. AI: empty = the default AI of Settings > Units. What a unit leaves when it dies and what it summons are in the text below. The base types (id, name, game unit, health, guns...) are the creator's, in the Room editor.")
             : L.T("The base unit types the rooms of this dungeon may name; a room may change any field of a type except the host's (the AI, the formation, what it leaves when it dies, what it summons: the host chooses them in Server > Procedural). The number of rooms says how many rooms name each type."), 900, gray: true);
         help.Dock = DockStyle.Top;
 

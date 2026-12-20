@@ -224,7 +224,7 @@ public static partial class WorldServer
         string ai = BossAi(regionName, template, boss);
         formation = BiomeFormation(regionName, template, boss ? formation : "");
         string key = (boss ? "world/boss/" : "world/part/") + template
-            + (ai.Equals(WorldEnemyLists.DefaultAi, StringComparison.OrdinalIgnoreCase) ? "" : "~" + ai)
+            + (ai.Equals(SteambirdsShared.DefaultUnitAi.For(template), StringComparison.OrdinalIgnoreCase) ? "" : "~" + ai)
             + (formation.Length == 0 ? "" : "~f-" + formation);
         Enemies.RegisterDefaultType(key, new Enemies.EnemyType
         {
@@ -251,7 +251,7 @@ public static partial class WorldServer
             ai = Formations.DefaultAi(template) ?? Enemies.WorldAiMadeFor(template);
             if (!string.IsNullOrWhiteSpace(ai)) return ai;
         }
-        return WorldEnemyLists.DefaultAi;
+        return SteambirdsShared.DefaultUnitAi.For(template);
     }
 
     // ------------------------------------------------------------------ dungeon carrier

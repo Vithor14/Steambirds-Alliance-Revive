@@ -53,8 +53,8 @@ internal static class EnemyAiEditors
     // The unit type names an AI file.
     public static bool HasAi(JsonObject unitType) => Json.Str(unitType, AiField).Trim().Length > 0;
 
-    // The AI every new unit type gets: it chases the player (the generic AI of the old "chase" behavior).
-    public const string DefaultAi = "generic_chase";
+    // The AI every new unit type gets: the default AI of Settings > Units (generic_chase until the host picks another).
+    public static string DefaultAi => SteambirdsShared.DefaultUnitAi.Current;
 
     // The built-in flight a unit type stands for: its old "behavior" field, or the one of a generic AI (generic_idle = idle).
     // "" = none (an AI of its own).

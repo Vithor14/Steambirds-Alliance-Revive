@@ -114,6 +114,10 @@ public static class GameInstall
     }
 
     // "buildId: 201219.1413" in Steambirds_Data\StreamingAssets\version.bytes (the same file the server reads).
+    private static string buildIdFolder = "";
+    private static DateTime buildIdStamp;
+    private static string buildIdValue = "";
+
     public static string ReadBuildId(string? folder)
     {
         if (string.IsNullOrWhiteSpace(folder)) return "";
@@ -121,11 +125,19 @@ public static class GameInstall
         {
             string file = Path.Combine(folder, "Steambirds_Data", "StreamingAssets", "version.bytes");
             if (!File.Exists(file)) return "";
+            DateTime stamp = File.GetLastWriteTimeUtc(file);
+            if (string.Equals(folder, buildIdFolder, StringComparison.OrdinalIgnoreCase) && stamp == buildIdStamp)
+                return buildIdValue;
             foreach (string line in File.ReadAllLines(file))
             {
                 string trimmed = line.Trim();
                 if (trimmed.StartsWith("buildId:", StringComparison.OrdinalIgnoreCase))
-                    return trimmed.Substring("buildId:".Length).Trim();
+                {
+                    buildIdFolder = folder;
+                    buildIdStamp = stamp;
+                    buildIdValue = trimmed.Substring("buildId:".Length).Trim();
+                    return buildIdValue;
+                }
             }
         }
         catch

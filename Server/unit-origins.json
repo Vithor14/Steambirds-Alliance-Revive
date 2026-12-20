@@ -1,11 +1,12 @@
 {
   "format": "steambirds-unit-origins",
   "version": 1,
-  "note": "Where each unit of the game comes from. The launcher's unit pickers (Enemy AI, Formation, the map editor, the enemies of a biome, the units of a procedural dungeon) list under each dungeon, each biome and Generic exactly the units assigned here; edit it in Settings > Units. The server does not read this file, and the maps and the open-world lists keep the units they already use. A unit may belong to several places. Dungeon ids are the map file without 'dungeon_' (bomb = dungeon_bomb.json); world ids are the region keys of world-enemy-defaults.json.",
+  "note": "Where each unit of the game comes from, the leftover category of units that belong to no dungeon and no biome, and the default AI. The launcher's unit pickers list under each dungeon, each biome, Generic and the leftover categories exactly the units assigned here; edit it in Settings > Units. The origins only decide what can be picked. The default AI (options.defaultAi) is read by the server and used in dungeons and wherever no other AI is named. A unit may belong to several places. Dungeon ids are the map file without 'dungeon_' (bomb = dungeon_bomb.json); world ids are the region keys of world-enemy-defaults.json, plus tutorial and events.",
   "options": {
     "showAllGameUnits": true,
     "showGeneric": true,
-    "showUnassigned": true
+    "showUnassigned": true,
+    "defaultAi": "generic_chase"
   },
   "units": {
     "3brosportalally": {
@@ -33,6 +34,16 @@
         "3brothers"
       ]
     },
+    "3brothersmaster": {
+      "dungeons": [
+        "3brothers"
+      ]
+    },
+    "9star1": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
     "9star2": {
       "dungeons": [
         "finalboss2"
@@ -43,12 +54,166 @@
         "midlands"
       ]
     },
+    "allyanchor": {
+      "category": "player_gear"
+    },
+    "allyanchorminion": {
+      "category": "player_gear"
+    },
+    "allymine": {
+      "category": "player_gear"
+    },
+    "allymine1": {
+      "category": "player_gear"
+    },
+    "allymine10": {
+      "category": "player_gear"
+    },
+    "allymine10_explode": {
+      "category": "player_gear"
+    },
+    "allymine1_explode": {
+      "category": "player_gear"
+    },
+    "allymine2": {
+      "category": "player_gear"
+    },
+    "allymine2_explode": {
+      "category": "player_gear"
+    },
+    "allymine3": {
+      "category": "player_gear"
+    },
+    "allymine3_explode": {
+      "category": "player_gear"
+    },
+    "allymine4": {
+      "category": "player_gear"
+    },
+    "allymine4_explode": {
+      "category": "player_gear"
+    },
+    "allymine5": {
+      "category": "player_gear"
+    },
+    "allymine5_explode": {
+      "category": "player_gear"
+    },
+    "allymine6": {
+      "category": "player_gear"
+    },
+    "allymine6_explode": {
+      "category": "player_gear"
+    },
+    "allymine7": {
+      "category": "player_gear"
+    },
+    "allymine7_explode": {
+      "category": "player_gear"
+    },
+    "allymine8": {
+      "category": "player_gear"
+    },
+    "allymine8_explode": {
+      "category": "player_gear"
+    },
+    "allymine9": {
+      "category": "player_gear"
+    },
+    "allymine9_explode": {
+      "category": "player_gear"
+    },
+    "allymine_explode": {
+      "category": "player_gear"
+    },
+    "allymine_spec": {
+      "category": "player_gear"
+    },
+    "allymine_spec_explode": {
+      "category": "player_gear"
+    },
+    "allyturret": {
+      "category": "player_gear"
+    },
+    "allyturret1": {
+      "category": "player_gear"
+    },
+    "allyturret10": {
+      "category": "player_gear"
+    },
+    "allyturret2": {
+      "category": "player_gear"
+    },
+    "allyturret3": {
+      "category": "player_gear"
+    },
+    "allyturret4": {
+      "category": "player_gear"
+    },
+    "allyturret5": {
+      "category": "player_gear"
+    },
+    "allyturret6": {
+      "category": "player_gear"
+    },
+    "allyturret7": {
+      "category": "player_gear"
+    },
+    "allyturret8": {
+      "category": "player_gear"
+    },
+    "allyturret9": {
+      "category": "player_gear"
+    },
+    "allyturret_beauty": {
+      "category": "player_gear"
+    },
+    "allyturret_charmer": {
+      "category": "player_gear"
+    },
+    "allyturret_special1": {
+      "category": "player_gear"
+    },
+    "allyturret_special2": {
+      "category": "player_gear"
+    },
     "altar": {
       "dungeons": [
         "bomb"
       ]
     },
+    "ambushenemyspawner_blocker0_3": {
+      "category": "spawners"
+    },
+    "ambushenemyspawner_mage": {
+      "category": "spawners"
+    },
+    "ambushenemyspawner_nova1": {
+      "category": "spawners"
+    },
+    "ambushenemyspawner_spaceturret": {
+      "category": "spawners"
+    },
+    "ambushenemyspawner_sunfoxleaderchill": {
+      "category": "spawners"
+    },
+    "ambushenemyspawner_sunfoxtrap1_4": {
+      "category": "traps_lasers"
+    },
+    "ambushenemyspawner_sunfoxtrap5_8": {
+      "category": "traps_lasers"
+    },
     "ambushgate": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "ambushgatespawner": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "ambushmaster": {
       "dungeons": [
         "space"
       ]
@@ -64,12 +229,23 @@
         "arena2"
       ]
     },
+    "arena2_destructiblewall2": {
+      "category": "walls_gates"
+    },
     "arena2_destructiblewall3": {
       "dungeons": [
         "arena2"
       ]
     },
     "arena2ballnchain": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arena2ballnchainminion": {
+      "category": "dungeon_extras"
+    },
+    "arena2ballnchainsleeping": {
       "dungeons": [
         "arena2"
       ]
@@ -84,7 +260,22 @@
         "arena2"
       ]
     },
+    "arena2master": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arena2masterbaby": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
     "arena2spotter": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arena2spotterspawner": {
       "dungeons": [
         "arena2"
       ]
@@ -99,12 +290,48 @@
         "arena2"
       ]
     },
+    "arena2tripodminion": {
+      "category": "dungeon_extras"
+    },
     "arena2tripodminionmaster": {
       "dungeons": [
         "arena2"
       ]
     },
     "arena2warper": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arena2warpergrenade": {
+      "category": "shots"
+    },
+    "arena2wave_harassers_1": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arena2wave_harassers_2": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arena2wave_harassers_3": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arena2wave_swarm_1": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arena2wave_swarm_2": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arena2wave_swarm_3": {
       "dungeons": [
         "arena2"
       ]
@@ -123,6 +350,9 @@
       "dungeons": [
         "arena"
       ]
+    },
+    "arenacloudleaderbolt": {
+      "category": "shots"
     },
     "arenacube": {
       "dungeons": [
@@ -154,10 +384,34 @@
         "arena2"
       ]
     },
+    "arenacubeminispawner": {
+      "category": "spawners"
+    },
     "arenacubenode": {
       "dungeons": [
         "arena2"
       ]
+    },
+    "arenacubenodemaster": {
+      "category": "spawners"
+    },
+    "arenacubenodemaster1": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arenacubenodemaster2": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arenacubenodemaster3": {
+      "dungeons": [
+        "arena2"
+      ]
+    },
+    "arenacubesmalllaserwall": {
+      "category": "walls_gates"
     },
     "arenacubespiral": {
       "dungeons": [
@@ -194,12 +448,53 @@
         "arena"
       ]
     },
+    "arenamaster": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenamasterbaby": {
+      "dungeons": [
+        "arena"
+      ]
+    },
     "arenasniper": {
       "dungeons": [
         "arena"
       ]
     },
     "arenaswarm": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenaswarminstant": {
+      "category": "dungeon_extras"
+    },
+    "arenaswarminstantleader": {
+      "category": "dungeon_extras"
+    },
+    "arenaswarminstantleader1": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenaswarminstantleader2": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenaswarminstantleader3": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenaswarminstantleader4": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenaswarmspawner": {
       "dungeons": [
         "arena"
       ]
@@ -214,10 +509,46 @@
         "arena"
       ]
     },
+    "arenaturret": {
+      "category": "dungeon_extras"
+    },
+    "arenawave_harassers_1": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenawave_harassers_2": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenawave_harassers_3": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenawave_swarm_1": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenawave_swarm_2": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "arenawave_swarm_3": {
+      "dungeons": [
+        "arena"
+      ]
+    },
     "arenawhaleshark": {
       "dungeons": [
         "arena"
       ]
+    },
+    "assaultClassPlane": {
+      "category": "player_planes"
     },
     "avatar": {
       "dungeons": [
@@ -229,7 +560,18 @@
         "space"
       ]
     },
+    "avatarbattlemech2": {
+      "category": "other_enemies"
+    },
     "avatarbattlemech3": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "avatarbattlemech4": {
+      "category": "other_enemies"
+    },
+    "avatarbattlemechmaster": {
       "dungeons": [
         "space"
       ]
@@ -240,6 +582,11 @@
       ]
     },
     "avatarcannon": {
+      "dungeons": [
+        "space"
+      ]
+    },
+    "avatarcannonmarkerhandler": {
       "dungeons": [
         "space"
       ]
@@ -263,6 +610,21 @@
       "dungeons": [
         "space"
       ]
+    },
+    "avatarnova2": {
+      "category": "other_enemies"
+    },
+    "avatarnova3": {
+      "category": "other_enemies"
+    },
+    "avatarnova4": {
+      "category": "other_enemies"
+    },
+    "avatarnova5": {
+      "category": "other_enemies"
+    },
+    "avatarnova6": {
+      "category": "other_enemies"
     },
     "bansheefake": {
       "dungeons": [
@@ -289,6 +651,9 @@
         "highmountains"
       ]
     },
+    "barragermissile": {
+      "category": "shots"
+    },
     "battlemech": {
       "dungeons": [
         "space"
@@ -299,10 +664,16 @@
         "space"
       ]
     },
+    "battlemechshieldbomb2": {
+      "category": "shots"
+    },
     "beartrap": {
       "dungeons": [
         "arena2"
       ]
+    },
+    "beartrap2": {
+      "category": "traps_lasers"
     },
     "beehex": {
       "world": [
@@ -329,10 +700,37 @@
         "highlands2"
       ]
     },
+    "berserkerclaw": {
+      "category": "other_enemies"
+    },
+    "berserkerclawlong": {
+      "category": "other_enemies"
+    },
+    "berserkerclawshort": {
+      "category": "other_enemies"
+    },
+    "berserkerDEATH": {
+      "category": "wrecks"
+    },
+    "berserkermine": {
+      "category": "traps_lasers"
+    },
+    "bigspiral": {
+      "category": "other_enemies"
+    },
+    "bigspiraldestroyablewall": {
+      "category": "walls_gates"
+    },
+    "bigspiralindestructiblewall": {
+      "category": "walls_gates"
+    },
     "birdcatcher": {
       "world": [
         "mountains"
       ]
+    },
+    "birdcatchermissile": {
+      "category": "shots"
     },
     "blink": {
       "world": [
@@ -349,15 +747,33 @@
         "ice"
       ]
     },
+    "blizzard2": {
+      "category": "other_enemies"
+    },
     "blizzardcore": {
       "dungeons": [
         "ice"
       ]
     },
+    "blizzardcore_combatsim": {
+      "category": "combat_sim"
+    },
+    "blizzardcore_combatsim_spawner": {
+      "category": "combat_sim"
+    },
+    "blizzardicicles": {
+      "category": "shots"
+    },
+    "blizzardicicles2": {
+      "category": "shots"
+    },
     "blizzardiciclesmaster": {
       "dungeons": [
         "ice"
       ]
+    },
+    "blizzardiciclesmaster_noxp": {
+      "category": "shots"
     },
     "blocker": {
       "dungeons": [
@@ -368,6 +784,9 @@
       "dungeons": [
         "space"
       ]
+    },
+    "blocker2": {
+      "category": "other_enemies"
     },
     "blocker2slider": {
       "dungeons": [
@@ -465,6 +884,9 @@
         "bomb"
       ]
     },
+    "bombfuse": {
+      "category": "shots"
+    },
     "bombguard": {
       "dungeons": [
         "bomb"
@@ -479,6 +901,9 @@
       "world": [
         "highlands"
       ]
+    },
+    "bonesnake01neck": {
+      "category": "other"
     },
     "bonesnake02": {
       "world": [
@@ -496,10 +921,49 @@
         "arena2"
       ]
     },
+    "bossarenatreasure1": {
+      "category": "chests"
+    },
+    "bossarenatreasure10": {
+      "category": "chests"
+    },
+    "bossarenatreasure2": {
+      "category": "chests"
+    },
+    "bossarenatreasure3": {
+      "category": "chests"
+    },
+    "bossarenatreasure4": {
+      "category": "chests"
+    },
+    "bossarenatreasure5": {
+      "category": "chests"
+    },
+    "bossarenatreasure6": {
+      "category": "chests"
+    },
+    "bossarenatreasure7": {
+      "category": "chests"
+    },
+    "bossarenatreasure8": {
+      "category": "chests"
+    },
+    "bossarenatreasure9": {
+      "category": "chests"
+    },
+    "bossdefeatmusicplayer": {
+      "category": "other"
+    },
     "bosstrain01": {
       "world": [
         "mountains"
       ]
+    },
+    "bosstrain01DEATH": {
+      "category": "wrecks"
+    },
+    "bosstrain01grenade": {
+      "category": "shots"
     },
     "bosstrain02": {
       "world": [
@@ -521,25 +985,76 @@
         "highlands"
       ]
     },
+    "bulletbeltchunky_all": {
+      "category": "belts"
+    },
     "bulletbeltchunkyE": {
       "dungeons": [
         "obstacle"
       ]
+    },
+    "bulletbeltchunkyE2": {
+      "category": "belts"
+    },
+    "bulletbeltchunkyE2_T10": {
+      "category": "belts"
+    },
+    "bulletbeltchunkyE_T10": {
+      "category": "belts"
     },
     "bulletbeltchunkyN": {
       "dungeons": [
         "obstacle"
       ]
     },
+    "bulletbeltchunkyN2": {
+      "category": "belts"
+    },
+    "bulletbeltchunkyN2_T10": {
+      "category": "belts"
+    },
+    "bulletbeltchunkyN_T10": {
+      "category": "belts"
+    },
     "bulletbeltchunkyS": {
       "dungeons": [
         "obstacle"
       ]
     },
+    "bulletbeltchunkyS2": {
+      "category": "belts"
+    },
+    "bulletbeltchunkyS2_T10": {
+      "category": "belts"
+    },
+    "bulletbeltchunkyS_T10": {
+      "category": "belts"
+    },
+    "bulletbeltchunkyW": {
+      "category": "belts"
+    },
     "bulletbeltchunkyW2": {
       "dungeons": [
         "obstacle"
       ]
+    },
+    "bulletbeltchunkyW2_T10": {
+      "category": "belts"
+    },
+    "bulletbeltchunkyW_T10": {
+      "category": "belts"
+    },
+    "bulletbeltE": {
+      "category": "belts"
+    },
+    "bulletbeltN": {
+      "category": "belts"
+    },
+    "bulletbeltS": {
+      "category": "belts"
+    },
+    "bulletbeltW": {
+      "category": "belts"
     },
     "bunny": {
       "world": [
@@ -556,6 +1071,38 @@
         "thief"
       ]
     },
+    "cartspawnerE": {
+      "category": "belts"
+    },
+    "cartspawnerN": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "cartspawnerS": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "cartspawnerW": {
+      "category": "belts"
+    },
+    "cartstopper": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "cartwheelmaster": {
+      "dungeons": [
+        "thief"
+      ]
+    },
+    "cartwheelmastershort": {
+      "category": "belts"
+    },
+    "cartwheelmastershortspawner": {
+      "category": "belts"
+    },
     "centipede01": {
       "world": [
         "lowlands3"
@@ -571,10 +1118,85 @@
         "lowlands3"
       ]
     },
+    "chainreaction": {
+      "category": "other"
+    },
+    "chainreaction2": {
+      "category": "other"
+    },
+    "chest1": {
+      "category": "chests"
+    },
+    "chest10": {
+      "category": "chests"
+    },
+    "chest10spawner": {
+      "category": "chests"
+    },
+    "chest1item": {
+      "category": "chests"
+    },
+    "chest1spawner": {
+      "category": "chests"
+    },
+    "chest2": {
+      "category": "chests"
+    },
+    "chest2item": {
+      "category": "chests"
+    },
+    "chest2spawner": {
+      "category": "chests"
+    },
+    "chest3": {
+      "category": "chests"
+    },
+    "chest3spawner": {
+      "category": "chests"
+    },
+    "chest4": {
+      "category": "chests"
+    },
+    "chest4spawner": {
+      "category": "chests"
+    },
+    "chest5": {
+      "category": "chests"
+    },
+    "chest5spawner": {
+      "category": "chests"
+    },
+    "chest6": {
+      "category": "chests"
+    },
+    "chest6spawner": {
+      "category": "chests"
+    },
+    "chest7": {
+      "category": "chests"
+    },
+    "chest7spawner": {
+      "category": "chests"
+    },
+    "chest8": {
+      "category": "chests"
+    },
+    "chest8spawner": {
+      "category": "chests"
+    },
+    "chest9": {
+      "category": "chests"
+    },
+    "chest9spawner": {
+      "category": "chests"
+    },
     "clockboss": {
       "world": [
         "midlands2"
       ]
+    },
+    "clockbossDEATH": {
+      "category": "wrecks"
     },
     "clockbosshandhour": {
       "world": [
@@ -661,10 +1283,16 @@
         "grind"
       ]
     },
+    "cloudleaderbigbolt": {
+      "category": "shots"
+    },
     "cloudleaderbigminion": {
       "dungeons": [
         "grind"
       ]
+    },
+    "cloudleaderbolt": {
+      "category": "shots"
     },
     "coilsnake01": {
       "dungeons": [
@@ -686,25 +1314,241 @@
         "snake"
       ]
     },
+    "combatsim_floor_art": {
+      "category": "combat_sim"
+    },
+    "combatsim_floor_art_spawner": {
+      "category": "combat_sim"
+    },
+    "combatsim_master": {
+      "category": "combat_sim"
+    },
+    "combatsim_master_startbutton": {
+      "category": "combat_sim"
+    },
+    "combatsim_spawner_boss": {
+      "category": "combat_sim"
+    },
+    "combatsim_spawner_harasser": {
+      "category": "combat_sim"
+    },
+    "combatsim_spawner_heavy": {
+      "category": "combat_sim"
+    },
+    "combatsim_spawner_leader": {
+      "category": "combat_sim"
+    },
+    "combatsim_spawner_miniboss": {
+      "category": "combat_sim"
+    },
+    "combatsim_spawner_minion": {
+      "category": "combat_sim"
+    },
+    "compass": {
+      "category": "markers"
+    },
+    "compass_turn_CCW": {
+      "category": "markers"
+    },
+    "compass_turn_CCW_slow": {
+      "category": "markers"
+    },
+    "compass_turn_CW": {
+      "category": "markers"
+    },
+    "compass_turn_CW_slow": {
+      "category": "markers"
+    },
+    "compassN": {
+      "category": "markers"
+    },
+    "compassW": {
+      "category": "markers"
+    },
     "conveyorbelt_egg": {
       "dungeons": [
         "snake"
       ]
+    },
+    "conveyorbelt_egg2": {
+      "category": "belts"
+    },
+    "conveyorbelt_straight_E_12": {
+      "category": "belts"
+    },
+    "conveyorbelt_straight_E_4": {
+      "category": "belts"
+    },
+    "conveyorbelt_straight_E_8": {
+      "category": "belts"
     },
     "conveyorbelt_straight_N_12": {
       "dungeons": [
         "snake"
       ]
     },
+    "conveyorbelt_straight_N_4": {
+      "category": "belts"
+    },
+    "conveyorbelt_straight_N_8": {
+      "category": "belts"
+    },
+    "conveyorbelt_straight_S_12": {
+      "category": "belts"
+    },
+    "conveyorbelt_straight_S_4": {
+      "category": "belts"
+    },
+    "conveyorbelt_straight_S_8": {
+      "category": "belts"
+    },
+    "conveyorbelt_straight_W_12": {
+      "category": "belts"
+    },
+    "conveyorbelt_straight_W_4": {
+      "category": "belts"
+    },
+    "conveyorbelt_straight_W_8": {
+      "category": "belts"
+    },
+    "conveyorbeltA": {
+      "category": "belts"
+    },
+    "conveyorbeltA_end": {
+      "category": "belts"
+    },
+    "conveyorbeltA_intersection_E": {
+      "category": "belts"
+    },
+    "conveyorbeltA_intersection_N": {
+      "category": "belts"
+    },
+    "conveyorbeltA_intersection_S": {
+      "category": "belts"
+    },
+    "conveyorbeltA_intersection_W": {
+      "category": "belts"
+    },
+    "conveyorbeltA_start": {
+      "category": "belts"
+    },
+    "conveyorbeltA_start_alwaysegg": {
+      "category": "belts"
+    },
+    "conveyorbeltA_start_alwaysturret": {
+      "category": "belts"
+    },
+    "conveyorbeltB": {
+      "category": "belts"
+    },
+    "conveyorbeltB_end": {
+      "category": "belts"
+    },
+    "conveyorbeltB_intersection_E": {
+      "category": "belts"
+    },
+    "conveyorbeltB_intersection_N": {
+      "category": "belts"
+    },
+    "conveyorbeltB_intersection_S": {
+      "category": "belts"
+    },
+    "conveyorbeltB_intersection_W": {
+      "category": "belts"
+    },
+    "conveyorbeltB_start": {
+      "category": "belts"
+    },
+    "conveyorbeltB_start_alwaysegg": {
+      "category": "belts"
+    },
+    "conveyorbeltB_start_alwaysturret": {
+      "category": "belts"
+    },
+    "conveyorbeltP_E": {
+      "category": "belts"
+    },
+    "conveyorbeltP_end_E": {
+      "category": "belts"
+    },
+    "conveyorbeltP_end_N": {
+      "category": "belts"
+    },
+    "conveyorbeltP_end_S": {
+      "category": "belts"
+    },
+    "conveyorbeltP_end_W": {
+      "category": "belts"
+    },
+    "conveyorbeltP_N": {
+      "category": "belts"
+    },
+    "conveyorbeltP_S": {
+      "category": "belts"
+    },
+    "conveyorbeltP_start": {
+      "category": "belts"
+    },
+    "conveyorbeltP_W": {
+      "category": "belts"
+    },
+    "conveyorbeltZ_E": {
+      "category": "belts"
+    },
+    "conveyorbeltZ_empty_E": {
+      "category": "belts"
+    },
+    "conveyorbeltZ_empty_N": {
+      "category": "belts"
+    },
+    "conveyorbeltZ_empty_S": {
+      "category": "belts"
+    },
+    "conveyorbeltZ_empty_W": {
+      "category": "belts"
+    },
+    "conveyorbeltZ_intersection_SW": {
+      "category": "belts"
+    },
     "conveyorbeltZ_N": {
       "dungeons": [
         "snake"
       ]
     },
+    "conveyorbeltZ_S": {
+      "category": "belts"
+    },
+    "conveyorbeltZ_W": {
+      "category": "belts"
+    },
+    "convoybase": {
+      "category": "other_enemies"
+    },
+    "convoybasebroken": {
+      "category": "other_enemies"
+    },
+    "convoydrone": {
+      "category": "other_enemies"
+    },
+    "convoyleader": {
+      "category": "other_enemies"
+    },
+    "convoypod": {
+      "category": "other_enemies"
+    },
+    "convoytri": {
+      "category": "other_enemies"
+    },
     "crawler": {
       "world": [
         "midlands3"
       ]
+    },
+    "crawlerchestspawner": {
+      "category": "chests"
+    },
+    "crawlerDEATH": {
+      "category": "wrecks"
     },
     "crawlershell": {
       "world": [
@@ -741,6 +1585,12 @@
         "highmountains"
       ]
     },
+    "destroyerbomb": {
+      "category": "shots"
+    },
+    "destroyermissile": {
+      "category": "shots"
+    },
     "doc": {
       "dungeons": [
         "grind"
@@ -756,15 +1606,279 @@
         "grind"
       ]
     },
+    "DQ_CS_11LOW_deer": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_12LOW_ninjaA": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_12LOW_ninjaAgrenade": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_13LOW_willowisp": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_13LOW_willowispleader": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_21MID_minelayer": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_21MID_minelayergrenade": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_22MID_loot": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_22MID_master": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_22MID_wraith": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_22MID_wraithtrap": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_23MID_crawler": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_23MID_crawlershell": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_31HGH_angel2": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_31HGH_angel2master": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_32HGH_sweeper": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_32HGH_sweeperminion": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_32HGH_sweeperminionmaster": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_33HGH_teslafortress": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_33HGH_teslatower": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_33HGH_teslatowerlaser": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_41MTN_vampire": {
+      "category": "daily_quests"
+    },
+    "DQ_CS_51HMT_hammerplanet2": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_11LOW_squirrel": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_11LOW_squirrelleader": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_12LOW_gridboss": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_12LOW_gridbosssaucer": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_13LOW_navi": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_13LOW_navileader": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_13LOW_navileaderexploder": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_21MID_dogturret": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_21MID_dogturretactive": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_21MID_dogturretrepairdrone": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_21MID_dogturretrepairdroneattack": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_21MID_master": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_21MID_reward": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_22MID_trainB01": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_22MID_trainB02": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_22MID_trainB03": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_23MID_remora": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_23MID_remora2": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_23MID_whaleshark": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_23MID_whalesharkANGRY": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_23MID_whalesharkANGRY2": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_23MID_whalesharkDEATH": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_31HGH_flakboss": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_31HGH_flakbossexploder": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_32HGH_berserker": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_33HGH_sniper": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_33HGH_sniper2": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_33HGH_snipermaster": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_41MTN_bosstrain01": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_41MTN_bosstrain01grenade": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_41MTN_bosstrain02": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_41MTN_bosstrain03": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_51HMT_hyperdrive": {
+      "category": "daily_quests"
+    },
+    "DQ_KS_51HMT_hyperdriveminion": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_2XMID_gasstation_command": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_2XMID_gasstation_commandDEATH": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_2XMID_gasstation_commandturret": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_2XMID_gasstation_gastank": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_2XMID_gasstation_gastankboom": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_2XMID_gasstation_turret": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_2XMID_gasstation_wallgate": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_heist_barracks": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_heist_barracksguard": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_heist_hackconsole": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_heist_hackdoorchain_wallgate": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_heist_hackdoorchainsignal": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_heist_riotguard": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_heist_riotguardshield": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_heist_treasure": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_heist_turret": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_mine_avalancheparent_destructiblewall": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_mine_avalanchesignal": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_mine_avalancheworm": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_mine_keystone_destructiblewall": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_mine_rock_destructiblewall": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_mine_snakemancer": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_mine_snakemancersnake01": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_mine_snakemancersnake01neck": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_mine_snakemancersnake02": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_mine_snakemancersnake03": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_mine_thumper": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_mine_thumpernavi": {
+      "category": "daily_quests"
+    },
+    "DQ_SP_5XHMT_mine_treasure": {
+      "category": "daily_quests"
+    },
     "dragonbaby": {
       "world": [
         "mountains"
       ]
     },
+    "dragonbabyfireball": {
+      "category": "other_enemies"
+    },
     "dragonmama": {
       "world": [
         "mountains"
       ]
+    },
+    "dragonmamafireball": {
+      "category": "other_enemies"
     },
     "dragonsnake01": {
       "dungeons": [
@@ -776,10 +1890,22 @@
         "snake"
       ]
     },
+    "dragonsnake02_2": {
+      "category": "other_enemies"
+    },
+    "dragonsnake03": {
+      "category": "other_enemies"
+    },
     "dragonsnake03_big": {
       "dungeons": [
         "snake"
       ]
+    },
+    "dragonsnake03_inv": {
+      "category": "other_enemies"
+    },
+    "dragonsnake03_inv_big": {
+      "category": "other_enemies"
     },
     "dragonsnakeDEATH": {
       "dungeons": [
@@ -787,6 +1913,11 @@
       ]
     },
     "dragonsnakeegg": {
+      "dungeons": [
+        "snake"
+      ]
+    },
+    "dragonsnakemaster": {
       "dungeons": [
         "snake"
       ]
@@ -800,6 +1931,12 @@
       "dungeons": [
         "snake"
       ]
+    },
+    "dragonsnakeminion03": {
+      "category": "other_enemies"
+    },
+    "drifter": {
+      "category": "other_enemies"
     },
     "drone": {
       "world": [
@@ -826,40 +1963,210 @@
         "temple"
       ]
     },
+    "duoguardmaster": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "electricbeltA": {
+      "category": "belts"
+    },
+    "electricbeltA_end": {
+      "category": "belts"
+    },
+    "electricbeltA_start_4": {
+      "category": "belts"
+    },
     "electricbeltA_start_6": {
       "dungeons": [
         "grind"
       ]
+    },
+    "electricbeltA_start_8": {
+      "category": "belts"
+    },
+    "electricbeltA_T10": {
+      "category": "belts"
+    },
+    "electricbeltA_T10_end": {
+      "category": "belts"
+    },
+    "electricbeltA_T10_start_4": {
+      "category": "belts"
+    },
+    "electricbeltB": {
+      "category": "belts"
+    },
+    "electricbeltB_end": {
+      "category": "belts"
+    },
+    "electricbeltB_start_4": {
+      "category": "belts"
     },
     "electricbeltB_start_6": {
       "dungeons": [
         "grind"
       ]
     },
+    "electricbeltB_start_8": {
+      "category": "belts"
+    },
+    "electricbeltB_T10": {
+      "category": "belts"
+    },
+    "electricbeltB_T10_end": {
+      "category": "belts"
+    },
+    "electricbeltB_T10_start_6": {
+      "category": "belts"
+    },
+    "electricfenceA": {
+      "category": "other_enemies"
+    },
+    "electricfenceA_NW": {
+      "category": "other_enemies"
+    },
+    "electricfenceB": {
+      "category": "other_enemies"
+    },
+    "electricfenceB_NW": {
+      "category": "other_enemies"
+    },
+    "electricfenceC": {
+      "category": "other_enemies"
+    },
+    "electricfenceC_NW": {
+      "category": "other_enemies"
+    },
+    "electricfenceD": {
+      "category": "other_enemies"
+    },
+    "electricfenceD_NW": {
+      "category": "other_enemies"
+    },
+    "escort_01_escortmission": {
+      "category": "escort_missions"
+    },
+    "escort_01_escortmissionDEATH": {
+      "category": "escort_missions"
+    },
+    "escort_01_escortmissionOUCH": {
+      "category": "escort_missions"
+    },
+    "escort_01_goal": {
+      "category": "escort_missions"
+    },
+    "escort_01_master": {
+      "category": "escort_missions"
+    },
+    "escort_01_missile": {
+      "category": "escort_missions"
+    },
+    "escort_01_missilespawner": {
+      "category": "escort_missions"
+    },
+    "escort_01_reward": {
+      "category": "escort_missions"
+    },
+    "escort_01_startbutton": {
+      "category": "escort_missions"
+    },
+    "escort_02_escortmission": {
+      "category": "escort_missions"
+    },
+    "escort_02_escortmissionDEATH": {
+      "category": "escort_missions"
+    },
+    "escort_02_escortmissionOUCH": {
+      "category": "escort_missions"
+    },
+    "escort_02_goal": {
+      "category": "escort_missions"
+    },
+    "escort_02_master": {
+      "category": "escort_missions"
+    },
+    "escort_02_missile": {
+      "category": "escort_missions"
+    },
+    "escort_02_missilespawner": {
+      "category": "escort_missions"
+    },
+    "escort_02_reward": {
+      "category": "escort_missions"
+    },
+    "escort_02_startbutton": {
+      "category": "escort_missions"
+    },
+    "escort_03_escortmission": {
+      "category": "escort_missions"
+    },
+    "escort_03_escortmissionDEATH": {
+      "category": "escort_missions"
+    },
+    "escort_03_escortmissionOUCH": {
+      "category": "escort_missions"
+    },
+    "escort_03_goal": {
+      "category": "escort_missions"
+    },
+    "escort_03_master": {
+      "category": "escort_missions"
+    },
+    "escort_03_missile": {
+      "category": "escort_missions"
+    },
+    "escort_03_missilespawner": {
+      "category": "escort_missions"
+    },
+    "escort_03_reward": {
+      "category": "escort_missions"
+    },
+    "escort_03_startbutton": {
+      "category": "escort_missions"
+    },
     "escort_milestone1": {
       "dungeons": [
         "rescue"
       ]
+    },
+    "escort_milestone1_spawner": {
+      "category": "escort_missions"
     },
     "escort_milestone2": {
       "dungeons": [
         "rescue"
       ]
     },
+    "escort_milestone2_spawner": {
+      "category": "escort_missions"
+    },
     "escort_milestone3": {
       "dungeons": [
         "rescue"
       ]
+    },
+    "escort_milestone3_spawner": {
+      "category": "escort_missions"
     },
     "escort_wallgate": {
       "dungeons": [
         "rescue"
       ]
     },
+    "escortblank": {
+      "category": "escort_missions"
+    },
     "escortbomb": {
       "dungeons": [
         "rescue"
       ]
+    },
+    "escortbombspawner": {
+      "category": "escort_missions"
+    },
+    "escortbossstopper": {
+      "category": "escort_missions"
     },
     "escortdungeondestroyablewall": {
       "dungeons": [
@@ -891,15 +2198,33 @@
         "rescue"
       ]
     },
+    "escortevilorbmaster": {
+      "category": "escort_missions"
+    },
     "escortexit": {
       "dungeons": [
         "rescue"
       ]
     },
+    "escortfastforward": {
+      "category": "escort_missions"
+    },
+    "escortfleetspawner": {
+      "category": "escort_missions"
+    },
+    "escortfleetspawner2": {
+      "category": "escort_missions"
+    },
     "escortgoliath": {
       "dungeons": [
         "rescue"
       ]
+    },
+    "escortgoliathmasterleft": {
+      "category": "escort_missions"
+    },
+    "escortgoliathmasterright": {
+      "category": "escort_missions"
     },
     "escortgoliathmissile": {
       "dungeons": [
@@ -907,6 +2232,11 @@
       ]
     },
     "escortgrunt1": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortgrunt1fat": {
       "dungeons": [
         "rescue"
       ]
@@ -931,10 +2261,16 @@
         "rescue"
       ]
     },
+    "escortgrunt3spawner": {
+      "category": "escort_missions"
+    },
     "escorthealdrone": {
       "dungeons": [
         "rescue"
       ]
+    },
+    "escortlasergate": {
+      "category": "escort_missions"
     },
     "escortmission": {
       "dungeons": [
@@ -956,10 +2292,16 @@
         "rescue"
       ]
     },
+    "escortspotter1spawner": {
+      "category": "escort_missions"
+    },
     "escortspotter2": {
       "dungeons": [
         "rescue"
       ]
+    },
+    "escortspotter2spawner": {
+      "category": "escort_missions"
     },
     "escorttrain1": {
       "dungeons": [
@@ -971,6 +2313,9 @@
         "rescue"
       ]
     },
+    "escorttrainmaster": {
+      "category": "escort_missions"
+    },
     "escortturret": {
       "dungeons": [
         "rescue"
@@ -981,10 +2326,21 @@
         "rescue"
       ]
     },
+    "escortturretpillar": {
+      "dungeons": [
+        "rescue"
+      ]
+    },
+    "escortturretspawner": {
+      "category": "escort_missions"
+    },
     "escortturretstrong": {
       "dungeons": [
         "rescue"
       ]
+    },
+    "escortturretstrongspawner": {
+      "category": "escort_missions"
     },
     "evo": {
       "dungeons": [
@@ -1001,10 +2357,16 @@
         "grind"
       ]
     },
+    "evo3fireball": {
+      "category": "other_enemies"
+    },
     "evohatcher": {
       "dungeons": [
         "grind"
       ]
+    },
+    "explodertemplate": {
+      "category": "other_enemies"
     },
     "eyedungeondestroyablewall": {
       "dungeons": [
@@ -1025,6 +2387,15 @@
       "dungeons": [
         "eye"
       ]
+    },
+    "fairy": {
+      "category": "other"
+    },
+    "fairyfountain": {
+      "category": "other"
+    },
+    "fairygate": {
+      "category": "walls_gates"
     },
     "fatblimp": {
       "dungeons": [
@@ -1061,6 +2432,9 @@
         "fire"
       ]
     },
+    "fireeye": {
+      "category": "dungeon_extras"
+    },
     "fireeyecorner": {
       "dungeons": [
         "fire"
@@ -1086,6 +2460,15 @@
         "beach"
       ]
     },
+    "fivestarleadertest": {
+      "category": "tests"
+    },
+    "fivestartest": {
+      "category": "tests"
+    },
+    "fivestartestrotate": {
+      "category": "other"
+    },
     "flakblimp": {
       "dungeons": [
         "bomb"
@@ -1095,6 +2478,9 @@
       "world": [
         "highlands"
       ]
+    },
+    "flakblimp2exploder": {
+      "category": "other_enemies"
     },
     "flakblimpbig": {
       "dungeons": [
@@ -1116,6 +2502,9 @@
         "highlands"
       ]
     },
+    "flakbossexploder": {
+      "category": "other_enemies"
+    },
     "flakleader": {
       "world": [
         "highlands"
@@ -1135,6 +2524,9 @@
       "world": [
         "lowlands"
       ]
+    },
+    "forcecapture": {
+      "category": "other"
     },
     "foxtrot": {
       "world": [
@@ -1156,6 +2548,9 @@
         "highlands"
       ]
     },
+    "gargantuaDEATH": {
+      "category": "wrecks"
+    },
     "gargantuafistleft": {
       "world": [
         "highlands"
@@ -1175,6 +2570,9 @@
       "world": [
         "midlands2"
       ]
+    },
+    "ghostshipghost1": {
+      "category": "other_enemies"
     },
     "giantgate": {
       "dungeons": [
@@ -1216,6 +2614,36 @@
         "grind"
       ]
     },
+    "groupchest1": {
+      "category": "chests"
+    },
+    "groupchest10": {
+      "category": "chests"
+    },
+    "groupchest2": {
+      "category": "chests"
+    },
+    "groupchest3": {
+      "category": "chests"
+    },
+    "groupchest4": {
+      "category": "chests"
+    },
+    "groupchest5": {
+      "category": "chests"
+    },
+    "groupchest6": {
+      "category": "chests"
+    },
+    "groupchest7": {
+      "category": "chests"
+    },
+    "groupchest8": {
+      "category": "chests"
+    },
+    "groupchest9": {
+      "category": "chests"
+    },
     "grunt": {
       "world": [
         "beach"
@@ -1224,6 +2652,11 @@
     "gruntleader": {
       "world": [
         "beach"
+      ]
+    },
+    "hallwayturretcontroller": {
+      "dungeons": [
+        "3brothers"
       ]
     },
     "hallwayturretS": {
@@ -1241,15 +2674,42 @@
         "highmountains"
       ]
     },
+    "hammerplanet2_hammer": {
+      "category": "other_enemies"
+    },
+    "hammerplanet_hammer": {
+      "category": "other_enemies"
+    },
+    "healattacker": {
+      "category": "other_enemies"
+    },
+    "healbase": {
+      "category": "other_enemies"
+    },
+    "healdrone": {
+      "category": "other_enemies"
+    },
+    "healleader": {
+      "category": "other_enemies"
+    },
     "heatventA": {
       "dungeons": [
         "fire"
       ]
     },
+    "heatventAC": {
+      "category": "other_enemies"
+    },
+    "heatventalways": {
+      "category": "other_enemies"
+    },
     "heatventB": {
       "dungeons": [
         "fire"
       ]
+    },
+    "heatventBD": {
+      "category": "other_enemies"
     },
     "heatventC": {
       "dungeons": [
@@ -1281,6 +2741,9 @@
         "highmountains"
       ]
     },
+    "highmountaingrunt_controller": {
+      "category": "spawners"
+    },
     "highmountaingruntleader": {
       "world": [
         "highmountains"
@@ -1295,6 +2758,9 @@
       "dungeons": [
         "bomb"
       ]
+    },
+    "homingbombboom": {
+      "category": "shots"
     },
     "homingbomblayer": {
       "dungeons": [
@@ -1376,6 +2842,15 @@
         "mountains"
       ]
     },
+    "hypnotistClone": {
+      "category": "other_enemies"
+    },
+    "hypnotistClone2": {
+      "category": "other_enemies"
+    },
+    "hypnotistDEATH": {
+      "category": "wrecks"
+    },
     "hypnotistMinion": {
       "world": [
         "mountains"
@@ -1411,6 +2886,12 @@
         "ice"
       ]
     },
+    "icebossicicles": {
+      "category": "shots"
+    },
+    "icebossicicles2": {
+      "category": "shots"
+    },
     "icebossnode1": {
       "dungeons": [
         "ice"
@@ -1441,6 +2922,17 @@
         "ice"
       ]
     },
+    "icebossnodemaster": {
+      "dungeons": [
+        "ice"
+      ]
+    },
+    "icebosssnake": {
+      "category": "other_enemies"
+    },
+    "icebosssnakeegg": {
+      "category": "other"
+    },
     "icebosssnakeleader": {
       "dungeons": [
         "ice"
@@ -1451,6 +2943,15 @@
         "ice"
       ]
     },
+    "icebosssnowflakespike": {
+      "category": "other_enemies"
+    },
+    "icebosssnowflakespike2": {
+      "category": "other_enemies"
+    },
+    "icebosssnowflakespike2short": {
+      "category": "other_enemies"
+    },
     "icecrystalA": {
       "dungeons": [
         "ice"
@@ -1460,6 +2961,12 @@
       "dungeons": [
         "ice"
       ]
+    },
+    "icecrystalC": {
+      "category": "other_enemies"
+    },
+    "icecrystalD": {
+      "category": "other_enemies"
     },
     "icedungeondestroyablewall": {
       "dungeons": [
@@ -1486,9 +2993,35 @@
         "ice"
       ]
     },
+    "ikaruga": {
+      "category": "other_enemies"
+    },
+    "ikarugaMinion": {
+      "category": "other_enemies"
+    },
     "jester": {
       "world": [
         "mountains"
+      ]
+    },
+    "jesterchest": {
+      "category": "chests"
+    },
+    "jesterDEATH": {
+      "category": "wrecks"
+    },
+    "jestermissile": {
+      "category": "shots"
+    },
+    "jestermissile2": {
+      "category": "shots"
+    },
+    "jestermissilelaser": {
+      "category": "traps_lasers"
+    },
+    "kaiju": {
+      "world": [
+        "events"
       ]
     },
     "kaiju3B": {
@@ -1500,6 +3033,69 @@
       "dungeons": [
         "3brothers"
       ]
+    },
+    "kaijubigbubble": {
+      "category": "event_bosses"
+    },
+    "kaijubigbubble2": {
+      "category": "event_bosses"
+    },
+    "kaijubigbubble2bubble": {
+      "category": "event_bosses"
+    },
+    "kaijubigbubble2missile": {
+      "category": "event_bosses"
+    },
+    "kaijubigbubblebomb": {
+      "category": "event_bosses"
+    },
+    "kaijuboth": {
+      "category": "event_bosses"
+    },
+    "kaijububble": {
+      "category": "event_bosses"
+    },
+    "kaijububblemaster": {
+      "category": "event_bosses"
+    },
+    "kaijububblemedium": {
+      "category": "event_bosses"
+    },
+    "kaijububblesmall": {
+      "category": "event_bosses"
+    },
+    "kaijuDEATH": {
+      "category": "event_bosses"
+    },
+    "kaijugiantlefty": {
+      "category": "event_bosses"
+    },
+    "kaijugrenade": {
+      "category": "event_bosses"
+    },
+    "kaijugrenadelefty": {
+      "category": "event_bosses"
+    },
+    "kaijulefty": {
+      "category": "event_bosses"
+    },
+    "kaijuminion": {
+      "category": "event_bosses"
+    },
+    "kaijuringminion": {
+      "category": "event_bosses"
+    },
+    "kaijuringminionleader": {
+      "category": "event_bosses"
+    },
+    "kaijushieldbubble": {
+      "category": "event_bosses"
+    },
+    "kaijuspraylefty": {
+      "category": "event_bosses"
+    },
+    "kaijuspraylefty2": {
+      "category": "event_bosses"
     },
     "keylock": {
       "dungeons": [
@@ -1521,10 +3117,36 @@
         "thief"
       ]
     },
+    "killfamtestchild": {
+      "category": "other"
+    },
+    "killfamtestparent": {
+      "category": "other"
+    },
+    "kraken": {
+      "world": [
+        "events"
+      ]
+    },
+    "krakenDEATH": {
+      "category": "event_bosses"
+    },
+    "krakentempsquid": {
+      "category": "event_bosses"
+    },
     "lasereye": {
       "dungeons": [
         "eye"
       ]
+    },
+    "lasergatediagonal1": {
+      "category": "walls_gates"
+    },
+    "lasergatediagonal2": {
+      "category": "walls_gates"
+    },
+    "lasergateNS": {
+      "category": "walls_gates"
     },
     "lasergateWE": {
       "dungeons": [
@@ -1536,10 +3158,22 @@
         "thief"
       ]
     },
+    "lasergridspawner": {
+      "category": "traps_lasers"
+    },
+    "lasergridspawner2": {
+      "category": "traps_lasers"
+    },
     "laserpointer_E": {
       "dungeons": [
         "eye"
       ]
+    },
+    "laserpointer_N": {
+      "category": "traps_lasers"
+    },
+    "laserpointer_S": {
+      "category": "traps_lasers"
     },
     "laserpointer_W": {
       "dungeons": [
@@ -1556,15 +3190,33 @@
         "lowlands2"
       ]
     },
+    "laserspinner_CCW_E": {
+      "category": "traps_lasers"
+    },
     "laserspinner_CCW_N": {
       "dungeons": [
         "eye"
       ]
     },
+    "laserspinner_CCW_S": {
+      "category": "traps_lasers"
+    },
+    "laserspinner_CCW_W": {
+      "category": "traps_lasers"
+    },
+    "laserspinner_CW_E": {
+      "category": "traps_lasers"
+    },
     "laserspinner_CW_N": {
       "dungeons": [
         "eye"
       ]
+    },
+    "laserspinner_CW_S": {
+      "category": "traps_lasers"
+    },
+    "laserspinner_CW_W": {
+      "category": "traps_lasers"
     },
     "laserspinner_long_CCW_N": {
       "dungeons": [
@@ -1581,6 +3233,15 @@
         "fire"
       ]
     },
+    "lavapillarmaster": {
+      "category": "spawners"
+    },
+    "lavapillarmaster2": {
+      "category": "other"
+    },
+    "lavapillarmaster_30seconddelay": {
+      "category": "other"
+    },
     "lightcycle": {
       "world": [
         "mountains"
@@ -1591,15 +3252,75 @@
         "highmountains"
       ]
     },
+    "lion_3Bclone": {
+      "category": "other_enemies"
+    },
     "lioncub": {
       "world": [
         "highmountains"
       ]
     },
+    "lioncub_3Bclone": {
+      "category": "other_enemies"
+    },
+    "lioncubfireball": {
+      "category": "other_enemies"
+    },
+    "lioncubfireball_3Bclone": {
+      "category": "other_enemies"
+    },
+    "lionfireball": {
+      "category": "other_enemies"
+    },
+    "lionfireball_3Bclone": {
+      "category": "other_enemies"
+    },
     "mage": {
       "dungeons": [
         "space"
       ]
+    },
+    "magnetbeltA": {
+      "category": "belts"
+    },
+    "magnetbeltA_alt": {
+      "category": "belts"
+    },
+    "magnetbeltA_end": {
+      "category": "belts"
+    },
+    "magnetbeltA_start": {
+      "category": "belts"
+    },
+    "magnetbeltB": {
+      "category": "belts"
+    },
+    "magnetbeltB_alt": {
+      "category": "belts"
+    },
+    "magnetbeltB_end": {
+      "category": "belts"
+    },
+    "magnetbeltB_start": {
+      "category": "belts"
+    },
+    "magnetbeltP_alt_E": {
+      "category": "belts"
+    },
+    "magnetbeltP_alt_N": {
+      "category": "belts"
+    },
+    "magnetbeltP_alt_S": {
+      "category": "belts"
+    },
+    "magnetbeltP_alt_W": {
+      "category": "belts"
+    },
+    "magnetbeltP_E": {
+      "category": "belts"
+    },
+    "magnetbeltP_end": {
+      "category": "belts"
     },
     "magnetbeltP_N": {
       "dungeons": [
@@ -1611,6 +3332,12 @@
         "snake"
       ]
     },
+    "magnetbeltP_start": {
+      "category": "belts"
+    },
+    "magnetbeltP_W": {
+      "category": "belts"
+    },
     "mantaray": {
       "world": [
         "midlands3"
@@ -1621,10 +3348,22 @@
         "highmountains"
       ]
     },
+    "marksman_magicbullet": {
+      "category": "other_enemies"
+    },
     "mazedrawer": {
       "dungeons": [
         "obstacle"
       ]
+    },
+    "meatshield": {
+      "category": "other"
+    },
+    "meatshieldbig": {
+      "category": "other"
+    },
+    "medicClassPlane": {
+      "category": "player_planes"
     },
     "meowza": {
       "dungeons": [
@@ -1632,6 +3371,17 @@
       ]
     },
     "meowza2": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "meowza2_animationtest": {
+      "category": "meowza"
+    },
+    "meowza2_chaser": {
+      "category": "meowza"
+    },
+    "meowza2_claw_1": {
       "dungeons": [
         "finalboss2"
       ]
@@ -1651,7 +3401,26 @@
         "finalboss2"
       ]
     },
+    "meowza2_frost_1_2": {
+      "category": "meowza"
+    },
+    "meowza2_frost_2": {
+      "category": "meowza"
+    },
+    "meowza2_frost_2_2": {
+      "category": "meowza"
+    },
     "meowza2_hunter": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "meowza2_hunter_spawner": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "meowza2_infinity_1": {
       "dungeons": [
         "finalboss2"
       ]
@@ -1666,6 +3435,16 @@
         "finalboss2"
       ]
     },
+    "meowza2_lasereyegrid_1": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "meowza2_lasereyegrid_2": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
     "meowza2_lightningspiral": {
       "dungeons": [
         "finalboss2"
@@ -1676,10 +3455,32 @@
         "finalboss2"
       ]
     },
+    "meowza2_nukestorm": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
+    "meowza2_orochi_1": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
     "meowza2_orochi_2": {
       "dungeons": [
         "finalboss2"
       ]
+    },
+    "meowza2_shine": {
+      "category": "meowza"
+    },
+    "meowza2_silence": {
+      "category": "meowza"
+    },
+    "meowza2_silence2": {
+      "category": "meowza"
+    },
+    "meowza2_steamdropper": {
+      "category": "meowza"
     },
     "meowza2_turret_E": {
       "dungeons": [
@@ -1706,12 +3507,27 @@
         "finalboss2"
       ]
     },
+    "meowza2spawner": {
+      "dungeons": [
+        "finalboss2"
+      ]
+    },
     "meowza_playerkicker": {
       "dungeons": [
         "finalboss"
       ]
     },
+    "meowzaB1": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
     "meowzaB1m": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzaB2": {
       "dungeons": [
         "finalboss"
       ]
@@ -1726,12 +3542,30 @@
         "finalboss"
       ]
     },
+    "meowzaC1": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
     "meowzaC1m1": {
       "dungeons": [
         "finalboss"
       ]
     },
+    "meowzaC1m2": {
+      "category": "meowza"
+    },
+    "meowzaC2": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
     "meowzaC2m": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzaD2": {
       "dungeons": [
         "finalboss"
       ]
@@ -1746,7 +3580,23 @@
         "finalboss"
       ]
     },
+    "meowzaDeath3BrothersPortal": {
+      "category": "meowza"
+    },
+    "meowzaDeathPortal": {
+      "category": "meowza"
+    },
     "meowzadungeondestroyablewall": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzafinallaserminion": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzahealthleader2": {
       "dungeons": [
         "finalboss"
       ]
@@ -1756,7 +3606,15 @@
         "finalboss"
       ]
     },
+    "meowzahealthnode2": {
+      "category": "meowza"
+    },
     "meowzahurtsnake": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzahurtsnakespawner": {
       "dungeons": [
         "finalboss"
       ]
@@ -1786,12 +3644,38 @@
         "finalboss"
       ]
     },
+    "meowzanuke1": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
     "meowzanuke1m1": {
       "dungeons": [
         "finalboss"
       ]
     },
+    "meowzanuke1m2": {
+      "category": "meowza"
+    },
+    "meowzanukeminion": {
+      "category": "meowza"
+    },
+    "meowzaportalmaker": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
     "meowzastardog": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzastardogspawner1": {
+      "dungeons": [
+        "finalboss"
+      ]
+    },
+    "meowzastardogspawner2": {
       "dungeons": [
         "finalboss"
       ]
@@ -1805,6 +3689,24 @@
       "world": [
         "midlands"
       ]
+    },
+    "minelayergrenade": {
+      "category": "traps_lasers"
+    },
+    "missionbeacon": {
+      "category": "markers"
+    },
+    "mole": {
+      "category": "other"
+    },
+    "molehead": {
+      "category": "other_enemies"
+    },
+    "molering": {
+      "category": "other_enemies"
+    },
+    "moleringparent": {
+      "category": "other"
     },
     "mountaingrunt": {
       "dungeons": [
@@ -1841,6 +3743,12 @@
         "lowlands2"
       ]
     },
+    "ninjaAgrenade": {
+      "category": "shots"
+    },
+    "ninjagrenade": {
+      "category": "shots"
+    },
     "ninjaleader": {
       "world": [
         "highmountains"
@@ -1851,10 +3759,16 @@
         "highmountains"
       ]
     },
+    "ninjaleadergrenade": {
+      "category": "shots"
+    },
     "notra": {
       "world": [
         "highmountains"
       ]
+    },
+    "notraDEATH": {
+      "category": "wrecks"
     },
     "notraminion": {
       "world": [
@@ -1951,15 +3865,115 @@
         "eye"
       ]
     },
+    "octotriguard": {
+      "category": "other_enemies"
+    },
+    "octotriguardleader": {
+      "category": "other"
+    },
     "orbiter": {
       "dungeons": [
         "eye"
       ]
     },
+    "orbitermaster": {
+      "category": "spawners"
+    },
+    "orbitermaster2": {
+      "category": "other"
+    },
+    "orbitersolo": {
+      "category": "other_enemies"
+    },
+    "orbitroid": {
+      "dungeons": [
+        "orbitroid"
+      ]
+    },
+    "orbitroid_entrance": {
+      "dungeons": [
+        "3brothers"
+      ]
+    },
+    "orbitroid_lasergrid": {
+      "category": "traps_lasers"
+    },
+    "orbitroid_minion": {
+      "category": "dungeon_extras"
+    },
+    "orbitroid_minionmaster": {
+      "category": "spawners"
+    },
+    "orbitroid_spawner": {
+      "category": "spawners"
+    },
+    "orbitroidDEATH": {
+      "category": "wrecks"
+    },
+    "orbitroidhopper": {
+      "category": "dungeon_extras"
+    },
+    "pacifist": {
+      "category": "other_enemies"
+    },
+    "pacifist_healthdropper": {
+      "category": "other"
+    },
+    "pacifistchest1": {
+      "category": "chests"
+    },
+    "pacifistchest10": {
+      "category": "chests"
+    },
+    "pacifistchest2": {
+      "category": "chests"
+    },
+    "pacifistchest3": {
+      "category": "chests"
+    },
+    "pacifistchest4": {
+      "category": "chests"
+    },
+    "pacifistchest5": {
+      "category": "chests"
+    },
+    "pacifistchest6": {
+      "category": "chests"
+    },
+    "pacifistchest7": {
+      "category": "chests"
+    },
+    "pacifistchest8": {
+      "category": "chests"
+    },
+    "pacifistchest9": {
+      "category": "chests"
+    },
+    "pacifistchesthealth": {
+      "category": "chests"
+    },
+    "pacifistgate": {
+      "category": "walls_gates"
+    },
+    "pacifisthunter": {
+      "category": "other_enemies"
+    },
+    "pacifistleader": {
+      "category": "other_enemies"
+    },
+    "pacifistsnakebody": {
+      "category": "other_enemies"
+    },
+    "pacifistsnakeleader": {
+      "category": "other_enemies"
+    },
     "pharaoh": {
       "world": [
         "highlands3"
       ]
+    },
+    "pharaohDEATH": {
+      "category": "wrecks"
     },
     "pharaohminion": {
       "world": [
@@ -1980,6 +3994,18 @@
       "world": [
         "highlands3"
       ]
+    },
+    "pharaohsignal1": {
+      "category": "other"
+    },
+    "pharaohsignal2": {
+      "category": "other"
+    },
+    "pharaohsignal3": {
+      "category": "other"
+    },
+    "pharaohsignal4": {
+      "category": "other"
     },
     "phoenix": {
       "dungeons": [
@@ -2011,6 +4037,9 @@
         "fire"
       ]
     },
+    "playerPlane": {
+      "category": "player_planes"
+    },
     "pod": {
       "world": [
         "lowlands2"
@@ -2026,10 +4055,16 @@
         "snake"
       ]
     },
+    "poisonventB": {
+      "category": "other_enemies"
+    },
     "poisonventC": {
       "dungeons": [
         "snake"
       ]
+    },
+    "poisonventD": {
+      "category": "other_enemies"
     },
     "popper": {
       "dungeons": [
@@ -2061,6 +4096,9 @@
         "fire"
       ]
     },
+    "prisonescapeeleader": {
+      "category": "other"
+    },
     "prisonsniper": {
       "dungeons": [
         "fire"
@@ -2071,6 +4109,9 @@
         "midlands3"
       ]
     },
+    "pufferfishpre": {
+      "category": "other"
+    },
     "pulser": {
       "world": [
         "highlands2"
@@ -2079,6 +4120,40 @@
     "pulserminion": {
       "world": [
         "highlands2"
+      ]
+    },
+    "raceboss": {
+      "world": [
+        "events"
+      ]
+    },
+    "racebossDEATH": {
+      "category": "event_bosses"
+    },
+    "racebossminion01": {
+      "category": "event_bosses"
+    },
+    "racebossminion02": {
+      "category": "event_bosses"
+    },
+    "racehunter": {
+      "category": "other_enemies"
+    },
+    "racehunter2": {
+      "category": "other_enemies"
+    },
+    "racetrack": {
+      "category": "other_enemies"
+    },
+    "racetracksignal": {
+      "category": "other"
+    },
+    "racetracktail": {
+      "category": "other_enemies"
+    },
+    "raijin": {
+      "world": [
+        "events"
       ]
     },
     "raijin3B": {
@@ -2091,25 +4166,178 @@
         "3brothers"
       ]
     },
+    "raijinDEATH": {
+      "category": "event_bosses"
+    },
+    "raijinminion": {
+      "category": "event_bosses"
+    },
+    "raijinring": {
+      "category": "event_bosses"
+    },
+    "raijinringmaster": {
+      "category": "event_bosses"
+    },
+    "raijinringminion": {
+      "category": "event_bosses"
+    },
+    "raijinthunderball": {
+      "category": "event_bosses"
+    },
+    "raijinthunderball2": {
+      "category": "event_bosses"
+    },
     "raildoc_patient": {
       "dungeons": [
         "grind"
       ]
+    },
+    "raildoc_patient_help": {
+      "category": "other"
     },
     "raildocA": {
       "dungeons": [
         "grind"
       ]
     },
+    "raildocA_master": {
+      "category": "spawners"
+    },
+    "raildocA_node_1": {
+      "category": "other"
+    },
+    "raildocA_node_10": {
+      "category": "other"
+    },
+    "raildocA_node_2": {
+      "category": "other"
+    },
+    "raildocA_node_3": {
+      "category": "other"
+    },
+    "raildocA_node_4": {
+      "category": "other"
+    },
+    "raildocA_node_5": {
+      "category": "other"
+    },
+    "raildocA_node_6": {
+      "category": "other"
+    },
+    "raildocA_node_7": {
+      "category": "other"
+    },
+    "raildocA_node_8": {
+      "category": "other"
+    },
+    "raildocA_node_9": {
+      "category": "other"
+    },
     "raildocAmini": {
       "dungeons": [
         "grind"
       ]
     },
+    "raildocB": {
+      "category": "other_enemies"
+    },
+    "raildocB_master": {
+      "category": "spawners"
+    },
+    "raildocB_node_1": {
+      "category": "other"
+    },
+    "raildocB_node_10": {
+      "category": "other"
+    },
+    "raildocB_node_2": {
+      "category": "other"
+    },
+    "raildocB_node_3": {
+      "category": "other"
+    },
+    "raildocB_node_4": {
+      "category": "other"
+    },
+    "raildocB_node_5": {
+      "category": "other"
+    },
+    "raildocB_node_6": {
+      "category": "other"
+    },
+    "raildocB_node_7": {
+      "category": "other"
+    },
+    "raildocB_node_8": {
+      "category": "other"
+    },
+    "raildocB_node_9": {
+      "category": "other"
+    },
+    "raildocBmini": {
+      "category": "other_enemies"
+    },
+    "raildocbolt": {
+      "category": "shots"
+    },
+    "raildocC": {
+      "category": "other_enemies"
+    },
+    "raildocC_master": {
+      "category": "spawners"
+    },
+    "raildocC_node_1": {
+      "category": "other"
+    },
+    "raildocC_node_10": {
+      "category": "other"
+    },
+    "raildocC_node_2": {
+      "category": "other"
+    },
+    "raildocC_node_3": {
+      "category": "other"
+    },
+    "raildocC_node_4": {
+      "category": "other"
+    },
+    "raildocC_node_5": {
+      "category": "other"
+    },
+    "raildocC_node_6": {
+      "category": "other"
+    },
+    "raildocC_node_7": {
+      "category": "other"
+    },
+    "raildocC_node_8": {
+      "category": "other"
+    },
+    "raildocC_node_9": {
+      "category": "other"
+    },
+    "raildocCmini": {
+      "category": "other_enemies"
+    },
+    "rapierClassPlane": {
+      "category": "player_planes"
+    },
+    "rebelcitybeacon": {
+      "category": "markers"
+    },
     "remora": {
       "world": [
         "midlands3"
       ]
+    },
+    "ring": {
+      "category": "other_enemies"
+    },
+    "ringtail": {
+      "category": "other"
+    },
+    "ringtailleader": {
+      "category": "other_enemies"
     },
     "riotguard": {
       "dungeons": [
@@ -2120,6 +4348,9 @@
       "dungeons": [
         "fire"
       ]
+    },
+    "riotguardleader2": {
+      "category": "other"
     },
     "riotguardshield": {
       "dungeons": [
@@ -2135,6 +4366,15 @@
       "world": [
         "highlands"
       ]
+    },
+    "robomineshieldgrenade": {
+      "category": "traps_lasers"
+    },
+    "robotowerlaser": {
+      "category": "traps_lasers"
+    },
+    "roftest": {
+      "category": "tests"
     },
     "scanner": {
       "dungeons": [
@@ -2166,6 +4406,15 @@
         "highmountains"
       ]
     },
+    "sentinellaser": {
+      "category": "traps_lasers"
+    },
+    "shieldswarm": {
+      "category": "other_enemies"
+    },
+    "shieldswarmspawner": {
+      "category": "spawners"
+    },
     "shmupblimp3": {
       "world": [
         "highlands"
@@ -2186,6 +4435,138 @@
         "midlands2"
       ]
     },
+    "sky_boss1": {
+      "category": "sky_bosses"
+    },
+    "sky_boss1_hotspot": {
+      "category": "sky_bosses"
+    },
+    "sky_boss1_turret": {
+      "category": "sky_bosses"
+    },
+    "sky_boss2": {
+      "category": "sky_bosses"
+    },
+    "sky_boss2_hotspot": {
+      "category": "sky_bosses"
+    },
+    "sky_boss2_shieldball": {
+      "category": "sky_bosses"
+    },
+    "sky_boss3": {
+      "category": "sky_bosses"
+    },
+    "sky_boss3_hotspot": {
+      "category": "sky_bosses"
+    },
+    "sky_boss3_hotspot2": {
+      "category": "sky_bosses"
+    },
+    "sky_boss3_reticle": {
+      "category": "sky_bosses"
+    },
+    "sky_boss4": {
+      "category": "sky_bosses"
+    },
+    "sky_boss4_exploder": {
+      "category": "sky_bosses"
+    },
+    "sky_boss4_exploder2": {
+      "category": "sky_bosses"
+    },
+    "sky_boss4_hotspot": {
+      "category": "sky_bosses"
+    },
+    "sky_boss5": {
+      "category": "sky_bosses"
+    },
+    "sky_boss5_shield": {
+      "category": "sky_bosses"
+    },
+    "sky_boss6": {
+      "category": "sky_bosses"
+    },
+    "sky_boss6_spirit": {
+      "category": "sky_bosses"
+    },
+    "sky_boss6_spirit_controller": {
+      "category": "sky_bosses"
+    },
+    "sky_boss7": {
+      "category": "sky_bosses"
+    },
+    "sky_boss7_infiltrator": {
+      "category": "sky_bosses"
+    },
+    "sky_boss7_sunfoxtrap": {
+      "category": "sky_bosses"
+    },
+    "sky_boss8": {
+      "category": "sky_bosses"
+    },
+    "sky_boss_markerremover": {
+      "category": "sky_bosses"
+    },
+    "sky_capturepoint01": {
+      "category": "sky_bosses"
+    },
+    "sky_capturepoint01_complete": {
+      "category": "sky_bosses"
+    },
+    "sky_capturepoint02": {
+      "category": "sky_bosses"
+    },
+    "sky_capturepoint02_complete": {
+      "category": "sky_bosses"
+    },
+    "sky_capturepoint03": {
+      "category": "sky_bosses"
+    },
+    "sky_capturepoint03_complete": {
+      "category": "sky_bosses"
+    },
+    "sky_capturepoint04": {
+      "category": "sky_bosses"
+    },
+    "sky_capturepoint04_complete": {
+      "category": "sky_bosses"
+    },
+    "sky_capturepoint05": {
+      "category": "sky_bosses"
+    },
+    "sky_capturepoint05_complete": {
+      "category": "sky_bosses"
+    },
+    "sky_capturepoint_child": {
+      "category": "sky_bosses"
+    },
+    "sky_capturepoint_next": {
+      "category": "sky_bosses"
+    },
+    "sky_destructiblewall": {
+      "category": "sky_bosses"
+    },
+    "sky_spawner_marker": {
+      "category": "sky_bosses"
+    },
+    "sky_spawner_master": {
+      "category": "sky_bosses"
+    },
+    "sky_spawner_spawnpoint": {
+      "category": "sky_bosses"
+    },
+    "skyboss": {
+      "category": "sky_bosses"
+    },
+    "skybossDEATH": {
+      "category": "sky_bosses"
+    },
+    "skydungeon_steamdropper": {
+      "category": "sky_bosses"
+    },
+    "skydungeontreasure": {
+      "category": "sky_bosses"
+    },
     "smokeboss": {
       "dungeons": [
         "temple"
@@ -2196,7 +4577,17 @@
         "temple"
       ]
     },
+    "smokebossmarker": {
+      "dungeons": [
+        "temple"
+      ]
+    },
     "smokebossswarm": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "smokebosstrainA": {
       "dungeons": [
         "temple"
       ]
@@ -2241,6 +4632,15 @@
         "snake"
       ]
     },
+    "snakeegg4": {
+      "category": "dungeon_extras"
+    },
+    "snakeeggNW": {
+      "category": "dungeon_extras"
+    },
+    "snakeeggSW": {
+      "category": "dungeon_extras"
+    },
     "snakeleader": {
       "dungeons": [
         "snake"
@@ -2251,10 +4651,19 @@
         "snake"
       ]
     },
+    "snaketurretshield": {
+      "category": "dungeon_extras"
+    },
+    "snaketurretshield2": {
+      "category": "dungeon_extras"
+    },
     "sneezy": {
       "dungeons": [
         "sneezy"
       ]
+    },
+    "sneezyblackbox": {
+      "category": "dungeon_extras"
     },
     "sneezybomb": {
       "dungeons": [
@@ -2265,6 +4674,23 @@
       "dungeons": [
         "sneezy"
       ]
+    },
+    "sneezyforce1": {
+      "category": "dungeon_extras"
+    },
+    "sneezyforce2": {
+      "category": "dungeon_extras"
+    },
+    "sneezyforce3": {
+      "category": "dungeon_extras"
+    },
+    "sneezymaster": {
+      "dungeons": [
+        "sneezy"
+      ]
+    },
+    "sneezymaster_combatsim": {
+      "category": "combat_sim"
     },
     "sniper": {
       "world": [
@@ -2286,15 +4712,138 @@
         "highmountains"
       ]
     },
+    "solarisplanetmaster": {
+      "category": "spawners"
+    },
+    "solarisplanetmaster2": {
+      "category": "other"
+    },
     "solarisring": {
       "world": [
         "highmountains"
       ]
     },
+    "solarisringleader": {
+      "category": "other"
+    },
+    "solarisringleader2": {
+      "category": "other"
+    },
     "solarissun": {
       "world": [
         "highmountains"
       ]
+    },
+    "solarissunDEATH": {
+      "category": "wrecks"
+    },
+    "SP_5XHMT_arena2entrance_mazerunner": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_arena2entrance_mazerunnerbomb": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_arena2entrance_mazerunnerDEATH": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_arena2entrance_mazerunnergoeast": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_arena2entrance_mazerunnergoeast_switcher": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_arena2entrance_mazerunnergonorth": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_arena2entrance_mazerunnergonorth_switcher": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_arena2entrance_mazerunnergosouth": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_arena2entrance_mazerunnergosouth_switcher": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_arena2entrance_mazerunnergowest": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_arena2entrance_mazerunnergowest_switcher": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_arena2entrance_thiefdungeonmaster": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_arena2entrance_treasure": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_arena2entrance_treasurelocked": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_fireentrance_flamebatleader": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_fireentrance_treasure": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_fireentrance_treasurelocked": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_iceentrance_blizzardcore": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_iceentrance_hackdoorchain1": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_iceentrance_hackdoorchain2": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_iceentrance_hackdoorchain3": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_iceentrance_hackdoorchain4": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_iceentrance_hackdoorchainsignal1": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_iceentrance_hackdoorchainsignal2": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_iceentrance_hackdoorchainsignal3": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_iceentrance_hackdoorchainsignal4": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_iceentrance_treasure": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_iceentrance_treasurelocked": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_thiefentrance_key": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_thiefentrance_keyspawner1": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_thiefentrance_keyspawner2": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_thiefentrance_keyspawner3": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_thiefentrance_keyspawner4": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_thiefentrance_lock": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_thiefentrance_treasure": {
+      "category": "special_missions"
+    },
+    "SP_5XHMT_thiefentrance_treasurelocked": {
+      "category": "special_missions"
     },
     "spacedungeondestroyablewall": {
       "dungeons": [
@@ -2311,6 +4860,18 @@
         "space"
       ]
     },
+    "spaceturretspawner": {
+      "category": "spawners"
+    },
+    "spawneffect": {
+      "category": "other"
+    },
+    "spawneffectminion": {
+      "category": "other"
+    },
+    "spawneffectminion2": {
+      "category": "other"
+    },
     "speedsnake": {
       "dungeons": [
         "snake"
@@ -2321,20 +4882,97 @@
         "snake"
       ]
     },
+    "spiderboss": {
+      "world": [
+        "events"
+      ]
+    },
+    "spiderbossblink": {
+      "category": "event_bosses"
+    },
+    "spiderbossDEATH": {
+      "category": "event_bosses"
+    },
+    "spiderbossfence": {
+      "category": "event_bosses"
+    },
+    "spiderbossfence2": {
+      "category": "event_bosses"
+    },
+    "spiderbossfencemaster": {
+      "category": "event_bosses"
+    },
+    "spiderbossswarmer": {
+      "category": "event_bosses"
+    },
+    "spiderbossswarmer2": {
+      "category": "event_bosses"
+    },
+    "spiderbossswarmer3": {
+      "category": "event_bosses"
+    },
+    "spiderbossswarmer4": {
+      "category": "event_bosses"
+    },
+    "spiderbossswarmer5": {
+      "category": "event_bosses"
+    },
+    "spiderbossswarmer5_2": {
+      "category": "event_bosses"
+    },
+    "spiderbossweb1": {
+      "category": "event_bosses"
+    },
+    "spiderbossweb2": {
+      "category": "event_bosses"
+    },
+    "spiderbossweb3": {
+      "category": "event_bosses"
+    },
+    "spiderbossweb4": {
+      "category": "event_bosses"
+    },
+    "spiderbossweb5": {
+      "category": "event_bosses"
+    },
+    "spiderbosswebmaster1": {
+      "category": "event_bosses"
+    },
+    "spiderbosswebmaster2": {
+      "category": "event_bosses"
+    },
+    "spiderbosswebmaster3": {
+      "category": "event_bosses"
+    },
     "spiral": {
       "dungeons": [
         "grind"
       ]
+    },
+    "spiralmaster": {
+      "category": "spawners"
+    },
+    "spiralmasterjr": {
+      "category": "other"
     },
     "spirit": {
       "world": [
         "midlands2"
       ]
     },
+    "spirit_controller": {
+      "category": "spawners"
+    },
     "spiritleader": {
       "world": [
         "midlands2"
       ]
+    },
+    "spiritleader_controller": {
+      "category": "spawners"
+    },
+    "spiritleader_controller2": {
+      "category": "spawners"
     },
     "spotter": {
       "world": [
@@ -2346,6 +4984,12 @@
         "highmountains"
       ]
     },
+    "sprinkleschest": {
+      "category": "chests"
+    },
+    "sprinklesDEATH": {
+      "category": "wrecks"
+    },
     "sprinkleshyperdrive": {
       "world": [
         "highmountains"
@@ -2355,6 +4999,9 @@
       "world": [
         "midlands3"
       ]
+    },
+    "squidclone": {
+      "category": "event_bosses"
     },
     "squirrel": {
       "world": [
@@ -2401,10 +5048,19 @@
         "grind"
       ]
     },
+    "summoner3": {
+      "category": "other_enemies"
+    },
     "summonercentipede01": {
       "dungeons": [
         "grind"
       ]
+    },
+    "summonercentipede02": {
+      "category": "other_enemies"
+    },
+    "summonercentipede03": {
+      "category": "other_enemies"
     },
     "summonerhunter": {
       "dungeons": [
@@ -2446,6 +5102,9 @@
         "space"
       ]
     },
+    "sunfoxbig_combatsim": {
+      "category": "combat_sim"
+    },
     "sunfoxleader": {
       "dungeons": [
         "space"
@@ -2461,6 +5120,30 @@
         "space"
       ]
     },
+    "sunfoxtrap2": {
+      "category": "traps_lasers"
+    },
+    "sunfoxtrap3": {
+      "category": "traps_lasers"
+    },
+    "sunfoxtrap3_combatsim": {
+      "category": "combat_sim"
+    },
+    "sunfoxtrap4": {
+      "category": "traps_lasers"
+    },
+    "sunfoxtrap5": {
+      "category": "traps_lasers"
+    },
+    "sunfoxtrap6": {
+      "category": "traps_lasers"
+    },
+    "sunfoxtrap7": {
+      "category": "traps_lasers"
+    },
+    "sunfoxtrap8": {
+      "category": "traps_lasers"
+    },
     "swarmboss": {
       "dungeons": [
         "arena"
@@ -2472,6 +5155,11 @@
       ]
     },
     "swarmbossswarm": {
+      "dungeons": [
+        "arena"
+      ]
+    },
+    "swarmbossswarmspawner": {
       "dungeons": [
         "arena"
       ]
@@ -2491,6 +5179,12 @@
         "highlands2"
       ]
     },
+    "sweeperminionmaster": {
+      "category": "spawners"
+    },
+    "tailtrain01": {
+      "category": "other_enemies"
+    },
     "tailtrain02": {
       "world": [
         "beach"
@@ -2506,10 +5200,28 @@
         "midlands"
       ]
     },
+    "tankClassPlane": {
+      "category": "player_planes"
+    },
+    "tankDEATH": {
+      "category": "wrecks"
+    },
+    "tankmine": {
+      "category": "traps_lasers"
+    },
+    "tankmissile": {
+      "category": "shots"
+    },
+    "tavernbeacon": {
+      "category": "markers"
+    },
     "temple_altar": {
       "dungeons": [
         "temple"
       ]
+    },
+    "temple_altar_heal": {
+      "category": "dungeon_extras"
     },
     "temple_banishee": {
       "dungeons": [
@@ -2532,6 +5244,19 @@
       ]
     },
     "temple_fireball": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "temple_iceball": {
+      "category": "dungeon_extras"
+    },
+    "temple_spawner_tower": {
+      "dungeons": [
+        "temple"
+      ]
+    },
+    "temple_spawner_tower2": {
       "dungeons": [
         "temple"
       ]
@@ -2576,15 +5301,30 @@
         "temple"
       ]
     },
+    "templemonk2attack": {
+      "category": "dungeon_extras"
+    },
     "teslaclone": {
       "dungeons": [
         "grind"
       ]
     },
+    "teslaclonelaser": {
+      "category": "traps_lasers"
+    },
     "teslaeye": {
       "dungeons": [
         "eye"
       ]
+    },
+    "teslaeyelaser": {
+      "category": "traps_lasers"
+    },
+    "teslaeyelaser2": {
+      "category": "traps_lasers"
+    },
+    "teslaeyelaser3": {
+      "category": "traps_lasers"
     },
     "teslafortress": {
       "world": [
@@ -2596,15 +5336,96 @@
         "highlands3"
       ]
     },
+    "teslahqDEATH": {
+      "category": "wrecks"
+    },
+    "teslahqlaser": {
+      "category": "traps_lasers"
+    },
+    "teslahqlaser2": {
+      "category": "traps_lasers"
+    },
     "teslaroach": {
       "world": [
         "highlands3"
       ]
     },
+    "teslaroachhatcher": {
+      "category": "other"
+    },
+    "teslatower": {
+      "category": "other_enemies"
+    },
+    "teslatowercannon": {
+      "category": "other_enemies"
+    },
+    "teslatowercannon_hq": {
+      "category": "other_enemies"
+    },
+    "teslatowercannon_noparent": {
+      "category": "other_enemies"
+    },
+    "teslatowerlaser": {
+      "category": "traps_lasers"
+    },
+    "test_buffcheck": {
+      "category": "tests"
+    },
+    "test_buffer": {
+      "category": "tests"
+    },
+    "test_simprogresser": {
+      "category": "tests"
+    },
+    "testChooseEvent": {
+      "category": "tests"
+    },
+    "testDescendants": {
+      "category": "tests"
+    },
+    "testDescendants_Egg": {
+      "category": "tests"
+    },
+    "testDescendants_Hen": {
+      "category": "tests"
+    },
+    "testVariable": {
+      "category": "tests"
+    },
     "tetra": {
       "world": [
         "highlands3"
       ]
+    },
+    "thief_marker_1": {
+      "category": "markers"
+    },
+    "thief_marker_10": {
+      "category": "markers"
+    },
+    "thief_marker_2": {
+      "category": "markers"
+    },
+    "thief_marker_3": {
+      "category": "markers"
+    },
+    "thief_marker_4": {
+      "category": "markers"
+    },
+    "thief_marker_5": {
+      "category": "markers"
+    },
+    "thief_marker_6": {
+      "category": "markers"
+    },
+    "thief_marker_7": {
+      "category": "markers"
+    },
+    "thief_marker_8": {
+      "category": "markers"
+    },
+    "thief_marker_9": {
+      "category": "markers"
     },
     "thiefchest": {
       "dungeons": [
@@ -2615,6 +5436,9 @@
       "dungeons": [
         "thief"
       ]
+    },
+    "thiefdungeonevent1spawner": {
+      "category": "spawners"
     },
     "thiefdungeontreasure": {
       "dungeons": [
@@ -2651,6 +5475,9 @@
         "thief"
       ]
     },
+    "thiefguard2": {
+      "category": "dungeon_extras"
+    },
     "thiefidol1": {
       "dungeons": [
         "thief"
@@ -2660,6 +5487,9 @@
       "dungeons": [
         "thief"
       ]
+    },
+    "thiefidol1_key": {
+      "category": "dungeon_extras"
     },
     "thiefidol2": {
       "dungeons": [
@@ -2671,6 +5501,9 @@
         "thief"
       ]
     },
+    "thiefidol2_key": {
+      "category": "dungeon_extras"
+    },
     "thiefidol3": {
       "dungeons": [
         "thief"
@@ -2680,6 +5513,9 @@
       "dungeons": [
         "thief"
       ]
+    },
+    "thiefidol3_key": {
+      "category": "dungeon_extras"
     },
     "thiefkey": {
       "dungeons": [
@@ -2691,6 +5527,9 @@
         "thief"
       ]
     },
+    "thiefkey_old": {
+      "category": "dungeon_extras"
+    },
     "thieftrooper": {
       "dungeons": [
         "thief"
@@ -2700,6 +5539,9 @@
       "dungeons": [
         "thief"
       ]
+    },
+    "thieftrooperleaderspawner": {
+      "category": "spawners"
     },
     "thiefturretstrong": {
       "dungeons": [
@@ -2711,6 +5553,35 @@
         "thief"
       ]
     },
+    "thiefwatcherspawnerE": {
+      "category": "spawners"
+    },
+    "thiefwatcherspawnerS": {
+      "category": "spawners"
+    },
+    "thiefwatcherspawnerW": {
+      "category": "spawners"
+    },
+    "thunderbeam": {
+      "category": "other_enemies"
+    },
+    "thunderbeammaster": {
+      "category": "spawners"
+    },
+    "thunderbolt": {
+      "category": "shots"
+    },
+    "thunderboltmine": {
+      "category": "traps_lasers"
+    },
+    "thunderboltmini": {
+      "category": "shots"
+    },
+    "thunderboss": {
+      "world": [
+        "events"
+      ]
+    },
     "thunderboss3B": {
       "dungeons": [
         "3brothers"
@@ -2720,6 +5591,54 @@
       "dungeons": [
         "3brothers"
       ]
+    },
+    "thunderbosscloud": {
+      "category": "event_bosses"
+    },
+    "thunderbosscloudleader": {
+      "category": "event_bosses"
+    },
+    "thunderbossDEATH": {
+      "category": "event_bosses"
+    },
+    "thunderbossgrid": {
+      "category": "event_bosses"
+    },
+    "thunderbossgridleader": {
+      "category": "event_bosses"
+    },
+    "thunderbosslightningwall": {
+      "category": "event_bosses"
+    },
+    "thunderbossorb": {
+      "category": "event_bosses"
+    },
+    "thunderbossorb2": {
+      "category": "event_bosses"
+    },
+    "thunderbossorb3": {
+      "category": "event_bosses"
+    },
+    "thunderbossorbmaster": {
+      "category": "event_bosses"
+    },
+    "thunderbossshieldblade": {
+      "category": "event_bosses"
+    },
+    "thunderbossshieldbladeleader": {
+      "category": "event_bosses"
+    },
+    "thunderbossthunderball": {
+      "category": "event_bosses"
+    },
+    "thunderbossthunderball2": {
+      "category": "event_bosses"
+    },
+    "thunderminion": {
+      "category": "other_enemies"
+    },
+    "thunderminion2": {
+      "category": "other_enemies"
     },
     "tieleader2": {
       "world": [
@@ -2761,15 +5680,79 @@
         "midlands2"
       ]
     },
+    "trapbutton": {
+      "category": "traps_lasers"
+    },
+    "trapbuttonchild": {
+      "category": "traps_lasers"
+    },
+    "trapmaster": {
+      "category": "traps_lasers"
+    },
+    "trapmaster_2count": {
+      "category": "traps_lasers"
+    },
+    "trapmaster_2count_fast": {
+      "category": "traps_lasers"
+    },
+    "trapmaster_2count_randomspeed": {
+      "category": "traps_lasers"
+    },
+    "trapmaster_2count_slow": {
+      "category": "traps_lasers"
+    },
+    "trapmaster_3count": {
+      "category": "traps_lasers"
+    },
+    "trapmaster_3count_fast": {
+      "category": "traps_lasers"
+    },
+    "trapmaster_3count_randomspeed": {
+      "category": "traps_lasers"
+    },
+    "trapmaster_3count_slow": {
+      "category": "traps_lasers"
+    },
+    "trapmaster_fast": {
+      "dungeons": [
+        "fire"
+      ]
+    },
+    "trapmaster_fast_ABC_CBA": {
+      "category": "traps_lasers"
+    },
+    "trapmaster_randomspeed": {
+      "category": "traps_lasers"
+    },
+    "trapmaster_slow": {
+      "category": "traps_lasers"
+    },
     "trapmine": {
       "dungeons": [
         "thief"
       ]
     },
+    "trapmineorbiter": {
+      "category": "traps_lasers"
+    },
+    "trapmineorbitermaster": {
+      "category": "traps_lasers"
+    },
+    "trapmineorbitermaster2": {
+      "category": "traps_lasers"
+    },
     "trapmineshort": {
       "dungeons": [
         "thief"
       ]
+    },
+    "treasureship": {
+      "world": [
+        "events"
+      ]
+    },
+    "treasureshiptreasure": {
+      "category": "event_bosses"
     },
     "triguard": {
       "dungeons": [
@@ -2780,6 +5763,9 @@
       "dungeons": [
         "eye"
       ]
+    },
+    "triguardmaster": {
+      "category": "spawners"
     },
     "trooper": {
       "dungeons": [
@@ -2840,6 +5826,9 @@
       "dungeons": [
         "temple"
       ]
+    },
+    "turretleader": {
+      "category": "other_enemies"
     },
     "tut_02_fatblimp": {
       "world": [
@@ -3246,6 +6235,9 @@
         "highmountains"
       ]
     },
+    "ufoDEATH": {
+      "category": "wrecks"
+    },
     "ufohopper": {
       "world": [
         "highmountains"
@@ -3255,6 +6247,9 @@
       "world": [
         "highmountains"
       ]
+    },
+    "ufosaucermanager": {
+      "category": "other"
     },
     "ufosaucermini": {
       "world": [
@@ -3271,15 +6266,36 @@
         "mountains"
       ]
     },
+    "walkerClassPlane": {
+      "category": "player_planes"
+    },
+    "wallgate": {
+      "category": "walls_gates"
+    },
+    "wallgate2": {
+      "category": "walls_gates"
+    },
+    "wallgate_roomclear": {
+      "category": "walls_gates"
+    },
+    "wallgate_roomclear_visible": {
+      "category": "walls_gates"
+    },
     "wallsnake2": {
       "dungeons": [
         "snake"
       ]
     },
+    "wallsnake3": {
+      "category": "walls_gates"
+    },
     "wallsnakeleader2": {
       "dungeons": [
         "snake"
       ]
+    },
+    "wallsnakeleader2_noxp": {
+      "category": "walls_gates"
     },
     "wallsnakeleader3": {
       "dungeons": [
@@ -3306,20 +6322,56 @@
         "temple"
       ]
     },
+    "wasp": {
+      "category": "other_enemies"
+    },
+    "waspbaby": {
+      "category": "other_enemies"
+    },
+    "waterzoneA": {
+      "category": "other_enemies"
+    },
+    "waterzoneB": {
+      "category": "other_enemies"
+    },
+    "waterzoneC": {
+      "category": "other_enemies"
+    },
+    "waterzoneD": {
+      "category": "other_enemies"
+    },
+    "wavemaker": {
+      "category": "other_enemies"
+    },
     "wavemaker4_inv": {
       "dungeons": [
         "obstacle"
       ]
+    },
+    "wavemaker4_T10_inv": {
+      "category": "other_enemies"
     },
     "wavemakerN": {
       "dungeons": [
         "obstacle"
       ]
     },
+    "wavemakerN_inv": {
+      "category": "other_enemies"
+    },
+    "wavemakerN_T10_inv": {
+      "category": "other_enemies"
+    },
     "wavemakerW": {
       "dungeons": [
         "obstacle"
       ]
+    },
+    "wavemakerW_inv": {
+      "category": "other_enemies"
+    },
+    "wavemakerW_T10_inv": {
+      "category": "other_enemies"
     },
     "wavemaster": {
       "dungeons": [
@@ -3331,6 +6383,12 @@
         "obstacle"
       ]
     },
+    "weapontestmaster": {
+      "category": "tests"
+    },
+    "weapontestrangemarker": {
+      "category": "markers"
+    },
     "whaleshark": {
       "world": [
         "midlands3"
@@ -3341,10 +6399,19 @@
         "lowlands3"
       ]
     },
+    "willowispBUG": {
+      "category": "other"
+    },
     "wraith": {
       "world": [
         "midlands2"
       ]
+    },
+    "xpgiver": {
+      "category": "other"
+    },
+    "xpgiver_5": {
+      "category": "other"
     },
     "zombie28days": {
       "world": [

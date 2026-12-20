@@ -154,7 +154,14 @@ internal sealed class SettingsPage : UserControl
         Controls.Add(toolbar);
 
         watchTimer = new System.Windows.Forms.Timer { Interval = 2000 };
-        watchTimer.Tick += (_, _) => CheckExternalChanges();
+        watchTimer.Tick += (_, _) =>
+        {
+            if (Visible) CheckExternalChanges();
+        };
+        VisibleChanged += (_, _) =>
+        {
+            if (Visible) CheckExternalChanges();
+        };
         watchTimer.Start();
 
         Reload();

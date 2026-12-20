@@ -109,6 +109,7 @@ internal static class Program
         // not exist yet and bring the maps, AI, rooms and loot tables up to the release, so the launcher's pages find them before the first
         // server start. What an update replaced is told once the window is open (MainForm).
         SteambirdsShared.SettingsDefaults.CopyMissing(LauncherPaths.ServerFolder, LauncherPaths.ServerProgramFolder);
+        SteambirdsShared.DefaultUnitAi.UseFolder(LauncherPaths.ServerFolder);
 
         // --game <folder>: the game folder for this launcher, as if it had been picked in the Client tab.
         if (LauncherArgs.GameFolder(args) != null)

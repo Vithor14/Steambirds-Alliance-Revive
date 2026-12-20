@@ -8,7 +8,7 @@ using System.Text.Json.Serialization;
 //   "groups": the groups of enemies a spawn site of the region picks from. Each group has "leaders" and "members" (a group of one
 //             leader and followers) or "solo": true (one enemy of "members" alone). When "groups" is missing the game's groups stay.
 //             "counts" ({unit: how many}) makes the group exact: how many of each unit it creates each time.
-//   "ai":     {unit: AI id}: the AI file (Server\ai\brains) each unit of the region runs; a unit that is not in it runs generic_chase.
+//   "ai":     {unit: AI id}: the AI file (Server\ai\brains) each unit of the region runs; a unit that is not in it runs the default AI of Settings > Units.
 //             Not kept for a unit that also has "formations": the formation overrides it.
 //   "formations": {unit: formation id} or {unit: [id, id]}: the formation born with that unit when it leads a group
 //             or spawns alone. One id is a string. Several are the forms a spawn picks from (Shared\Maps\WorldFormationVariants.cs:
@@ -108,8 +108,8 @@ public static class WorldEnemyLists
     // The most units of one kind a group creates each time.
     public const int MaxCount = 30;
 
-    // The AI every open-world unit runs unless the host picked another one.
-    public const string DefaultAi = "generic_chase";
+    // The AI every open-world unit runs unless the host picked another one (Settings > Units, else generic_chase).
+    public static string DefaultAi => SteambirdsShared.DefaultUnitAi.Current;
 
     public sealed class FileContent
     {

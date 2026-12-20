@@ -59,8 +59,9 @@ public static partial class Enemies
     }
 
     // A formation named on the type overrides an AI picked here or anywhere else: the leader runs the AI saved on
-    // that formation. Otherwise the one the type names ("ai"). A type with no AI gets the generic AI of its old
-    // "behavior" (chase when it has none). null only when that generic file is missing (then the built-in flight runs).
+    // that formation. Otherwise the one the type names ("ai"). A type with no AI and a behavior other than chase
+    // gets generic_<behavior>. Chase, or no AI at all, gets the default AI of Settings > Units. null only when
+    // that file is missing (then the built-in flight runs).
     private static string? EffectiveAi(EnemyType type)
     {
         string formationId = (type.Formation ?? "").Trim();
@@ -70,8 +71,29 @@ public static partial class Enemies
             if (leaderAi.Length > 0) return leaderAi;
         }
         if (!string.IsNullOrWhiteSpace(type.Ai)) return type.Ai;
-        string generic = "generic_" + NormalizeBehavior(type.Behavior);
-        return aiLibrary.Brains.ContainsKey(generic) ? generic : null;
+        // An old or community type with no AI keeps the generic AI of a behavior other than chase (idle walls, fixed turrets).
+        // Chase, or no behavior at all, is the default AI of Settings > Units (generic_chase until the host picks another).
+        string behavior = (type.Behavior ?? "").Trim();
+        if (behavior.Length > 0 && !behavior.Equals("chase", StringComparison.OrdinalIgnoreCase))
+        {
+            string generic = "generic_" + NormalizeBehavior(behavior);
+            if (aiLibrary.Brains.ContainsKey(generic)) return generic;
+        }
+        string chosen = SteambirdsShared.DefaultUnitAi.For(FirstTemplate(type.Template));
+        if (aiLibrary.Brains.ContainsKey(chosen)) return chosen;
+        string fallback = "generic_" + NormalizeBehavior(type.Behavior);
+        return aiLibrary.Brains.ContainsKey(fallback) ? fallback : null;
+    }
+
+    // The first real game unit of a template ("a|auto:weak|b" is a).
+    private static string FirstTemplate(string? template)
+    {
+        foreach (string raw in (template ?? "").Split('|'))
+        {
+            string option = raw.Trim();
+            if (option.Length > 0 && !option.StartsWith("auto:", StringComparison.OrdinalIgnoreCase)) return option;
+        }
+        return (template ?? "").Trim();
     }
 
     // The flight a unit type starts with: the built-in flight named by the first state of its AI (the generic_* AIs, which
@@ -399,7 +421,7 @@ public static partial class Enemies
             {
                 Name = plain.Name,
                 Template = plain.Name,
-                Ai = "generic_chase",
+                Ai = SteambirdsShared.DefaultUnitAi.For(plain.Name),
                 FreeRoam = true
             });
         }
@@ -433,15 +455,17 @@ public static partial class Enemies
     }
 
     // /enemy can also name a game unit (clockboss): it runs the AI made for it, chosen as in the open world (the leader AI
-    // of the formation bound to the unit, else the one AI in brains\world that lists it). Null when the unit is not in
-    // the catalog or no AI is made for it. When the unit is that AI's first unit, the type is the AI's own (same as /enemy <ai id>).
+    // of the formation bound to the unit, else the one AI in brains\world that lists it), else the default AI of Settings > Units.
+    // Null when the unit is not in the catalog. When the unit is that AI's first unit, the type is the AI's own (same as /enemy <ai id>).
     internal static EnemyType? TypeFromUnit(string unitName, out string key)
     {
         key = "";
         UnitSummary? unit = FindUnit(unitName.Trim());
         if (unit == null || unit.Wall || unit.Player) return null;
         string? aiId = Formations.DefaultAi(unit.Name) ?? WorldAiMadeFor(unit.Name);
-        if (string.IsNullOrWhiteSpace(aiId) || !aiLibrary.BrainFiles.TryGetValue(aiId, out AiBrainFile? file)) return null;
+        if (string.IsNullOrWhiteSpace(aiId) || !aiLibrary.BrainFiles.ContainsKey(aiId))
+            aiId = SteambirdsShared.DefaultUnitAi.For(unit.Name);
+        if (!aiLibrary.BrainFiles.TryGetValue(aiId, out AiBrainFile? file)) return null;
         string first = file.Units?.FirstOrDefault(u => !string.IsNullOrWhiteSpace(u))?.Trim() ?? "";
         if (first.Equals(unit.Name, StringComparison.OrdinalIgnoreCase)) return TypeFromAi(aiId, out key);
 
@@ -695,7 +719,6 @@ public static partial class Enemies
             if (now >= enemy.OrphanDiesAt) (doomed ??= new List<Enemy>()).Add(enemy);
         }
         if (doomed == null) return;
-        if (inst.SelfDestructed.Count > 500) inst.SelfDestructed.Clear();
         foreach (Enemy enemy in doomed) inst.SelfDestructed.Add(enemy.ShortId);
         Remove(inst, doomed, ReasonDestroyedByDamage, ResultDamage, now);
         log("ENEMY", inst.Role + " " + doomed.Count + " summon(s) of " + Describe(doomed[0].Summoner!) + " died with their summoner");
@@ -732,7 +755,6 @@ public static partial class Enemies
             else (doomed ??= new List<Enemy>()).Add(enemy);
         }
         if (doomed == null && blown == null) return;
-        if (inst.SelfDestructed.Count > 500) inst.SelfDestructed.Clear();
         if (doomed != null)
         {
             foreach (Enemy enemy in doomed) inst.SelfDestructed.Add(enemy.ShortId);

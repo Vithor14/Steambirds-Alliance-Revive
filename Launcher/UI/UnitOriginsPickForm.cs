@@ -16,13 +16,15 @@ internal sealed class UnitOriginsPickForm : Form
     private readonly List<(UnitPlace Place, ThemedCheckBox Box)> dungeonBoxes = new List<(UnitPlace, ThemedCheckBox)>();
     private readonly List<(UnitPlace Place, ThemedCheckBox Box)> biomeBoxes = new List<(UnitPlace, ThemedCheckBox)>();
     private readonly ThemedCheckBox genericBox;
+    private readonly ThemedComboBox? categoryBox;
 
     public HashSet<string> Dungeons { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     public HashSet<string> Biomes { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     public bool Generic => genericBox.Checked;
+    public string Category => categoryBox?.SelectedItem is CategoryChoice choice ? choice.Id : "";
 
     public UnitOriginsPickForm(UnitOriginsMode mode, string unitsText, List<UnitPlace> dungeons, List<UnitPlace> biomes,
-        ISet<string>? currentDungeons = null, ISet<string>? currentBiomes = null, bool currentGeneric = false)
+        ISet<string>? currentDungeons = null, ISet<string>? currentBiomes = null, bool currentGeneric = false, string currentCategory = "")
     {
         Text = mode switch
         {
@@ -73,10 +75,26 @@ internal sealed class UnitOriginsPickForm : Form
         var buttons = Ui.Flow(ok, cancel);
         buttons.Dock = DockStyle.Bottom;
         buttons.FlowDirection = FlowDirection.RightToLeft;
-        var bottom = new Panel { Dock = DockStyle.Bottom, Height = 70 };
+        var bottom = new Panel { Dock = DockStyle.Bottom, Height = mode == UnitOriginsMode.Set ? 104 : 70 };
         genericBox.Dock = DockStyle.Top;
         bottom.Controls.Add(buttons);
         bottom.Controls.Add(genericBox);
+        if (mode == UnitOriginsMode.Set)
+        {
+            categoryBox = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 280, Dock = DockStyle.Top };
+            foreach (SteambirdsShared.UnitLeftoverCategories.Category category in SteambirdsShared.UnitLeftoverCategories.All)
+                categoryBox.Items.Add(new CategoryChoice(category.Id, L.T(category.Label)));
+            int pick = 0;
+            for (int i = 0; i < categoryBox.Items.Count; i++)
+            {
+                if (categoryBox.Items[i] is CategoryChoice choice && choice.Id.Equals(currentCategory, StringComparison.OrdinalIgnoreCase))
+                    pick = i;
+            }
+            if (categoryBox.Items.Count > 0) categoryBox.SelectedIndex = pick;
+            var categoryRow = Ui.WrapFlow(Ui.Text(L.T("Leftover category:")), categoryBox);
+            categoryRow.Dock = DockStyle.Top;
+            bottom.Controls.Add(categoryRow);
+        }
 
         Controls.Add(columns);
         Controls.Add(bottom);
@@ -126,5 +144,10 @@ internal sealed class UnitOriginsPickForm : Form
             if (box.Checked) Biomes.Add(place.Id);
         }
         DialogResult = DialogResult.OK;
+    }
+
+    private sealed record CategoryChoice(string Id, string Label)
+    {
+        public override string ToString() => Label;
     }
 }
