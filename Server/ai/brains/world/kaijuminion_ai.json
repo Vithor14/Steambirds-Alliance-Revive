@@ -2,7 +2,7 @@
   "format": 1,
   "id": "kaijuminion_ai",
   "name": "kaijuminion_ai",
-  "author": "Steambirds Revive",
+  "author": "Melchi88",
   "description": "The Water Serpent. It always moves in straight steps: it stops for half a second to turn, then goes straight ahead the way it faces for 2 seconds at 2.5 units per second (its game speed is 20), and repeats. With no player within 8 units it wanders, each step a random way (wander_turn, wander_forward); a step that ends more than 12 units from Kai is followed by a straight line back toward where it appeared, until it is 10 units from Kai (wander_back). When a player comes within 8 units each step goes at the nearest player instead (turn, forward), until they are more than 12 units away or nobody is alive. It fires the splash around it all the time (mount splash1), and while it goes after a player also the flash (mount flash1, one shot of 3 bullets aimed at the player every 2 seconds; the gun's own burst is 3 shots). A red zapping ring (enemyEffect_DamageZone_small, radius about 1.5) stays around it. Kai's AI (kaiju_ai) summons two, or three in its upgraded Hydrosphere, and as many again every 30 seconds when none is left. Reconstruction: the original AI is not in the game files, and the distances are estimates.",
   "units": [
     "kaijuminion"

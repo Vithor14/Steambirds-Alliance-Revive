@@ -3,6 +3,7 @@
   "id": "forward_base_catipede",
   "name": "forward_base_catipede",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The Catipede Guard: a head, four body pieces and a tail on the path the head flew. When a piece dies, the pieces behind it die too (the head takes them all). Reconstruction: the original AI lived only on the server and is lost.",
   "bindToUnit": true,
   "leader": {

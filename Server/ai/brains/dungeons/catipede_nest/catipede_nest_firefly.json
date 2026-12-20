@@ -3,6 +3,7 @@
   "id": "catipede_nest_firefly",
   "name": "catipede_nest_firefly",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Firefly: it circles the pilot fast, leaving its burning trail behind. Reconstruction: the original AI lived only on the server and is lost.",
   "units": [
     "tut_05_arena2lasereye"

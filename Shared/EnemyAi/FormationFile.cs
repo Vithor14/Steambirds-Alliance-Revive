@@ -23,6 +23,10 @@ public sealed class FormationFile
     public string Name { get; set; } = "";
     public string Author { get; set; } = "";
     public string Description { get; set; } = "";
+    // How it was made, whether it is finished and what it was made from (AiCredits).
+    public string? MadeBy { get; set; }
+    public bool? Ready { get; set; }
+    public string? BasedOn { get; set; }
     // When true, a unit with this leader name always comes with the formation, whatever its AI is (the train, the Pup, the Five Star).
     // When false, only an AI, a map or a biome that names it brings it (the Ambassador body, the spirit-vessel example).
     public bool BindToUnit { get; set; } = true;

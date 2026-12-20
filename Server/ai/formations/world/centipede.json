@@ -2,7 +2,8 @@
   "format": 1,
   "id": "centipede",
   "name": "centipede",
-  "author": "",
+  "author": "Vithor14",
+  "madeBy": "hand",
   "description": "The Catipede: a head and a chain of 9 body pieces and a tail that follow the path the head flew. When any piece dies, only the pieces behind it die (the head dying takes them all).",
   "bindToUnit": true,
   "leader": {

@@ -3,6 +3,7 @@
   "id": "raceboss_ai",
   "name": "raceboss_ai",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The race boss shoots its normal gun, adds its two spinning angry guns under half its health and fires faster under 20%. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
   "units": [
     "raceboss"

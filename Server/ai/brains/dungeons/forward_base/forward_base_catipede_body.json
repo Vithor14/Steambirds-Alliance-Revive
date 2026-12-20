@@ -3,6 +3,7 @@
   "id": "forward_base_catipede_body",
   "name": "forward_base_catipede_body",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "A body piece of a Catipede Guard: it follows the head and fires its \"has children\" gun. Reconstruction: the original AI lived only on the server and is lost.",
   "units": [
     "tut_03_centipede02"

@@ -2,7 +2,7 @@
   "format": 1,
   "id": "kaijubigbubble_ai",
   "name": "kaijubigbubble_ai",
-  "author": "Steambirds Revive",
+  "author": "Melchi88",
   "description": "The Hydrosphere on Kai in its first phase: an invisible unit that stays where it is made and always fires its two mounts, the red pulse (core, heavy damage) and the invisible frost that slows a plane (water, radius about 9.5). Kai's AI (kaiju_ai) summons it and draws the blue ring. It carries the red zapping ring over Kai's model (enemyEffect_DamageZone_large, radius about 4.4), apart from the blue ring that is Kai's own look. Reconstruction: the original AI is not in the game files.",
   "units": [
     "kaijubigbubble"

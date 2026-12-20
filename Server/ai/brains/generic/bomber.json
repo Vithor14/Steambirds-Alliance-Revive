@@ -3,6 +3,7 @@
   "id": "bomber",
   "name": "bomber",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Waits near home. When a player comes within 70 units it flies at them and blows up on contact (the built-in \"kamikaze\").",
   "initial": "wait",
   "states": [

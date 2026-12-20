@@ -3,6 +3,7 @@
   "id": "generic_fixed",
   "name": "generic_fixed",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Does not move or turn; its guns fire straight out of their mouths without aiming (the built-in \"fixed\" flight).",
   "initial": "main",
   "states": [

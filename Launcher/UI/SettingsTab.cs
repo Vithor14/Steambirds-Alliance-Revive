@@ -196,7 +196,7 @@ internal sealed class SettingsTab : UserControl
                   Columns(Ui.Group(L.T("Community"), communityTable), Ui.Group(L.T("Discord Rich Presence"), presenceTable))));
 
         // ------------------------------------------------------------ game: folder and language
-        folderBox = new ThemedTextBox { Text = settings.GameFolder, Dock = DockStyle.Fill, Margin = new Padding(3, 4, 3, 3) };
+        folderBox = new ThemedTextBox { Text = settings.GameFolder, Dock = DockStyle.Fill, Margin = new Padding(3, 7, 3, 3) };
         folderBox.KeyDown += (_, e) =>
         {
             if (e.KeyCode != Keys.Enter) return;
@@ -376,10 +376,10 @@ internal sealed class SettingsTab : UserControl
     {
         if (unitsPage != null || IsDisposed) return;
         unitsPage = new TabPage(L.T("Units")) { Padding = new Padding(2, 14, 2, 4) };
-        units = new UnitOriginsPage();
+        units = new UnitOriginsPage(context);
         unitsPage.Controls.Add(units);
         tabs.TabPages.Insert(tabs.TabPages.IndexOf(filesPage), unitsPage);
-        tabs.SetIcon(unitsPage, Icons.Enemies);
+        tabs.SetIcon(unitsPage, Icons.Units);
     }
 
     protected override bool ProcessCmdKey(ref Message message, Keys keyData)
@@ -429,7 +429,7 @@ internal sealed class SettingsTab : UserControl
     // Cards side by side, as wide as half of the page each.
     private static Control Columns(params Control[] items)
     {
-        var table = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = items.Length, RowCount = 1 };
+        var table = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = items.Length, RowCount = 1, Tag = Ui.SideBySide };
         for (int i = 0; i < items.Length; i++)
         {
             table.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / items.Length));

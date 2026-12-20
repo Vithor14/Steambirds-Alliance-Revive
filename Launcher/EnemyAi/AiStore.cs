@@ -28,6 +28,9 @@ internal sealed class AiDoc
     // The file is not in the folder yet.
     public bool IsNew { get; set; }
 
+    // A file made here that still has to say who made it: its first save asks (AiStore.FirstSave). Not for a file someone shared.
+    public bool AskInfo { get; set; }
+
     // The file it was read from. Its name is the id, but a file renamed by hand can be called anything: the launcher moves it to the
     // file name of its id when it saves.
     public string SourcePath { get; set; } = "";
@@ -55,6 +58,10 @@ internal sealed class AiStore
     public string Folder { get; }
     public IReadOnlyList<AiDoc> Docs => docs;
     public event Action? Changed;
+
+    // Asks who made a new AI before it is written the first time (AiDoc.AskInfo), and puts the answer in the document.
+    // False = cancelled: nothing is written.
+    public Func<AiDoc, bool>? FirstSave { get; set; }
 
     public string BehaviorsFolder => AiLibrary.BehaviorsPath(Folder);
     public string BrainsFolder => AiLibrary.BrainsPath(Folder);
@@ -154,10 +161,13 @@ internal sealed class AiStore
         }
     }
 
-    public void Save(AiDoc doc)
+    // False = the user cancelled the window of the first save, so the file was not written.
+    public bool Save(AiDoc doc)
     {
         if (doc.LoadError != null) throw new InvalidOperationException(doc.LoadError);
         if (IsProtected(doc)) throw new InvalidOperationException(L.T(ProtectedText));
+        // Behavior files are pieces of an AI: only AIs are asked about.
+        if (doc.IsNew && doc.AskInfo && doc.Kind == AiKind.Brain && FirstSave != null && !FirstSave(doc)) return false;
         doc.Root["format"] = AiCatalog.FormatVersion;
         doc.Root["id"] = doc.Id;
         doc.Root["name"] = doc.Id;
@@ -180,6 +190,16 @@ internal sealed class AiStore
         doc.SourcePath = path;
         doc.Dirty = false;
         doc.IsNew = false;
+        doc.AskInfo = false;
+        Changed?.Invoke();
+        return true;
+    }
+
+    // Takes a new file that was never written off the list.
+    public void Forget(AiDoc doc)
+    {
+        if (!doc.IsNew) return;
+        docs.Remove(doc);
         Changed?.Invoke();
     }
 
@@ -209,9 +229,14 @@ internal sealed class AiStore
         docs.Where(d => (d.Dirty || d.IsNew) && d.LoadError == null)
             .OrderBy(d => d.Kind).ThenBy(d => d.Id, StringComparer.OrdinalIgnoreCase).ToList();
 
-    public void SaveAll()
+    // False = a window of a first save was cancelled, and the files after it were left as they were.
+    public bool SaveAll()
     {
-        foreach (AiDoc doc in Unsaved()) Save(doc);
+        foreach (AiDoc doc in Unsaved())
+        {
+            if (!Save(doc)) return false;
+        }
+        return true;
     }
 
     // ------------------------------------------------------------------ generic AIs are never overwritten
@@ -253,13 +278,23 @@ internal sealed class AiStore
 
     // The copy of a file made for a unit: it keeps everything (embedded behaviors follow the new id), is listed in "units" so the unit
     // is offered it, and lives in the folder of the unit (a behavior is a loose file). Nothing is written unless save is true.
-    public AiDoc AddSpecific(AiDoc source, JsonObject root, string name, string unit, string origin, bool save)
+    // stamp: who made the copy, when it was asked already (else its first save asks).
+    public AiDoc AddSpecific(AiDoc source, JsonObject root, string name, string unit, string origin, bool save, Action<JsonObject>? stamp = null)
     {
         var copy = (JsonObject)root.DeepClone();
         copy["name"] = name;
         copy["author"] = "";
+        ForgetCredits(copy);
         if (source.Kind == AiKind.Brain && unit.Length > 0) copy["units"] = new JsonArray(unit);
-        return Add(source.Kind, name, copy, save, source.Kind == AiKind.Brain ? origin : "");
+        stamp?.Invoke(copy);
+        return Add(source.Kind, name, copy, save, source.Kind == AiKind.Brain ? origin : "", stamp == null);
+    }
+
+    // A copy is a file of its own: how the original was made, and whether it is finished, say nothing about it.
+    private static void ForgetCredits(JsonObject copy)
+    {
+        copy.Remove("madeBy");
+        copy.Remove("ready");
     }
 
     // A protected file was edited in memory: its edits become a new AI made for the unit (unsaved, in the folder of the unit) and
@@ -273,19 +308,21 @@ internal sealed class AiStore
 
     // "Save as": the open file under a new name, saved now. A generic AI becomes an AI made for the unit; any other keeps its folder.
     // The original goes back to what is on the disk when it had unsaved changes (they live in the copy now).
-    public AiDoc SaveAs(AiDoc source, string name, string unit, string origin)
+    public AiDoc SaveAs(AiDoc source, string name, string unit, string origin, Action<JsonObject>? stamp = null)
     {
         var edited = (JsonObject)source.Root.DeepClone();
         bool generic = source.Kind == AiKind.Brain && AiLibrary.IsGenericOrigin(source.Origin);
         AiDoc made;
         if (generic)
         {
-            made = AddSpecific(source, edited, name, unit, origin, true);
+            made = AddSpecific(source, edited, name, unit, origin, true, stamp);
         }
         else
         {
             edited["name"] = name;
-            made = Add(source.Kind, name, edited, true, source.Kind == AiKind.Brain ? source.Origin : "");
+            ForgetCredits(edited);
+            stamp?.Invoke(edited);
+            made = Add(source.Kind, name, edited, true, source.Kind == AiKind.Brain ? source.Origin : "", stamp == null);
         }
         if (source.Dirty && !source.IsNew && ExistingFile(source).Length > 0) RestoreFromDisk(source);
         return made;
@@ -324,14 +361,15 @@ internal sealed class AiStore
     }
 
     // origin: the folder of the file inside brains\ ("generic", "world", "dungeons/<name>"). null = generic for an AI, none for a behavior.
-    public AiDoc Add(AiKind kind, string wantedId, JsonObject root, bool save, string? origin = null)
+    // askInfo: the first save asks who made it (false for a file someone shared, and when it was asked already).
+    public AiDoc Add(AiKind kind, string wantedId, JsonObject root, bool save, string? origin = null, bool askInfo = true)
     {
         string id = UniqueId(kind, wantedId);
         if (kind == AiKind.Brain) RetagEmbedded(root, Json.Str(root, "id"), id);
         root["format"] = AiCatalog.FormatVersion;
         root["id"] = id;
         root["name"] = id;
-        var doc = new AiDoc(kind, id, root) { IsNew = true, Dirty = true, Origin = origin ?? (kind == AiKind.Brain ? AiCatalog.GenericFolder : "") };
+        var doc = new AiDoc(kind, id, root) { IsNew = true, Dirty = true, AskInfo = askInfo, Origin = origin ?? (kind == AiKind.Brain ? AiCatalog.GenericFolder : "") };
         docs.Add(doc);
         if (save) Save(doc);
         else Changed?.Invoke();
@@ -342,6 +380,7 @@ internal sealed class AiStore
     public AiDoc Duplicate(AiDoc source, string unit = "", string? origin = null)
     {
         var copy = (JsonObject)source.Root.DeepClone();
+        ForgetCredits(copy);
         string where = source.Origin;
         if (source.Kind == AiKind.Brain && origin != null && AiLibrary.IsGenericOrigin(source.Origin))
         {
@@ -569,7 +608,7 @@ internal sealed class AiStore
         var renamedBehaviors = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach ((string id, JsonObject root) in contents.Behaviors)
         {
-            AiDoc doc = Add(AiKind.Behavior, id, (JsonObject)root.DeepClone(), save);
+            AiDoc doc = Add(AiKind.Behavior, id, (JsonObject)root.DeepClone(), save, askInfo: false);
             if (!string.Equals(doc.Id, AiCatalog.CleanId(id), StringComparison.Ordinal)) renamedBehaviors[AiCatalog.CleanId(id)] = doc.Id;
             added.Add(doc);
         }
@@ -584,11 +623,11 @@ internal sealed class AiStore
             if (place != null)
             {
                 if (place.Value.Unit.Length > 0 && Json.Strings(clone["units"]).Count == 0) clone["units"] = new JsonArray(place.Value.Unit);
-                added.Add(Add(AiKind.Brain, id, clone, save, place.Value.Origin));
+                added.Add(Add(AiKind.Brain, id, clone, save, place.Value.Origin, askInfo: false));
             }
             else
             {
-                added.Add(Add(AiKind.Brain, id, clone, save));
+                added.Add(Add(AiKind.Brain, id, clone, save, askInfo: false));
             }
         }
         return added;

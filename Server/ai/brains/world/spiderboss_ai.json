@@ -3,6 +3,7 @@
   "id": "spiderboss_ai",
   "name": "spiderboss_ai",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The White Spider has three stages in its gun names: web and whip shots first, then the web shots and the front gun, then the mega spiral and its suicide shots, at two thirds and one third of its health. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
   "units": [
     "spiderboss"

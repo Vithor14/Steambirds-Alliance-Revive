@@ -2,7 +2,8 @@
   "format": 1,
   "id": "shield_convoy_2",
   "name": "shield_convoy_2",
-  "author": "Steambirds Revive",
+  "author": "Vithor14",
+  "madeBy": "hand",
   "description": "Train: a short line of cars behind the head. The cars are shielded while the head lives. No tankShield bubble. The head's death destroys the convoy.",
   "bindToUnit": false,
   "leader": {

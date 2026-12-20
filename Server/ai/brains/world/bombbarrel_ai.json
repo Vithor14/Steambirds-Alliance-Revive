@@ -2,7 +2,8 @@
   "format": 1,
   "id": "bombbarrel_ai",
   "name": "bombbarrel_ai",
-  "author": "",
+  "author": "Vithor14",
+  "madeBy": "hand",
   "description": "Stored Bomb: stands still with its look until a player comes within 3, then blows up. Where it dies (blown up or shot down) it leaves the invisible bombbarrelboom, which fires the ring of bullets.",
   "initial": "main",
   "states": [

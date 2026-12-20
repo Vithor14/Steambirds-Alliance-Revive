@@ -2,7 +2,8 @@
   "format": 1,
   "id": "starfighter_drone_ai_3",
   "name": "starfighter_drone_ai_3",
-  "author": "",
+  "author": "Vithor14",
+  "madeBy": "hand",
   "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
   "initial": "main",
   "states": [

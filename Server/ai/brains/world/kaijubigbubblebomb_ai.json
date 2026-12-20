@@ -2,7 +2,7 @@
   "format": 1,
   "id": "kaijubigbubblebomb_ai",
   "name": "kaijubigbubblebomb_ai",
-  "author": "Steambirds Revive",
+  "author": "Melchi88",
   "description": "The Timed Bomb of Kai's first phase. It flies straight out the way it was born facing, 3.5 units per second for 3 seconds, just past Kai's blue ring (10.7), then keeps drifting the same way at 0.5 (about 15.5 units out when it blows up), always firing its small water ring (mount lasercharge). The red rings around it (weakspot_stateful, the game's weak spot marker) say it can be shot. For its last 3 seconds it shows the striped red circle of the game's area warning (dangerCircle_2), and 10 seconds after it was made it blows up, firing explodegun and explodegun2 (deathGuns). Shot down before that, it does not explode: for 6 seconds it cannot be hurt and creeps after the closest player (captured), with a line of green dots (mount main, no damage) that home in on them, and still fires lasercharge. Then it blows up with no bullets, and takes the Hydrosphere (kaijubigbubble) along when it is inside Kai's blue ring. Kai's AI (kaiju_ai) makes six in its center, facing away from each other. Reconstruction: the original AI is not in the game files.",
   "units": [
     "kaijubigbubblebomb"

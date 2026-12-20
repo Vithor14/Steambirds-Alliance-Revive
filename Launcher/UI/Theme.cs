@@ -316,6 +316,10 @@ internal static class Theme
             case DataGridView grid:
                 ApplyGrid(grid, p);
                 return;
+            case ScrollBar:
+                // The bars a grid makes for itself are controls of their own: the dark look is asked of each.
+                NativeTheme.StyleScrollBars(control);
+                return;
             case TabControl tabs:
                 tabs.BackColor = surface;
                 tabs.Invalidate();

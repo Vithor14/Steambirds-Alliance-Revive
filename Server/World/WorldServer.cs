@@ -451,6 +451,7 @@ public static partial class WorldServer
             WorldLive.WriteMap(s.Map, settings.Spawn.X, settings.Spawn.Y, s.Sites.Select(site => (site.X, site.Y, site.Region.Name, site.Arena.Length > 0)).ToList(),
                 settings.Spawn.SafeZoneRadius, SteambirdsShared.WorldEnemyDensity.SpacingTiles(settings.Enemies.SiteSpacingTiles, settings.Enemies.Density), log);
             BuildGuards(s, settings, log);
+            LogUnfinished(s, settings, log);
             s.NextCarrierAt = now + 20.0;
             log("WORLD", "[world] new world: " + s.Map.Summary + "; " + s.Sites.Count + " spawn site(s), density " +
                 settings.Enemies.Density.ToString("0.##") + ", " +

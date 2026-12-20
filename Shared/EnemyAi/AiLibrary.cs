@@ -221,11 +221,29 @@ public sealed class AiLibrary
     // Null when none do, or when more than one does: the host picks among those in the launcher. The server and the launcher both
     // use it to say which AI an open-world unit runs when nobody picked one.
     // A unit with none there gets its converted original (brains\original), so a hand-made AI always wins over the original one.
-    public string? WorldAiMadeFor(string template)
+    // finishedOnly (world.json enemies.readyOnly): AIs that are not finished are passed over, so the original one can take the place
+    // of an unfinished one.
+    public string? WorldAiMadeFor(string template, bool finishedOnly = false)
     {
         List<string> made = MadeFor(AiCatalog.WorldFolder, template);
-        if (made.Count == 0) made = MadeFor(AiCatalog.OriginalFolder, template);
+        if (finishedOnly) made = made.Where(IsFinished).ToList();
+        if (made.Count == 0)
+        {
+            made = MadeFor(AiCatalog.OriginalFolder, template);
+            if (finishedOnly) made = made.Where(IsFinished).ToList();
+        }
         return made.Count == 1 ? made[0] : null;
+    }
+
+    private bool IsFinished(string id) => BrainFiles.TryGetValue(id, out AiBrainFile? file) && AiCredits.IsReady(file.MadeBy, file.Ready);
+
+    // Whether a unit counts as finished, by the AI it would run and the formations it could be born with. An AI made for units is
+    // finished or not by itself. With a generic AI (or none) nobody made anything for the unit, so only a finished formation counts.
+    public bool IsFinishedUnit(string? aiId, IEnumerable<FormationFile> formations)
+    {
+        string id = AiCatalog.IdOfReference(aiId ?? "");
+        bool own = BrainFiles.ContainsKey(id) && !(BrainOrigins.TryGetValue(id, out string? origin) && IsGenericOrigin(origin));
+        return own ? IsFinished(id) : formations.Any(f => AiCredits.IsReady(f.MadeBy, f.Ready));
     }
 
     // The AIs of one folder of brains\ that list this template.

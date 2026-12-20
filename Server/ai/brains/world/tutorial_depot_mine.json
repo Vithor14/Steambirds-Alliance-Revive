@@ -3,6 +3,7 @@
   "id": "tutorial_depot_mine",
   "name": "tutorial_depot_mine",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "A mine of the Depot Guardian: it creeps toward the pilot and, close, bursts. Reconstruction: the original AI lived only on the server and is lost.",
   "units": [
     "tut_04_berserkermine"

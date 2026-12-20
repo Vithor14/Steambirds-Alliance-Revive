@@ -3,6 +3,7 @@
   "id": "turret_idle",
   "name": "turret_idle",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Stands still and looks at the player without shooting.",
   "move": {
     "mode": "hold",

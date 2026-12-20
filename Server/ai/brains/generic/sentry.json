@@ -3,6 +3,7 @@
   "id": "sentry",
   "name": "sentry",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "A turret that only shoots when the player is within 40 units (and stops when they go beyond 48).",
   "initial": "watch",
   "states": [

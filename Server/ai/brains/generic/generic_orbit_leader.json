@@ -2,7 +2,8 @@
   "format": 1,
   "id": "generic_orbit_leader",
   "name": "generic_orbit_leader",
-  "author": "Steambirds Revive",
+  "author": "Vithor14",
+  "madeBy": "assisted",
   "description": "Circles the leader of its group and shoots (the escorts of a group in the open world, like the Five Stars around their leader). Without a leader it circles the player.",
   "initial": "main",
   "states": [

@@ -2,7 +2,8 @@
   "format": 1,
   "id": "sergeant_pup",
   "name": "sergeant_pup",
-  "author": "Steambirds Revive",
+  "author": "Vithor14",
+  "madeBy": "assisted",
   "description": "Four pods locked in a row behind the leader. The leader takes no damage until the last pod dies and shows enemyShieldZone_1, the small purple enemy bubble (tankShield is the player tank). The Alone state is the leader AI, not this file.",
   "bindToUnit": true,
   "leader": {

@@ -89,6 +89,11 @@ public sealed class LauncherSettings
     // Enemy AI and Formation editors: the fields a choice does not read are hidden (true) or shown gray (false).
     public bool HideUnreadFields { get; set; } = true;
 
+    // The author and the way it was made of the last map, AI or formation saved for the first time (UI\ContentInfoForm.cs), offered
+    // again for the next one.
+    public string CreatorName { get; set; } = "";
+    public string CreatorMadeBy { get; set; } = "";
+
     private static readonly JsonSerializerOptions Options = new JsonSerializerOptions
     {
         WriteIndented = true,
@@ -112,6 +117,8 @@ public sealed class LauncherSettings
             settings.ServerAddress ??= "";
             settings.ServerAddressName ??= "";
             settings.PlayerName ??= "";
+            settings.CreatorName ??= "";
+            settings.CreatorMadeBy ??= "";
             settings.DiscordApplicationId ??= "";
             settings.EditorLayout ??= new Dictionary<string, int>();
             if (settings.SearchPort < 1 || settings.SearchPort > 65535) settings.SearchPort = ServerNetworkFile.DefaultSearchPort;

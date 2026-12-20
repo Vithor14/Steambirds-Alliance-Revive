@@ -3,6 +3,7 @@
   "id": "generic_idle",
   "name": "generic_idle",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Does nothing: no moving, turning or shooting. For walls, crates and wrecks (the built-in \"idle\" flight).",
   "initial": "main",
   "states": [

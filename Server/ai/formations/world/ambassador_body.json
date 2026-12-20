@@ -2,7 +2,8 @@
   "format": 1,
   "id": "ambassador_body",
   "name": "ambassador_body",
-  "author": "Steambirds Revive",
+  "author": "Vithor14",
+  "madeBy": "assisted",
   "description": "Optional glued body: three saucers and six minis on rings. bindToUnit is false, so nothing uses it until an AI names it. The shipped Ambassador fight is the AI ambassador (phase summons, orbit lock), not this file. Do not point that AI at this formation or the cats are born twice.",
   "bindToUnit": false,
   "leader": {

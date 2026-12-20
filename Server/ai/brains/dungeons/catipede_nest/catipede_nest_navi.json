@@ -3,6 +3,7 @@
   "id": "catipede_nest_navi",
   "name": "catipede_nest_navi",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "A small crawler of the Noble Crawler's brood: it flies at the pilot with its spread and grenades. Reconstruction: the original AI lived only on the server and is lost.",
   "units": [
     "tut_05_navi"

@@ -3,6 +3,7 @@
   "id": "tank_ai",
   "name": "tank_ai",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The tank fires its cannon, spins up the vulcans and fires them, in a loop; under 30% health it fires everything, faster, and drives faster. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
   "units": [
     "tank"

@@ -263,17 +263,32 @@ internal sealed partial class FormationTab
 
     private bool IsDirty => current != null && dirtyIds.Contains(current.Id);
 
+    // A formation is written as soon as it is made, so the window of its first save opens before it.
     private void NewFile()
     {
-        FormationFile file = store.Add("formation");
+        ContentInfo? info = ContentInfoForm.Ask(FindForm(), context.Settings, L.T("New formation"), new ContentInfo(), null, true);
+        if (info == null) return;
+        FormationFile file = store.Add("formation", made => Stamp(made, info));
         RefreshList(file.Id);
+    }
+
+    private static void Stamp(FormationFile file, ContentInfo info)
+    {
+        file.Author = info.Author;
+        file.MadeBy = info.MadeBy;
+        file.Ready = info.Ready;
+        file.Description = info.Description;
+        file.BasedOn = info.BasedOn.Length > 0 ? info.BasedOn : null;
     }
 
     private void Duplicate()
     {
         if (current == null) return;
         Pull();
-        FormationFile copy = store.Duplicate(current);
+        var from = new ContentInfo { Author = current.Author, Description = current.Description, BasedOn = current.BasedOn ?? "" };
+        ContentInfo? info = ContentInfoForm.Ask(FindForm(), context.Settings, L.F("Duplicate \"{0}\"", current.Id), from, null, true);
+        if (info == null) return;
+        FormationFile copy = store.Duplicate(current, made => Stamp(made, info));
         RefreshList(copy.Id);
     }
 

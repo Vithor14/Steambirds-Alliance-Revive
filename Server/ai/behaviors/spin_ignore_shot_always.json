@@ -1,6 +1,7 @@
 {
   "name": "Spin_Ignore_Shot_always",
-  "author": "",
+  "author": "Vithor14",
+  "madeBy": "hand",
   "description": "",
   "move": {"mode": "hold", "distance": 14, "deviation": 30, "speed": 0.7, "farSpeed": 1, "face": false, "turnMult": 1},
   "fire": {"enabled": true, "range": 30},

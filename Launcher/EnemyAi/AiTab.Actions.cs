@@ -64,18 +64,40 @@ internal sealed partial class AiTab
         }
     }
 
+    // The window of who made it, with the answer written into the file's content. False = cancelled.
+    private bool AskFirstSave(AiDoc doc)
+    {
+        ContentInfo? info = ContentInfoForm.Ask(FindForm(), context.Settings, L.F("Save the new AI \"{0}\"", doc.Id),
+            ContentInfo.From(doc.Root), null, true);
+        if (info == null) return false;
+        info.WriteTo(doc.Root, true);
+        // The About section shows what was just written.
+        if (ReferenceEquals(doc, current) && IsHandleCreated) BeginInvoke(new Action(() => Rebind(false)));
+        return true;
+    }
+
     private void NewDoc(AiKind kind)
     {
-        string? name = AiPrompt.Ask(this, kind == AiKind.Brain ? L.T("New AI") : L.T("New behavior"),
-            L.T("Name (the file name is made from it):"), kind == AiKind.Brain ? L.T("My AI") : L.T("My behavior"));
+        // A new AI is written at once, so the window of its first save opens here, with the name in it. A behavior is a piece of
+        // an AI: only its name is asked.
+        ContentInfo? info = null;
+        string? name;
+        if (kind == AiKind.Brain)
+        {
+            info = ContentInfoForm.Ask(FindForm(), context.Settings, L.T("New AI"), new ContentInfo { Name = L.T("My AI") },
+                L.T("Name (the file name is made from it):"), true);
+            name = info?.Name;
+        }
+        else name = AiPrompt.Ask(this, L.T("New behavior"), L.T("Name (the file name is made from it):"), L.T("My behavior"));
         if (string.IsNullOrWhiteSpace(name)) return;
         try
         {
             JsonObject root = kind == AiKind.Brain ? AiFields.NewBrain(name) : AiFields.NewBehavior(name);
+            info?.WriteTo(root, true);
             string unit = UnitForAi();
             // A new AI is made for the unit in the simulator and goes to its folder (a generic AI is protected, so none is made by accident).
             if (kind == AiKind.Brain && unit.Length > 0) root["units"] = new JsonArray(unit);
-            AiDoc doc = store.Add(kind, name, root, true, kind == AiKind.Brain ? FolderForAi() : null);
+            AiDoc doc = store.Add(kind, name, root, true, kind == AiKind.Brain ? FolderForAi() : null, false);
             SelectNode(doc);
             LoadPicked();
         }
@@ -249,7 +271,7 @@ internal sealed partial class AiTab
         if (current == null) return;
         try
         {
-            if (current.Dirty || current.IsNew) store.Save(current);
+            if ((current.Dirty || current.IsNew) && !store.Save(current)) return;
             foreach (AiDoc behavior in DirtyBehaviorsOfCurrent()) store.Save(behavior);
             UpdateHeader();
             Simulate(false);
@@ -267,11 +289,25 @@ internal sealed partial class AiTab
         string unit = UnitForAi();
         bool generic = current.Kind == AiKind.Brain && AiLibrary.IsGenericOrigin(current.Origin);
         string suggestion = generic || store.IsProtected(current) ? AiStore.SpecificName(current.Kind, unit) : current.DisplayName + " " + L.T("(copy)");
-        string? name = AiPrompt.Ask(this, L.T("Save as"), L.T("Name (the file name is made from it):"), suggestion);
+        // "Save as" writes a new file: an AI says who made it, in the same window as its new name.
+        string? name;
+        Action<JsonObject>? stamp = null;
+        if (current.Kind == AiKind.Brain)
+        {
+            ContentInfo from = ContentInfo.From(current.Root);
+            from.Name = suggestion;
+            // The copy is a new file: its author is whoever saves it (the remembered name), not the original's.
+            from.Author = "";
+            from.MadeBy = "";
+            ContentInfo? info = ContentInfoForm.Ask(FindForm(), context.Settings, L.T("Save as"), from, L.T("Name (the file name is made from it):"), true);
+            name = info?.Name;
+            if (info != null) stamp = root => info.WriteTo(root, true);
+        }
+        else name = AiPrompt.Ask(this, L.T("Save as"), L.T("Name (the file name is made from it):"), suggestion);
         if (string.IsNullOrWhiteSpace(name)) return;
         try
         {
-            AiDoc made = store.SaveAs(current, name, unit, FolderForAi());
+            AiDoc made = store.SaveAs(current, name, unit, FolderForAi(), stamp);
             loaded = ReferenceEquals(made, OwnDoc()) ? null : made;
             divertedTo = null;
             SelectNode(made);
@@ -294,12 +330,12 @@ internal sealed partial class AiTab
         UpdateHeader();
     }
 
+    // False = something was not written: an error, or the window of a first save cancelled.
     private bool TrySaveAll()
     {
         try
         {
-            store.SaveAll();
-            return true;
+            return store.SaveAll();
         }
         catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException)
         {

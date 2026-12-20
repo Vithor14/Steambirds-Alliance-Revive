@@ -3,6 +3,7 @@
   "id": "pharaoh_ai",
   "name": "pharaoh_ai",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The Pharaoh fires the guns of its first stage, switches to the second stage's guns under half its health and fires them faster under 20%. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
   "units": [
     "pharaoh"

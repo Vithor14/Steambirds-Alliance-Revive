@@ -3,6 +3,7 @@
   "id": "forward_base_catipede_tail",
   "name": "forward_base_catipede_tail",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The tail of a Catipede Guard: it follows the body and fires its \"no children\" gun at the pilot. Reconstruction: the original AI lived only on the server and is lost.",
   "units": [
     "tut_03_centipede03"

@@ -3,6 +3,7 @@
   "id": "forward_base_catipede_head",
   "name": "forward_base_catipede_head",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The head of a Catipede Guard of the Forward Base: it slithers around its room and circles a pilot who comes near, the body following its path (formations/dungeons/forward_base/forward_base_catipede). Reconstruction: the original AI lived only on the server and is lost.",
   "units": [
     "tut_03_centipede01"

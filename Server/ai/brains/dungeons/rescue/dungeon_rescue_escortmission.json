@@ -2,7 +2,8 @@
   "format": 1,
   "id": "dungeon_rescue_escortmission",
   "name": "dungeon_rescue_escortmission",
-  "author": "Steambirds Revive",
+  "author": "Vithor14",
+  "madeBy": "assisted",
   "description": "The drill of The Dig: flies as the dungeon tells it (its type's behavior \"drill\"), with its green circle. A red cross shows over it while a drone heals it.",
   "units": [
     "escortmission"

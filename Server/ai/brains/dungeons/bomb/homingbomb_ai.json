@@ -2,7 +2,8 @@
   "format": 1,
   "id": "homingbomb_ai",
   "name": "homingbomb_ai",
-  "author": "",
+  "author": "Vithor14",
+  "madeBy": "hand",
   "description": "Waits until a player comes within 6, shows a red ! and turns to them for a second, then flies at them. Within 3 it flashes and blows up half a second later. Where it dies (blown up or shot down) it leaves the invisible bombbarrelboom, which fires the ring of bullets.",
   "initial": "waiting",
   "states": [

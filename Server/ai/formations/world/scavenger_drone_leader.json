@@ -2,7 +2,8 @@
   "format": 1,
   "id": "scavenger_drone_leader",
   "name": "scavenger_drone_leader",
-  "author": "",
+  "author": "Vithor14",
+  "madeBy": "hand",
   "description": "",
   "bindToUnit": true,
   "leader": {

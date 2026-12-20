@@ -3,6 +3,7 @@
   "id": "dungeon_arena2_arenacube",
   "name": "dungeon_arena2_arenacube",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The phases of Dark Sphinx as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (dungeon_arena2.json).",
   "units": ["arenacube"],
   "initial": "main",

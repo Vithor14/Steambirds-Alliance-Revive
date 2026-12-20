@@ -3,6 +3,7 @@
   "id": "tutorial_depot_claw",
   "name": "tutorial_depot_claw",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "A claw beam of the Depot Guardian: it shows its path, rushes straight along it and is gone. Reconstruction: the original AI lived only on the server and is lost.",
   "units": [
     "tut_04_berserkerclaw",

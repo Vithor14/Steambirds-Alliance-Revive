@@ -3,6 +3,7 @@
   "id": "bomb_run",
   "name": "bomb_run",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Flies at the player at 60% of the top speed (it can be outrun and shot down) and blows up on contact. Does not shoot.",
   "move": {
     "mode": "approach",

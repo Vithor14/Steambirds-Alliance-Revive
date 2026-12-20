@@ -3,6 +3,7 @@
   "id": "forward_base_commander",
   "name": "forward_base_commander",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The Base Commander and its two fists. The fists fall with the body. Reconstruction: the original AI lived only on the server and is lost.",
   "bindToUnit": true,
   "leader": {

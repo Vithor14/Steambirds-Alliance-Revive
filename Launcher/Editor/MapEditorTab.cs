@@ -673,6 +673,10 @@ internal sealed partial class MapEditorTab : UserControl
             draft = true;
         }
 
+        // A file that is written for the first time says who made the map.
+        if (!File.Exists(path) && !AskMapInfo(document, L.F("Save the new map \"{0}\"", id), L.T("Name (shown in the server log and in messages):")))
+            return false;
+
         if (draft) document.Root["draft"] = true;
         else document.Root.Remove("draft");
 
@@ -692,6 +696,21 @@ internal sealed partial class MapEditorTab : UserControl
         if (draft) issuesLabel.Text = L.F("Draft: {0} error(s)", errors);
         else issuesLabel.Text = warnings > 0 ? L.F("{0} warning(s): Tools > Check map", warnings) : "";
         statusLabel.Text = L.F("Saved {0}.", path) + (draft ? " " + L.T("It is a draft: it may not work on the server until the errors are fixed.") : "");
+        return true;
+    }
+
+    // The window of the first save of a map or a room. False = cancelled, and nothing is written.
+    private bool AskMapInfo(MapDocument document, string title, string nameLabel)
+    {
+        ContentInfo from = ContentInfo.From(document.Root);
+        if (from.Name.Length == 0) from.Name = document.Id;
+        ContentInfo? info = ContentInfoForm.Ask(FindForm(), context.Settings, title, from, nameLabel, false);
+        if (info == null) return false;
+        session.Checkpoint();
+        document.Name = info.Name;
+        info.WriteTo(document.Root, false);
+        // The Map page shows what was just written.
+        session.Refresh();
         return true;
     }
 
@@ -719,6 +738,8 @@ internal sealed partial class MapEditorTab : UserControl
             Ui.ShowError(this, L.F("There is already a room {0} in the folder {1}. Pick another type for this room, or another name for it.", info.Id, ProceduralRules.FolderName(type)));
             return false;
         }
+        if (info.Path == null && !AskMapInfo(document, L.F("Save the new room \"{0}\"", info.Id), L.T("Name of the room:")))
+            return false;
         try
         {
             Directory.CreateDirectory(directory);

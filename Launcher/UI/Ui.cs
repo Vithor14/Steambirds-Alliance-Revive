@@ -193,6 +193,10 @@ internal static class Ui
         return row;
     }
 
+    // Tag of a table whose cards sit side by side: each gets its share of the width, or their text is measured too wide and
+    // the row comes out shorter than what it holds.
+    public const string SideBySide = "side-by-side";
+
     // Notes made with Wrapping keep a fixed width. Call this when the page is resized so the text uses the width it has.
     public static void FitWrap(Control root, int width)
     {
@@ -204,7 +208,10 @@ internal static class Ui
             // A wrapping row of buttons only wraps when its width is limited; AutoSize otherwise keeps one long row.
             if (child is FlowLayoutPanel flow && flow.WrapContents)
                 flow.MaximumSize = new Size(wrap, 0);
-            if (child.HasChildren) FitWrap(child, wrap);
+            if (!child.HasChildren) continue;
+            FitWrap(child, child is TableLayoutPanel { Tag: SideBySide } table
+                ? (wrap - 12 * (table.ColumnCount - 1)) / table.ColumnCount - 28
+                : wrap);
         }
     }
 

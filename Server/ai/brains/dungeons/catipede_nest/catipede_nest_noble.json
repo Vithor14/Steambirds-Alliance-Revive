@@ -3,6 +3,7 @@
   "id": "catipede_nest_noble",
   "name": "catipede_nest_noble",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Noble Crawler, the Noble Commander of the Catipede Nest. It crawls at the pilot spinning its wide gun, calls its brood and now and then throws the great blade across the room; under half health it does both at once. Reconstruction: the original AI lived only on the server and is lost.",
   "units": [
     "tut_05_navileader"

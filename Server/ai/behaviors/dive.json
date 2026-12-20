@@ -3,6 +3,7 @@
   "id": "dive",
   "name": "dive",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Flies straight at the player, aiming a little ahead of where the plane is going, and shoots on the way.",
   "move": {
     "mode": "approach",

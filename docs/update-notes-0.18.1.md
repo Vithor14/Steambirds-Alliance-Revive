@@ -31,3 +31,39 @@ Base: 0.18.0 (20/12/2026). Client **201219.1413**. Steambirds Quieter **1.42.1**
   original AI runs by itself only for a unit with no AI in `brains\world`.
 - **Summon lines** can be a ring measured from the unit's nose (`relative`) and can wait until the player is on a side and close enough
   (`arcFrom`, `arcTo`, `within`), in the server, the simulator and the Enemy AI tab (Summons), in English and Portuguese.
+
+## Editors: who made a map, a room, an AI or a formation
+
+- **The first save asks.** A new map, room, AI or formation opens a window before it is written: author, how it was made (by hand,
+  AI assistant from my description, converted from the original game, AI assistant in batch and not reviewed), a description, what
+  it was made from and, for AIs and formations, whether it is finished. A map and an AI also take their name there. Cancel writes
+  nothing. The author and the way it was made are remembered for the next file.
+- The same fields can be edited later: *About* in the map's page, in the room's page, in the AI's *Whole AI* and in the formation's
+  *Leader* page. Imported files keep what they say and are not asked about; a copy says who made the copy.
+- **The AIs and formations of the project say who made them** (`madeBy` and `author` in the file): Vithor14 by hand or with an AI
+  assistant, Melchi88, Yebin, the original boss scripts, and the ones generated in batch.
+- New maps no longer get a default *Source* text.
+
+## Open world: only finished units
+
+- **New option** (`world.json` `enemies.readyOnly`, off by default; Server > Open world > Map > Enemies > *Only spawn finished
+  units*): only units with an AI or a formation of their own marked finished spawn, bosses included. Units with only a generic AI,
+  or with one generated in batch, stay out; the server log lists them. A boss with a batch AI and a converted original one runs the
+  original. Units a tutorial mission asks for and a boss you spawn yourself come anyway. A boss arena stays on the map, empty, and a
+  Pub quest that asks for a unit left out cannot be completed while the option is on. An older `world.json` gets the key.
+
+## Launcher: Settings > Units redesigned
+
+- Two views: **Units** and **AI files** (every AI, formation and behavior file, with who made it and whether it is finished).
+- Filter pills by who made it, with counts; every column sorts; a panel on the right shows the selected line and holds the actions.
+- Files can be marked finished (or how they were made changed), one or many at once, without rewriting the rest of the file.
+- The six buttons and three check boxes above the table moved to the panel, the right click and an Options menu.
+- Dark theme: the scroll bars of the launcher's tables are dark too.
+- A **Default AI** column shows every unit with its default AI already selected (gray: the page's default; white: picked for that unit), with
+  a drop-down on the cell and a *Default AI* entry in the right click, also for several units.
+- **Add to**, **Take out of** and **Edit** show the places the units already have, have a search box and say what their button does.
+  Confirmations of changes to many files say what will change.
+- The right click only offers *Mark generic* or *Unmark generic* when it would change something.
+- **Fixed:** the cards of *Settings > General* that sit side by side were cut off (the controller switch was hidden).
+- **Fixed:** in a narrow window the tabs of the header ran over *Settings*; they now drop their icons and spacing to fit.
+- Portuguese: two texts of the welcome page and two of Settings used the English names of *Settings* and *PLAY*.

@@ -83,6 +83,7 @@ internal sealed class MainForm : Form
         }
         context.LoadGameDataNow();
         context.OpenSettingsTab = () => nav?.Select("settings");
+        context.AiCreditsChanged = ApplyAiCredits;
 
         BuildTabs(null);
         if (settings.PlayOnStart) LoadPlay();
@@ -349,6 +350,25 @@ internal sealed class MainForm : Form
                 Text = L.F("The Enemy AI tab could not open:\n\n{0}\n\nThe details were saved in {1}.", error.Message, LauncherPaths.ErrorLogFile)
             };
         }
+    }
+
+    // A file of server\ai was marked in Settings > Units (the file is already written).
+    private void ApplyAiCredits(AiFileType type, string id, string? madeBy, bool? ready)
+    {
+        if (!aiStoreLoaded) return;
+        if (type == AiFileType.Formation)
+        {
+            SteambirdsAi.FormationFile? formation = formationStore.Files.FirstOrDefault(f => f.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+            if (formation == null) return;
+            if (madeBy != null) formation.MadeBy = madeBy;
+            if (ready != null) formation.Ready = ready;
+            return;
+        }
+        AiDoc? doc = aiStore.Find(type == AiFileType.Behavior ? AiKind.Behavior : AiKind.Brain, id);
+        if (doc == null || doc.LoadError != null) return;
+        if (madeBy != null) doc.Root["madeBy"] = madeBy;
+        if (ready != null) doc.Root["ready"] = ready.Value;
+        aiStore.RaiseChanged();
     }
 
     // Selects the Enemy AI tab (on one AI when its id is given).

@@ -168,6 +168,14 @@ internal sealed class MapSession
         Changed?.Invoke();
     }
 
+    // Something other than the pages changed the document: it is not saved, and the pages read it again.
+    public void Refresh()
+    {
+        Dirty = true;
+        Replaced?.Invoke();
+        Changed?.Invoke();
+    }
+
     public void MarkSaved()
     {
         Dirty = false;

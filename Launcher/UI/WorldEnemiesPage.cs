@@ -41,10 +41,12 @@ internal sealed class WorldEnemiesPage : UserControl
     private readonly LauncherContext context;
     private readonly List<Field> fields;
     private readonly ThemedCheckBox enabledBox;
+    private readonly ThemedCheckBox readyBox;
     private readonly ThemedButton saveSettings;
     private readonly ThemedButton undoSettings;
     private readonly Label settingsStatus;
     private bool enabledLoaded = true;
+    private bool readyLoaded;
     private bool loadingSettings;
     private readonly ThemedButton resetSettings;
 
@@ -88,6 +90,9 @@ internal sealed class WorldEnemiesPage : UserControl
         enabledBox = new ThemedCheckBox { Text = L.T("Enemies in the open world") };
         enabledBox.CheckedChanged += (_, _) => UpdateSettingsButtons();
         tip.SetToolTip(enabledBox, L.T("Off: the open world is just the map, with no enemies."));
+        readyBox = new ThemedCheckBox { Text = L.T("Only spawn finished units") };
+        readyBox.CheckedChanged += (_, _) => UpdateSettingsButtons();
+        tip.SetToolTip(readyBox, L.T("On: only units with an AI or a formation of their own marked finished spawn (made by hand, with an AI assistant from a description, or converted from the original game). Units with only a generic AI, or with one generated in batch and not reviewed, stay out, bosses included. Units a tutorial mission asks for, and a boss you spawn yourself, come anyway. The server log lists what was left out."));
 
         foreach (Field field in fields)
         {
@@ -114,6 +119,8 @@ internal sealed class WorldEnemiesPage : UserControl
         // The switch sits above the groups: it turns every enemy in the open world off.
         enabledBox.Margin = new Padding(4, 4, 4, 8);
         enabledBox.Dock = DockStyle.Top;
+        readyBox.Margin = new Padding(4, 0, 4, 8);
+        readyBox.Dock = DockStyle.Top;
 
         // Distances that draw a circle, then the dots, then the counts that do not draw.
         Card distances = FieldGroup(L.T("On the map"),
@@ -146,6 +153,7 @@ internal sealed class WorldEnemiesPage : UserControl
 
         var settingsBody = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
         settingsBody.Controls.Add(groups);
+        settingsBody.Controls.Add(readyBox);
         settingsBody.Controls.Add(enabledBox);
         settingsBody.Resize += (_, _) =>
         {
@@ -196,6 +204,8 @@ internal sealed class WorldEnemiesPage : UserControl
             }
             enabledLoaded = !values.TryGetValue("enabled", out JsoncProperty? enabled) || enabled.RawValue != "false";
             enabledBox.Checked = enabledLoaded;
+            readyLoaded = values.TryGetValue("readyOnly", out JsoncProperty? ready) && ready.RawValue == "true";
+            readyBox.Checked = readyLoaded;
             if (problem != null) Ui.SetStatus(settingsStatus, problem, TextRole.Warn);
             else Ui.SetStatus(settingsStatus, L.T("The server reads world.json by itself. How many enemies each player keeps applies at once. The circles on the map follow these numbers before you save. Spawn sites change on the map when you save."), TextRole.Muted);
         }
@@ -240,7 +250,7 @@ internal sealed class WorldEnemiesPage : UserControl
     // Puts the default value back on the numbers and the switch of the Enemies tab (the "enemies" object of world.json).
     private void ResetSettingsToDefaults()
     {
-        var keys = new HashSet<string>(fields.Where(f => f.Parent == "enemies").Select(f => f.Key), StringComparer.OrdinalIgnoreCase) { "enabled" };
+        var keys = new HashSet<string>(fields.Where(f => f.Parent == "enemies").Select(f => f.Key), StringComparer.OrdinalIgnoreCase) { "enabled", "readyOnly" };
         var spawnKeys = new HashSet<string>(fields.Where(f => f.Parent == "spawn").Select(f => f.Key), StringComparer.OrdinalIgnoreCase);
         string? status = ServerDefaultsPrompt.RunKeys(FindForm(), new[]
         {
@@ -252,7 +262,7 @@ internal sealed class WorldEnemiesPage : UserControl
         Ui.SetStatus(settingsStatus, status, TextRole.Good);
     }
 
-    private bool SettingsChanged => enabledBox.Checked != enabledLoaded || fields.Any(f => f.Box.Value != f.Loaded);
+    private bool SettingsChanged => enabledBox.Checked != enabledLoaded || readyBox.Checked != readyLoaded || fields.Any(f => f.Box.Value != f.Loaded);
 
     // The map draws these numbers as they are typed, before Save.
     public event Action? DrawnChanged;
@@ -358,6 +368,7 @@ internal sealed class WorldEnemiesPage : UserControl
                 (field.Parent == "spawn" ? spawnChanges : changes)[field.Key] = JsoncFile.FormatNumber(field.Box.Value, field.Decimals > 0);
             }
             if (enabledBox.Checked != enabledLoaded) changes["enabled"] = JsoncFile.FormatBool(enabledBox.Checked);
+            if (readyBox.Checked != readyLoaded) changes["readyOnly"] = JsoncFile.FormatBool(readyBox.Checked);
 
             string text = TextFiles.ReadKeepingBom(WorldFile, out bool hasBom);
             string result = JsoncFile.ApplyChangesIn(text, "enemies", changes, out List<string> missing);

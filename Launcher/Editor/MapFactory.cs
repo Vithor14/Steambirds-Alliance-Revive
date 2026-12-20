@@ -46,8 +46,7 @@ internal static class MapFactory
             ["id"] = id,
             ["name"] = name,
             ["terrain"] = terrain,
-            ["note"] = "",
-            ["source"] = "Made with the map editor of the launcher."
+            ["note"] = ""
         };
         if (dungeon)
         {

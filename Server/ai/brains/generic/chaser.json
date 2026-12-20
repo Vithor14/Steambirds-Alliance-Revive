@@ -3,6 +3,7 @@
   "id": "chaser",
   "name": "chaser",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Patrols near home. When a player comes within 60 units it goes after them and circles them. Gives up when the player is gone.",
   "initial": "patrol",
   "states": [

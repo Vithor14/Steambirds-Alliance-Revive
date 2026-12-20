@@ -2,7 +2,8 @@
   "format": 1,
   "id": "robo_bomber",
   "name": "robo_bomber",
-  "author": "Steambirds Revive",
+  "author": "Vithor14",
+  "madeBy": "assisted",
   "description": "The Robo Bomber with a Brother Bomber flying at each side: they follow it and stop where it stops. The points are the throw of its bombs: they leave the point on its right arm (arm) and land on the five points of a line 5 units ahead (drop1 to drop5). Reconstruction from a description of the fight.",
   "bindToUnit": true,
   "leader": {

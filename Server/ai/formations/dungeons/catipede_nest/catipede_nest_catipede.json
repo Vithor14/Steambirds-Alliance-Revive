@@ -3,6 +3,7 @@
   "id": "catipede_nest_catipede",
   "name": "catipede_nest_catipede",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "A Catipede Guard of the Nest: a head, four body pieces and a tail. When a piece dies, the pieces behind it die too. Reconstruction: the original AI lived only on the server and is lost.",
   "bindToUnit": true,
   "leader": {

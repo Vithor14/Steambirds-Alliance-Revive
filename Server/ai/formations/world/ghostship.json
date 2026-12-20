@@ -2,7 +2,8 @@
   "format": 1,
   "id": "ghostship",
   "name": "ghostship",
-  "author": "Steambirds Revive",
+  "author": "Vithor14",
+  "madeBy": "assisted",
   "description": "Eight Skulls ring the Ghost Ship, facing the way it flies. When its AI enters the state \"spread\", that ring moves out and eight more Skulls come out of the middle of the ship into the gaps, whether or not some of the first ones are gone. When the Ghost Ship dies, every Skull left blows up on its own, half a second to a second and a half later. Reconstruction: the original formation is not in the game files; the two rings come from videos of the hosted game.",
   "bindToUnit": true,
   "leader": {

@@ -3,6 +3,7 @@
   "id": "forward_base_fist_left",
   "name": "forward_base_fist_left",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The left fist of the Base Commander: a wide blast at the pilot, then the burning spin that keeps them away. The invisible gun is the contact damage of the fist. Reconstruction: the original AI lived only on the server and is lost.",
   "units": [
     "tut_03_gargantuafistleft"

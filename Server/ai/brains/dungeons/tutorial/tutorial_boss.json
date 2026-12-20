@@ -3,6 +3,7 @@
   "id": "tutorial_boss",
   "name": "tutorial_boss",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The phases of Large Training Drone as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (enemies.json).",
   "units": ["tutorialattacker4"],
   "initial": "main",

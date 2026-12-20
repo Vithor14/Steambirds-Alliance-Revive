@@ -3,6 +3,7 @@
   "id": "catipede_nest_crawler_head",
   "name": "catipede_nest_crawler_head",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The head of a Hunter Crawler: it slithers toward the pilot and sprays ahead, its empty cars trailing behind. Reconstruction: the original AI lived only on the server and is lost.",
   "units": [
     "tut_05_trainA01"

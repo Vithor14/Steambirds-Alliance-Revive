@@ -2,7 +2,8 @@
   "format": 1,
   "id": "escorttrain1_stone_worm",
   "name": "escorttrain1_stone_worm",
-  "author": "Steambirds Revive",
+  "author": "Vithor14",
+  "madeBy": "assisted",
   "description": "The Stone Worm of The Dig: the head and six chained segments. Only the last segment can be hurt; the head and every other segment wear the shield paint and take no damage. When the open segment dies, the next one toward the head loses its shield 1 second later, and so on until the head itself is open. When the head dies any segment still alive blows up. A reconstruction.",
   "bindToUnit": true,
   "leader": {

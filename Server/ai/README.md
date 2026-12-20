@@ -43,6 +43,21 @@ In a `builtin` move an empty `builtin` name means the type's old `behavior`; the
 
 Files accept `//` comments and trailing commas. Unknown fields are ignored (and kept by the launcher when it saves).
 
+## Who made a file
+
+AI, behavior and formation files say it beside `name` (the launcher asks on the first save of an AI or a formation):
+
+| Field | What it is |
+|---|---|
+| `author` | who made it |
+| `madeBy` | `hand`; `assisted` (an AI assistant, from a person's description of the unit); `original` (converted from the original game's files); `batch` (an AI assistant, many at once, not reviewed) |
+| `ready` | `false` = not finished. Without it a file is ready unless `madeBy` is `batch` |
+| `description` | what the unit does |
+| `basedOn` | what it was made from: a video, the wiki, memory of the original game |
+
+The open world reads them when `world.json` `enemies.readyOnly` is on (`Shared\EnemyAi\AiCredits.cs`): a unit spawns only when the
+AI it would run is one made for units and ready, or, with a generic AI, when a formation it is born with is ready.
+
 ## Behavior
 
 ```json

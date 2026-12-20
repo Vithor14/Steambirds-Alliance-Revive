@@ -3,6 +3,7 @@
   "id": "catipede_nest_crawler_car",
   "name": "catipede_nest_crawler_car",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "A car of a Hunter Crawler: it follows the head. It has no guns. Reconstruction: the original AI lived only on the server and is lost.",
   "units": [
     "tut_05_trainA02"

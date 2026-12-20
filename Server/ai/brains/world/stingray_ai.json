@@ -2,7 +2,8 @@
   "format": 1,
   "id": "stingray_ai",
   "name": "stingray_ai",
-  "author": "",
+  "author": "Vithor14",
+  "madeBy": "hand",
   "description": "Dives at the player; when it gets close it keeps going straight for a moment (a pass), then turns around and dives again (the built-in \"charge\").",
   "initial": "dive",
   "states": [

@@ -2,7 +2,8 @@
   "format": 1,
   "id": "dq_ks_32hgh_berserker_ai",
   "name": "dq_ks_32hgh_berserker_ai",
-  "author": "",
+  "author": "Vithor14",
+  "madeBy": "hand",
   "description": "Circles the player like a chaser. Under 40% health it gets angry: it dives and passes again and again and shoots 60% faster. Example of states with their own values (no behavior file).",
   "initial": "circle",
   "states": [

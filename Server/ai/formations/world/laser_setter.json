@@ -2,7 +2,8 @@
   "format": 1,
   "id": "laser_setter",
   "name": "laser_setter",
-  "author": "Steambirds Revive",
+  "author": "Vithor14",
+  "madeBy": "assisted",
   "description": "The Setter Master with three Irish Setters around its back. They follow it, leave their places to charge their own lasers, and die 1 second after it does (killSummonsOnDeath of lasershipleader_ai). Reconstruction: the original servers had no file like this.",
   "bindToUnit": true,
   "leader": {

@@ -3,6 +3,7 @@
   "id": "tutorial_com_platform",
   "name": "tutorial_com_platform",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The Com Platform with four Com Grenadiers circling it and two supply crates beside it (second tutorial mission). Reconstruction: the original AI lived only on the server and is lost.",
   "bindToUnit": true,
   "leader": {

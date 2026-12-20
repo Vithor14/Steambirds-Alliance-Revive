@@ -2,7 +2,7 @@
   "format": 1,
   "id": "kaijuspraylefty2_ai",
   "name": "kaijuspraylefty2_ai",
-  "author": "Steambirds Revive",
+  "author": "Melchi88",
   "description": "The Tidal Cannon of Kai's first phase: winds up for a second where it is made (mount charge), facing the way it was born, then sprays water straight ahead (mount fire, about 6 units of reach) and never stops. It wanders slowly near where it was made until a player is in the cone in front of it (15 units, 30 degrees to each side), then locks on that player and creeps after them at 2 units per second, even when another player comes closer. When that player falls or leaves it wanders again. Kai's AI (kaiju_ai) summons three around it, facing away from it. Reconstruction: the original AI is not in the game files.",
   "units": [
     "kaijuspraylefty2"

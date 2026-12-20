@@ -3,6 +3,7 @@
   "id": "hypnotist_ai",
   "name": "hypnotist_ai",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The Hypnotist weaves its two patterns with an aimed shot and a pushback blast; under 30% health it opens its three final guns. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
   "units": [
     "hypnotist"

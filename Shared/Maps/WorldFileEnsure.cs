@@ -50,45 +50,61 @@ public static class WorldFileEnsure
         NetworkFileKeys.AddMissing(path, ArenaSnippet, log, "WORLD");
         NetworkFileKeys.AddMissing(path, NameSnippet, log, "WORLD");
         InsertDensity(path, log);
+        InsertReadyOnly(path, log);
     }
 
     // enemies.density, with its comment, as the first key of the enemies object.
-    private static void InsertDensity(string path, Action<string, string>? log)
+    private static void InsertDensity(string path, Action<string, string>? log) =>
+        InsertEnemiesKey(path, "density", "2", new[]
+        {
+            "Enemy density: 1 keeps the spawn spacing below and gives each player the per-player count. 2 (default)",
+            "places twice as many spawn sites and lets each player keep twice as many enemies alive nearby."
+        }, "added enemies.density (2), so each player gets more spawn sites and more enemies", "the server uses 2", log);
+
+    private static void InsertReadyOnly(string path, Action<string, string>? log) =>
+        InsertEnemiesKey(path, "readyOnly", "false", new[]
+        {
+            "true: only finished units spawn: the ones with an AI or a formation of their own marked ready (made by hand, with an",
+            "AI assistant from a description, or converted from the original game). Units with only a generic AI, or with one",
+            "generated in batch and not reviewed, stay out. Units a tutorial mission asks for, and a boss you ask for, spawn anyway."
+        }, "added enemies.readyOnly (false: every unit spawns)", "the server uses false", log);
+
+    // One key of the enemies object, with its comment, as the first one.
+    private static void InsertEnemiesKey(string path, string key, string value, string[] comment, string added, string fallback,
+        Action<string, string>? log)
     {
         try
         {
             byte[] bytes = File.ReadAllBytes(path);
             bool bom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
             string text = new UTF8Encoding(false).GetString(bytes, bom ? 3 : 0, bytes.Length - (bom ? 3 : 0));
-            if (HasDensity(text)) return;
+            if (HasEnemiesKey(text, key)) return;
 
             Match open = EnemiesOpen.Match(text);
             if (!open.Success) return;
 
             string newline = text.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-            string insert = open.Value + newline +
-                "    // Enemy density: 1 keeps the spawn spacing below and gives each player the per-player count. 2 (default)" + newline +
-                "    // places twice as many spawn sites and lets each player keep twice as many enemies alive nearby." + newline +
-                "    \"density\": 2,";
+            string insert = open.Value + newline + string.Concat(comment.Select(line => "    // " + line + newline)) +
+                "    \"" + key + "\": " + value + ",";
             string updated = text.Substring(0, open.Index) + insert + text.Substring(open.Index + open.Length);
             JsonDocument.Parse(updated, DocumentOptions).Dispose();
 
             string temp = path + ".tmp";
             File.WriteAllText(temp, updated, new UTF8Encoding(bom));
             File.Move(temp, path, true);
-            log?.Invoke("WORLD", Path.GetFileName(path) + ": added enemies.density (2), so each player gets more spawn sites and more enemies");
+            log?.Invoke("WORLD", Path.GetFileName(path) + ": " + added);
         }
         catch (Exception e)
         {
-            log?.Invoke("WORLD", "could not add enemies.density to " + Path.GetFileName(path) + " (" + e.Message + "): the server uses 2");
+            log?.Invoke("WORLD", "could not add enemies." + key + " to " + Path.GetFileName(path) + " (" + e.Message + "): " + fallback);
         }
     }
 
-    private static bool HasDensity(string text)
+    private static bool HasEnemiesKey(string text, string key)
     {
         using JsonDocument document = JsonDocument.Parse(text, DocumentOptions);
         return document.RootElement.TryGetProperty("enemies", out JsonElement enemies) &&
                enemies.ValueKind == JsonValueKind.Object &&
-               enemies.TryGetProperty("density", out _);
+               enemies.TryGetProperty(key, out _);
     }
 }

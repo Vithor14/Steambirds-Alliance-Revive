@@ -197,7 +197,8 @@ internal sealed partial class FormationTab
         var root = new JsonObject
         {
             ["name"] = (member.Unit.Length > 0 ? member.Unit : wanted),
-            ["author"] = "",
+            ["author"] = context.Settings.CreatorName,
+            ["madeBy"] = AiCredits.Hand,
             ["description"] = L.T("Created from the formation editor. It holds still and shoots; the formation places it."),
             ["initial"] = "main",
             ["units"] = new JsonArray(member.Unit),
@@ -210,7 +211,8 @@ internal sealed partial class FormationTab
         };
         try
         {
-            AiDoc doc = aiStore.Add(AiKind.Brain, wanted, root, true, "world");
+            // A stub the editor writes by itself, a piece of this formation: no window.
+            AiDoc doc = aiStore.Add(AiKind.Brain, wanted, root, true, "world", false);
             member.Ai = doc.Id;
             Show(current);
             members.SelectedIndex = current.Members.FindIndex(m => ReferenceEquals(m, member));

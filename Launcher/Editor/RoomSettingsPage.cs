@@ -155,7 +155,9 @@ internal sealed class RoomSettingsPage : EditorPage
             Help = "How likely this room is among the rooms of its type: a room of weight 2 is drawn twice as often as one of weight 1."
         };
         yield return new FieldSpec("unique", "At most once per dungeon", FieldKind.Bool) { Help = "A layout never has this room twice." };
-        yield return new FieldSpec("author", "Author", FieldKind.Text) { Help = "Who made the room. The server ignores it." };
+        // who made it, as asked on the first save (the server reads none of these)
+        foreach (FieldSpec field in EnemyAi.AiFields.Info().Where(field => field.Key != "basedOn")) yield return field;
+        yield return new FieldSpec("source", "Based on", FieldKind.Text) { Help = "What it was made from: a video, the wiki, your memory of the game." };
         yield return new FieldSpec("note", "Note", FieldKind.MultiText) { Help = "Free text for whoever edits the room. The server ignores it." };
         yield return FieldSpec.Header("Exit (boss room)");
         yield return new FieldSpec("exit.when", "Exit opens when", FieldKind.Condition)

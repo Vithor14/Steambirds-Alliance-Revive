@@ -3,6 +3,7 @@
   "id": "generic_charge",
   "name": "generic_charge",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Dives at the player, passes through, turns and dives again (the built-in \"charge\" flight).",
   "initial": "main",
   "states": [

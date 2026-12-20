@@ -3,6 +3,7 @@
   "id": "phoenix5_ai",
   "name": "phoenix5_ai",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The Phoenix rotates its aimed shots and beak, its two wing barrages and its tail; under 30% health it adds the long wing barrage and flies faster. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
   "units": [
     "phoenix5"

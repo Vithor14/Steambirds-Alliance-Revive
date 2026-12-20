@@ -154,7 +154,10 @@ public static partial class WorldServer
                 }
             }
             pool.Remove(pick);
-            if (FindEventBossSpot(s, players, pick, settings, out x, out y, out region)) chosen = pick;
+            if (!FindEventBossSpot(s, players, pick, settings, out x, out y, out region)) continue;
+            // Which AI it would run depends on the biome it lands in. A boss the host asked for by name comes anyway.
+            if (only == null && !Finished(region!.Name, pick.Boss, asBoss: true)) region = null;
+            else chosen = pick;
         }
         // A boss the host asked for (/eventboss) comes even when no fitting zone is near the players: any fitting zone of the world will do.
         bool far = false;

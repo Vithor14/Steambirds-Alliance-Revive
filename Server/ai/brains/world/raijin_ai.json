@@ -3,6 +3,7 @@
   "id": "raijin_ai",
   "name": "raijin_ai",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Raijin goes through his groups of guns one after the other (main, bfg, waves, barrage, vortex) and uses them all, faster, under 30% health. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
   "units": [
     "raijin"

@@ -229,6 +229,10 @@ public sealed class AiBehaviorFile
     public string Name { get; set; } = "";
     public string Author { get; set; } = "";
     public string Description { get; set; } = "";
+    // How it was made, whether it is finished and what it was made from (AiCredits).
+    public string? MadeBy { get; set; }
+    public bool? Ready { get; set; }
+    public string? BasedOn { get; set; }
     public AiMove? Move { get; set; }
     public AiFire? Fire { get; set; }
     public AiContact? Contact { get; set; }
@@ -588,6 +592,10 @@ public sealed class AiBrainFile
     public string Name { get; set; } = "";
     public string Author { get; set; } = "";
     public string Description { get; set; } = "";
+    // How it was made, whether it is finished and what it was made from (AiCredits).
+    public string? MadeBy { get; set; }
+    public bool? Ready { get; set; }
+    public string? BasedOn { get; set; }
     public string Initial { get; set; } = "";
     // Id of a file in ai\formations. Spawning a unit that runs this AI also spawns that formation.
     public string? Formation { get; set; }

@@ -2,7 +2,8 @@
   "format": 1,
   "id": "dungeon_rescue_escortturret",
   "name": "dungeon_rescue_escortturret",
-  "author": "Steambirds Revive",
+  "author": "Vithor14",
+  "madeBy": "assisted",
   "description": "A turret of The Dig: stands and turns to its target (the unit type \"attacks\" the drill). While the target is within 16 it launches a turret missile every 7 s. A reconstruction.",
   "units": [
     "escortturret"

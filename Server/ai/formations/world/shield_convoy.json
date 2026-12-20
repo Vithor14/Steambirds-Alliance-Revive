@@ -2,7 +2,8 @@
   "format": 1,
   "id": "shield_convoy",
   "name": "shield_convoy",
-  "author": "Steambirds Revive",
+  "author": "Vithor14",
+  "madeBy": "assisted",
   "description": "Train: cars in a line behind the head. Everyone but the tip is shielded while the tip lives. No tankShield bubble. The tip\u0027s death destroys the convoy.",
   "bindToUnit": true,
   "leader": {

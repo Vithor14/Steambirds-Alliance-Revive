@@ -3,6 +3,7 @@
   "id": "crawler_ai",
   "name": "crawler_ai",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The Crawler alternates its light claws, its heavy claws and its bubbles and big gun; under 30% health it uses everything, faster. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
   "units": [
     "crawler"

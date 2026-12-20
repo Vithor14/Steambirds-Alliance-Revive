@@ -231,6 +231,9 @@ public sealed class WorldSettings
         public int TierOffset { get; set; }
         // Names of enemy templates the world never spawns (for example a unit that does not work well yet).
         public List<string> Skip { get; set; } = new List<string>();
+        // true: only finished units spawn (WorldServer.Ready.cs): a unit with an AI or a formation of its own that is marked ready
+        // (AiCredits). Units that only have a generic AI, or an unfinished one, stay out.
+        public bool ReadyOnly { get; set; }
     }
 
     public sealed class CarrierSettings
@@ -606,7 +609,11 @@ public static class WorldSettingsFile
     ""respawnScale"": 1.0,
     ""healthMultiplier"": 1.0,
     ""tierOffset"": 0,
-    ""skip"": []
+    ""skip"": [],
+    // true: only finished units spawn: the ones with an AI or a formation of their own marked ready (made by hand, with an AI
+    // assistant from a description, or converted from the original game). Units with only a generic AI, or with one generated in
+    // batch and not reviewed, stay out. Units a tutorial mission asks for, and a boss you ask for, spawn anyway.
+    ""readyOnly"": false
   },
 
   // Dungeon carriers that appear in the world (the dungeons come from dungeons.json). mode: ""timer"" (one every everySeconds at a

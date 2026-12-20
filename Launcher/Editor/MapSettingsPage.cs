@@ -21,6 +21,7 @@ internal sealed class MapSettingsPage : EditorPage
     private readonly CollapsibleSection dungeonSection;
     private readonly CollapsibleSection exitSection;
     private readonly CollapsibleSection notesSection;
+    private readonly CollapsibleSection aboutSection;
     private readonly Label floorSize;
 
     public MapSettingsPage(EditorContext context) : base(context)
@@ -38,6 +39,9 @@ internal sealed class MapSettingsPage : EditorPage
 
         mapSection = Section("Map", "map.section.map", true);
         Form(mapSection, MapFields());
+        // who made it, as asked on the first save (what it was made from is Notes > Source)
+        aboutSection = Section("About", "map.section.about", false);
+        Form(aboutSection, EnemyAi.AiFields.Info().Where(field => field.Key != "basedOn"));
         appearanceSection = Section("Appearance", "map.section.appearance", true);
         appearanceSection.Add(appearance);
         piecesSection = Section("Floor pieces", "map.section.pieces", false);
@@ -203,6 +207,7 @@ internal sealed class MapSettingsPage : EditorPage
     {
         JsonObject root = Document.Root;
         mapSection.Summary = Json.Str(root, "name");
+        aboutSection.Summary = Json.Str(root, "author");
         appearanceSection.Summary = appearance.TerrainSummary;
         piecesSection.Summary = appearance.PiecesSummary;
 

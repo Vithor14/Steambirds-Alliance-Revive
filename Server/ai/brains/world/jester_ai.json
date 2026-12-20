@@ -3,6 +3,7 @@
   "id": "jester_ai",
   "name": "jester_ai",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The Jester shoots one pattern at a time: its plain shot, then the groups of threes, fours and sixes, and fires them all in the last quarter of its health. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
   "units": [
     "jester"

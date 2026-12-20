@@ -51,6 +51,7 @@ internal sealed partial class AiTab : Panel
     {
         this.context = context;
         this.store = store;
+        store.FirstSave = AskFirstSave;
         Dock = DockStyle.Fill;
 
         if (EditorAssets.Current.Folder.Length == 0) EditorAssets.Load(context.GameFolder);

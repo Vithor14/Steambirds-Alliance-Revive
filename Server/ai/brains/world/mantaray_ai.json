@@ -2,7 +2,8 @@
   "format": 1,
   "id": "mantaray_ai",
   "name": "mantaray_ai",
-  "author": "",
+  "author": "Vithor14",
+  "madeBy": "hand",
   "description": "Goes around the player at the unit type's preferredDistance, shooting (the built-in \"circle\" flight).",
   "initial": "main",
   "states": [

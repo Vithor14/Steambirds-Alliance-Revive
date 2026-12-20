@@ -2,7 +2,8 @@
   "format": 1,
   "id": "zombieherder_ai",
   "name": "zombieherder_ai",
-  "author": "",
+  "author": "Vithor14",
+  "madeBy": "hand",
   "description": "Flies at the player and circles close, shooting (the built-in \"chase\" flight). Distance and wake radius come from the unit type (preferredDistance, aggroRadius).",
   "initial": "main",
   "states": [

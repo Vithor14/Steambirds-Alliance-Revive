@@ -3,6 +3,7 @@
   "id": "kraken_ai",
   "name": "kraken_ai",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The Kraken fires its tentacle groups one at a time (wiggle, straight, whoosh), then charges its laser and splats; under 30% it fires the straight and whoosh groups and the splat together. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
   "units": [
     "kraken"

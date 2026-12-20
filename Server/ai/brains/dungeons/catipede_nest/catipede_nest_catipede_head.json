@@ -3,6 +3,7 @@
   "id": "catipede_nest_catipede_head",
   "name": "catipede_nest_catipede_head",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The head of a Catipede Guard of the Nest: it slithers around its chamber and circles a pilot who comes near, the body following its path. Reconstruction: the original AI lived only on the server and is lost.",
   "units": [
     "tut_05_centipede01",

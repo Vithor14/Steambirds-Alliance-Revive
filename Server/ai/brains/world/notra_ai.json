@@ -3,6 +3,7 @@
   "id": "notra_ai",
   "name": "notra_ai",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Dr. Not-Ra goes through his patterns, aimed shots, bum rush and starburst; under 30% health he fires the three final guns. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
   "units": [
     "notra"

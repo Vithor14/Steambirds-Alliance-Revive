@@ -44,7 +44,8 @@ internal sealed class FormationStore
         Files.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Id, b.Id));
     }
 
-    public FormationFile Add(string wantedId)
+    // stamp: who made it, asked before the file is written (UI\ContentInfoForm.cs).
+    public FormationFile Add(string wantedId, Action<FormationFile>? stamp = null)
     {
         string id = Unique(wantedId.Length == 0 ? "formation" : wantedId);
         var file = new FormationFile
@@ -55,18 +56,23 @@ internal sealed class FormationStore
             BindToUnit = true,
             Leader = new FormationWho { Unit = "", Ai = "" }
         };
+        stamp?.Invoke(file);
         Files.Add(file);
         Save(file);
         return file;
     }
 
-    public FormationFile Duplicate(FormationFile source)
+    public FormationFile Duplicate(FormationFile source, Action<FormationFile>? stamp = null)
     {
         string json = JsonSerializer.Serialize(source, Write);
         FormationFile copy = JsonSerializer.Deserialize<FormationFile>(json, Write) ?? new FormationFile();
         copy.Id = Unique(source.Id + "_copy");
         copy.Name = copy.Id;
         copy.Origin = source.Origin;
+        // A copy is a file of its own: how the original was made, and whether it is finished, say nothing about it.
+        copy.MadeBy = null;
+        copy.Ready = null;
+        stamp?.Invoke(copy);
         Files.Add(copy);
         Save(copy);
         return copy;

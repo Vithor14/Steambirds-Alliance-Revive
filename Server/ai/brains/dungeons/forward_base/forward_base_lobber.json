@@ -3,6 +3,7 @@
   "id": "forward_base_lobber",
   "name": "forward_base_lobber",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Nefarious Lobber: barely moves, turns to the pilot and lobs its long burst from far away. Reconstruction: the original AI lived only on the server and is lost.",
   "units": [
     "tut_03_spotter"

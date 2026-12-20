@@ -3,6 +3,7 @@
   "id": "tutorial_depot_guardian",
   "name": "tutorial_depot_guardian",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The Depot Guardian of the fourth tutorial mission: it does not move; it sweeps its two lasers, sends claw beams at the pilot and scatters mines. Under half health the long claw joins in. Reconstruction: the original AI lived only on the server and is lost.",
   "units": [
     "tut_04_berserker"

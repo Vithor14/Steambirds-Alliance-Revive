@@ -3,6 +3,7 @@
   "id": "charger",
   "name": "charger",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Dives at the player; when it gets close it keeps going straight for a moment (a pass), then turns around and dives again (the built-in \"charge\").",
   "initial": "dive",
   "states": [

@@ -3,6 +3,7 @@
   "id": "turret_fire",
   "name": "turret_fire",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Stands still, looks at the player and shoots.",
   "move": {
     "mode": "hold",

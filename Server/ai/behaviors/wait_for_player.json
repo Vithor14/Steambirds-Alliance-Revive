@@ -1,6 +1,7 @@
 {
   "name": "Wait_For_Player",
-  "author": "VIthor14",
+  "author": "Vithor14",
+  "madeBy": "hand",
   "description": "Makes it wait",
   "move": {"mode": "home", "distance": 14, "deviation": 30, "speed": 0.5, "farSpeed": 1},
   "fire": {"enabled": false, "range": 10, "aimLead": 1},

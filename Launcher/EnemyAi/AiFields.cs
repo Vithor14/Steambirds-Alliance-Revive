@@ -13,6 +13,14 @@ internal static class AiFields
     {
         yield return new FieldSpec("author", "Author", FieldKind.Text) { Help = "Who made it (shown to whoever you share the file with)." };
         yield return new FieldSpec("description", "Description", FieldKind.MultiText) { Help = "What it does, in a few words." };
+        yield return new FieldSpec("madeBy", "How it was made", FieldKind.Choice)
+        {
+            Choices = () => AiCredits.MadeBy.Select(o => o.Id),
+            ChoiceLabel = id => L.T(AiCredits.LabelOf(id)),
+            PlainIds = true,
+            Help = "By a person, or with an AI assistant: from a person's description, converted from the original game's files, or in batch and not reviewed."
+        };
+        yield return new FieldSpec("basedOn", "Based on", FieldKind.Text) { Help = "What it was made from: a video, the wiki, your memory of the game." };
     }
 
     // How a behavior moves (a state that acts on its own values has these in itself). The Movement section of the editor.
@@ -661,6 +669,11 @@ internal static class AiFields
     public static IEnumerable<FieldSpec> BrainInfo(Func<IEnumerable<string>> stateIds, Func<IEnumerable<string>> formationIds)
     {
         foreach (FieldSpec spec in Info()) yield return spec;
+        yield return new FieldSpec("ready", "Finished", FieldKind.Bool)
+        {
+            DefaultBool = true,
+            Help = "On: the open world may spawn the unit when it only spawns finished units (Server > Open world)."
+        };
         yield return new FieldSpec("units", "Made for (units)", FieldKind.StringList)
         {
             Help = "Names of the game units this AI was made for (the \"template\" of the unit type, such as swarmboss). The AI is offered only to them. Ignored for an AI in the generic folder: it works for any unit."

@@ -3,6 +3,7 @@
   "id": "hard_boss",
   "name": "hard_boss",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The phases of Dreadnought as an AI: each phase starts when the health goes under its limit. Made from the old \"phases\" of the unit type (enemies.json).",
   "initial": "main",
   "states": [

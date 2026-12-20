@@ -39,6 +39,7 @@ internal sealed class MainNav : Control, IPageSwitcher
         public readonly List<Rectangle> Pills = new List<Rectangle>();
         public bool CompactPills;
         public bool ShowBrand = true;
+        public bool ShowIcons = true;
         public int RightStart;           // where the right tabs begin: the tabs on the left must end before it
     }
 
@@ -239,11 +240,11 @@ internal sealed class MainNav : Control, IPageSwitcher
     private Font SmallFont => Theme.Heading(8f);
 
     // The header gives up things in steps until everything fits: first the pills shrink to a dot and a word, then the
-    // tabs get closer, then the name goes away and only the emblem stays.
+    // tabs get closer, then the name goes away and only the emblem stays, then the icons of the tabs, then more space.
     private HeaderLayout Arrange()
     {
         HeaderLayout layout = Build(0);
-        for (int stage = 1; stage <= 3 && !Fits(layout); stage++) layout = Build(stage);
+        for (int stage = 1; stage <= 5 && !Fits(layout); stage++) layout = Build(stage);
         return layout;
     }
 
@@ -260,8 +261,8 @@ internal sealed class MainNav : Control, IPageSwitcher
 
     private HeaderLayout Build(int stage)
     {
-        var layout = new HeaderLayout { CompactPills = stage >= 1, ShowBrand = stage < 3 };
-        int itemPadding = Dpi.Px(this, stage >= 2 ? 22 : 34);
+        var layout = new HeaderLayout { CompactPills = stage >= 1, ShowBrand = stage < 3, ShowIcons = stage < 4 };
+        int itemPadding = Dpi.Px(this, stage >= 5 ? 14 : stage >= 2 ? 22 : 34);
         int h = HeaderHeight;
         int x = Dpi.Px(this, 16);
 
@@ -368,7 +369,7 @@ internal sealed class MainNav : Control, IPageSwitcher
     {
         if (item.IsButton) return GroupButtonWidth(stage);
         return TextRenderer.MeasureText(item.Title, ItemFont, new Size(int.MaxValue, int.MaxValue),
-            TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width + itemPadding + IconSlot(item);
+            TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width + itemPadding + (stage < 4 ? IconSlot(item) : 0);
     }
 
     // Every group button (PLAY, CREATE, and the loading state) uses the same width so the header does not jump.
@@ -385,7 +386,7 @@ internal sealed class MainNav : Control, IPageSwitcher
 
     // Width the PLAY side keeps empty until Client + Server replace the PLAY button (keeps the CREATE divider still).
     private int ReservedPlayGroupWidth(int itemPadding, int stage) =>
-        TabWidth(L.T("Client"), Icons.Play, itemPadding) + TabWidth(L.T("Server"), Icons.Server, itemPadding);
+        TabWidth(L.T("Client"), stage < 4 ? Icons.Play : "", itemPadding) + TabWidth(L.T("Server"), stage < 4 ? Icons.Server : "", itemPadding);
 
     private int TabWidth(string title, string icon, int itemPadding)
     {
@@ -399,9 +400,9 @@ internal sealed class MainNav : Control, IPageSwitcher
     private int IconSlot(Item item) => Icons.Available && item.Icon.Length > 0 ? Dpi.Px(this, 25) : 0;
 
     // The icon and the name, centered together in the tab.
-    private void DrawItemContent(Graphics g, Item item, Rectangle rect, int headerHeight, Color fore)
+    private void DrawItemContent(Graphics g, Item item, Rectangle rect, int headerHeight, Color fore, bool icons)
     {
-        int slot = IconSlot(item);
+        int slot = icons ? IconSlot(item) : 0;
         int textWidth = TextRenderer.MeasureText(item.Title, ItemFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
         int x = rect.X + (rect.Width - slot - textWidth) / 2;
         int height = headerHeight - Dpi.Px(this, 3);
@@ -551,7 +552,7 @@ internal sealed class MainNav : Control, IPageSwitcher
                 using var back = new SolidBrush(Theme.Blend(p.NavBack, p.NavText, 0.06f));
                 g.FillRectangle(back, rect.X, 0, rect.Width, h - 1);
             }
-            DrawItemContent(g, items[i], rect, h, fore);
+            DrawItemContent(g, items[i], rect, h, fore, layout.ShowIcons);
             if (isSelected)
             {
                 int thickness = Math.Max(3, Dpi.Px(this, 3));

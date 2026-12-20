@@ -155,7 +155,8 @@ public static partial class WorldServer
                     continue;
                 }
                 live = Enemies.FindUnits(handle, units).Select(u => new GuidanceSpot(u.Id, null, u.Unit, u.X, u.Y)).ToList();
-                var found = MissingKeptUnits(s, units, live, px, py, now).ToList();
+                var found = MissingKeptUnits(s, units, live, px, py, now)
+                    .Where(spot => spot.Place == null || Finished(spot.Place.Region.Name, spot.Unit)).ToList();
                 // A host who set the train's minimum to 0 still gets one convoy to point at, or the mission cannot be finished.
                 if (FirstMission.IsQuest(quest) && live.Count == 0 && found.Count == 0)
                 {

@@ -248,7 +248,7 @@ public static partial class WorldServer
         if (!string.IsNullOrWhiteSpace(ai)) return ai;
         if (boss)
         {
-            ai = Formations.DefaultAi(template) ?? Enemies.WorldAiMadeFor(template);
+            ai = Formations.DefaultAi(template) ?? Enemies.WorldAiMadeFor(template, ReadyOnly);
             if (!string.IsNullOrWhiteSpace(ai)) return ai;
         }
         return SteambirdsShared.DefaultUnitAi.For(template);

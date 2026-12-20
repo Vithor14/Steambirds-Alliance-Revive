@@ -3,6 +3,7 @@
   "id": "skirmisher",
   "name": "skirmisher",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Circles at a distance. When the player gets too close, or hits it, it backs off for a few seconds and comes back.",
   "initial": "circle",
   "states": [

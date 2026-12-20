@@ -2,7 +2,8 @@
   "format": 1,
   "id": "world_formation_turret",
   "name": "world_formation_turret",
-  "author": "Steambirds Revive",
+  "author": "Vithor14",
+  "madeBy": "assisted",
   "description": "A piece glued to a formation leader. It does not fly (the formation places it) and it shoots.",
   "initial": "main",
   "states": [

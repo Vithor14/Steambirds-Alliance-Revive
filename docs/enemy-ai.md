@@ -380,6 +380,10 @@ reads only `options.defaultAi`**: the origins only decide what can be *picked*; 
   A host who already has the file gets the units of the tutorial groups (`tutorial`, `forward_base`, `catipede_nest`) and of the event bosses (`events`) added once, for units the file has no
   entry for (`Shared\Defaults\UnitOriginDefaults.cs`).
 - The *Units* page of Settings is part of CREATE: it exists only after the CREATE button of the header was clicked (the pickers read the file whether or not the page exists).
-- Code: `Launcher\Core\UnitOriginsFile.cs` (load, save, fill), `Launcher\UI\UnitOriginsPage.cs` and `UnitOriginsPickForm.cs` (the page), `Launcher\EnemyAi\AiUnitOrigins.cs` (the pickers).
+- The page has two views: **Units** (one line per unit) and **AI files** (one line per AI, formation and behavior file, with `madeBy`, `author` and `ready`; see *Who made a
+  file* in `Server\ai\README.md`). The *Default AI* column always shows the unit's effective default: its own `ai` in this file, else `options.defaultAi`. Only a pick made for a
+  unit is written; units that follow the default have no `ai` key, so changing the page's default moves all of them.
+- The *Default AI* is the last choice: a formation's leader AI, a type's `ai` and, in the open world, the host's biome pick and the AI made for the unit come before it.
+- Code: `Launcher\Core\UnitOriginsFile.cs` (load, save, fill), `Launcher\UI\UnitOriginsPage*.cs` and `UnitOriginsPickForm.cs` (the page), `Launcher\EnemyAi\AiCreditIndex.cs` (who made what), `Launcher\EnemyAi\AiUnitOrigins.cs` (the pickers).
 - `docs\enemy-ai-checklist.md` is the same grouping as a checklist: each unit under its biome or dungeon, ticked when a non-generic AI is made for it (an AI file that lists it in `units`, a
   map or `enemies.json` type that runs one, or a formation that gives it one) and marked when it leads or is part of a formation. `python tools\make_ai_checklist.py` writes it again.

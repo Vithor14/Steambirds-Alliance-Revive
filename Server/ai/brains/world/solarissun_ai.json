@@ -3,6 +3,7 @@
   "id": "solarissun_ai",
   "name": "solarissun_ai",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The Solaris Sun cycles its flare, its shine, its sparks and its supershine; under 30% health it only fires the shine and the supershine, faster. Reconstruction: the original AI is not in the game files; the gun groups are the ones the game's unit data names.",
   "units": [
     "solarissun"

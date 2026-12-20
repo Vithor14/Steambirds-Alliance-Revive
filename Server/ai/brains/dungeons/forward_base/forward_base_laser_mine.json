@@ -3,6 +3,7 @@
   "id": "forward_base_laser_mine",
   "name": "forward_base_laser_mine",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "A laser mine of the Base Commander: it shows up, waits a moment and fires until it vanishes (the map type's duration). Reconstruction: the original AI lived only on the server and is lost.",
   "units": [
     "tut_03_gargantualaser"

@@ -2,7 +2,8 @@
   "format": 1,
   "id": "five_star",
   "name": "five_star",
-  "author": "Steambirds Revive",
+  "author": "Vithor14",
+  "madeBy": "assisted",
   "description": "Five stars walk a pentagon around the leader: a straight line to the next vertex, a pause while they turn, then the next vertex. They are not a spinning ring.",
   "bindToUnit": true,
   "leader": {

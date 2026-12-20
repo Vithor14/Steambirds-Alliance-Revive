@@ -366,7 +366,11 @@ public static partial class Enemies
 
     // The one AI in ai\brains\world whose units list names this template (the Ambassador for ufo, the Inquisitor for
     // highmountainhunter). Null when none do, or when more than one does: the host picks among those in the launcher.
-    public static string? WorldAiMadeFor(string template) => aiLibrary.WorldAiMadeFor(template);
+    // finishedOnly: AIs that are not finished are passed over (world.json enemies.readyOnly).
+    public static string? WorldAiMadeFor(string template, bool finishedOnly = false) => aiLibrary.WorldAiMadeFor(template, finishedOnly);
+
+    // Whether a unit that runs this AI and is born with one of these formations counts as finished.
+    public static bool IsFinishedUnit(string? aiId, IEnumerable<FormationFile> formations) => aiLibrary.IsFinishedUnit(aiId, formations);
 
     // The AI summons its own escorts, so the open world places the unit without the rest of its group ("comesAlone").
     public static bool AiComesAlone(string? aiId) => aiLibrary.Get(aiId)?.ComesAlone ?? false;

@@ -137,7 +137,7 @@ internal sealed partial class AiTab
             {
                 try
                 {
-                    store.Save(loaded);
+                    if (!store.Save(loaded)) return;
                 }
                 catch (Exception e) when (e is IOException || e is UnauthorizedAccessException || e is InvalidOperationException)
                 {
@@ -221,6 +221,11 @@ internal sealed partial class AiTab
                     unit,
                     FolderForAi(),
                     true);
+                if (defaultDoc.IsNew)
+                {
+                    store.Forget(defaultDoc);   // the window of the first save was cancelled
+                    return;
+                }
             }
             else
             {
@@ -230,7 +235,7 @@ internal sealed partial class AiTab
                     units.Add(unit);
                     defaultDoc.Root["units"] = new JsonArray(units.Select(name => (JsonNode?)JsonValue.Create(name)).ToArray());
                 }
-                if (defaultDoc.Dirty || defaultDoc.IsNew) store.Save(defaultDoc);
+                if ((defaultDoc.Dirty || defaultDoc.IsNew) && !store.Save(defaultDoc)) return;
             }
 
             loaded = defaultDoc;

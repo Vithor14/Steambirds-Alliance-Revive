@@ -320,6 +320,8 @@ public static partial class WorldServer
         {
             foreach ((string unit, int count) in WorldEnemyLists.Minimums(regionName))
             {
+                // A boss already counted as guarding Meowza still comes, so the island mission can be finished.
+                if (!Finished(regionName, unit) && !IsGuard(s, regionName, unit)) continue;
                 int have = KeptAlive(s, handle, regionName, unit);
                 string key = KeepKey(regionName, unit);
                 int last = s.KeepLastHave.TryGetValue(key, out int previous) ? previous : 0;
@@ -556,6 +558,7 @@ public static partial class WorldServer
         Action<string, string> log)
     {
         List<WorldEnemyPools.Family> pool = WorldEnemyPools.For(site.Region);
+        if (settings.ReadyOnly) pool = FinishedGroups(pool, settings, site.Region.Name);
         if (pool.Count == 0)
         {
             // The list of the region is empty (the host may fill it, world-enemies.json): look again in a while.
@@ -714,7 +717,7 @@ public static partial class WorldServer
     {
         string ai = WorldEnemyLists.AiFor(regionName, template);
         if (ai.Equals(WorldEnemyLists.DefaultAi, StringComparison.OrdinalIgnoreCase))
-            ai = Formations.DefaultAi(template) ?? Enemies.WorldAiMadeFor(template) ?? SteambirdsShared.DefaultUnitAi.For(template);
+            ai = Formations.DefaultAi(template) ?? Enemies.WorldAiMadeFor(template, ReadyOnly) ?? SteambirdsShared.DefaultUnitAi.For(template);
         return ai;
     }
 

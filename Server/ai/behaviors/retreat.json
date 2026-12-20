@@ -3,6 +3,7 @@
   "id": "retreat",
   "name": "retreat",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Runs away from the player while still shooting (slowly).",
   "move": {
     "mode": "flee",

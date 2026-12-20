@@ -3,6 +3,7 @@
   "id": "pass_through",
   "name": "pass_through",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Keeps flying straight ahead, so the unit goes past the player after a dive.",
   "move": {
     "mode": "straight",

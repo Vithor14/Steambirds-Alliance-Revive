@@ -3,6 +3,7 @@
   "id": "generic_turret",
   "name": "generic_turret",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Does not move; turns to look at the player and shoots (the built-in \"turret\" flight).",
   "initial": "main",
   "states": [

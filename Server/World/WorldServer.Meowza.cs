@@ -42,6 +42,7 @@ public static partial class WorldServer
             foreach ((string unit, int count) in WorldEnemyLists.Minimums(region.Name))
             {
                 if (!bosses.Contains(unit)) continue;
+                if (!Finished(region.Name, unit)) continue;   // it never spawns, so it cannot guard anything
                 Enemies.UnitSummary? info = Enemies.FindUnit(unit);
                 if (info == null || info.Tier < settings.MeowzaGuardMinTier) continue;
                 s.GuardsLeft[KeepKey(region.Name, unit)] = count;

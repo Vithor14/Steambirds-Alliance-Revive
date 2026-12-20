@@ -3,6 +3,7 @@
   "id": "forward_base_guard_cat",
   "name": "forward_base_guard_cat",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Guard Cat: wanders its post and, when a pilot comes near or hits it, closes in and circles, firing its spread. Reconstruction: the original AI lived only on the server and is lost.",
   "units": [
     "tut_03_fathunter"

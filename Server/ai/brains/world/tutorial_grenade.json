@@ -3,6 +3,7 @@
   "id": "tutorial_grenade",
   "name": "tutorial_grenade",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "The bomb of a Com Grenadier: it homes on the pilot, stops close, fires its ring and blows up. Reconstruction: the original AI lived only on the server and is lost.",
   "units": [
     "tut_02_flakblimpexploderstrong"

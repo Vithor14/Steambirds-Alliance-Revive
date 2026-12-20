@@ -3,6 +3,7 @@
   "id": "forward_base_commander",
   "name": "forward_base_commander",
   "author": "Steambirds Revive",
+  "madeBy": "batch",
   "description": "Base Commander, the boss of the Forward Base. It turns to the pilot and takes turns between its spinner volley and the slow wheel of its second gun; under half health it fires both and drops laser mines around. Reconstruction: the original AI lived only on the server and is lost.",
   "units": [
     "tut_03_gargantua"

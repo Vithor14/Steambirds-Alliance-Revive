@@ -12,6 +12,10 @@ internal sealed partial class FormationTab
 {
     private ThemedTabControl tabs = null!;
     private readonly ThemedTextBox descriptionBox = new ThemedTextBox();
+    private readonly ThemedTextBox authorBox = new ThemedTextBox();
+    private readonly ThemedTextBox basedOnBox = new ThemedTextBox();
+    private readonly ThemedComboBox madeByBox = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly ThemedCheckBox readyBox = new ThemedCheckBox { AutoSize = true };
     private readonly UnitTreeBox leaderUnit = new UnitTreeBox(UnitPickKind.GameUnit);
     private readonly ThemedComboBox leaderAi = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 240 };
     private readonly NumberBox spacing = FormationFields.Number(1.7m, 0.4m, 20m, 0.1m);
@@ -133,17 +137,51 @@ internal sealed partial class FormationTab
         descriptionBox.Height = 52;
         descriptionBox.MinimumSize = new Size(160, 52);
         descriptionBox.ScrollBars = ScrollBars.Vertical;
+        FormationFields.Add(aboutGrid, L.T("Author"), authorBox);
         FormationFields.Add(aboutGrid, L.T("Description"), descriptionBox);
+        foreach ((string _, string label) in AiCredits.MadeBy) madeByBox.Items.Add(L.T(label));
+        FormationFields.Add(aboutGrid, L.T("How it was made"), madeByBox);
+        FormationFields.Add(aboutGrid, L.T("Based on"), basedOnBox);
+        readyBox.Text = L.T("Finished");
+        readyBox.Margin = new Padding(0, 4, 0, 6);
+        aboutSection.Add(readyBox);
         stack.Add(aboutSection);
 
         tip.SetToolTip(startState, L.T("The state the formation is born in (States tab). Gray while there are no states."));
         tip.SetToolTip(descriptionBox, L.T("What this formation is, in a few words. Shown to whoever you share the file with."));
+        tip.SetToolTip(authorBox, L.T("Who made it (shown to whoever you share the file with)."));
+        tip.SetToolTip(basedOnBox, L.T("What it was made from: a video, the wiki, your memory of the game."));
+        tip.SetToolTip(readyBox, L.T("On: the open world may spawn it when it only spawns finished units (Server > Open world)."));
         tip.SetToolTip(spacing, L.T("Default gap of a chain, in map units, when a member's Distance is 0. Gray until a member uses place chain. A ring and a slot use their own radius and offsets."));
         tip.SetToolTip(leaderUnit, L.T("The game unit of the leader, the only one a map places. The list is the same as the Enemy AI unit picker."));
         tip.SetToolTip(leaderAi, L.T("The AI file the leader runs. The list is the AIs made for this unit, then the generic ones. What it summons is stored on this AI."));
         tip.SetToolTip(openLeaderButton, L.T("Opens the leader's AI in the Enemy AI tab. What it summons is stored on this AI, not in the formation file."));
         tip.SetToolTip(bindToUnit, L.T("On: the leader unit is born with this formation wherever it appears, whatever its AI is. A biome of the open world or a unit type can still turn it off. Off: it waits until an AI names it, or a map or a biome picks it."));
 
+        authorBox.TextChanged += (_, _) =>
+        {
+            if (filling || current == null) return;
+            current.Author = authorBox.Text;
+            Touch();
+        };
+        basedOnBox.TextChanged += (_, _) =>
+        {
+            if (filling || current == null) return;
+            current.BasedOn = basedOnBox.Text.Length > 0 ? basedOnBox.Text : null;
+            Touch();
+        };
+        madeByBox.SelectedIndexChanged += (_, _) =>
+        {
+            if (filling || current == null || madeByBox.SelectedIndex < 0) return;
+            current.MadeBy = AiCredits.MadeBy[madeByBox.SelectedIndex].Id;
+            Touch();
+        };
+        readyBox.CheckedChanged += (_, _) =>
+        {
+            if (filling || current == null) return;
+            current.Ready = readyBox.Checked;
+            Touch();
+        };
         descriptionBox.TextChanged += (_, _) =>
         {
             if (filling || current == null) return;
@@ -339,7 +377,12 @@ internal sealed partial class FormationTab
     {
         bool on = file != null;
         descriptionBox.Enabled = leaderUnit.Enabled = leaderAi.Enabled = bindToUnit.Enabled = spacing.Enabled = on;
+        authorBox.Enabled = basedOnBox.Enabled = madeByBox.Enabled = readyBox.Enabled = on;
         descriptionBox.Text = file?.Description ?? "";
+        authorBox.Text = file?.Author ?? "";
+        basedOnBox.Text = file?.BasedOn ?? "";
+        madeByBox.SelectedIndex = Array.FindIndex(AiCredits.MadeBy, o => o.Id.Equals(file?.MadeBy ?? "", StringComparison.OrdinalIgnoreCase));
+        readyBox.Checked = file != null && AiCredits.IsReady(file.MadeBy, file.Ready);
         leaderUnit.Value = file?.Leader?.Unit ?? "";
         AiFill.Apply(leaderAi, file?.Leader?.Unit ?? "", file?.LeaderAi ?? "");
         FormationFields.SetNumber(spacing, file?.Spacing ?? 1.7f);

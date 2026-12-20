@@ -137,7 +137,11 @@
     "respawnScale": 1.0,
     "healthMultiplier": 1.0,
     "tierOffset": 0,
-    "skip": []
+    "skip": [],
+    // true: only finished units spawn: the ones with an AI or a formation of their own marked ready (made by hand, with an AI
+    // assistant from a description, or converted from the original game). Units with only a generic AI, or with one generated in
+    // batch and not reviewed, stay out. Units a tutorial mission asks for, and a boss you ask for, spawn anyway.
+    "readyOnly": false
   },
 
   // Dungeon carriers that appear in the world (the dungeons come from dungeons.json). mode: "timer" (one every everySeconds at a

@@ -2,7 +2,7 @@
   "format": 1,
   "id": "kaijubigbubble2_ai",
   "name": "kaijubigbubble2_ai",
-  "author": "Steambirds Revive",
+  "author": "Melchi88",
   "description": "The Shielded Sphere on Kai in its upgraded phase (from 50% health on): here only the voice of that phase. Kai's AI (kaiju_ai, hydrosphere_plus) makes one in its center beside the Hydrosphere (kaijubigbubble), which keeps the red pulse and the frost. It is invisible in the game, cannot be hurt, stays where it is and fires nothing. It says \"Damage detected.\" each time one of the orbs gets back to Kai: the orb asks for it (kaijubigbubble2bubble_ai, state arriving, barkBy kaijubigbubble2), so the chat shows the name Shielded Sphere. It vanishes with everything else Kai has out when the phase ends. Reconstruction: the original AI is not in the game files; the line and the name are the game's own.",
   "units": [
     "kaijubigbubble2"

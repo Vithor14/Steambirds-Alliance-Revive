@@ -405,6 +405,13 @@ Launcher: Server > Open world > **Enemies** tab (spawn numbers) and **Enemies of
   that are not in the catalog, walls, player planes and the `enemies.skip` of `world.json` are ignored. A site picks the group when it
   spawns, so a change reaches new spawns only; groups already on the map stay until they die. Regions with no enemies keep their sites
   (the host may fill them later) and look again every 20 s.
+- **Only finished units (0.18.1).** `enemies.readyOnly` (off by default; the Enemies tab) leaves unfinished units out
+  (`Server\World\WorldServer.Ready.cs`). A unit is finished when the AI it would run in that biome is made for units and ready
+  (`madeBy` / `ready` of the AI file, `Server\ai\README.md`); with only a generic AI, when a formation it is born with is ready. It
+  filters the groups of the sites, the units a biome keeps (bosses included), the guards of Meowza, event bosses and the quest
+  pointer; an unfinished world AI also gives way to the converted original one. Tutorial mission targets, a boss the host asks for,
+  formation pieces and summons are not filtered. Boss arenas stay on the map. With the project's files of 20/12/2026 and the game's
+  groups, 68 units spawn and 49 are left out.
 - **Game's lists.** The server writes `world-enemy-defaults.json` (gitignored) every time it builds the pools: per region the zone name,
   tier, the game's groups and the boss choices. The launcher reads it to show what is default and to go back to it.
 - **A unit born as another unit (09/12, 0.14.1).** An AI whose first state has `becomes` swaps the unit at birth (`Server\Enemies.Become.cs`, `BirthBecomes`): the spawn site makes the unit the biome list names, and the server gives it the other body, AI and state at once, with the same short id. The Pufferfish is the example: `pufferfish_ai` is born as `pufferfishpre` running `puffer_small`, which swells back into `pufferfish` (state `blast`) at 3 units. The swapped unit keeps the type's multipliers, so `enemies.healthMultiplier` of `world.json` still applies to it. An AI file whose `units` names a unit is its default when exactly one file lists it, so the four units of 0.14.1 (`unicorn`, `ninjaA`, `centipede01`, `pufferfish`) need no entry in the biome list; an entry still wins.
