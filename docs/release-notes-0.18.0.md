@@ -4,6 +4,10 @@
 
 On top of 0.17.3. Client **201219.1413**. Plugin **Steambirds Quieter 1.42.1**: PLAY installs it.
 
+## Thanks
+
+**Thank you, Melchi ([@Melchi88](https://github.com/Melchi88)).** Pull request [#14](https://github.com/Vithor14/Steambirds-Alliance-Revive/pull/14) is the main work behind this release: it rebuilds Kai's fight, adds the new Enemy AI options used by it, and stops boss minions from farming loot. Pull request [#13](https://github.com/Vithor14/Steambirds-Alliance-Revive/pull/13) also brought event-boss guidance and arenas, first released in 0.14.1 and included by this update.
+
 ## Kai
 
 - Kai has a reconstructed fight: a shielded Hydrosphere, Water Serpents, Tidal Cannons, Timed Bombs and Sirens, then a triangle of bubbles, dashes at 75%, 50% and 25% health, and Tidal Destroyer lanes.
@@ -37,7 +41,3 @@ On top of 0.17.3. Client **201219.1413**. Plugin **Steambirds Quieter 1.42.1**: 
 The update brings the release's maps, enemy AI, formations, rooms and loot tables. If you changed one of them, your copy goes to `server\_backup\update-<date>`. Your own files, accounts and settings stay.
 
 Kai's fight was played in the game. The launcher Settings pages were checked in the launcher window. The plugin fix was seen in the BepInEx log.
-
-## Thanks
-
-Thanks to [Melchi88](https://github.com/Melchi88) for [PR #13](https://github.com/Vithor14/Steambirds-Alliance-Revive/pull/13) and [PR #14](https://github.com/Vithor14/Steambirds-Alliance-Revive/pull/14), contributing event-boss guidance and arenas, Kai's fight, enemy AI options, and boss-minion loot.
