@@ -64,8 +64,22 @@ internal sealed class ServerTab : UserControl
         console.Toolbar.Controls.Add(reportButton);
         // Commands of the server, run as the player the host picks (ConsoleCommandBar, Server\Admin\ConsoleCommands.cs).
         var commandRow = new ConsoleCommandBar(context) { Dock = DockStyle.Bottom };
+        var commands = new CommandBrowser(commandRow.PutCommand, commandRow.PutChoice) { Dock = DockStyle.Fill };
+        var consoleSplit = new SplitContainer
+        {
+            Dock = DockStyle.Fill,
+            Orientation = Orientation.Horizontal,
+            SplitterWidth = LogicalToDeviceUnits(5),
+            // A new SplitContainer is 150 x 100 px: on a scaled screen the minimum sizes below do not fit in it and throw.
+            Size = new Size(LogicalToDeviceUnits(1000), LogicalToDeviceUnits(1000)),
+            Panel1MinSize = LogicalToDeviceUnits(120),
+            Panel2MinSize = LogicalToDeviceUnits(220)
+        };
+        consoleSplit.Panel1.Controls.Add(Ui.Framed(console));
+        consoleSplit.Panel2.Controls.Add(commands);
+        LayoutMemory.Bind(consoleSplit, "server.console", 360, fromEnd: true);
         var consolePage = new Panel { Dock = DockStyle.Fill };
-        consolePage.Controls.Add(Ui.Framed(console));
+        consolePage.Controls.Add(consoleSplit);
         consolePage.Controls.Add(commandRow);
 
         // ------------------------------------------------------------ game rules

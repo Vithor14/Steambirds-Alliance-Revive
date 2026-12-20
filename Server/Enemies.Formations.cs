@@ -173,6 +173,7 @@ public static partial class Enemies
             part.Formation = state;
             part.PartIndex = slot.Glued ? glued++ : -1;
             part.Summoner = leader;
+            part.MadeByOther = true;
             part.FromBoss |= leader.FromBoss || leader.IsBoss;
             part.Leader = leader;
             // As free as its leader, whatever its type says: a piece that leaves its place (AiMove.LeavePlace) flies by
@@ -426,6 +427,7 @@ public static partial class Enemies
             fresh.Area = leader.Area;
             fresh.FreeRoam |= leader.FreeRoam;
             fresh.Summoner = leader;
+            fresh.MadeByOther = true;
             fresh.FromBoss |= leader.FromBoss || leader.IsBoss;
             fresh.Leader = leader;
             fresh.SummonUnit = slot.Unit;

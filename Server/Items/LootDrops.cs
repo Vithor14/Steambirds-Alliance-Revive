@@ -41,8 +41,9 @@ public static class LootDrops
     // ------------------------------------------------------------------ kills
 
     // An enemy died (Enemies). Rolls its loot and drops the bags where it fell.
-    // bossMinion: a unit a boss brought or summoned. With items.json "bossMinionLoot" at "packs" it only drops the health and steam
-    // packs of that roll, at the same odds as any other unit: a boss that keeps making units would be a loot farm otherwise.
+    // bossMinion: a unit a boss brought or summoned, a summon of any other unit, or a piece of a formation. With items.json
+    // "bossMinionLoot" at "packs" it only drops the health and steam packs of that roll, at the same odds as any other unit: a unit
+    // that keeps making others, or a leader with several pieces, would be a loot farm otherwise.
     public static void EnemyKilled(NetServer server, NetConnection connection, string role, string templateName, int tier, bool boss,
         float x, float y, double now, Action<string, string> log, bool bossMinion = false)
     {
@@ -82,7 +83,7 @@ public static class LootDrops
             SpawnBag(server, connection, InventoryStore.NewItem(drawn.Items[i]), bx, by, now, templateName);
         }
 
-        log("LOOT", "[" + role + "] " + templateName + " (tier " + tier + (boss ? ", boss" : bossMinion ? ", minion of a boss" : "") + ") dropped " +
+        log("LOOT", "[" + role + "] " + templateName + " (tier " + tier + (boss ? ", boss" : bossMinion ? ", summon or formation piece" : "") + ") dropped " +
             (count > 0 ? count + " bag(s): " + string.Join(", ", drawn.Items) : "no bag") +
             (drawn.Instants.Count > 0 ? " + " + string.Join("; ", drawn.Instants) : "") + " | " + string.Join(", ", drawn.Sources.Distinct()));
     }

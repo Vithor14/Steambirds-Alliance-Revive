@@ -309,7 +309,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Initial state of new accounts (rank, unlocks, currencies, ingredients, storage)
 - [x] Store tab (price mode, discount, stock, limit, shelves) and money on the accounts
 - [x] Portrait per account (Portrait column and "Reroll portrait")
-- [x] Console by level, command bar ("Run for") and chat monitor per map
+- [x] Console by level, command bar ("Run for"), the list of commands with their arguments, and chat monitor per map
 - [x] Maps and dungeons: file of the Nexus, the tutorial and each dungeon, map preview, when each dungeon opens
 - [x] Social page (friends, flocks, trading, stalls, teleport): lists the flocks and members and edits `social.json`
 - [x] Redeem codes page (make and edit the host's codes, uses and state) and Abuse reports page (read the reports, filter, copy)

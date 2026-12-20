@@ -602,6 +602,7 @@ public static partial class Enemies
                     log("ENEMY", "the AI of '" + enemy.TypeKey + "' throws to '" + order.To + "', which is not a point of its formation");
             }
             fresh.Summoner = fromDeath ? null : enemy;
+            fresh.MadeByOther = true;
             fresh.FromBoss |= enemy.FromBoss || enemy.IsBoss;
             fresh.SummonUnit = typeName;
             fresh.SummonRole = order.Role ?? "";

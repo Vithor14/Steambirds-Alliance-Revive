@@ -79,7 +79,7 @@ Who may use the other commands is decided by `chatCommands` in `network.json`: `
 
 ### From the server console (launcher)
 
-The host can also run every command above for a player without typing in the game: Server tab, Console page, *Run for* (the game of this PC, all players online or one player), the command, Enter. *Command list...* lists the commands with a description. The command runs as that player (it ignores `chatCommands`, the console is the host's), its answer goes to that player's chat and the server logs a `[CONSOLE]` line. The launcher writes to the standard input of the server (`Server\Admin\ConsoleCommands.cs`); in a terminal the lines are `NAME<TAB>/command`, `*<TAB>/command` (everybody) or `/command` (the game of this PC).
+The host can also run every command above for a player without typing in the game: Server tab, Console page. The page lists every server command (a filter; a click puts the command in the box) and, beside the list, what the command does and each of its arguments, with the words it accepts. *Run for* picks the game of this PC, all players online or one player; Enter sends the command. The command runs as that player (it ignores `chatCommands`, the console is the host's), its answer goes to that player's chat and the server logs a `[CONSOLE]` line. The launcher writes to the standard input of the server (`Server\Admin\ConsoleCommands.cs`); in a terminal the lines are `NAME<TAB>/command`, `*<TAB>/command` (everybody) or `/command` (the game of this PC).
 
 ### Admin and debug tools
 

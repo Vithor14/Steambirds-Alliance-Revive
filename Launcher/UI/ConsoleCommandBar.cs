@@ -39,13 +39,12 @@ internal sealed class ConsoleCommandBar : FlowLayoutPanel
         targetBox = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 230, Margin = new Padding(3, 4, 3, 3) };
         commandBox = new ThemedTextBox { Width = 320, PlaceholderText = "/command", Margin = new Padding(3, 4, 3, 3) };
         sendButton = Ui.Primary(L.T("Send"), (_, _) => Send());
-        ThemedButton listButton = Ui.Button(L.T("Command list..."), (_, _) => ShowList());
         ThemedButton refreshButton = Ui.Button(L.T("Refresh players"), (_, _) => _ = RefreshPlayersAsync());
 
         tip.SetToolTip(targetBox, L.T("The player the command runs for, as if they had typed it in the chat. The first choice is the game of this PC (the host)."));
         tip.SetToolTip(commandBox, L.T("A chat command, for example /xp 500 or /dungeon bomb. Enter sends it; the up and down arrows bring back the last ones."));
         tip.SetToolTip(refreshButton, L.T("Reads the list of players online from the server."));
-        HelpButton help = Ui.Help(L.T("Runs a chat command of the server (the ones in the command list) as the player chosen in \"Run for\": the same thing as that player typing it in the game chat, but it works without chat permission (network.json chatCommands). What the command answers appears in that player's chat; the server also writes a [CONSOLE] line here. \"All players\" runs it once for each player online. Commands that only make sense in a place (/room, /step...) need that player to be there."),
+        HelpButton help = Ui.Help(L.T("Runs a chat command of the server (the ones in the list under the console) as the player chosen in \"Run for\": the same thing as that player typing it in the game chat, but it works without chat permission (network.json chatCommands). What the command answers appears in that player's chat; the server also writes a [CONSOLE] line here. \"All players\" runs it once for each player online. Commands that only make sense in a place (/room, /step...) need that player to be there. Click a command to put it in the box; the arguments of that command are listed beside it, and a click on a choice writes that word."),
             L.T("Server commands"));
 
         commandBox.KeyDown += OnKeyDown;
@@ -56,7 +55,6 @@ internal sealed class ConsoleCommandBar : FlowLayoutPanel
         Controls.Add(Ui.Text(L.T("Command:")));
         Controls.Add(commandBox);
         Controls.Add(sendButton);
-        Controls.Add(listButton);
         Controls.Add(refreshButton);
         Controls.Add(help);
 
@@ -177,14 +175,19 @@ internal sealed class ConsoleCommandBar : FlowLayoutPanel
         commandBox.Clear();
     }
 
-    private void ShowList()
+    // A click on a command of the browser: only the command goes in the box, with a space so the arguments can be typed.
+    public void PutCommand(string command)
     {
-        using var form = new CommandListForm();
-        if (form.ShowDialog(FindForm()) != DialogResult.OK || form.Chosen.Length == 0) return;
-        // Only the command goes in the box: the arguments of the usage ("ID [N]") are for the host to fill in.
-        string chosen = form.Chosen;
-        int space = chosen.IndexOf(' ');
-        commandBox.Text = (space < 0 ? chosen : chosen.Substring(0, space)) + (space < 0 ? "" : " ");
+        commandBox.Text = command + " ";
+        commandBox.Focus();
+        commandBox.SelectionStart = commandBox.TextLength;
+    }
+
+    // A click on a choice of an argument (on, off, effects...): writes that word after what is already in the box.
+    public void PutChoice(string choice)
+    {
+        string text = commandBox.Text.TrimEnd();
+        commandBox.Text = (text.Length == 0 ? "" : text + " ") + choice;
         commandBox.Focus();
         commandBox.SelectionStart = commandBox.TextLength;
     }

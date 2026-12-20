@@ -332,8 +332,11 @@ public static partial class Enemies
         // Made by a boss or an event boss, or by one of its minions: a summon, a piece of its formation, a part that came with it, or a
         // unit its death left. Its kill only drops health and steam packs (items.json "bossMinionLoot"), unless it is a boss itself.
         public bool FromBoss;
+        // A summon of any unit, a piece of a formation, or a unit a map or a dungeon made for another one. Same loot rule as a boss
+        // minion: killing a leader with five pieces would otherwise drop five lots of loot.
+        public bool MadeByOther;
         public bool IsBoss => Boss || Model.Boss;
-        public bool IsBossMinion => FromBoss && !IsBoss;
+        public bool IsBossMinion => (FromBoss || MadeByOther) && !IsBoss;
         // Its summoner entered an AI state with "despawnSummons": it goes away at the end of this tick (Enemies.Brains.cs, DoomSummons).
         public bool Doomed;
         // Its AI has "deathGuns" and it died (Enemies.DeathGuns.cs): when it goes for good (-1 = not dying) and the shots left to fire.

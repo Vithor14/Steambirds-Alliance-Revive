@@ -20,8 +20,8 @@
   // catalysts (loot_tables\ingredients). false: enemies only drop their own loot.
   "extraLootTables": true,
 
-  // What the units a boss or an event boss brings or summons drop. "packs": only health and steam packs, at their usual
-  // odds. "all": the same loot as any other enemy. (The boss itself is not affected.)
+  // What summons, formation pieces and the units a boss or an event boss brings or summons drop. "packs": only health
+  // and steam packs, at their usual odds. "all": the same loot as any other enemy. (The leader and the boss itself are not affected.)
   "bossMinionLoot": "packs",
 
   // Dungeon difficulty for loot entries "..._normal", "..._difficult" and "..._lethal".

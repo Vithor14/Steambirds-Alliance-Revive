@@ -90,19 +90,25 @@ public static partial class Enemies
         }
     }
 
-    // A unit a map script or a dungeon made for another one (both by shortId): when that one is a boss, or a boss's minion, so is this
-    // one for the loot (Enemy.FromBoss).
+    // A unit a map script or a dungeon made for another one (both by shortId): it is a summon for the loot (Enemy.MadeByOther), and
+    // when the maker is a boss or a boss's minion, so is this one (Enemy.FromBoss).
     public static void SetMaker(NetConnection connection, int unitId, int makerId)
     {
         lock (Game.Lock)
         {
             if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return;
             if (!inst.Enemies.TryGetValue(unitId, out Enemy? unit) || !inst.Enemies.TryGetValue(makerId, out Enemy? maker) || unit == maker) return;
-            if (!(maker.FromBoss || maker.IsBoss)) return;
-            unit.FromBoss = true;
-            // Its formation was born with it, before the maker was known: its pieces are the maker's minions too.
+            unit.MadeByOther = true;
+            if (maker.FromBoss || maker.IsBoss) unit.FromBoss = true;
+            // Its formation was born with it, before the maker was known: its pieces are summons too.
             if (unit.Formation != null && ReferenceEquals(unit.Formation.Leader, unit))
-                foreach (Enemy part in unit.Formation.Parts) part.FromBoss = true;
+            {
+                foreach (Enemy part in unit.Formation.Parts)
+                {
+                    part.MadeByOther = true;
+                    if (unit.FromBoss) part.FromBoss = true;
+                }
+            }
         }
     }
 

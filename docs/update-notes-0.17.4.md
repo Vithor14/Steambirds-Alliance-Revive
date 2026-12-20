@@ -330,12 +330,13 @@ Base: 0.17.3 (18/12/2026). Client **201219.1413**. Steambirds Quieter **1.42.0**
 
 ## Loot
 
-- **The minions of bosses and event bosses only drop health and steam packs,** at the odds they had. Engines, armor, weapons, abilities, crafting
-  ingredients and the other rewards of the loot tables no longer come from them, because a boss that keeps summoning was a loot farm (a Water Serpent
-  dropped copper a third of the time). It covers what a boss summons, what those summons make, the pieces of its formation, the
-  parts placed with it in the open world, what its death leaves and the units a dungeon makes for its boss. A summoned unit that is a boss itself
-  keeps its loot, and so do the boss and the items of Pub quests. `items.json` `bossMinionLoot`: `packs` (default) or `all` (as before);
-  Server > Items and loot > *Loot of the minions of bosses*.
+- **Summons, formation pieces and the minions of bosses and event bosses only drop health and steam packs,** at the odds they had. Engines, armor,
+  weapons, abilities, crafting ingredients and the other rewards of the loot tables no longer come from them, because a unit that keeps summoning,
+  or a leader with several pieces, was a loot farm (killing a leader with five pieces dropped five lots of loot; a Water Serpent dropped copper a
+  third of the time). It covers what any unit summons, what those summons make, the pieces of a formation, the parts placed with a boss in the
+  open world, what a death leaves and the units a dungeon or a map makes for another unit. The leader of a formation keeps its loot. A summoned
+  unit that is a boss itself keeps its loot, and so do the boss and the items of Pub quests. `items.json` `bossMinionLoot`: `packs` (default) or
+  `all` (as before); Server > Items and loot > *Loot of summons, formation pieces and the minions of bosses*.
 
 ## Chat commands
 
@@ -357,3 +358,8 @@ Base: 0.17.3 (18/12/2026). Client **201219.1413**. Steambirds Quieter **1.42.0**
   list pages of the Formation tab) set its minimum sizes while it was still 150 x 100 pixels, which does not fit them at that scale, so the
   tab showed "SplitterDistance must be between Panel1MinSize and Width - Panel2MinSize" instead of the editor. The split now starts
   large and its dock gives it the real size (`AiBrainEditor.States.cs`, `FormationTab.Pages.cs`).
+- **The Console page lists every server command.** Under the console, a filter and the list of commands (command, group, what it does): a click
+  puts the command in the box. Beside the list, the arguments of the selected command, each with whether it is required and what it is, and
+  each word it accepts (`on`, `off`, `effects`...) as its own row: a click writes that word after the command. The list now also has the
+  commands that were missing from it (`/conversation`, `/eventboss`, `/events`, `/seed`, `/wreck`, `/guntest`, `/redeem`, `/stall`,
+  `/addfriend`) and the arguments of every command (`Launcher\UI\CommandBrowser.cs`, `Launcher\Core\ServerCommandList.cs`).

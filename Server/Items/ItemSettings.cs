@@ -24,7 +24,7 @@ public sealed class ItemSettings
     // Roll the "extra" tables of loot_tables on every kill, on top of the unit's own loot (the crafting copper and catalysts in loot_tables\ingredients). false: only the unit's loot.
     public bool ExtraLootTables { get; set; } = true;
 
-    // What the units a boss brings or summons drop: "packs" (only health and steam packs, at their usual odds) or "all" (like any enemy).
+    // What summons, formation pieces and the minions of a boss drop: "packs" (only health and steam packs, at their usual odds) or "all" (like any enemy).
     public const string BossMinionLootPacks = "packs";
     public const string BossMinionLootAll = "all";
     public string BossMinionLoot { get; set; } = BossMinionLootPacks;
@@ -189,8 +189,8 @@ public static class ItemSettingsFile
   // catalysts (loot_tables\ingredients). false: enemies only drop their own loot.
   ""extraLootTables"": true,
 
-  // What the units a boss or an event boss brings or summons drop. ""packs"": only health and steam packs, at their usual
-  // odds. ""all"": the same loot as any other enemy. (The boss itself is not affected.)
+  // What summons, formation pieces and the units a boss or an event boss brings or summons drop. ""packs"": only health
+  // and steam packs, at their usual odds. ""all"": the same loot as any other enemy. (The leader and the boss itself are not affected.)
   ""bossMinionLoot"": ""packs"",
 
   // Dungeon difficulty for loot entries ""..._normal"", ""..._difficult"" and ""..._lethal"".
