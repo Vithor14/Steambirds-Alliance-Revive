@@ -91,6 +91,9 @@ public static partial class WorldServer
         public readonly Dictionary<long, int> Guidance = new Dictionary<long, int>();
         public readonly Dictionary<long, double> GuidanceNext = new Dictionary<long, double>();
         public readonly Dictionary<long, string> ActiveQuest = new Dictionary<long, string>();
+        // Players who called an event boss with /eventboss: their pointer shows the event boss whatever their active quest (the first
+        // mission and the tutorial missions included) and whatever eventBossGuidance says, until no event boss is alive.
+        public readonly HashSet<long> EventBossCallers = new HashSet<long>();
         // Event bosses alive (WorldServer.EventBosses.cs) and when the chance of the next one is rolled (0 = set on the first look).
         public readonly List<EventBossRun> EventBosses = new List<EventBossRun>();
         public double NextEventBossRollAt;

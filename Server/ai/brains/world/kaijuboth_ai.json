@@ -1,0 +1,132 @@
+{
+  "format": 1,
+  "id": "kaijuboth_ai",
+  "name": "kaijuboth_ai",
+  "author": "Steambirds Revive",
+  "description": "A big hand of Kai's upgraded Hydrosphere (from 50% health on). Kai's AI (kaiju_ai) makes four, 4 units from it, each facing away from it to the north, east, south and west, when the second half circle of small hands (kaijulefty_ai) is gone; then every 18.7 seconds again, so the small hands come back 10 seconds after these vanish. It cannot be hurt and does not turn. It fires mount charge, charge2 and charge3 in quick turn (0.45 seconds each), then fire and fire2 together, and vanishes right after (gone, despawn), 1.7 seconds after it came. Reconstruction from a description of the fight: the original AI is not in the game files; the unit and its five mounts are the game's own.",
+  "units": [
+    "kaijuboth"
+  ],
+  "firstShotDelay": 0,
+  "excludeFromRoomClear": true,
+  "initial": "charge",
+  "states": [
+    {
+      "id": "charge",
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": false
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          0
+        ]
+      },
+      "transitions": [
+        {
+          "to": "charge2",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 0.45
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "charge2",
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": false
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          1
+        ]
+      },
+      "transitions": [
+        {
+          "to": "charge3",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 0.45
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "charge3",
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": false
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          2
+        ]
+      },
+      "transitions": [
+        {
+          "to": "fire",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 0.45
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fire",
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": false
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          3,
+          4
+        ]
+      },
+      "transitions": [
+        {
+          "to": "gone",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 0.3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gone",
+      "despawn": true,
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": false
+      },
+      "fire": {
+        "enabled": false
+      }
+    }
+  ]
+}

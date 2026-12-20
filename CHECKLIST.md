@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 18/12/2026** — launcher **0.17.3** (released 18/12/2026), next changes go to `docs\update-notes-0.17.4.md`, Steambirds Quieter plugin **1.41.0** (released with 0.17.3; 1.37.0 released with 0.17.0, unchanged in 0.17.1 and 0.17.2; 1.36.0 released with 0.16.0; 1.35.0 released with 0.15.0), client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The 0.10.1 log shipped inside 0.11.0 and is not a separate release. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 18/12/2026** — launcher **0.17.3** (released 18/12/2026), next changes go to `docs\update-notes-0.17.4.md`, Steambirds Quieter plugin **1.42.0** (not released yet: the sparks of Kai's spear missiles; 1.41.0 released with 0.17.3; 1.37.0 released with 0.17.0, unchanged in 0.17.1 and 0.17.2; 1.36.0 released with 0.16.0; 1.35.0 released with 0.15.0), client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The 0.10.1 log shipped inside 0.11.0 and is not a separate release. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done (built; a playtest nobody asked for does not keep it open) · `- [ ] 🟡` partial (it is in the code, but a named piece is still missing or the answer is empty) · `- [ ]` missing.
 
@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
 | 16 | Launcher — Server tab | 15 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 10 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 44 | 2 | 0 |
-| | **Total** | **249** | **11** | **6** |
+| 18 | Editors: maps, AI and formations | 45 | 2 | 0 |
+| | **Total** | **250** | **11** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -355,7 +355,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Map Maker maps (`map_maker_floors`, `_decor`, `_enemies`, `_effects`, `_terrain`): catalogs of pieces, decorations, enemies, effects and terrains
 - [x] Play test button (`SteambirdsServer.exe --test-map`): Test loadout picks the plane and, per slot, any item the plane can wear; God mode or 1–5x speed; god items and a level for each plane upgrade (with the percent that level adds), at the cap unless the loadout says otherwise
 - [x] AI editor (Enemy AI tab): states, transitions, behaviors, a simulator with the server's code and weapons from the `configBinary`; title = file name, rename with F2; **Set as the default AI for this unit** writes the map, biome or `enemies.json` default and marks the specific AI for the unit
-- [x] Enemy AI: Whole AI page (0.14.0, first the Life and death tab): first shot delay, lifetime, room clear and units left where the unit dies, in the AI file; checked in the launcher window, not played
+- [x] Enemy AI: Whole AI page (0.14.0, first the Life and death tab): first shot delay, lifetime, room clear, units left where the unit dies, guns fired on death and a state instead of dying (0.17.4), in the AI file; checked in the launcher window, not played
 - [x] Formation editor (Formation tab): members (also summoned ones), links, points, open the AI of the leader and of the members
 - [x] Formation states (0.16.0): States tab, ring held to the leader, link rule that changes the state; the Disinfector is made with them; checked in the simulator and the launcher window, not played
 - [x] Formation: ring pieces that move out, the leader's AI state as a trigger and delayed deaths (0.16.0); the Ghost Ship's two rings of Skulls are made with them; checked in the simulator and the launcher window, not played
@@ -372,6 +372,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Enemy AI: a follower can leave its formation place (0.16.0, `leavePlace`); the Setter Master and its Irish Setters are made with it; checked in a headless simulator run and in the launcher window, not played
 - [x] Enemy AI and Formation: formation signals (`signaled`) and gun sweep (`fire.sweep`), 0.16.0; the Time Ghost and its clock are made with them (`docs\enemy-ai.md`); checked in a headless simulator run and in the launcher window, not played
 - [x] Enemy AI: dash on a locked heading and `hitInState` (0.15.0); the Great Pooper wanders and drops Waste Bombs when hit (`minelayer_ai`, `minelayergrenade_ai`); guide `docs/writing-enemy-ai.md`
+- [x] Enemy AI: even-paced locked orbits, an acceleration per state, harmless guns fired as plain shots, paths measured from the unit, a warning at each corner, the `visited`, `siblingWithin`, `outsideArena` and `summonerBeyond` conditions, a spin from a health on (`spinBelow`), blasts without death guns (`noDeathGuns`, `explodeOnDespawn`), a speech said by another summon (`barkBy`) or on death in the dialogue box (`deathBark`), delayed summons, summons counted from the last one gone, fan gaps, path legs that give up and blasts that down a unit (0.17.4); Kai's Breathing Vortex, health-breakpoint dashes and upgraded Hydrosphere are made with them; checked in a headless simulator run and in the launcher window, and the Kai fight played in the game
 - [x] Enemy AI: a state can play an engine plume while it lasts (0.15.0, `trail`: `darkSmoke` or `darkSmokeSlow`; the Rhino's dash); needs plugin 1.35.0; checked in the launcher window, not played
 - [x] Enemy AI checklist of every unit by biome and dungeon (`docs/enemy-ai-checklist.md`, written by `tools\make_ai_checklist.py`): which units have an AI, which are formation pieces
 - [x] Map, world and AI editor talk to each other: changing the AI or the formation in one changes it in the other; the unit list is the same in the three

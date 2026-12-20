@@ -95,6 +95,8 @@ internal sealed class FieldSpec
 
     // GunMounts: the guns of the unit the form is about (asked every time the form shows its values).
     public Func<IReadOnlyList<SteambirdsAi.AiGunStats>>? Guns { get; init; }
+    // GunMounts: an empty list means no mount, not every mount.
+    public bool EmptyMeansNone { get; init; }
 
     // Positions: write only "u" and "v" (routes have no rotation).
     public bool NoRotation { get; init; }
@@ -584,7 +586,7 @@ internal sealed class JsonForm : Panel
             }
             case FieldKind.GunMounts:
             {
-                var list = new GunMountList { Anchor = AnchorStyles.Left | AnchorStyles.Top };
+                var list = new GunMountList { Anchor = AnchorStyles.Left | AnchorStyles.Top, EmptyMeansNone = spec.EmptyMeansNone };
                 list.Changed += on => CommitGuns(spec, on);
                 return list;
             }

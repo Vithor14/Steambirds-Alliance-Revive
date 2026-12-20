@@ -224,10 +224,15 @@ public static class AdminHandler
             case "/god":
             {
                 bool on = !argument.Equals("off", StringComparison.OrdinalIgnoreCase);
-                if (on) DebugSettings.SetFloat(server, connection, 2, 0f);
+                // At exactly 0 the client also drops every status effect (UnitScript.ApplyEffect): no slow, no frost, no jam. /god effects
+                // sends a sliver above 0 instead, so the damage is nothing but the effects work as in a real fight.
+                bool effects = on && argument.Equals("effects", StringComparison.OrdinalIgnoreCase);
+                if (on) DebugSettings.SetFloat(server, connection, 2, effects ? DebugSettings.AlmostNoDamage : 0f);
                 else DebugSettings.Clear(server, connection, 2);
-                Chat(server, connection, on ? "God mode on: nothing hurts you (/god off to end it)." : "God mode off.");
-                log("ADMIN", "[" + role + "] " + who + " /god " + (on ? "on" : "off"));
+                Chat(server, connection, !on ? "God mode off."
+                    : effects ? "God mode on: hits do no damage, but slow, burn and the other effects still work on you (/god off to end it)."
+                    : "God mode on: nothing hurts you, and no slow or other effect works on you (/god effects to feel them, /god off to end it).");
+                log("ADMIN", "[" + role + "] " + who + " /god " + (!on ? "off" : effects ? "effects" : "on"));
                 return true;
             }
 

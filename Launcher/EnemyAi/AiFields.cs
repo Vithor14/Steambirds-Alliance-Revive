@@ -102,6 +102,15 @@ internal static class AiFields
             Help = "orbit: stay on a fixed place of the circle and turn with the summoner, instead of chasing a point ahead.",
             EnabledWhen = UsedBy("orbit")
         };
+        yield return Number("move.revolve", "Goes around (degrees/s)", 0, 0, 720, 1,
+            "orbit with lock: the unit goes around by itself this many degrees per second (360 = one lap a second), whatever way the center turns. Spin picks the side (0 is clockwise here). Units that start evenly spread stay evenly spread. 0 = the place turns with the summoner's body. Gray while Lock to the circle is off.", OrbitLocked);
+        yield return Number("move.closeSeconds", "Closes in over (s)", 0, 0, 60, 0.5,
+            "orbit with lock: the circle shrinks (or grows) evenly from where the unit is when the state starts to Distance, in this many seconds. 0 = it goes there at once. Gray while Lock to the circle is off.", OrbitLocked);
+        yield return new FieldSpec("move.steady", "Even pace along the spiral", FieldKind.Bool)
+        {
+            Help = "orbit with lock: the unit flies the spiral from where it is to Distance at one speed, its length divided by Closes in over, instead of closing the circle and turning evenly (which is faster on the wide part). Goes around turns the place only for those seconds: it ends Goes around x Closes in over degrees round, then stays there, and the next state goes on without a stop. Kai's bubbles weave the Breathing Vortex this way. Gray while Lock to the circle is off or Closes in over is 0.",
+            EnabledWhen = data => OrbitLocked(data) && Json.Num(Json.ObjOrNull(data, "move"), "closeSeconds") > 0
+        };
         yield return new FieldSpec("move.faceForward", "Face the way it circles", FieldKind.Bool)
         {
             Help = "orbit with lock: face along the circle, the way the center turns.",
@@ -110,14 +119,17 @@ internal static class AiFields
         yield return Number("move.spinRate", "Spin (degrees/s)", 0, -1440, 1440, 1,
             "How fast the body turns by itself, up to 1440. On hold, the unit stays put and spins. On a path, the body spins while it slides. On toss, it tumbles in the air. A piece of a formation spins in place on top of its place. The Turn multiplier of this state and of the unit type scale it.",
             UsedBy("hold", "path", "orbit", "toss"), _ => AiUnitBase.UnitTurn());
-        yield return new FieldSpec("move.facing", "Heading (hold, dash, toss)", FieldKind.Choice)
+        yield return Number("move.spinBelow", "Spin only under health (0-1)", 0, 0, 1, 0.05,
+            "The body spins only while the unit's health is at or under this fraction (0.5 = half); above it the state runs as if Spin were 0, so a hold keeps facing the way it says. 0 = it always spins. Kai turns clockwise from 50% health on this way. Gray while Spin is 0.",
+            data => UsedBy("hold", "path", "orbit", "toss")(data) && Json.Num(Json.ObjOrNull(data, "move"), "spinRate") != 0);
+        yield return new FieldSpec("move.facing", "Heading (hold, dash, path, toss)", FieldKind.Choice)
         {
             Choices = () => AiCatalog.HoldFacings.Select(o => o.Id),
             ChoiceLabel = id => L.T(AiCatalog.HoldFacings.FirstOrDefault(o => o.Id == id)?.Label ?? id),
             AllowEmpty = true,
             PlainIds = true,
-            Help = "hold: where the unit turns while it stays still. Empty = by the face switch above. random picks a new heading each time the state starts; a transition with \"Pointing where it wanted\" waits until the unit points there. dash: the heading locked when the state starts. Empty keeps the way it already points. away locks the direction away from the player, player locks the direction toward the player, and random locks a new heading. Entering the state again picks it again. toss: the same choices as dash, read when its summon line names no landing point.",
-            EnabledWhen = UsedBy("hold", "dash", "toss")
+            Help = "hold: where the unit turns while it stays still. Empty = by the face switch above. random picks a new heading each time the state starts; a transition with \"Pointing where it wanted\" waits until the unit points there. dash: the heading locked when the state starts. Empty keeps the way it already points. away locks the direction away from the player, player locks the direction toward the player, and random locks a new heading. Entering the state again picks it again. toss: the same choices as dash, read when its summon line names no landing point. path: set, the unit slides along its points with the body held that way instead of turning toward each point (player and away follow the player, random holds the heading of the start); it replaces Spin.",
+            EnabledWhen = UsedBy("hold", "dash", "path", "toss")
         };
         yield return Number("move.curve", "Curve (degrees/s)", 40, 0, 360, 5,
             "arc: how fast the heading turns while it flies, so the unit draws a circle arc (0 flies straight). Spin picks the side. A state with a summon line leaves a trail of units along the arc. 70 degrees a second at 6 units a second is an arc about 5 units wide. course: how fast it makes its one turn (0 turns at once).",
@@ -136,6 +148,8 @@ internal static class AiFields
         yield return Number("move.topSpeed", "Top speed (units/s)", 0, 0, 40, 0.5,
             "Replaces the unit's own top speed while this state lasts. 0 = the unit's speed. A unit the game gives speed 0 needs this to move.",
             note: _ => AiUnitBase.UnitSpeed());
+        yield return Number("move.accel", "Acceleration (units/s each second)", 0, 0, 400, 1,
+            "How fast the unit gains or loses speed in this state. 0 = the usual rule: 1.5 x the top speed each second (3 x on a move that slides, such as a dash or a path), at least 3. Kai's Tidal Destroyers use 40 to be at full speed in a fifth of a second.");
         yield return Number("move.turnMult", "Turn multiplier", 1, 0.1, 20, 0.1, "Multiplies how fast the unit may turn and how fast it spins (Spin degrees/s). 1 = as the unit says.",
             note: MoveNote("turnMult", 1, (_, factor) => AiUnitBase.OfUnitTurn(factor)));
         yield return new FieldSpec("move.leavePlace", "Leaves its formation place", FieldKind.Bool)
@@ -151,9 +165,18 @@ internal static class AiFields
             DefaultBool = true, Help = "path: off = stop at the last point.",
             EnabledWhen = UsedBy("path")
         };
+        yield return new FieldSpec("move.frame", "Points measured from", FieldKind.Choice)
+        {
+            Choices = () => AiCatalog.PathFrames.Select(o => o.Id),
+            ChoiceLabel = id => L.T(AiCatalog.PathFrames.FirstOrDefault(o => o.Id == id)?.Label ?? id),
+            AllowEmpty = true,
+            PlainIds = true,
+            Help = "path: empty = where the unit was born, x to the right of the map and y up the map. entry = where the unit is when the state starts, x to its right and y ahead of it, so the path turns with the way it points and starts again from wherever it is each time the state starts (Kai's dash through his red circles).",
+            EnabledWhen = UsedBy("path")
+        };
         yield return new FieldSpec("move.points", "Path points (x y)", FieldKind.MultiText)
         {
-            Help = "path: one point per line, \"x y\", relative to where the unit was born. The unit slides from point to point.",
+            Help = "path: one point per line, \"x y\", relative to where the unit was born, or to where it is and the way it points when the state starts (Points measured from). The unit slides from point to point.",
             EnabledWhen = UsedBy("path"),
             Reader = ReadPathPoints,
             Writer = WritePathPoints
@@ -195,6 +218,38 @@ internal static class AiFields
         yield return new FieldSpec("fire.aimLead", "Aim lead", FieldKind.OptionalNumber)
         {
             Help = "How far ahead of a moving player the unit aims (0 = at the player). Empty = the value of the unit type.",
+            EnabledWhen = FireOn
+        };
+        yield return new FieldSpec("fire.reload", "Reload the guns when the state starts", FieldKind.Bool)
+        {
+            Help = "On = when this state starts, the guns it fires start over, even a gun still waiting out its cooldown. Many boss guns have a cooldown of 100000 seconds in the game data, so without this they fire one burst per fight. A gun that follows another one (syncTo) waits its sync offset first, as when the unit wakes. Gray while Shoots is off.",
+            EnabledWhen = FireOn
+        };
+        yield return new FieldSpec("fire.burst", "Shots per burst", FieldKind.Int)
+        {
+            Min = 0, Max = 1000,
+            Help = "Greater than 0 = how many shots the guns picked below fire before their cooldown, instead of the gun's own burst. A gun that fires three waves and then waits 2 seconds fires one wave every 2 seconds with 1. The bullets of each shot stay as the game has them. 0 = the gun's own burst.",
+            EnabledWhen = FireOn
+        };
+        yield return new FieldSpec("fire.burstGuns", "Guns with that burst", FieldKind.GunMounts)
+        {
+            Guns = () => AiUnits.CurrentGuns,
+            Help = "The gun mounts that fire that many shots. All checked = every gun the state fires. Gray while that number is 0.",
+            EnabledWhen = BurstUsed
+        };
+
+        yield return new FieldSpec("fire.harmlessGuns", "Harmless guns it fires as plain shots", FieldKind.GunMounts)
+        {
+            Guns = () => AiUnits.CurrentGuns,
+            EmptyMeansNone = true,
+            Help = "Harmless mounts (damage 0 in the game data, which never shoot otherwise) this state fires as ordinary shots, whatever is checked in Weapons: warnings and markers the game draws, such as the seven red circles of Kai's kaijuricochet. They follow Always shoots and Shooting range like any gun and hurt no one. None checked = none. Gray while Shoots is off.",
+            EnabledWhen = FireOn
+        };
+        yield return new FieldSpec("fire.tracerGuns", "Harmless guns it fires too", FieldKind.GunMounts)
+        {
+            Guns = () => AiUnits.CurrentGuns,
+            EmptyMeansNone = true,
+            Help = "Harmless mounts (damage 0 in the game data, which never shoot otherwise) this state fires too, whatever is checked in Weapons: a line of dots from the unit to the player it looks at. Each dot follows that player, so it cannot be dodged, and goes away when it reaches them. It fires only at a player inside Shooting range and the gun's arc, even with Always shoots on. None checked = none. The green dots of Kai's Timed Bomb. Gray while Shoots is off.",
             EnabledWhen = FireOn
         };
 
@@ -273,7 +328,7 @@ internal static class AiFields
     }
 
     // One line of a state's "summons" list. The keys are the ones the Formation tab wrote (unit, ai, role, place, count, every,
-    // keepTimer, max, distance, angle, on), and every change writes the whole line the way it did (NormalizeSummonLine), so a line looks the same
+    // keepTimer, timer, max, distance, angle, on), and every change writes the whole line the way it did (NormalizeSummonLine), so a line looks the same
     // whichever tab edited it last.
     public static IEnumerable<FieldSpec> SummonLine(Func<string> lineUnit, Func<FormationFile?> formation)
     {
@@ -326,6 +381,9 @@ internal static class AiFields
             "How far from the summoner they appear: the radius of the circle for random, near and ring. 0 = 5 (near: 0 puts them on the summoner). Gray for here, the formation points and pieces, which ignore it, and when this line summons nothing.",
             data => LineLive(data) && LineSpreads(data));
         yield return Number("angle", "Summon angle", 0, -360, 360, 5, AngleHelp, data => LineLive(data) && AiSummonEntry.IsRing(LinePlaceOf(data)));
+        yield return Number("gap", "Fan gap (degrees)", 0, 0, 180, 5,
+            "Degrees between two units of one summon that fan out on a side of the summoner (in front of the summoner, behind it, on its left or on its right), spread evenly around that side. 0 = 40. Four at 60 make a half circle. Gray for the other places and when this line summons nothing.",
+            data => LineLive(data) && LinePlaceOf(data) is "front" or "behind" or "left" or "right");
         yield return FacingField("facing", LineLive);
         yield return Number("turn", "Turn", 0, -360, 360, 5, TurnHelp, data => LineLive(data) && FacingUsesTurn(Json.Str(data, "facing")));
         yield return new FieldSpec("count", "Amount each time", FieldKind.Int)
@@ -356,6 +414,19 @@ internal static class AiFields
             Help = "On: leaving this state and coming back does not summon at once and does not start the timer over. The time until the next summon is kept, and time spent outside the state still counts. The line summons once when that time runs out, then the timer starts again. The first time the state starts, it still summons at once. With Again every at 0, it summons only that first time. Off: every time the state starts, the line summons at once and the timer starts over. Gray for a corner summon, which has no timer, and when this line summons nothing.",
             EnabledWhen = LineRepeats
         };
+        yield return new FieldSpec("timer", "Shared timer", FieldKind.Text)
+        {
+            Help = "A name of your choice. Lines in different states with the same name share one timer: Again every keeps counting while the unit goes from state to state, and only the first of those states to start summons at once. Write the same line in each state. Empty = this line has its own timer. Keep the timer when the state is left is not read when this is filled.",
+            EnabledWhen = LineRepeats
+        };
+        yield return Number("delay", "First summon after (s)", 0, 0, 600, 0.5,
+            "Seconds after the state starts before this line first summons, instead of at once (0 = at once). Each time the state starts the wait starts over. With a Shared timer name the wait is that timer's: lines with the same name in the states that follow (and no delay of their own) summon when it runs out, whichever of those states the unit is in. Gray for a corner summon and when this line summons nothing.",
+            LineRepeats);
+        yield return new FieldSpec("afterGone", "Count Again every from the last one gone", FieldKind.Bool)
+        {
+            Help = "On: Again every starts counting only when no unit of this line (its unit and role) is alive any more, so the line summons again that many seconds after the last of its units dies, blows up or vanishes. While one lives, nothing is summoned. Off: Again every counts from the last summon. Needs Again every above 0. Gray for a corner summon and when this line summons nothing.",
+            EnabledWhen = LineRepeats
+        };
         yield return new FieldSpec("max", "At most alive", FieldKind.Int)
         {
             Min = 0, Max = 100,
@@ -372,6 +443,37 @@ internal static class AiFields
             EmptyText = "(keeps the one it has)",
             Catalog = AssetCatalog.StateEffects,
             Help = "A client effect (statefulEffects, e.g. detectionZone_1) the unit shows from this state on. Click it to see a picture of each one. Empty = keeps the one it has. none = takes off the one it wears."
+        };
+        yield return new FieldSpec("effect2", "Second visual effect", FieldKind.Effect)
+        {
+            EmptyText = "(keeps the one it has)",
+            Help = "A second client effect, shown together with the first one and with a shield's look: the game has two slots per unit. Empty = keeps the one it has."
+        };
+        yield return new FieldSpec("clearEffect", "Takes the effect off", FieldKind.Bool)
+        {
+            Help = "On = this state takes off the visual effects the unit has from an earlier state, the second one too. Gray while Visual effect from here on names one.",
+            EnabledWhen = data => Json.Str(data, "effect").Length == 0
+        };
+        yield return new FieldSpec("warning", "Warning effect", FieldKind.EditableChoice)
+        {
+            Choices = () => WarningCircles.Select(c => c.Id),
+            ChoiceLabel = WarningLabel,
+            PlainIds = true,
+            Writer = (data, value) => WritePlaceTo(data, "warning", value),
+            DropDownWidth = 480,
+            Help = "A short effect of the game (instantEffects) played on the unit when the state starts, and again while it lasts. The list has the striped red circles that warn of a blast; you can type another name. It is only a picture: put it on the state before the one that blows up. Empty = none."
+        };
+        yield return Number("warningEvery", "Warning again every (s)", 1, 0, 60, 0.05,
+            "Seconds between two plays. The red circles last 1 second, so 1 or a little less keeps them on. 0 = only when the state starts. Gray while Warning effect is empty or it plays at each corner.",
+            data => WarningUsed(data) && Json.Str(data, "warningOn").Length == 0);
+        yield return new FieldSpec("warningOn", "Warning plays again", FieldKind.Choice)
+        {
+            Choices = () => AiCatalog.WarningTimes.Select(o => o.Id),
+            ChoiceLabel = id => L.T(AiCatalog.WarningTimes.FirstOrDefault(o => o.Id == id)?.Label ?? id),
+            AllowEmpty = true,
+            PlainIds = true,
+            Help = "Empty = every Warning again every seconds. corner = each time the move reaches a corner instead: a path reaches one of its points, a zigzag dash ends or a steps move ends a straight step (Kai's booster sound at each red circle). It always plays when the state starts. Gray while Warning effect is empty.",
+            EnabledWhen = WarningUsed
         };
         yield return new FieldSpec("homing", "Homing bullets", FieldKind.Choice)
         {
@@ -390,10 +492,60 @@ internal static class AiFields
         };
     }
 
+    // The striped red circles of the game's instantEffects that warn of a blast, and how far each one reaches (the game's own pictures,
+    // measured). Any other name can be typed.
+    private static readonly (string Id, string Radius)[] WarningCircles =
+    {
+        ("dangerCircle_1", "3"), ("dangerCircle_2", "6"), ("dangerCircle_2_1", "6.6"), ("dangerCircle_3", "9"),
+        ("dangerRect_1", ""), ("dangerRect_2", ""), ("dangerRect_3", ""),
+        ("enemyDashMild", ""), ("enemyDashMedium", ""), ("enemyDashHot", ""), ("enemyDashDeadly", "")
+    };
+
+    private static string WarningLabel(string id)
+    {
+        foreach ((string circle, string radius) in WarningCircles)
+        {
+            if (circle != id) continue;
+            if (id.StartsWith("dangerCircle", StringComparison.Ordinal)) return id + "  (" + L.F("Striped red circle that reaches {0} units", radius) + ")";
+            if (id.StartsWith("dangerRect", StringComparison.Ordinal)) return id + "  (" + L.T("Red rectangle ahead of the unit") + ")";
+            return id + "  (" + L.T("Booster sound of a sudden dash or turn, no picture") + ")";
+        }
+        return id;
+    }
+
+    private static bool WarningUsed(JsonObject data) => Json.Str(data, "warning").Length > 0;
+
     // What happens to the summons when the unit dies. It belongs to the whole AI (the file's top level), not to one state, so the
     // Summons tab shows it in a form of its own bound to the AI.
-    public static IEnumerable<FieldSpec> SummonsOfTheAi()
+    public static IEnumerable<FieldSpec> SummonsOfTheAi(Func<IEnumerable<string>> stateIds)
     {
+        yield return new FieldSpec("downedState", "Shot down: goes to state", FieldKind.Choice)
+        {
+            Choices = stateIds,
+            AllowEmpty = true,
+            EmptyText = "(it dies)",
+            PlainIds = true,
+            Help = "The state the unit goes to instead of dying, the first time its health runs out (shot down, not blown up). Its health bar stays empty, Lives only stops counting and it never fires the guns of Guns fired on death any more. Give that state a shield, or the next hit kills it. The players get no XP and no loot for it. Empty = it dies. Kai's Timed Bombs follow the player this way."
+        };
+        yield return new FieldSpec("deathGuns", "Guns fired on death", FieldKind.GunMounts)
+        {
+            Guns = () => AiUnits.CurrentGuns,
+            EmptyMeansNone = true,
+            Help = "The gun mounts the unit fires as it dies (shot down, blown up, out of time or killed with its leader), one shot each, wherever it is. The unit stays a fraction of a second with no health left, fires them and goes; a gun that follows another one (syncTo) waits its sync offset. Uncheck them in the states' Weapons if they should only fire then. None checked = it fires nothing when it dies. Kai's Timed Bombs explode this way."
+        };
+        yield return new FieldSpec("deathBark", "Speech on death (bark key)", FieldKind.Text)
+        {
+            Help = "Key of a speech line of the client, said as the unit dies (shot down, blown up, out of time or killed with its leader; not when it only vanishes). It shows in the dialogue box at the bottom right of the screen and in the chat, to the players who had the unit near them. Kai says kaijuDEATH, \"Shield test complete. Analyzing Data...\". Empty = nothing."
+        };
+        yield return new FieldSpec("deathBarkPortrait", "Portrait of that speech", FieldKind.Text)
+        {
+            Help = "The face beside the line and the name over it: a portrait key of the client, such as kaiju (Commander Kai), sergeant or bosscat. Empty = no face, with the unit's own name. Gray while Speech on death is empty.",
+            EnabledWhen = data => Json.Str(data, "deathBark").Length > 0
+        };
+        yield return new FieldSpec("explodeOnDespawn", "Blows up when its summoner sends it away", FieldKind.Bool)
+        {
+            Help = "On = when a state of the unit that summoned it sends its summons away (Its summons vanish), this unit blows up instead of vanishing: the explosion only, with no XP, no loot, none of the Guns fired on death and none of the units of When it dies. Kai's spear missiles blow up this way when its triangle phase starts. Off = it vanishes without a sound."
+        };
         yield return new FieldSpec("killSummonsOnDeath", "Kill all summons when the leader dies", FieldKind.Bool)
         {
             Help = "On = when the unit that runs this AI dies, every unit it summoned (from any state, formation pieces it summoned too) dies a moment later. They blow up: no XP and no loot. Off = they stay and keep fighting."
@@ -421,6 +573,22 @@ internal static class AiFields
         };
         yield return Number("durationSeconds", "Lives only (s)", 0, 0, 3600, 0.5,
             "The unit blows up by itself this many seconds after it wakes up: no XP and no loot, and it still leaves the units of When it dies. 0 = it lives until it is shot down.");
+        yield return new FieldSpec("loopEffect", "Repeated effect", FieldKind.EditableChoice)
+        {
+            Choices = () => new[] { "explosionSmallMuted" },
+            PlainIds = true,
+            Writer = (data, value) => WritePlaceTo(data, "loopEffect", value),
+            Help = "A short effect of the game (instantEffects) played on the unit when it wakes up and again and again while it lives, in every state and together with the states' own Warning effect. explosionSmallMuted is a small burst of fire with no sound of its own: the jet of Kai's spear missiles. You can type another name. Empty = none."
+        };
+        yield return Number("loopEffectEvery", "Repeated effect every (s)", 1, 0.1, 60, 0.05,
+            "Seconds between two plays of the repeated effect, counted from the moment the unit wakes up: a change of state does not start it over. Gray while Repeated effect is empty.",
+            data => Json.Str(data, "loopEffect").Length > 0);
+        yield return Number("loopEffectX", "Repeated effect to the right", 0, -30, 30, 0.05,
+            "Where on the unit the repeated effect plays: units to its right of the center (negative = left). It turns with the unit. Gray while Repeated effect is empty.",
+            data => Json.Str(data, "loopEffect").Length > 0);
+        yield return Number("loopEffectY", "Repeated effect in front", 0, -30, 30, 0.05,
+            "Where on the unit the repeated effect plays: units in front of the center (negative = behind). Kai's spear missile has its engine at -1.55. It turns with the unit. Gray while Repeated effect is empty.",
+            data => Json.Str(data, "loopEffect").Length > 0);
         yield return new FieldSpec("excludeFromRoomClear", "Does not count to clear the room", FieldKind.Bool)
         {
             Help = "On = a dungeon room never waits for this unit: the room is cleared, and its next wave comes, while it is still alive. For the shooter that a bomb leaves where it died, or a decoy. Map scripts still count it in its group."
@@ -507,6 +675,12 @@ internal static class AiFields
         yield return FieldSpec.Header("When it starts");
         yield return new FieldSpec("message", "Chat message", FieldKind.Text) { Help = "Shown in the chat when the state starts." };
         yield return new FieldSpec("bark", "Speech (bark key)", FieldKind.Text) { Help = "Key of a speech line of the client, said by the unit when the state starts." };
+        yield return new FieldSpec("barkBy", "Said by", FieldKind.UnitTree)
+        {
+            OnChanged = (_, _, _) => { },
+            Help = "Who says the line of Speech: another live unit that the unit's summoner summoned, by its unit name. The chat shows that unit's name and the bubble is over it. Kai's orbs have the Shielded Sphere (kaijubigbubble2) say \"Damage detected.\" as each one gets back. Empty = the unit itself. With no such unit alive, nothing is said. Gray while Speech is empty.",
+            EnabledWhen = data => Json.Str(data, "bark").Length > 0
+        };
         yield return new FieldSpec("emote", "Icon over the head", FieldKind.Choice)
         {
             Choices = () => AiCatalog.Emotes.Select(o => o.Id),
@@ -523,13 +697,31 @@ internal static class AiFields
         {
             Help = "The unit explodes (no XP, no loot) as soon as it enters this state: a fuse."
         };
+        yield return new FieldSpec("blastKills", "Blast destroys", FieldKind.UnitTree)
+        {
+            OnChanged = (_, _, _) => { },
+            Help = "The blast also destroys every unit of this name whose center is within Blast radius (no XP, no loot). Kai's Hydrosphere dies this way, by a Timed Bomb led next to it. Empty = it destroys nothing else. Gray while Blows up when it starts is off.",
+            EnabledWhen = data => Json.Bool(data, "selfDestruct")
+        };
+        yield return Number("blastRadius", "Blast radius", 0, 0, 200, 0.5, "How far from the unit's center the blast reaches. Gray while Blast destroys is empty.",
+            data => Json.Bool(data, "selfDestruct") && Json.Str(data, "blastKills").Length > 0);
+        yield return new FieldSpec("noDeathGuns", "Blows up without its death guns", FieldKind.Bool)
+        {
+            Help = "On = this blast fires none of the Guns fired on death and leaves none of the units of When it dies: only the explosion. Kai's spear missile that hits an orb blows up this way, without the spiral of bullets it fires at the end of its run. Gray while Blows up when it starts is off.",
+            EnabledWhen = data => Json.Bool(data, "selfDestruct")
+        };
         yield return new FieldSpec("despawn", "Leaves the game when it starts", FieldKind.Bool)
         {
-            Help = "The unit vanishes as soon as it enters this state: no explosion, no XP, no loot, no wreck. For a unit that flew off the map."
+            Help = "The unit vanishes as soon as it enters this state, before it shoots: no explosion, no XP, no loot, no wreck. Its death guns do not fire and it leaves nothing behind; a leader takes its formation with it, and in a dungeon it does not count as a kill. For a unit that flew off the map, or Kai's small bubbles at the end of their chase."
         };
         yield return new FieldSpec("despawnSummons", "Its summons vanish", FieldKind.Bool)
         {
-            Help = "When the state starts, every unit this one summoned and that is still alive disappears: no explosion, no XP, no loot. Summons of this same state come after. The Slave Driver sends its workers away this way before it runs."
+            Help = "When the state starts, every unit this one summoned (in any state) and that is still alive disappears, shielded or not: no explosion, no XP, no loot, and their death guns do not fire. Summons of this same state come after, and the ones that went do not count for its limits. The Slave Driver sends its workers away this way before it runs, and Kai clears its field when its Hydrosphere breaks."
+        };
+        yield return FieldSpec.Header("While it lasts");
+        yield return new FieldSpec("lockTarget", "Lock on one player", FieldKind.Bool)
+        {
+            Help = "On = while this state lasts the unit stays on one player, even when another one comes closer. It is the player who made the state start: a transition into this state tries every live player, the nearest first, and the same player has to meet all its player conditions (closer than, facing). Use both conditions together for a detection cone. When that player falls or leaves, a transition with Has a player set to not fires; without one the unit locks on the nearest player. Off = the unit always looks at the nearest player."
         };
         yield return Number("heal", "Health given back (0-1)", 0, 0, 1, 0.05,
             "Health the unit gets back when the state starts, as a fraction of its maximum: 1 is all of it, 0 none.");
@@ -593,10 +785,10 @@ internal static class AiFields
             EnabledWhen = data => Json.Str(data, "type") == "timeInState"
         };
         yield return new FieldSpec("not", "Not (the opposite)", FieldKind.Bool) { Help = "The condition is true when it is NOT met." };
-        yield return new FieldSpec("state", "Summoner's state", FieldKind.Text)
+        yield return new FieldSpec("state", "State it is about", FieldKind.Text)
         {
-            Help = "summonerInState only: the name of the state of the summoner's AI this condition waits for (the Bomb Kitten's bombs wait for its state \"aim\").",
-            EnabledWhen = data => Json.Str(data, "type") == "summonerInState"
+            Help = "summonerInState: the name of the state of the summoner's AI this condition waits for (the Bomb Kitten's bombs wait for its state \"aim\"). visited: the state of this AI that must have started before (Kai's breakpoints use \"not\" with it). Gray for every other condition.",
+            EnabledWhen = data => Json.Str(data, "type") is "summonerInState" or "visited"
         };
         yield return new FieldSpec("signal", "Signal", FieldKind.Text)
         {
@@ -605,8 +797,8 @@ internal static class AiFields
         };
         yield return new FieldSpec("unit", "Count only this unit", FieldKind.Text)
         {
-            Help = "summonsAtMost and siblingsAtMost: count summons of this unit name. Empty = every unit. Gray for every other condition.",
-            EnabledWhen = data => Json.Str(data, "type") is "summonsAtMost" or "siblingsAtMost"
+            Help = "summonsAtMost, siblingsAtMost and siblingWithin: only summons of this unit name. Empty = every unit. Gray for every other condition.",
+            EnabledWhen = data => Json.Str(data, "type") is "summonsAtMost" or "siblingsAtMost" or "siblingWithin"
         };
         yield return new FieldSpec("role", "Count only this role", FieldKind.Text)
         {
@@ -644,6 +836,8 @@ internal static class AiFields
     private static bool StepsCustom(JsonObject data) =>
         ModeOf(data) == "steps" && ShapeOf(data).Equals("custom", StringComparison.OrdinalIgnoreCase);
 
+    private static bool OrbitLocked(JsonObject data) => ModeOf(data) == "orbit" && Json.Bool(Json.ObjOrNull(data, "move"), "lock");
+
     // Spin is the orbit direction, and the way a shape turns. Grid picks the side itself.
     private static bool StepsOrOrbitSpin(JsonObject data)
     {
@@ -667,14 +861,17 @@ internal static class AiFields
     private static bool ConditionReadsValue(JsonObject data)
     {
         string type = Json.Str(data, "type");
-        return type is not ("always" or "hasTarget" or "summonerInState" or "summonerDead" or "hitInState" or "signaled" or "routeDone");
+        return type is not ("always" or "hasTarget" or "summonerInState" or "summonerDead" or "hitInState" or "signaled" or "visited" or "routeDone");
     }
 
     // The weapon fields are read only while the unit shoots ("enabled" is on when it is missing, as in the file reader).
     private static bool FireOn(JsonObject data) => Json.Bool(Json.ObjOrNull(data, "fire"), "enabled", true);
 
     // Always shoots ignores the range: the field that sets when a shot starts goes gray.
-    private static bool RangeUsed(JsonObject data) => FireOn(data) && !Json.Bool(Json.ObjOrNull(data, "fire"), "always");
+    private static bool BurstUsed(JsonObject data) => FireOn(data) && Json.Int(Json.ObjOrNull(data, "fire"), "burst") > 0;
+
+    private static bool RangeUsed(JsonObject data) => FireOn(data) &&
+        (!Json.Bool(Json.ObjOrNull(data, "fire"), "always") || Json.Ints(Json.ObjOrNull(data, "fire")?["tracerGuns"]).Any());
 
     // The length of a turn is only read while the guns take turns.
     private static bool TurnsOn(JsonObject data) => FireOn(data) && Json.Bool(Json.ObjOrNull(data, "fire"), "oneAtATime");
@@ -841,10 +1038,19 @@ internal static class AiFields
         line["every"] = Json.Num(line, "every");
         if (Json.Bool(line, "keepTimer")) line["keepTimer"] = true;
         else line.Remove("keepTimer");
+        string timer = Json.Str(line, "timer").Trim();
+        if (timer.Length > 0) line["timer"] = timer;
+        else line.Remove("timer");
+        if (Json.Num(line, "delay") > 0) line["delay"] = Json.Num(line, "delay");
+        else line.Remove("delay");
+        if (Json.Bool(line, "afterGone")) line["afterGone"] = true;
+        else line.Remove("afterGone");
         line["max"] = Json.Int(line, "max");
         line["distance"] = Json.Num(line, "distance", 5);
         string facing = Json.Str(line, "facing").Trim().ToLowerInvariant();
         line["angle"] = Json.Num(line, "angle");
+        if (Json.Num(line, "gap") > 0) line["gap"] = Json.Num(line, "gap");
+        else line.Remove("gap");
         line["facing"] = AiSummonEntry.IsFacing(facing) ? facing : "";
         line["turn"] = Json.Num(line, "turn");
     }
@@ -922,7 +1128,10 @@ internal static class AiFields
                (to.Length > 0 ? "   " + L.F("lands at {0}", to) : "") +
                (role.Length > 0 ? "   " + L.T("role") + " " + role : "") +
                (corner ? "   " + L.T("at each corner") : "") +
-               (!corner && Json.Bool(line, "keepTimer") ? "   " + L.T("keeps its timer") : "");
+               (corner ? "" : Json.Str(line, "timer").Length > 0 ? "   " + L.F("shared timer {0}", Json.Str(line, "timer"))
+                   : Json.Bool(line, "keepTimer") ? "   " + L.T("keeps its timer") : "") +
+               (!corner && Json.Num(line, "delay") > 0 ? "   " + L.F("first after {0}s", Json.Num(line, "delay")) : "") +
+               (!corner && Json.Bool(line, "afterGone") ? "   " + L.T("again after the last is gone") : "");
     }
 
     // ------------------------------------------------------------------ section summaries
@@ -944,6 +1153,9 @@ internal static class AiFields
         if (Json.Str(state, "bark").Length > 0) parts.Add(L.T("speech"));
         if (Json.Str(state, "emote").Length > 0) parts.Add(L.F("icon {0}", Json.Str(state, "emote")));
         if (Json.Bool(state, "selfDestruct")) parts.Add(L.T("blows up"));
+        if (Json.Bool(state, "selfDestruct") && Json.Str(state, "blastKills").Length > 0) parts.Add(L.F("blast destroys {0}", Json.Str(state, "blastKills")));
+        if (Json.Bool(state, "selfDestruct") && Json.Bool(state, "noDeathGuns")) parts.Add(L.T("no death guns"));
+        if (Json.Bool(state, "lockTarget")) parts.Add(L.T("locks on one player"));
         if (Json.Bool(state, "despawn")) parts.Add(L.T("leaves"));
         if (Json.Bool(state, "despawnSummons")) parts.Add(L.T("summons vanish"));
         if (Json.Num(state, "heal") > 0) parts.Add(L.F("heals {0}", Json.Num(state, "heal").ToString("0.##", CultureInfo.InvariantCulture)));
@@ -973,6 +1185,12 @@ internal static class AiFields
         if (Json.Bool(fire, "sweep")) parts.Add(L.T("sweep"));
         if (fire != null && fire["rateMult"] != null && Math.Abs(Json.Num(fire, "rateMult", 1) - 1) > 1e-6)
             parts.Add(L.F("rate x{0}", Json.Num(fire, "rateMult", 1).ToString("0.##", CultureInfo.InvariantCulture)));
+        if (Json.Bool(fire, "reload")) parts.Add(L.T("reloads on start"));
+        List<int> dots = Json.Ints(fire?["tracerGuns"]).ToList();
+        if (dots.Count > 0) parts.Add(L.F("dots from {0}", string.Join(" ", dots.Select(g => "#" + g))));
+        List<int> plain = Json.Ints(fire?["harmlessGuns"]).ToList();
+        if (plain.Count > 0) parts.Add(L.F("harmless shots from {0}", string.Join(" ", plain.Select(g => "#" + g))));
+        if (Json.Int(fire, "burst") > 0) parts.Add(L.F("bursts of {0}", Json.Int(fire, "burst")));
         if (Json.Num(Json.ObjOrNull(values, "contact"), "explodeRadius") > 0) parts.Add(L.T("explodes on contact"));
         return string.Join(" · ", parts);
     }
@@ -997,6 +1215,9 @@ internal static class AiFields
     {
         var parts = new List<string>();
         if (Json.Str(state, "effect").Length > 0) parts.Add(L.F("effect {0}", Json.Str(state, "effect")));
+        else if (Json.Bool(state, "clearEffect")) parts.Add(L.T("takes the effect off"));
+        if (Json.Str(state, "effect2").Length > 0) parts.Add(L.F("second effect {0}", Json.Str(state, "effect2")));
+        if (Json.Str(state, "warning").Length > 0) parts.Add(L.F("warning {0}", Json.Str(state, "warning")));
         if (Json.Str(state, "homing").Length > 0) parts.Add(L.F("homing {0}", Json.Str(state, "homing")));
         if (Json.Str(state, "trail").Length > 0) parts.Add(L.F("engine trail {0}", Json.Str(state, "trail")));
         return parts.Count == 0 ? L.T("keeps its look") : string.Join(" · ", parts);
@@ -1067,7 +1288,7 @@ internal static class AiFields
         AiOption? option = AiCatalog.ConditionTypes.FirstOrDefault(o => o.Id == type);
         string label = option == null ? type : L.T(option.Label);
         string text = label;
-        if (type == "summonerInState")
+        if (type is "summonerInState" or "visited")
         {
             string wanted = Json.Str(condition, "state").Trim();
             text += " " + (wanted.Length == 0 ? "?" : "\"" + wanted + "\"");

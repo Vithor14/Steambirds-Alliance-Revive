@@ -99,6 +99,23 @@ public static partial class Enemies
         return enemy.Behavior == "fixed" && (enemy.Ai == null || enemy.Ai.Out.UseBuiltin);
     }
 
+    // A state with fire.reload just started: the guns it fires start over, as when the unit wakes (TickMounts): empty, and ready after
+    // the syncOffset of a mount that follows another (0 for the others). The launcher's simulator does the same (AiSimUnit.ReloadGuns).
+    private static void ReloadStateGuns(Enemy enemy, AiOutput o, double now)
+    {
+        SteambirdsAi.MountSyncPlan? plan = SyncPlanOf(enemy);
+        for (int i = 0; i < enemy.Guns.Count; i++)
+        {
+            GunState gun = enemy.Guns[i];
+            int index = gun.Model.Index;
+            bool fires = o.Guns.Length > 0 ? Array.IndexOf(o.Guns, index) >= 0 : enemy.ActiveGuns.Count == 0 || enemy.ActiveGuns.Contains(index);
+            if (!fires) continue;
+            gun.Ammo = 0;
+            gun.NextShot = now;
+            gun.ReloadUntil = now + (plan != null && i < plan.Offset.Length ? plan.Offset[i] : 0f);
+        }
+    }
+
     // A gun mount may shoot now: the active AI state decides; without one, the guns of the type.
     private static bool GunAllowed(Enemy enemy, int index)
     {
@@ -128,10 +145,14 @@ public static partial class Enemies
             float db = Math.Max(0f, Math.Max(room.MinB - b, b - room.MaxB));
             roomOutside = MathF.Sqrt(da * da + db * db) * Ground.CellSize;
         }
+        // outsideArena: the room's edge with a room, else the arena square (the same limit Think holds other units in).
+        float arenaLimit = Math.Max(5f, config.Arena.Limit);
+        float arenaOutside = enemy.Area.HasValue ? roomOutside
+            : Math.Max(Math.Abs(enemy.X - config.Arena.CenterX), Math.Abs(enemy.Y - config.Arena.CenterY)) - arenaLimit;
         Enemy? drill = ai.Brain.NeedsPace ? DrillOf(inst) : null;
         var sense = new AiSense
         {
-            HasRoom = enemy.Area.HasValue, RoomX = roomX, RoomY = roomY, RoomOutside = roomOutside,
+            HasRoom = enemy.Area.HasValue, RoomX = roomX, RoomY = roomY, RoomOutside = roomOutside, ArenaOutside = arenaOutside,
             HasPace = drill != null, PaceSpeed = drill?.Vel ?? 0f,
             RouteDone = enemy.RouteDone,
             X = enemy.X, Y = enemy.Y, Rot = enemy.Rot, Vel = enemy.Vel,
@@ -140,6 +161,7 @@ public static partial class Enemies
             HealthFraction = enemy.MaxHp > 0f ? enemy.Health / enemy.MaxHp : 1f,
             HasTarget = validTarget,
             TargetX = inst.PlayerX, TargetY = inst.PlayerY, TargetVX = inst.PlayerVX, TargetVY = inst.PlayerVY,
+            TargetKey = inst.FocusPeer, Players = ai.Brain.LocksTarget ? PlayersInSight(inst) : null,
             HasLeader = enemy.Leader != null && inst.Enemies.ContainsKey(enemy.Leader.ShortId),
             LeaderX = enemy.Leader?.X ?? 0f, LeaderY = enemy.Leader?.Y ?? 0f,
             Now = now, Dt = dt, LastHitAt = enemy.LastDamagedAt, LastHealedAt = enemy.LastHealedAt,
@@ -148,12 +170,15 @@ public static partial class Enemies
             HasSummoner = enemy.Summoner != null && inst.Enemies.ContainsKey(enemy.Summoner.ShortId),
             SummonerX = enemy.Summoner?.X ?? 0f, SummonerY = enemy.Summoner?.Y ?? 0f, SummonerRot = enemy.Summoner?.Rot ?? 0f,
             CountSiblings = name => CountSiblings(inst, enemy, name),
+            SiblingDistance = name => SiblingDistance(inst, enemy, name),
             SummonerState = enemy.Summoner != null && inst.Enemies.ContainsKey(enemy.Summoner.ShortId) ? enemy.Summoner.Ai?.State.Id ?? "" : "",
             SummonerDied = SummonerIsGone(inst, enemy),
             HasSpot = enemy.HasSpot, SpotX = enemy.SpotX, SpotY = enemy.SpotY,
             Signals = enemy.Signals
         };
         AiOutput o = ai.Step(sense);
+        // A state that just locked on a player: the rest of this tick (its guns) looks at that one.
+        if (inst.Members.Count >= 2) FocusLocked(inst, enemy);
 
         if (o.Entered)
         {
@@ -163,29 +188,45 @@ public static partial class Enemies
             foreach (AiCompiledState entered in o.EnteredStates)
             {
                 if (entered.Message.Length > 0) Warn(inst, entered.Message);
-                if (entered.Bark.Length > 0) Speak(inst, enemy, entered.Bark);
+                if (entered.Bark.Length > 0)
+                {
+                    Enemy? speaker = entered.BarkBy.Length == 0 ? enemy : SiblingOfType(inst, enemy, entered.BarkBy);
+                    if (speaker != null) Speak(inst, speaker, entered.Bark);
+                }
                 if (entered.Emote.Length > 0) ShowEmote(inst, enemy, entered.Emote);
                 if (entered.Homing.HasValue) enemy.Homing = entered.Homing.Value;
                 // Before the summons of this tick are made (below), so a state can send its old escort away and call a new one.
-                if (entered.DespawnSummons) DespawnSummons(inst, enemy, now, log);
+                if (entered.DespawnSummons) DoomSummons(inst, enemy);
                 if (entered.Heal > 0f && enemy.MaxHp > 0f)
                 {
                     enemy.LastHealedAt = now;
                     enemy.Health = Math.Min(enemy.MaxHp, enemy.Health + enemy.MaxHp * entered.Heal);
                     enemy.HealthChanged = true;
                 }
-                if (entered.Effect.Length > 0)
+                if (entered.Effect2.Length > 0 || entered.ClearEffect)
                 {
-                    // A new look from this state on (it stays until another state changes it; a shield shows its own meanwhile).
-                    enemy.BaseEffect = entered.Effect.Equals("none", StringComparison.OrdinalIgnoreCase)
+                    short second = entered.Effect2.Length > 0 ? MonoHash.StatefulEffectId(entered.Effect2) : (short)0;
+                    if (second != enemy.EffectId2)
+                    {
+                        enemy.EffectId2 = second;
+                        enemy.Effect2Changed = true;
+                    }
+                }
+                if (entered.Effect.Length > 0 || entered.ClearEffect)
+                {
+                    // A new look from this state on (it stays until another state changes it; a shield shows its own meanwhile, when it has one).
+                    // "none" (or clearEffect) takes the look away.
+                    enemy.BaseEffect = entered.Effect.Length == 0 || entered.Effect.Equals("none", StringComparison.OrdinalIgnoreCase)
                         ? (short)0 : MonoHash.StatefulEffectId(entered.Effect);
-                    if (now >= enemy.ShieldUntil && enemy.EffectId != enemy.BaseEffect)
+                    bool bareShield = o.ShieldOn && o.ShieldEffect.Length == 0;
+                    if ((now >= enemy.ShieldUntil || bareShield) && enemy.EffectId != enemy.BaseEffect)
                     {
                         enemy.EffectId = enemy.BaseEffect;
                         enemy.EffectChanged = true;
                     }
                 }
             }
+            if (o.ReloadGuns) ReloadStateGuns(enemy, o, now);
         }
 
         // Shield: renewed every tick while the state asks for it; UpdateInstance puts the normal look back when it stops.
@@ -221,6 +262,8 @@ public static partial class Enemies
             return o;
         }
 
+        if (o.Warning.Length > 0) SendInstantEffect(inst, enemy, o.Warning);
+        if (o.LoopEffect.Length > 0) SendInstantEffect(inst, enemy, o.LoopEffect, ai.Brain.LoopEffectX, ai.Brain.LoopEffectY);
         foreach (AiSummonOrder order in o.Summons) SummonUnits(inst, enemy, order, now, log);
         return o;
     }
@@ -278,6 +321,25 @@ public static partial class Enemies
             alive++;
         }
         return alive;
+    }
+
+    // "barkBy": a live summon of the same summoner, of that type.
+    private static Enemy? SiblingOfType(Instance inst, Enemy enemy, string unit) => enemy.Summoner == null ? null :
+        inst.Enemies.Values.FirstOrDefault(other => !ReferenceEquals(other, enemy) && ReferenceEquals(other.Summoner, enemy.Summoner) &&
+            other.SummonUnit.Equals(unit, StringComparison.OrdinalIgnoreCase));
+
+    // siblingWithin: the nearest other live summon of the same summoner (of that type), not one gone down. float.MaxValue: none.
+    private static float SiblingDistance(Instance inst, Enemy enemy, string unit)
+    {
+        if (enemy.Summoner == null) return float.MaxValue;
+        float best = float.MaxValue;
+        foreach (Enemy other in inst.Enemies.Values)
+        {
+            if (ReferenceEquals(other, enemy) || !ReferenceEquals(other.Summoner, enemy.Summoner) || other.Downed || other.DiesAt >= 0) continue;
+            if (unit.Length > 0 && !other.SummonUnit.Equals(unit, StringComparison.OrdinalIgnoreCase)) continue;
+            best = Math.Min(best, Distance(enemy.X, enemy.Y, other.X, other.Y));
+        }
+        return best;
     }
 
     // The one AI in ai\brains\world whose units list names this template (the Ambassador for ufo, the Inquisitor for
@@ -370,6 +432,33 @@ public static partial class Enemies
         return type;
     }
 
+    // /enemy can also name a game unit (clockboss): it runs the AI made for it, chosen as in the open world (the leader AI
+    // of the formation bound to the unit, else the one AI in brains\world that lists it). Null when the unit is not in
+    // the catalog or no AI is made for it. When the unit is that AI's first unit, the type is the AI's own (same as /enemy <ai id>).
+    internal static EnemyType? TypeFromUnit(string unitName, out string key)
+    {
+        key = "";
+        UnitSummary? unit = FindUnit(unitName.Trim());
+        if (unit == null || unit.Wall || unit.Player) return null;
+        string? aiId = Formations.DefaultAi(unit.Name) ?? WorldAiMadeFor(unit.Name);
+        if (string.IsNullOrWhiteSpace(aiId) || !aiLibrary.BrainFiles.TryGetValue(aiId, out AiBrainFile? file)) return null;
+        string first = file.Units?.FirstOrDefault(u => !string.IsNullOrWhiteSpace(u))?.Trim() ?? "";
+        if (first.Equals(unit.Name, StringComparison.OrdinalIgnoreCase)) return TypeFromAi(aiId, out key);
+
+        key = "unit:" + unit.Name;
+        EnemyType? known = GetEnemyType(key);
+        if (known != null) return known;
+        RegisterDefaultType(key, new EnemyType
+        {
+            Name = unit.Name,
+            Template = unit.Name,
+            Ai = aiId,
+            Boss = unit.Boss,
+            DeathUnit = FindUnit(unit.Name + "DEATH") != null ? unit.Name + "DEATH" : ""
+        });
+        return GetEnemyType(key);
+    }
+
     private static AiBrain? BrainForCommand(string reference)
     {
         string id = AiCatalog.IdOfReference(reference);
@@ -401,7 +490,7 @@ public static partial class Enemies
     private static bool LifetimeOver(Enemy enemy, double now)
     {
         float life = enemy.Ai?.Brain.DurationSeconds ?? 0f;
-        if (life <= 0f || enemy.Asleep || enemy.Wreck || now < enemy.ActiveAt) return false;
+        if (life <= 0f || enemy.Downed || enemy.Asleep || enemy.Wreck || now < enemy.ActiveAt) return false;
         if (enemy.LifeStartedAt < 0) enemy.LifeStartedAt = now;
         return now >= enemy.LifeStartedAt + life;
     }
@@ -513,6 +602,7 @@ public static partial class Enemies
                     log("ENEMY", "the AI of '" + enemy.TypeKey + "' throws to '" + order.To + "', which is not a point of its formation");
             }
             fresh.Summoner = fromDeath ? null : enemy;
+            fresh.FromBoss |= enemy.FromBoss || enemy.IsBoss;
             fresh.SummonUnit = typeName;
             fresh.SummonRole = order.Role ?? "";
             fresh.RingSlot = slot;
@@ -572,15 +662,8 @@ public static partial class Enemies
         }
         if (SummonAtPoint(enemy, place, out x, out y)) return;
         float distance = order.Distance <= 0f ? 5f : order.Distance;
-        float step = count <= 1 ? 0f : (index - (count - 1) * 0.5f) * 40f;
-        float facing = place switch
-        {
-            "front" => enemy.Rot + step,
-            "left" => enemy.Rot - 90f + step,
-            "right" => enemy.Rot + 90f + step,
-            _ => enemy.Rot + 180f + step
-        };
-        float rad = facing * Rad;
+        // The same fan as the simulator's (AiSim.SummonPoint).
+        float rad = AiSummonEntry.SideAngle(place, enemy.Rot, index, count, order.Gap) * Rad;
         x = enemy.X + MathF.Sin(rad) * distance;
         y = enemy.Y + MathF.Cos(rad) * distance;
     }
@@ -594,6 +677,7 @@ public static partial class Enemies
         List<Enemy>? doomed = null;
         foreach (Enemy enemy in inst.Enemies.Values)
         {
+            if (enemy.DiesAt >= 0) continue;   // dying already (its death guns)
             Enemy? summoner = enemy.Summoner;
             if (summoner?.Ai == null || !summoner.Ai.Brain.KillSummonsOnDeath || enemy.Wreck)
             {
@@ -616,14 +700,50 @@ public static partial class Enemies
         log("ENEMY", inst.Role + " " + doomed.Count + " summon(s) of " + Describe(doomed[0].Summoner!) + " died with their summoner");
     }
 
-    // A state with "despawnSummons": what the unit summoned and is still in the room vanishes (no explosion, no XP, no loot,
-    // and no death summons of theirs).
-    private static void DespawnSummons(Instance inst, Enemy enemy, double now, Action<string, string>? log)
+    // A state with "despawnSummons" started: everything the unit has summoned so far goes away. Only marked here, before the state's own
+    // summons are made: the caller is going through the room's units. KillDoomed takes them at the end of the same tick.
+    private static void DoomSummons(Instance inst, Enemy summoner)
     {
-        List<Enemy> mine = inst.Enemies.Values.Where(e => ReferenceEquals(e.Summoner, enemy) && !e.Wreck).ToList();
-        if (mine.Count == 0) return;
-        Remove(inst, mine, ReasonVanished, ResultNone, now);
-        log?.Invoke("ENEMY", inst.Role + " " + mine.Count + " summon(s) of " + Describe(enemy) + " vanished");
+        foreach (Enemy other in inst.Enemies.Values)
+        {
+            if (!ReferenceEquals(other.Summoner, summoner) || other.Wreck) continue;   // one still firing its death guns goes too
+            other.Doomed = true;
+            other.RingSlot = -1;   // its place on a ring is free for the units the state summons
+        }
+    }
+
+    // The marked units go away without a sound: no explosion, no XP, no loot, no death guns and no death summons. A phase change can take
+    // ten units at once, and that many explosions and bullet rings cost the players their frame rate (Kai's Timed Bombs). A unit whose AI
+    // has "explodeOnDespawn" blows up instead, still with no XP, no loot, no death guns and no death summons (Kai's spear missiles).
+    private static void KillDoomed(Instance inst, double now, Action<string, string> log)
+    {
+        List<Enemy>? doomed = null;
+        List<Enemy>? blown = null;
+        foreach (Enemy enemy in inst.Enemies.Values)
+        {
+            if (!enemy.Doomed) continue;
+            enemy.Doomed = false;
+            if (enemy.Ai?.Brain.ExplodeOnDespawn == true && enemy.DiesAt < 0)
+            {
+                enemy.NoDeathGuns = true;
+                (blown ??= new List<Enemy>()).Add(enemy);
+            }
+            else (doomed ??= new List<Enemy>()).Add(enemy);
+        }
+        if (doomed == null && blown == null) return;
+        if (inst.SelfDestructed.Count > 500) inst.SelfDestructed.Clear();
+        if (doomed != null)
+        {
+            foreach (Enemy enemy in doomed) inst.SelfDestructed.Add(enemy.ShortId);
+            Remove(inst, doomed, ReasonVanished, ResultNone, now);
+            log("ENEMY", inst.Role + " " + doomed.Count + " unit(s) vanished with an AI state, " + Describe(doomed[0]) + " first");
+        }
+        if (blown != null)
+        {
+            foreach (Enemy enemy in blown) inst.SelfDestructed.Add(enemy.ShortId);
+            Remove(inst, blown, ReasonDestroyedByDamage, ResultDamage, now);
+            log("ENEMY", inst.Role + " " + blown.Count + " unit(s) blew up with an AI state of their summoner (explodeOnDespawn), " + Describe(blown[0]) + " first");
+        }
     }
 
     // Open world: what a unit summoned stays behind when it dies or is unloaded, and no site keeps track of it. Once its

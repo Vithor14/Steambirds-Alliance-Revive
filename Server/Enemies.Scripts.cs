@@ -90,6 +90,22 @@ public static partial class Enemies
         }
     }
 
+    // A unit a map script or a dungeon made for another one (both by shortId): when that one is a boss, or a boss's minion, so is this
+    // one for the loot (Enemy.FromBoss).
+    public static void SetMaker(NetConnection connection, int unitId, int makerId)
+    {
+        lock (Game.Lock)
+        {
+            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return;
+            if (!inst.Enemies.TryGetValue(unitId, out Enemy? unit) || !inst.Enemies.TryGetValue(makerId, out Enemy? maker) || unit == maker) return;
+            if (!(maker.FromBoss || maker.IsBoss)) return;
+            unit.FromBoss = true;
+            // Its formation was born with it, before the maker was known: its pieces are the maker's minions too.
+            if (unit.Formation != null && ReferenceEquals(unit.Formation.Leader, unit))
+                foreach (Enemy part in unit.Formation.Parts) part.FromBoss = true;
+        }
+    }
+
     // How many of these short ids are still alive in the player's instance.
     public static int CountAlive(NetConnection connection, IReadOnlyList<int> ids)
     {

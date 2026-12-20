@@ -955,12 +955,13 @@ internal sealed partial class AiSimView : Panel
                 TextRenderer.DrawText(g, L.T("behavior") + ": " + sim.Last.State.BehaviorId, Font, new Point(10, y), p.Muted);
                 y += 18;
             }
-            if (sim.Shielded || sim.TotalSummoned > 0 || sim.VisualEffect.Length > 0 || sim.Homing || sim.Main.Trail.Length > 0)
+            if (sim.Shielded || sim.TotalSummoned > 0 || sim.VisualEffect.Length > 0 || sim.VisualEffect2.Length > 0 || sim.Homing || sim.Main.Trail.Length > 0)
             {
                 string extra = (sim.Shielded ? L.T("shield up") + "   " : "") +
                     (sim.TotalSummoned > 0 ? L.F("summons alive {0}/{1}", sim.MinionsAlive, sim.TotalSummoned) + "   " : "") +
                     (sim.VisualEffect.Length > 0 ? L.T("effect") + ": " + sim.VisualEffect + "   " : "") +
                     (sim.Main.Trail.Length > 0 ? L.F("engine trail {0}", sim.Main.Trail) + "   " : "") +
+                    (sim.VisualEffect2.Length > 0 ? L.F("second effect {0}", sim.VisualEffect2) + "   " : "") +
                     (sim.Homing ? L.T("homing bullets") : "");
                 TextRenderer.DrawText(g, extra.TrimEnd(), Font, new Point(10, y), p.Warn);
                 y += 18;
@@ -992,9 +993,10 @@ internal sealed partial class AiSimView : Panel
         private void DrawGunList(Graphics g, Theme.Palette p, int y)
         {
             AiOutput? o = view.sim.Last;
-            foreach (AiGunStats gun in view.sim.Unit.Guns.Where(x => x.Damage > 0f))
+            // A gun with no damage only shows while the state fires it (fire.tracerGuns as a line of dots, fire.harmlessGuns as plain shots).
+            foreach (AiGunStats gun in view.sim.Unit.Guns.Where(x => x.Damage > 0f || o != null && o.FireEnabled && (o.IsTracer(x.Index) || o.IsHarmless(x.Index))))
             {
-                bool allowed = o != null && o.FireEnabled && (o.Guns.Length == 0 || Array.IndexOf(o.Guns, gun.Index) >= 0);
+                bool allowed = o != null && o.FireEnabled && (o.Guns.Length == 0 || o.IsTracer(gun.Index) || o.IsHarmless(gun.Index) || Array.IndexOf(o.Guns, gun.Index) >= 0);
                 using (var dot = new SolidBrush(GunColor(gun.Index, allowed ? 255 : 90))) g.FillEllipse(dot, 12, y + 4, 9, 9);
                 // With the game's art the bullet the gun shoots sits next to its color (the color of its range).
                 int text = view.showArt && view.shots.DrawIcon(g, gun, new Rectangle(24, y, 16, 16), allowed) ? 43 : 26;

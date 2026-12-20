@@ -89,7 +89,7 @@ Built in 0.6.0 (`Server\Admin\`, details in `docs/admin-tools.md`). They follow 
 | --- | --- |
 | `/admin` | Lists these commands |
 | `/debug` | Shows your plane's debug settings and the names. `/debug NAME VALUE` sets one (`damage`, `damageReceivedMultiplier`, `speed`, `steam`, `turnRate`, `health`, `epic`...; the switches `spawning`, `enemyMovement`, `debugInfo` take `on`/`off`). `/debug clear [NAME]` takes them off, `/debug latency on\|off` |
-| `/god [off]` | Nothing hurts you (`damageReceivedMultiplier` 0) |
+| `/god [effects\|off]` | Nothing hurts you (`damageReceivedMultiplier` 0), and the game also ignores every status effect (slow, frost, burn, jam...). `effects`: no damage either, but the status effects work on you |
 | `/sound NAME` (or `/sound N`) | Plays a sound of the game's audio bank for you; `/sound` lists the known names |
 | `/soundall NAME` | Same, for everybody on this server (host) |
 | `/screenshot [PLAYER]` | The game takes a picture and uploads it to the server (`client-uploads\screenshot....jpg`); of another player: host |
@@ -159,7 +159,7 @@ Open world server (port 1114, terrain `Basic`, settings in `world.json`). The Ne
 | `/world` | anywhere | Goes to the open world (builds the map if nobody is in it) |
 | `/worldinfo` | anywhere | Seed, players, spawn sites with enemies, enemy density and enemies per player, your position, region and elevation, the carriers and the event bosses alive |
 | `/carrier [NAME]` | in the world | Puts a dungeon carrier of an open dungeon next to you (to test; with no name, the first open dungeon without one). A dungeon never has two carriers |
-| `/eventboss [UNIT]` | in the world, host's PC | Calls an event boss of `eventBossList` now (to test; with no unit, a random one), ignoring the chance and the events it needs |
+| `/eventboss [UNIT]` | in the world, host's PC | Calls an event boss of `eventBossList` now (to test; with no unit, a random one), ignoring the chance and the events it needs. When no fitting zone is near the players it appears in any fitting zone of the world. Your quest pointer turns to it at once, whatever your active quest, so the squad leader can teleport to it (the client's teleport to the quest target) |
 | `/events` | anywhere | The scheduled events running now and the next four (UTC) |
 
 The way back is the menu's "Return to Rebel City" (or `/leave`).
@@ -186,7 +186,7 @@ Work on any server.
 | `/wave N` | Jumps to wave N of the `enemies.json` encounter |
 | `/next` | Calls the next wave |
 | `/boss` | Calls the boss wave (inside a dungeon, `/boss` is the dungeon command) |
-| `/enemy TYPE [count]` | Creates enemies near you (up to 20). TYPE is a type of `enemies.json`, or an AI id: `/enemy ai_ambassador` and `/enemy ambassador` are the Ambassador (`ufo`); `/enemy ai_inquisitor` and `/enemy inquisitor_chase` are the hunter. A summon named like an AI file (the cats, the diplomat) uses that file too. A unit with a formation bound to it comes with it: `/enemy flakboss` is the Robo Bomber with its two Brother Bombers |
+| `/enemy TYPE [count]` | Creates enemies near you (up to 20). TYPE is a type of `enemies.json`, an AI id, or a game unit with an AI made for it: `/enemy ai_ambassador` and `/enemy ambassador` are the Ambassador (`ufo`); `/enemy ai_inquisitor` and `/enemy inquisitor_chase` are the hunter; `/enemy clockboss` and `/enemy time_ghost_ai` are the Time Ghost. A unit name runs the leader AI of the formation bound to it, else the one AI in `ai\brains\world` that lists it (a unit with no AI made for it: use `/spawn`). A summon named like an AI file (the cats, the diplomat) uses that file too. A unit with a formation bound to it comes with it: `/enemy flakboss` is the Robo Bomber with its two Brother Bombers |
 | `/spawn TEMPLATE [count]` | Creates any unit of the game by its template name (up to 20) |
 | `/conversation ID` | Starts one of the game's 62 conversations (the dialogue box with a portrait and replies) for you. With no id, lists them |
 | `/clear` | Removes every enemy and stops the waves |
@@ -196,6 +196,7 @@ Work on any server.
 | `/catalog [filter]` | Searches the game's armed units (up to 15 at a time) |
 | `/brains` | Lists the AI files the server loaded (`server\ai`) and the state of the enemies that use one. `/enemy` accepts those ids (see `/enemy`). Types in `enemies.json`: `ai_chaser`, `ai_bomber`, `ai_charger`, `ai_skirmisher`, `ai_sentry`, `ai_berserker` |
 | `/wreck UNIT [seconds] [effect\|none] [state]` | Spawns a still wreck of that unit in front of you (20 seconds and the default death effects when the extras are left out). A type with `deathUnit` leaves a wreck when it dies |
+| `/guntest UNIT [MOUNT] [seconds]` | With only UNIT, lists its gun mounts (index, name, fire mode, bullets per shot, burst, cooldown, speed, lifetime, damage). With MOUNT (index or name), puts that unit still in front of you, facing you and unhurtable, firing only that mount, again at most `seconds` (default 3) after each burst; mounts with no damage fire too. `/guntest off` (or `/clear`) removes it |
 
 ### Stores
 

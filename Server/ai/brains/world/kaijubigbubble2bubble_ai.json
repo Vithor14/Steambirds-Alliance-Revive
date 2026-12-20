@@ -1,0 +1,137 @@
+{
+  "format": 1,
+  "id": "kaijubigbubble2bubble_ai",
+  "name": "kaijubigbubble2bubble_ai",
+  "author": "Steambirds Revive",
+  "description": "An orb of Kai's upgraded Hydrosphere (from 50% health on). Kai's AI (kaiju_ai, state hydrosphere_plus) makes four in its center, facing northeast, southeast, southwest and northwest. Each one carries a pulsing blue circle (enemyShieldWaterZone_1) all its life and flies out the way it faces, 4 units per second for 2.25 seconds, to about 9.2 units from Kai, well inside Kai's blue ring of the frost (10.7) (out; until 16/12 it crept out at 2 for 5.4 seconds, to 11.1), and waits there (posted), always firing its red pulse and its frost (core2 and water). Until it is downed it shows the red target rings of the Timed Bomb (effect2 weakspot_stateful). When its health runs out it does not die (downedState): it cannot be hurt any more, loses the target rings (clearEffect, the blue circle set again), fires core and burst instead, and flies back to Kai's center in 1.5 seconds (returning); there, a tenth of a second before it vanishes (gone), it has the Shielded Sphere say \"Damage detected.\" (arriving, barkBy kaijubigbubble2). When all four are back, Kai's Hydrosphere goes and Kai can be hurt. One of Kai's spear missiles (kaijubigbubble2missile_ai) that touches it does the same: the blast of the missile downs it instead of destroying it. Reconstruction from a description of the fight: the original AI is not in the game files.",
+  "units": [
+    "kaijubigbubble2bubble"
+  ],
+  "firstShotDelay": 0,
+  "excludeFromRoomClear": true,
+  "downedState": "returning",
+  "initial": "out",
+  "states": [
+    {
+      "id": "out",
+      "effect": "enemyShieldWaterZone_1",
+      "move": {
+        "mode": "dash",
+        "facing": "",
+        "speed": 1,
+        "topSpeed": 4
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          1,
+          3
+        ]
+      },
+      "transitions": [
+        {
+          "to": "posted",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 2.25
+            }
+          ]
+        }
+      ],
+      "effect2": "weakspot_stateful"
+    },
+    {
+      "id": "posted",
+      "move": {
+        "mode": "hold",
+        "face": false
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          1,
+          3
+        ]
+      }
+    },
+    {
+      "id": "returning",
+      "shield": true,
+      "move": {
+        "mode": "orbit",
+        "around": "home",
+        "lock": true,
+        "distance": 1,
+        "closeSeconds": 1.5,
+        "speed": 1,
+        "topSpeed": 16
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "reload": true,
+        "guns": [
+          0,
+          2
+        ]
+      },
+      "transitions": [
+        {
+          "to": "arriving",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 1.5
+            }
+          ]
+        }
+      ],
+      "effect": "enemyShieldWaterZone_1",
+      "clearEffect": true
+    },
+    {
+      "id": "arriving",
+      "bark": "kaijubigbubble",
+      "barkBy": "kaijubigbubble2",
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": false
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          0,
+          2
+        ]
+      },
+      "transitions": [
+        {
+          "to": "gone",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 0.1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gone",
+      "despawn": true,
+      "shield": true,
+      "move": {
+        "mode": "hold",
+        "face": false
+      },
+      "fire": {
+        "enabled": false
+      }
+    }
+  ]
+}

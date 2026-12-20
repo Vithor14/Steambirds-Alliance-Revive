@@ -9,7 +9,7 @@ using UnityEngine;
 [BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", QuieterPlugin.Version)]
 public class QuieterPlugin : BaseUnityPlugin
 {
-    internal const string Version = "1.41.0";
+    internal const string Version = "1.42.0";
 
     private ConfigEntry<bool> hideDebug;
     private ConfigEntry<bool> playLocationMusic;
@@ -49,6 +49,7 @@ public class QuieterPlugin : BaseUnityPlugin
     //  - Kept as a short error log: a message the client could not read or refused (the game only sent those to its error tracker).
     //  - New: GifRecorder. The client's GIF recorder ships disabled on the Main Camera, and only the client can enable it (GifRecorder.cs).
     //    Every death is saved as a GIF with its details next to it, and a server on another PC that keeps death clips gets a copy (GifClips.cs).
+    // 1.42.0: the sparks a unit wears (grindSparks) are drawn at its engine, not 12 units off the flight plane (EngineSparks.cs).
     // 1.41.0: The Dig's mission panel uses the five goals of the older client, "Defend the Drill" (DigMissionQuest.cs).
     // 1.40.0: with the storage window open, a right-click moves an item to the other inventory, and the inventory scrap key
     // recycles junk in the storage instead of the plane cargo (StorageShortcuts.cs).
@@ -153,6 +154,7 @@ public class QuieterPlugin : BaseUnityPlugin
         NexusCombat.Apply(harmony, Logger);
         // An AI state's engine plume (darkSmoke). Off, the server's flag bit does nothing and the dash has no trail.
         DashTrail.Apply(harmony, Logger);
+        EngineSparks.Apply(harmony, Logger);
 
         // Without the music fix the game's own mixer throws every frame while the config or the terrain is missing.
         bool musicOn = playLocationMusic.Value && MusicFix.Apply(harmony, Logger);

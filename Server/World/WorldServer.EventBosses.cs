@@ -156,9 +156,21 @@ public static partial class WorldServer
             pool.Remove(pick);
             if (FindEventBossSpot(s, players, pick, settings, out x, out y, out region)) chosen = pick;
         }
+        // A boss the host asked for (/eventboss) comes even when no fitting zone is near the players: any fitting zone of the world will do.
+        bool far = false;
+        if ((region == null || chosen == null) && only != null)
+        {
+            foreach (WorldSettings.EventBossEntry entry in candidates)
+            {
+                if (!FindEventBossSpotAnywhere(s, entry, settings, out x, out y, out region)) continue;
+                chosen = entry;
+                far = true;
+                break;
+            }
+        }
         if (region == null || chosen == null)
         {
-            message = "no free spot in a fitting zone near the players";
+            message = only != null ? "no free spot in a fitting zone of the world" : "no free spot in a fitting zone near the players";
             return false;
         }
 
@@ -177,7 +189,7 @@ public static partial class WorldServer
         Enemies.SetAlwaysKnown(handle, id, settings.EventBossAlwaysVisible);
         // Every quest pointer looks again on the next tick, so it turns to the new boss at once.
         s.GuidanceNext.Clear();
-        message = bossName + " appeared in " + region.ZoneName + " at " + x.ToString("0") + ", " + y.ToString("0");
+        message = bossName + " appeared in " + region.ZoneName + " at " + x.ToString("0") + ", " + y.ToString("0") + (far ? " (no fitting zone near the players)" : "");
         log("WORLD", "[world] event boss " + message + (created > 0 ? " with " + created + " part(s)/minion(s)" : ""));
         Chat(s, EventBossText(chosen.AnnounceOnSpawn, "An event boss appeared in {zone}: {boss}.", bossName, region.ZoneName) + " " + Direction(x, y, players));
         return true;
@@ -197,6 +209,36 @@ public static partial class WorldServer
             float tx = px + (float)Math.Sin(angle) * distance;
             float ty = py + (float)Math.Cos(angle) * distance;
             if (MathF.Sqrt(tx * tx + ty * ty) > s.Radius - settings.EdgeMargin - 20f) continue;
+            if ((tx - settings.Spawn.X) * (tx - settings.Spawn.X) + (ty - settings.Spawn.Y) * (ty - settings.Spawn.Y) < safe * safe) continue;
+            if (!map.IsOpenLand(tx, ty, 10f)) continue;
+            WorldData.Region? found = map.RegionOfPoint(tx, ty);
+            if (found == null || !EventBossZoneFits(entry, found)) continue;
+            if (s.Sites.Any(site => site.Arena.Length > 0 && (site.X - tx) * (site.X - tx) + (site.Y - ty) * (site.Y - ty) < 45f * 45f)) continue;
+            if (WorldArenas.At(map, tx, ty, settings.BossArenaSafeZone) != null) continue;
+            x = tx;
+            y = ty;
+            region = found;
+            return true;
+        }
+        x = 0f;
+        y = 0f;
+        region = null;
+        return false;
+    }
+
+    // The same checks as FindEventBossSpot, on a random point of the whole world instead of one near a player (a boss forced by /eventboss).
+    private static bool FindEventBossSpotAnywhere(Session s, WorldSettings.EventBossEntry entry, WorldSettings settings, out float x, out float y,
+        out WorldData.Region? region)
+    {
+        WorldMap map = s.Map!;
+        float safe = settings.Spawn.SafeZoneRadius + 40f;
+        float reach = s.Radius - settings.EdgeMargin - 20f;
+        for (int attempt = 0; attempt < 4000 && reach > 0f; attempt++)
+        {
+            double angle = random.NextDouble() * Math.PI * 2.0;
+            float distance = reach * MathF.Sqrt((float)random.NextDouble());
+            float tx = (float)Math.Sin(angle) * distance;
+            float ty = (float)Math.Cos(angle) * distance;
             if ((tx - settings.Spawn.X) * (tx - settings.Spawn.X) + (ty - settings.Spawn.Y) * (ty - settings.Spawn.Y) < safe * safe) continue;
             if (!map.IsOpenLand(tx, ty, 10f)) continue;
             WorldData.Region? found = map.RegionOfPoint(tx, ty);
@@ -266,9 +308,23 @@ public static partial class WorldServer
             // A forced boss may appear even when the list is full: the host asked for it.
             bool ok = TrySpawnEventBoss(s, handle, players, WorldSettingsFile.Current, only ?? PickAny(WorldSettingsFile.Current), now, log, out string message);
             if (!ok) WorldObjects.SendChat(server, connection, "No event boss: " + message + ".");
+            else PointAtCalledBoss(s, handle, connection, now);
             log("COMMAND", "[world] /eventboss " + (only ?? "") + ": " + (ok ? message : "refused, " + message));
             return true;
         }
+    }
+
+    // The player who typed /eventboss: the quest pointer turns to the new boss at once, whatever their active quest, so the squad leader
+    // (every room is one squad: the first player in leads it) can teleport to it with the client's quest-target teleport.
+    private static void PointAtCalledBoss(Session s, NetConnection handle, NetConnection connection, double now)
+    {
+        if (s.EventBosses.Count == 0) return;
+        int id = s.EventBosses[s.EventBosses.Count - 1].LeaderId;
+        long peer = connection.RemoteUniqueIdentifier;
+        s.EventBossCallers.Add(peer);
+        s.Guidance[peer] = id;
+        s.GuidanceNext[peer] = now + GuidanceInterval;
+        Enemies.SetGuidanceTarget(handle, connection, id, now);
     }
 
     private static string? PickAny(WorldSettings settings) =>

@@ -24,6 +24,11 @@ public sealed class ItemSettings
     // Roll the "extra" tables of loot_tables on every kill, on top of the unit's own loot (the crafting copper and catalysts in loot_tables\ingredients). false: only the unit's loot.
     public bool ExtraLootTables { get; set; } = true;
 
+    // What the units a boss brings or summons drop: "packs" (only health and steam packs, at their usual odds) or "all" (like any enemy).
+    public const string BossMinionLootPacks = "packs";
+    public const string BossMinionLootAll = "all";
+    public string BossMinionLoot { get; set; } = BossMinionLootPacks;
+
     // Dungeon difficulty for loot entries named "..._normal", "..._difficult" and "..._lethal".
     public string DungeonDifficulty { get; set; } = "normal";
 
@@ -144,6 +149,8 @@ public static class ItemSettingsFile
             read.DeathSalvageRandomEquipment = Math.Clamp(read.DeathSalvageRandomEquipment, 0, 4);
             read.NormalLootTable ??= "normal";
             read.BossLootTable ??= "boss";
+            read.BossMinionLoot = (read.BossMinionLoot ?? "").Trim().Equals(ItemSettings.BossMinionLootAll, StringComparison.OrdinalIgnoreCase)
+                ? ItemSettings.BossMinionLootAll : ItemSettings.BossMinionLootPacks;
             read.DungeonDifficulty = (read.DungeonDifficulty ?? "normal").Trim().ToLowerInvariant();
             current = read;
             log("ITEMS", FilePath + " read: loot " + (read.LootEnabled ? "on x" + read.LootRolls : "off") +
@@ -181,6 +188,10 @@ public static class ItemSettingsFile
   // Also rolls the ""extra"" tables of loot_tables on every kill, on top of the unit's own loot: the crafting copper and
   // catalysts (loot_tables\ingredients). false: enemies only drop their own loot.
   ""extraLootTables"": true,
+
+  // What the units a boss or an event boss brings or summons drop. ""packs"": only health and steam packs, at their usual
+  // odds. ""all"": the same loot as any other enemy. (The boss itself is not affected.)
+  ""bossMinionLoot"": ""packs"",
 
   // Dungeon difficulty for loot entries ""..._normal"", ""..._difficult"" and ""..._lethal"".
   ""dungeonDifficulty"": ""normal"",

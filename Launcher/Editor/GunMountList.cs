@@ -25,6 +25,10 @@ internal sealed class GunMountList : FlowLayoutPanel
     private readonly Label note;
     private bool loading;
 
+    // An empty stored list means "no mount" (all the boxes unchecked), and checking every box stores them all: the guns an AI fires on
+    // death. Off: an empty list means every mount.
+    public bool EmptyMeansNone { get; init; }
+
     public GunMountList()
     {
         FlowDirection = FlowDirection.TopDown;
@@ -57,7 +61,7 @@ internal sealed class GunMountList : FlowLayoutPanel
                 entry.Box = new ThemedCheckBox
                 {
                     AutoSize = true, Margin = new Padding(3, 3, 0, 0),
-                    Checked = stored.Count == 0 || stored.Contains(index)
+                    Checked = (stored.Count == 0 && !EmptyMeansNone) || stored.Contains(index)
                 };
                 entry.Box.CheckedChanged += (_, _) => OnChecked(entry);
                 entry.Arrow = new Label { AutoSize = true, Margin = new Padding(0, 4, 2, 0), Cursor = Cursors.Hand };
@@ -87,7 +91,9 @@ internal sealed class GunMountList : FlowLayoutPanel
             }
             else
             {
-                note.Text = stored.Count == 0
+                note.Text = EmptyMeansNone
+                    ? L.T("Only the checked mounts fire. Click a name to open the data of the mount.")
+                    : stored.Count == 0
                     ? L.T("Every mount shoots. Uncheck the ones that should stay quiet in this state; click a name to open its data.")
                     : L.T("Click a name to open the data of the mount. Check all of them to go back to \"every mount shoots\".");
                 Controls.Add(note);
@@ -112,6 +118,11 @@ internal sealed class GunMountList : FlowLayoutPanel
     private void OnChecked(Entry changed)
     {
         if (loading) return;
+        if (EmptyMeansNone)
+        {
+            Changed?.Invoke(entries.Where(e => e.Box.Checked).Select(e => e.Index).ToList());
+            return;
+        }
         if (!entries.Any(e => e.Box.Checked))
         {
             // A state with no weapon at all is "Shoots" off: the list cannot be empty.

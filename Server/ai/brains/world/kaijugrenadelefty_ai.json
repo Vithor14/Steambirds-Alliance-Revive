@@ -1,0 +1,383 @@
+{
+  "format": 1,
+  "id": "kaijugrenadelefty_ai",
+  "name": "kaijugrenadelefty_ai",
+  "author": "Steambirds Revive",
+  "description": "A grenade hand of Kai's upgraded Hydrosphere (from 50% health on). Kai's AI (kaiju_ai) makes three of them 6 units around it, 120 degrees apart, 10 seconds after the orbs of the upgraded Hydrosphere come out, once per upgraded Hydrosphere. It wanders slowly around where it appeared, throwing a grenade (kaijugrenade, kaijugrenade_ai) ahead of it, the way it faces, every 3 seconds, each one after a burst of its mount charge that warns of it, flying straight on while it lasts (wander_charge, 0.7 seconds, the first as it appears), until a player comes within 9 units of it or it is hit by one no farther than 18 units away (wander); each hand looks at its own distance and its own hits, so a player can wake one and leave the other two. It gives up when the nearest player is more than 18 units from it, when it is itself more than 18 units from Kai, or when no player is alive: it flies back, still firing its bursts and throwing its grenades (return_charge, return), and wanders again once it is within 9 units of Kai. On the way back it wakes again only within 12 units of Kai, so it cannot be dragged out of the arena. Awake, it turns to the nearest player and creeps after it at 1.5 units per second (approach; its game speed is 2), turning slowly, 45 degrees per second (turnMult 0.125 of its own 360), firing its only mount, charge (a burst of 6 shots at 9 a second), over and over: every state that fires reloads it, because the game gives it a cooldown of 100000 seconds (charge, 0.7 seconds). Each time the burst is done it throws a grenade 1.5 units in front of it, pointing the way it faces (throw), then holds its fire for 2.3 seconds before the next burst: one burst and one grenade every 3 seconds. It can be shot down (its own health). It goes with the rest of Kai's minions when the triangle phase starts, and when Kai dies. Reconstruction from a description of the fight: the original AI is not in the game files; the unit and its mount are the game's own.",
+  "units": [
+    "kaijugrenadelefty"
+  ],
+  "firstShotDelay": 0,
+  "excludeFromRoomClear": true,
+  "initial": "wander_charge",
+  "states": [
+    {
+      "id": "wander_charge",
+      "move": {
+        "mode": "straight",
+        "speed": 0.3,
+        "topSpeed": 1.5,
+        "turnMult": 0.125
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "reload": true,
+        "guns": [
+          0
+        ]
+      },
+      "transitions": [
+        {
+          "to": "charge",
+          "when": [
+            {
+              "type": "playerWithin",
+              "value": 9
+            }
+          ]
+        },
+        {
+          "to": "charge",
+          "when": [
+            {
+              "type": "recentlyHit",
+              "value": 0.5
+            },
+            {
+              "type": "playerBeyond",
+              "value": 18,
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "wander",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 0.7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wander",
+      "move": {
+        "mode": "wander",
+        "distance": 3.2,
+        "interval": 5,
+        "speed": 0.3,
+        "topSpeed": 1.5,
+        "turnMult": 0.125
+      },
+      "fire": {
+        "enabled": false
+      },
+      "transitions": [
+        {
+          "to": "charge",
+          "when": [
+            {
+              "type": "playerWithin",
+              "value": 9
+            }
+          ]
+        },
+        {
+          "to": "charge",
+          "when": [
+            {
+              "type": "recentlyHit",
+              "value": 0.5
+            },
+            {
+              "type": "playerBeyond",
+              "value": 18,
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "wander_charge",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 2.3
+            }
+          ]
+        }
+      ],
+      "summons": [
+        {
+          "unit": "kaijugrenade",
+          "ai": "kaijugrenade_ai",
+          "role": "grenade",
+          "place": "front",
+          "count": 1,
+          "distance": 1.5,
+          "facing": "same"
+        }
+      ]
+    },
+    {
+      "id": "charge",
+      "move": {
+        "mode": "approach",
+        "speed": 1,
+        "topSpeed": 1.5,
+        "turnMult": 0.125
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "reload": true,
+        "guns": [
+          0
+        ]
+      },
+      "transitions": [
+        {
+          "to": "return_charge",
+          "when": [
+            {
+              "type": "hasTarget",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "return_charge",
+          "when": [
+            {
+              "type": "playerBeyond",
+              "value": 18
+            }
+          ]
+        },
+        {
+          "to": "return_charge",
+          "when": [
+            {
+              "type": "summonerBeyond",
+              "value": 18
+            }
+          ]
+        },
+        {
+          "to": "throw",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 0.7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "throw",
+      "move": {
+        "mode": "approach",
+        "speed": 1,
+        "topSpeed": 1.5,
+        "turnMult": 0.125
+      },
+      "fire": {
+        "enabled": false
+      },
+      "summons": [
+        {
+          "unit": "kaijugrenade",
+          "ai": "kaijugrenade_ai",
+          "role": "grenade",
+          "place": "front",
+          "count": 1,
+          "distance": 1.5,
+          "facing": "same"
+        }
+      ],
+      "transitions": [
+        {
+          "to": "return_charge",
+          "when": [
+            {
+              "type": "hasTarget",
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "return_charge",
+          "when": [
+            {
+              "type": "playerBeyond",
+              "value": 18
+            }
+          ]
+        },
+        {
+          "to": "return_charge",
+          "when": [
+            {
+              "type": "summonerBeyond",
+              "value": 18
+            }
+          ]
+        },
+        {
+          "to": "charge",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 2.3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "return_charge",
+      "move": {
+        "mode": "home",
+        "speed": 1,
+        "topSpeed": 1.5,
+        "turnMult": 0.125
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "reload": true,
+        "guns": [
+          0
+        ]
+      },
+      "transitions": [
+        {
+          "to": "charge",
+          "when": [
+            {
+              "type": "playerWithin",
+              "value": 9
+            },
+            {
+              "type": "summonerBeyond",
+              "value": 12,
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "charge",
+          "when": [
+            {
+              "type": "recentlyHit",
+              "value": 0.5
+            },
+            {
+              "type": "playerBeyond",
+              "value": 18,
+              "not": true
+            },
+            {
+              "type": "summonerBeyond",
+              "value": 12,
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "return",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 0.7
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "return",
+      "move": {
+        "mode": "home",
+        "speed": 1,
+        "topSpeed": 1.5,
+        "turnMult": 0.125
+      },
+      "fire": {
+        "enabled": false
+      },
+      "transitions": [
+        {
+          "to": "charge",
+          "when": [
+            {
+              "type": "playerWithin",
+              "value": 9
+            },
+            {
+              "type": "summonerBeyond",
+              "value": 12,
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "charge",
+          "when": [
+            {
+              "type": "recentlyHit",
+              "value": 0.5
+            },
+            {
+              "type": "playerBeyond",
+              "value": 18,
+              "not": true
+            },
+            {
+              "type": "summonerBeyond",
+              "value": 12,
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "wander_charge",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 2.3
+            },
+            {
+              "type": "summonerBeyond",
+              "value": 9,
+              "not": true
+            }
+          ]
+        },
+        {
+          "to": "return_charge",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 2.3
+            }
+          ]
+        }
+      ],
+      "summons": [
+        {
+          "unit": "kaijugrenade",
+          "ai": "kaijugrenade_ai",
+          "role": "grenade",
+          "place": "front",
+          "count": 1,
+          "distance": 1.5,
+          "facing": "same"
+        }
+      ]
+    }
+  ]
+}

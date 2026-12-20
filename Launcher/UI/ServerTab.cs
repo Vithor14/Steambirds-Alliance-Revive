@@ -85,14 +85,14 @@ internal sealed class ServerTab : UserControl
 
         // Loot and what a plane keeps when it falls. The starting money, ingredients and items belong to New account defaults and the
         // dungeon loot difficulty to Enemies and difficulty.
-        string[] itemParts = { "lootEnabled", "lootRolls", "normalLootTable", "bossLootTable", "useGameUnitLoot", "extraLootTables", "lootBagLifetime",
+        string[] itemParts = { "lootEnabled", "lootRolls", "normalLootTable", "bossLootTable", "useGameUnitLoot", "extraLootTables", "bossMinionLoot", "lootBagLifetime",
             "sharedCargoForAllPlanes", "extraCargoSlots", "extraStorageSlots", "keepCargoOnDeath", "keepEquippedOnDeath",
             "deathSalvageRandomEquipment", "degradeSalvagedItems", "mulchOnTrash", "reforgeEnabled",
             "startingCurrencies", "startingIngredients", "startingStorageItems", "dungeonDifficulty" };
         var itemsPage = new SettingsPage(tip,
             L.T("Loot, cargo, storage, reforge and what is lost when a plane goes down (items.json). The loot tables are in server\\loot_tables. Can be changed with the server running."),
             SettingsSection.Part(L.T("Loot drops"), "items.json",
-                new[] { "lootEnabled", "lootRolls", "normalLootTable", "bossLootTable", "useGameUnitLoot", "extraLootTables", "lootBagLifetime" }),
+                new[] { "lootEnabled", "lootRolls", "normalLootTable", "bossLootTable", "useGameUnitLoot", "extraLootTables", "bossMinionLoot", "lootBagLifetime" }),
             SettingsSection.Part(L.T("Cargo and storage"), "items.json", new[] { "sharedCargoForAllPlanes", "extraCargoSlots", "extraStorageSlots" }),
             SettingsSection.Part(L.T("What is kept when a plane goes down"), "items.json",
                 new[] { "keepCargoOnDeath", "keepEquippedOnDeath", "deathSalvageRandomEquipment", "degradeSalvagedItems" }),

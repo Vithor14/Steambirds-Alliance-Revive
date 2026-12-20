@@ -177,6 +177,8 @@ public static partial class Enemies
         enemy.BaseEffect = MonoHash.StatefulEffectId(type.VisualEffect);
         enemy.EffectId = enemy.BaseEffect;
         enemy.EffectChanged = true;
+        enemy.EffectId2 = 0;
+        enemy.Effect2Changed = true;
         enemy.StatusFlags = StatusFlagsOf(type.StatusEffect);
         enemy.FlagsChanged = true;
         enemy.ShieldUntil = 0.0;

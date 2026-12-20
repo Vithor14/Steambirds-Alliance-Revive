@@ -44,12 +44,20 @@ public sealed class AiSimUnit
     private readonly List<SimGun> guns = new List<SimGun>();
     private MountSyncPlan? syncPlan;
     private bool mountsSynced;
+    private bool loopEffectLogged;
     private readonly AiGunTurns turns = new AiGunTurns();
     private AiRuntime? runtime;
     public int LegsDone => runtime?.LegsDone ?? 0;
     private double respawnAt = -1;
     private double bornAt;
     private double lastHitAt = -1;
+    // Dead, firing its death guns before it goes (AiDeathGuns): when it goes (-1 = not dying), the shots left and how it died.
+    private double diesAt = -1;
+    public bool Dying => diesAt >= 0;
+    private bool dyingExploded;
+    // Its health ran out once and its AI's downedState took over instead of the death (AiBrain.Downed).
+    public bool Downed { get; private set; }
+    private readonly List<(double At, SimGun Gun)> deathShots = new List<(double, SimGun)>();
 
     internal AiSimUnit(AiSim world, string role, string label)
     {
@@ -158,6 +166,7 @@ public sealed class AiSimUnit
     public string VisualEffect { get; private set; } = "";
     // Engine plume of the state that is running (darkSmoke or darkSmokeSlow). Empty when the state plays none.
     public string Trail => Dead || Last == null ? "" : Last.Trail;
+    public string VisualEffect2 { get; private set; } = "";
     public bool Homing { get; private set; }
     // Icon over the head (a quick chat id, AiCompiledState.Emote) and until when the game would show it.
     public string Emote { get; private set; } = "";
@@ -231,14 +240,19 @@ public sealed class AiSimUnit
         DiedAt = -1;
         respawnAt = -1;
         lastHitAt = -1;
+        diesAt = -1;
+        Downed = false;
+        deathShots.Clear();
         bornAt = world.Time;
         Shielded = false;
         aiWantsShield = false;
         formationWantsShield = false;
         shieldEffect = "";
         VisualEffect = "";
+        VisualEffect2 = "";
         Homing = false;
-        Vel = (Unit.VelMin + Unit.VelMax) * 0.5f * Math.Max(0.01f, Tuning.SpeedMult);
+        Vel = AiMotion.BirthSpeed(Brain == null ? null : StartStateOf(Brain, startState),
+            (Unit.VelMin + Unit.VelMax) * 0.5f * Math.Max(0.01f, Tuning.SpeedMult));
 
         ResetGuns();
         runtime = Brain == null ? null : new AiRuntime(Brain, world.Rng, startState);
@@ -300,6 +314,7 @@ public sealed class AiSimUnit
         aiWantsShield = false;
         PublishShield();
         VisualEffect = "";
+        VisualEffect2 = "";
         Homing = false;
         bornAt = world.Time;
         ResetGuns();
@@ -326,7 +341,7 @@ public sealed class AiSimUnit
     // A fraction of the maximum health (negative = heal). A shield ignores damage, as it does on the server.
     public void Damage(float fraction)
     {
-        if (Dead) return;
+        if (Dead || diesAt >= 0) return;
         if (Shielded && fraction > 0f)
         {
             if (fraction >= 0.02f) Log("hit ignored: shield");
@@ -334,26 +349,99 @@ public sealed class AiSimUnit
         }
         Health = Math.Clamp(Health - MaxHealth * fraction, 0f, MaxHealth);
         if (fraction > 0f) lastHitAt = world.Time;
-        if (Health <= 0f) Die(false);
+        if (Health <= 0f && !GoDown()) Die(false);
     }
 
-    // Taken away by its summoner: gone without a death (no death summons, nothing to show).
-    internal void Vanish()
+    // The first time the health runs out, an AI with a downedState goes there instead of dying. Same rule as the server (Enemies.GoDown).
+    internal bool GoDown()
     {
-        Dead = true;
+        if (Downed || runtime == null || Brain == null || Brain.Downed < 0 || ShieldSuppressed) return false;
+        Downed = true;
+        Health = MaxHealth * AiDeathGuns.HealthLeft;
+        runtime.GoTo(Brain.Downed);
+        if (Brain.States[Brain.Downed].Shield) SetAiShield(true, "");
+        Log("shot down: goes to its downed state instead of dying");
+        return true;
+    }
+
+    // A unit that dies with guns to fire first stays a moment longer. Same rule as the server (Enemies.HoldForDeathGuns).
+    private bool HoldForDeathGuns(bool exploded)
+    {
+        if (diesAt >= 0) return true;
+        int[] wanted = Downed || noDeathGuns ? Array.Empty<int>() : Brain?.DeathGuns ?? Array.Empty<int>();
+        double last = world.Time;
+        for (int i = 0; i < guns.Count; i++)
+        {
+            if (Array.IndexOf(wanted, guns[i].Model.Index) < 0) continue;
+            double at = world.Time + AiDeathGuns.DelayOf(syncPlan, i);
+            deathShots.Add((at, guns[i]));
+            last = Math.Max(last, at);
+        }
+        if (deathShots.Count == 0) return false;
+        diesAt = last + AiDeathGuns.EndSeconds;
+        dyingExploded = exploded;
         Vel = 0f;
-        DiedAt = world.Time;
+        Log("fires its death guns");
+        return true;
+    }
+
+    private void StepDeathGuns()
+    {
+        double now = world.Time;
+        foreach ((double at, SimGun gun) in deathShots.OrderBy(s => s.At).ToList())
+        {
+            if (now < at) continue;
+            deathShots.Remove((at, gun));
+            AiGunStats m = gun.Model;
+            bool canAim = world.PlayerAlive && world.PlayerVisible;
+            float relative = canAim ? AiMath.AngleDifference(Rot, AiMath.Heading(X, Y, world.PlayerX, world.PlayerY)) : m.Angle;
+            if (!AiGunAim.TryAim(m.Mode, m.Angle, m.Arc, 1, gun.Ammo, ref gun.Turn, ref gun.Reverse, Tuning.FreeAim, relative, now,
+                    out float rotation, AiGunAim.IsAnyDirection(m.Mode, m.Arc, m.Name), m.Pattern, m.Multi)) rotation = m.Angle;
+            Shoot(m, rotation);
+            ShotsFired++;
+        }
+        if (now >= diesAt && deathShots.Count == 0) Finish(dyingExploded);
     }
 
     internal void Die(bool exploded)
     {
+        if (!HoldForDeathGuns(exploded)) Finish(exploded);
+    }
+
+    // Blows up with no death guns and no death summons: a state with selfDestruct and noDeathGuns, or sent away by its summoner when its
+    // AI has explodeOnDespawn. Same rule as the server (Enemy.NoDeathGuns).
+    private bool noDeathGuns;
+
+    internal void BlowUpQuietly()
+    {
+        noDeathGuns = true;
+        deathShots.Clear();
+        Finish(true, false, false);
+        if (!IsMain) respawnAt = -1;
+    }
+
+    // Goes away without an explosion, death guns or death summons (taken away by its summoner, or a state with despawn). Same rule
+    // as the server (KillReason.Fizzled).
+    internal void Vanish()
+    {
+        deathShots.Clear();
+        Finish(false, true);
+        // Only the edited unit comes back: a formation piece sent away stays gone (Finish would bring it back like a death).
+        if (!IsMain) respawnAt = -1;
+    }
+
+    private void Finish(bool exploded, bool silent = false, bool leavesSummons = true)
+    {
+        diesAt = -1;
         Dead = true;
         Exploded = exploded;
         Vel = 0f;
         DiedAt = world.Time;
         respawnAt = world.Time + 1.5;
-        Log(exploded ? "exploded" : "destroyed");
-        world.QueueDeathSummons(this);
+        Log(silent ? "vanished" : exploded ? "exploded" : "destroyed");
+        if (!silent && leavesSummons && !noDeathGuns) world.QueueDeathSummons(this);
+        if (!silent && !noDeathGuns && Brain != null && Brain.DeathBark.Length > 0)
+            Log("dialogue box: " + Brain.DeathBark + (Brain.DeathBarkPortrait.Length > 0 ? ", portrait " + Brain.DeathBarkPortrait : ""));
     }
 
     private void Log(string text) => world.Log(IsMain ? text : Label + ": " + text);
@@ -375,11 +463,17 @@ public sealed class AiSimUnit
             }
             return;
         }
+        if (diesAt >= 0)
+        {
+            StepDeathGuns();
+            return;
+        }
         if (HealthDrainPerSecond > 0f) Damage(HealthDrainPerSecond * dt);
-        if (!Dead) StepBody(dt);
+        if (!Dead && diesAt < 0) StepBody(dt);
     }
 
     private const float SimRoomHalf = 15f;   // half the side of the square that stands for the room (outsideRoom)
+    private const float SimArenaHalf = 40f;   // the arena square of enemies.json (outsideArena), around the main unit's birth
 
     private bool IsSummon => Role == RoleSummon;
 
@@ -407,14 +501,22 @@ public sealed class AiSimUnit
                 SummonerX = Summoner != null ? Summoner.X : 0f, SummonerY = Summoner != null ? Summoner.Y : 0f,
                 SummonerRot = Summoner != null ? Summoner.Rot : 0f,
                 CountSiblings = name => world.CountSiblings(this, name),
+                SiblingDistance = name => world.SiblingDistance(this, name),
                 SummonerState = Summoner != null && !Summoner.Dead ? Summoner.StateId : "",
                 SummonerDied = Summoner != null && Summoner.Dead,
                 HasSpot = HasSpot, SpotX = SpotX, SpotY = SpotY, Signals = Signals,
                 // The simulator has no rooms: a square around where the unit was born stands for one.
                 HasRoom = true, RoomX = HomeX, RoomY = HomeY,
-                RoomOutside = AiMath.Distance(0f, 0f, Math.Max(0f, Math.Abs(X - HomeX) - SimRoomHalf), Math.Max(0f, Math.Abs(Y - HomeY) - SimRoomHalf))
+                RoomOutside = AiMath.Distance(0f, 0f, Math.Max(0f, Math.Abs(X - HomeX) - SimRoomHalf), Math.Max(0f, Math.Abs(Y - HomeY) - SimRoomHalf)),
+                ArenaOutside = Math.Max(Math.Abs(X - world.Main.HomeX), Math.Abs(Y - world.Main.HomeY)) - SimArenaHalf
             };
             o = runtime.Step(sense);
+            // Every second or so: the log names it once.
+            if (o.LoopEffect.Length > 0 && !loopEffectLogged)
+            {
+                loopEffectLogged = true;
+                Log("repeated effect: " + o.LoopEffect + ", every " + runtime.Brain.LoopEffectEvery.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " s");
+            }
             if (o.Entered)
             {
                 Log((o.PreviousState == null ? "state \"" : "state \"" + o.PreviousState.Id + "\" -> \"") + o.State.Id + "\"" +
@@ -422,7 +524,12 @@ public sealed class AiSimUnit
                 foreach (AiCompiledState entered in o.EnteredStates)
                 {
                     if (entered.Message.Length > 0) Log("message: " + entered.Message);
-                    if (entered.Bark.Length > 0) Log("bark: " + entered.Bark);
+                    if (entered.Bark.Length > 0)
+                    {
+                        if (entered.BarkBy.Length == 0) Log("bark: " + entered.Bark);
+                        else if (world.CountSiblings(this, entered.BarkBy) > 0) Log("bark: " + entered.Bark + ", said by " + entered.BarkBy);
+                        else Log("bark not said: no " + entered.BarkBy);
+                    }
                     if (entered.Emote.Length > 0)
                     {
                         Log("icon over its head: " + entered.Emote);
@@ -432,6 +539,10 @@ public sealed class AiSimUnit
                     // "none" takes the look off, the same as the server. Any other name stays until another state changes it.
                     if (entered.Effect.Length > 0)
                         VisualEffect = entered.Effect.Equals("none", StringComparison.OrdinalIgnoreCase) ? "" : entered.Effect;
+                    else if (entered.ClearEffect) VisualEffect = "";
+                    if (entered.Effect2.Length > 0) VisualEffect2 = entered.Effect2;
+                    else if (entered.ClearEffect) VisualEffect2 = "";
+                    if (entered.Warning.Length > 0) Log("warning: " + entered.Warning);
                     if (entered.Trail.Length > 0) Log("engine trail: " + entered.Trail);
                     if (entered.Homing.HasValue) Homing = entered.Homing.Value;
                     if (entered.DespawnSummons)
@@ -444,6 +555,11 @@ public sealed class AiSimUnit
                         Damage(-entered.Heal);
                         Log("heals " + (entered.Heal * 100f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "% of its health");
                     }
+                }
+                if (o.ReloadGuns)
+                {
+                    ReloadGuns(o, world.Time);
+                    Log("guns reloaded");
                 }
             }
             // A state with "despawn": the unit leaves. It comes back like a dead one when the simulator brings units back.
@@ -465,11 +581,13 @@ public sealed class AiSimUnit
             SetAiShield(o.ShieldOn, o.ShieldEffect);
             if (o.Explode)
             {
+                if (o.State.SelfDestruct) world.Blast(this, o.State);
+                if (o.State.SelfDestruct && o.State.NoDeathGuns) noDeathGuns = true;
                 Die(true);
                 return;
             }
             // The AI's durationSeconds, counted from the moment the unit wakes (0.3 s after it is born, as on the server).
-            if (Brain != null && Brain.DurationSeconds > 0f && world.Time >= bornAt + 0.3 + Brain.DurationSeconds)
+            if (Brain != null && Brain.DurationSeconds > 0f && !Downed && world.Time >= bornAt + 0.3 + Brain.DurationSeconds)
             {
                 Log("lived its " + Brain.DurationSeconds.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " s");
                 Die(true);
@@ -514,9 +632,9 @@ public sealed class AiSimUnit
             float turn = Math.Max(maxTurn * Math.Max(0.05f, o.TurnMult), o.MinTurn);
             if (o.Slide)
                 AiMotion.Slide(ref X, ref Y, ref Rot, ref Vel, out _, o.TargetX, o.TargetY, o.Hold ? 0f : o.TargetVel, velMax, turn,
-                    AiMotion.ScaledSpin(o.SpinRate, o.TurnMult, Tuning.TurnMult), o.FaceRot, dt);
+                    AiMotion.ScaledSpin(o.SpinRate, o.TurnMult, Tuning.TurnMult), o.FaceRot, dt, o.Accel);
             else
-                AiMotion.Steer(ref X, ref Y, ref Rot, ref Vel, o.TargetX, o.TargetY, o.TargetVel, velMin, velMax, turn, o.Hold, dt);
+                AiMotion.Steer(ref X, ref Y, ref Rot, ref Vel, o.TargetX, o.TargetY, o.TargetVel, velMin, velMax, turn, o.Hold, dt, o.Accel);
         }
 
         Fire(o, hasTarget);
@@ -598,6 +716,63 @@ public sealed class AiSimUnit
         }
     }
 
+    // A state with fire.reload just started: the guns it fires start over, empty and ready after their syncOffset (0 for a mount that
+    // follows none). Same rule as the server (Enemies.ReloadStateGuns).
+    private void ReloadGuns(AiOutput o, double now)
+    {
+        MountSyncPlan? plan = syncPlan;
+        for (int i = 0; i < guns.Count; i++)
+        {
+            SimGun gun = guns[i];
+            if (o.Guns.Length > 0 && Array.IndexOf(o.Guns, gun.Model.Index) < 0) continue;
+            gun.Ammo = 0;
+            gun.NextShot = now;
+            gun.ReloadUntil = now + (plan != null && i < plan.Offset.Length ? plan.Offset[i] : 0f);
+        }
+    }
+
+    // The bullets of one shot are centered on the mount direction and GunPattern.MultiSpread degrees apart (a 360 degree
+    // mount with several bullets throws a ring). A speed of 0 stays put: the trail the Worker Bee leaves behind.
+    private void Shoot(AiGunStats m, float rotation, bool tracer = false)
+    {
+        int bullets = Math.Max(1, m.Multi);
+        float bulletGap = GunPattern.Spread(m.Pattern, bullets, m.Arc);
+        float shotSpeed = m.Speed <= 0.05f ? 0f : m.Speed;
+        // Where the client makes each bullet (GunWielder.CreateBullets): the mount's place on the unit and the side by side
+        // step of a shot, both turned with the unit, then the length of the barrel along the bullet's own way.
+        float facing = Rot * AiMath.Rad;
+        float sin = MathF.Sin(facing), cos = MathF.Cos(facing);
+        float barrel = m.Pattern?.FlashOffset ?? 0f;
+        for (int i = 0; i < bullets; i++)
+        {
+            float place = i - (bullets - 1) * 0.5f;
+            float spread = place * bulletGap;
+            float degrees = Rot + rotation + spread;
+            float heading = degrees * AiMath.Rad;
+            float right = m.OffsetX + place * (m.Pattern?.MultiOffsetX ?? 0f);
+            float ahead = m.OffsetY + place * (m.Pattern?.MultiOffsetY ?? 0f);
+            float x = X + right * cos + ahead * sin + MathF.Sin(heading) * barrel;
+            float y = Y - right * sin + ahead * cos + MathF.Cos(heading) * barrel;
+            var shot = new AiSimBullet
+            {
+                X = x, Y = y,
+                VX = MathF.Sin(heading) * shotSpeed,
+                VY = MathF.Cos(heading) * shotSpeed,
+                Life = m.Duration > 0.05f ? m.Duration : 1.5f,
+                Gun = m.Index,
+                Source = m,
+                Heading = degrees,
+                Multiple = Math.Clamp(Tuning.DamageMultiple, 1, 10),
+                Harmless = tracer,
+                StartX = x, StartY = y,
+                DirX = MathF.Sin(heading), DirY = MathF.Cos(heading),
+                Speed = tracer && bullets == 1 ? shotSpeed : 0f
+            };
+            world.Bullets.Add(shot);
+            if (m.Look == null || m.Look.Flash) world.AddEffect(AiSimFxKind.Muzzle, shot);
+        }
+    }
+
     // Same rules as Enemies.Fire of the server: burst of shots at the fire rate, then the reload.
     private void Fire(AiOutput? o, bool hasTarget)
     {
@@ -625,12 +800,18 @@ public sealed class AiSimUnit
             int at = oneAtATime ? turns.Gun(step, guns.Count) : step;
             SimGun gun = guns[at];
             AiGunStats m = gun.Model;
-            if (o.Guns.Length > 0 && Array.IndexOf(o.Guns, m.Index) < 0) continue;
-            if (m.Damage <= 0f) continue;
+            bool tracer = m.Damage <= 0f && o.IsTracer(m.Index);
+            bool plain = m.Damage <= 0f && !tracer && o.IsHarmless(m.Index);
+            if (!tracer && !plain && o.Guns.Length > 0 && Array.IndexOf(o.Guns, m.Index) < 0) continue;
+            if (m.Damage <= 0f && !tracer && !plain) continue;
+            if (tracer && !hasTarget) continue;
             // fire.sweep, the same rule as the server.
             if (o.Sweep && m.Pattern != null && StateTime < m.Pattern.SyncOffset) continue;
 
-            if (gun.Ammo <= 0 && now >= gun.ReloadUntil) gun.Ammo = Math.Max(1, m.Burst);
+            int burst = o.BurstOf(m.Index, m.Burst);
+            if (gun.Ammo <= 0 && now >= gun.ReloadUntil) gun.Ammo = burst;
+            // Loaded with the gun's own burst (at birth, by a mount it follows, in another state): the state's number is the limit.
+            else if (gun.Ammo > burst) gun.Ammo = burst;
             if (gun.Ammo <= 0) continue;    // cooling down (with turns: the next gun may have it)
             // Between two shots of its burst: with turns, the others wait for it.
             if (now < gun.NextShot)
@@ -647,7 +828,7 @@ public sealed class AiSimUnit
             // Same rule as the server: a bullet that does not travel is a marker left on the path (the Worker Bee's trail, the
             // Ghost Train's track).
             bool marker = AiGunAim.IsMarker(m.Mode, m.Arc, m.Speed);
-            if (!marker && !always && dist > range) continue;
+            if (!marker && (!always || tracer) && dist > range) continue;
 
             if (hasTarget && lead > 0f && m.Speed > 0.5f)
             {
@@ -660,47 +841,15 @@ public sealed class AiSimUnit
             float relative = hasTarget ? AiMath.AngleDifference(Rot, AiMath.Heading(X, Y, tx, ty)) : m.Angle;
             float rotation;
             if (fixedMouth || marker) rotation = m.Angle;
-            else if (!AiGunAim.TryAim(m.Mode, m.Angle, m.Arc, m.Burst, gun.Ammo, ref gun.Turn, ref gun.Reverse, Tuning.FreeAim, relative, now,
+            else if (!AiGunAim.TryAim(m.Mode, m.Angle, m.Arc, burst, gun.Ammo, ref gun.Turn, ref gun.Reverse, Tuning.FreeAim, relative, now,
                     out rotation, AiGunAim.IsAnyDirection(m.Mode, m.Arc, m.Name), m.Pattern, m.Multi))
             {
                 // The player is outside the gun's arc: an always-firing gun shoots out of its mouth anyway.
-                if (!always) continue;
+                if (!always || tracer) continue;
                 rotation = m.Angle;
             }
 
-            // The bullets of one shot are centered on the mount direction and GunPattern.MultiSpread degrees apart (a 360 degree
-            // mount with several bullets throws a ring). A speed of 0 stays put: the trail the Worker Bee leaves behind.
-            int bullets = Math.Max(1, m.Multi);
-            float bulletGap = GunPattern.Spread(m.Pattern, bullets, m.Arc);
-            float shotSpeed = m.Speed <= 0.05f ? 0f : m.Speed;
-            // Where the client makes each bullet (GunWielder.CreateBullets): the mount's place on the unit and the side by side
-            // step of a shot, both turned with the unit, then the length of the barrel along the bullet's own way.
-            float facing = Rot * AiMath.Rad;
-            float sin = MathF.Sin(facing), cos = MathF.Cos(facing);
-            float barrel = m.Pattern?.FlashOffset ?? 0f;
-            for (int i = 0; i < bullets; i++)
-            {
-                float place = i - (bullets - 1) * 0.5f;
-                float spread = place * bulletGap;
-                float degrees = Rot + rotation + spread;
-                float heading = degrees * AiMath.Rad;
-                float right = m.OffsetX + place * (m.Pattern?.MultiOffsetX ?? 0f);
-                float ahead = m.OffsetY + place * (m.Pattern?.MultiOffsetY ?? 0f);
-                var shot = new AiSimBullet
-                {
-                    X = X + right * cos + ahead * sin + MathF.Sin(heading) * barrel,
-                    Y = Y - right * sin + ahead * cos + MathF.Cos(heading) * barrel,
-                    VX = MathF.Sin(heading) * shotSpeed,
-                    VY = MathF.Cos(heading) * shotSpeed,
-                    Life = m.Duration > 0.05f ? m.Duration : 1.5f,
-                    Gun = m.Index,
-                    Source = m,
-                    Heading = degrees,
-                    Multiple = Math.Clamp(Tuning.DamageMultiple, 1, 10)
-                };
-                world.Bullets.Add(shot);
-                if (m.Look == null || m.Look.Flash) world.AddEffect(AiSimFxKind.Muzzle, shot);
-            }
+            Shoot(m, rotation, tracer);
             ShotsFired++;
             gun.Ammo--;
 
@@ -711,7 +860,7 @@ public sealed class AiSimUnit
             gun.ReloadUntil = now + Math.Max(reload, between);
             if (!oneAtATime) continue;
             turns.Hold(at);
-            if (turns.Fired(m.Burst, gun.Ammo, fireRate, o.TurnSeconds, gun.NextShot)) gun.Ammo = 0;
+            if (turns.Fired(burst, gun.Ammo, fireRate, o.TurnSeconds, gun.NextShot)) gun.Ammo = 0;
             return;
         }
     }

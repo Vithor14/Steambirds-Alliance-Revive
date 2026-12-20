@@ -1,0 +1,208 @@
+{
+  "format": 1,
+  "id": "kaijububblemedium_side_ai",
+  "name": "kaijububblemedium_side_ai",
+  "author": "Steambirds Revive",
+  "description": "One of the six bubbles Kai sends out when its Hydrosphere breaks: this one goes to the middle of a side of the triangle (group B of the dance). It is born in Kai's center and flies straight out the way it was born (60, 180 or 300 degrees on the map) at 4 units per second, its game speed, until it is 7 units from Kai. Then it holds that place (state formed) until Kai starts the Breathing Vortex, 6 seconds after the triangle is whole: every move of it is a spiral on a locked circle around Kai, on the map, not turned with Kai's body, flown at one even speed (steady), the 4 units per second it flew out at, with no stop inside a cycle: the outer trio always winds clockwise and the inner one counter-clockwise, and the two trios never come closer than about 3 units. Its dance, two cycles: inhale, it spirals 304 degrees counter-clockwise into Kai's middle, 1 unit from it (in_to_core, 5.6 seconds); exhale, it spirals 56 degrees counter-clockwise out through the gaps between the corner bubbles to 14 units (out_to_edge, 3.85 seconds), so the triangle is now upside down with this bubble on a corner, and it holds there for 4 seconds (Kai's state inverted); inhale, it spirals 115 degrees clockwise in from 14 to 7 units (in_to_ring); exhale, it glides on clockwise 125 degrees along that ring (along_ring), and the triangle is upright again; it stays there until Kai makes it vanish. It cannot be hurt (its game data gives it 1000 seconds of invulnerability) and always fires its two mounts: core (heavy damage, radius about 1.1) and the invisible frost that slows a plane (water, radius about 3.1). The unit has no picture of its own: the red zapping ring (enemyEffect_DamageZone_small, about 1.5) and the pulsing blue ring that marks the frost (enemyShieldWaterZone_1, about 3.6) are two looks at once (effect and effect2). Kai's states drive it (summonerInState); when Kai cancels the dance or ends it, Kai makes it vanish (despawnSummons). Reconstruction from a video and a description of the fight: the original AI is not in the game files, and the size of the triangle is an estimate.",
+  "units": [
+    "kaijububblemedium"
+  ],
+  "firstShotDelay": 0,
+  "excludeFromRoomClear": true,
+  "initial": "out",
+  "states": [
+    {
+      "id": "out",
+      "shield": true,
+      "effect": "enemyEffect_DamageZone_small",
+      "effect2": "enemyShieldWaterZone_1",
+      "move": {
+        "mode": "orbit",
+        "around": "leader",
+        "lock": true,
+        "distance": 7,
+        "speed": 1,
+        "topSpeed": 4
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          0,
+          1
+        ]
+      },
+      "transitions": [
+        {
+          "to": "formed",
+          "when": [
+            {
+              "type": "timeInState",
+              "value": 4.2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "formed",
+      "shield": true,
+      "move": {
+        "mode": "orbit",
+        "around": "leader",
+        "lock": true,
+        "distance": 7,
+        "speed": 1,
+        "topSpeed": 8
+      },
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          0,
+          1
+        ]
+      },
+      "transitions": [
+        {
+          "to": "in_to_core",
+          "when": [
+            {
+              "type": "summonerInState",
+              "state": "inhale_1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "in_to_core",
+      "shield": true,
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          0,
+          1
+        ]
+      },
+      "move": {
+        "mode": "orbit",
+        "around": "leader",
+        "lock": true,
+        "distance": 1,
+        "speed": 1,
+        "spin": -1,
+        "revolve": 54.285714,
+        "closeSeconds": 5.6,
+        "steady": true,
+        "topSpeed": 30
+      },
+      "transitions": [
+        {
+          "to": "out_to_edge",
+          "when": [
+            {
+              "type": "summonerInState",
+              "state": "exhale_1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "out_to_edge",
+      "shield": true,
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          0,
+          1
+        ]
+      },
+      "move": {
+        "mode": "orbit",
+        "around": "leader",
+        "lock": true,
+        "distance": 14,
+        "speed": 1,
+        "spin": -1,
+        "revolve": 14.545455,
+        "closeSeconds": 3.85,
+        "steady": true,
+        "topSpeed": 30
+      },
+      "transitions": [
+        {
+          "to": "in_to_ring",
+          "when": [
+            {
+              "type": "summonerInState",
+              "state": "inhale_2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "in_to_ring",
+      "shield": true,
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          0,
+          1
+        ]
+      },
+      "move": {
+        "mode": "orbit",
+        "around": "leader",
+        "lock": true,
+        "distance": 7,
+        "speed": 1,
+        "spin": 1,
+        "revolve": 20.535714,
+        "closeSeconds": 5.6,
+        "steady": true,
+        "topSpeed": 30
+      },
+      "transitions": [
+        {
+          "to": "along_ring",
+          "when": [
+            {
+              "type": "summonerInState",
+              "state": "exhale_2"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "along_ring",
+      "shield": true,
+      "fire": {
+        "enabled": true,
+        "always": true,
+        "guns": [
+          0,
+          1
+        ]
+      },
+      "move": {
+        "mode": "orbit",
+        "around": "leader",
+        "lock": true,
+        "distance": 7,
+        "speed": 1,
+        "spin": 1,
+        "revolve": 32.467532,
+        "closeSeconds": 3.85,
+        "steady": true,
+        "topSpeed": 30
+      }
+    }
+  ]
+}
