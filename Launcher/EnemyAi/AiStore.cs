@@ -66,12 +66,12 @@ internal sealed class AiStore
         return System.IO.Path.Combine(folder, doc.Id + ".json");
     }
 
-    // Checks a folder typed by the user ("generic", "world", "dungeons/<name>") and cleans it. null = not allowed.
+    // Checks a folder typed by the user ("generic", "world", "original", "dungeons/<name>") and cleans it. null = not allowed.
     public static string? NormalizeOrigin(string text)
     {
         string[] parts = text.Split(new[] { '/', '\\' }, StringSplitOptions.RemoveEmptyEntries).Select(AiCatalog.CleanId).ToArray();
         if (parts.Length == 0 || parts.Any(p => p.Length == 0)) return null;
-        bool simple = parts[0] == AiCatalog.GenericFolder || parts[0] == AiCatalog.WorldFolder;
+        bool simple = parts[0] == AiCatalog.GenericFolder || parts[0] == AiCatalog.WorldFolder || parts[0] == AiCatalog.OriginalFolder;
         if (simple && parts.Length == 1) return parts[0];
         if (parts[0] == AiCatalog.DungeonsFolder && parts.Length == 2) return parts[0] + "/" + parts[1];
         return null;

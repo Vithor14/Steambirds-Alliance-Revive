@@ -139,6 +139,10 @@ They are fields of a **state** (`Server\ai\README.md` has the table), done by `B
 - **Limit:** the AI files are shared by id (`ai\` is one folder for every map), so a community dungeon that uses a boss AI must
   ship the brain file with it (the launcher's *Export...* packs a brain with its behaviors).
 
+Since 0.18.1 a summon line can also be `relative` (a ring whose `angle` counts from the unit's nose) and can wait for the player: `arcFrom`,
+`arcTo` (degrees from the nose) and `within` (distance). A due line that waits summons the moment the player is there. The converted
+original boss scripts use both (`Server\ai\brains\original\`, `docs/original-boss-ai.md`).
+
 ## The launcher tab
 
 The editor only edits **the AI of the unit in the simulator** (23/11/2026).

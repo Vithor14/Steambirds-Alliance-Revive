@@ -415,7 +415,7 @@
     "phoenix3": {
       "name": "Traitor Phoenix",
       "template": "phoenix3",
-      "ai": "generic_chase",
+      "ai": "orig_190510_phoenix3",
       "preferredDistance": 7,
       "aggroRadius": 28,
       "barks": {
@@ -436,7 +436,7 @@
       "name": "Traitor Phoenix",
       "template": "phoenix5",
       "boss": true,
-      "ai": "generic_circle",
+      "ai": "orig_190510_phoenix5",
       "aggroRadius": 60,
       "firstShotDelay": 2.0,
       "onDeath": "phoenixDEATH",

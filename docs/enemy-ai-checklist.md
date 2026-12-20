@@ -25,21 +25,21 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Open world: Egyptian Dig | 13 | 12 | 2 | 0 |
 | Open world: Robot Factory | 18 | 15 | 4 | 3 |
 | Open world: Noble Estates | 15 | 15 | 6 | 0 |
-| Open world: Imperial Palace | 31 | 29 | 8 | 2 |
+| Open world: Imperial Palace | 31 | 29 | 11 | 2 |
 | Open world: Event bosses | 7 | 6 | 6 | 0 |
 | Open world: Tutorial missions | 11 | 6 | 6 | 2 |
 | Dungeon: Iron Lair | 5 | 3 | 1 | 0 |
 | Dungeon: Bomb Factory | 26 | 10 | 2 | 0 |
-| Dungeon: Laser Playground | 28 | 21 | 1 | 0 |
+| Dungeon: Laser Playground | 28 | 21 | 2 | 0 |
 | Dungeon: The Arena | 32 | 11 | 1 | 0 |
 | Dungeon: Home for Special Children | 32 | 23 | 2 | 0 |
 | Dungeon: Crypt of Cathulhu | 28 | 21 | 1 | 0 |
-| Dungeon: Reeducation Camp | 32 | 22 | 2 | 0 |
+| Dungeon: Reeducation Camp | 32 | 22 | 3 | 0 |
 | Dungeon: Frozen Owl Monastery | 35 | 27 | 2 | 0 |
-| Dungeon: Venom Compound | 37 | 22 | 1 | 0 |
+| Dungeon: Venom Compound | 37 | 22 | 2 | 0 |
 | Dungeon: The Vaults | 35 | 15 | 0 | 0 |
 | Dungeon: Super Secret Base | 37 | 26 | 2 | 0 |
-| Dungeon: Temple of Bast | 33 | 19 | 2 | 0 |
+| Dungeon: Temple of Bast | 33 | 19 | 3 | 0 |
 | Dungeon: The Elder Arena | 35 | 16 | 1 | 0 |
 | Dungeon: The Dig | 32 | 12 | 12 | 1 |
 | Dungeon: The Great Leader's Command Center | 32 | 17 | 1 | 0 |
@@ -67,9 +67,9 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Leftover: Spawners and controllers | 30 | 1 | 0 | 0 |
 | Leftover: Markers and beacons | 21 | 0 | 0 | 0 |
 | Leftover: Tests | 12 | 1 | 0 | 0 |
-| Leftover: Other enemies | 112 | 112 | 3 | 0 |
+| Leftover: Other enemies | 112 | 112 | 4 | 0 |
 | Leftover: Other units | 72 | 0 | 0 | 0 |
-| **Whole game (each unit once)** | **1637** | **860** | **183** | **46** |
+| **Whole game (each unit once)** | **1637** | **860** | **191** | **46** |
 
 ## Open world: City Ruins
 
@@ -307,7 +307,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 **Bosses** (3)
 
 - [ ] `bosstrain01` - Doctor Octo
-- [x] `hypnotist` - Lobbyist - AI `hypnotist_ai`
+- [x] `hypnotist` - Lobbyist - AI `hypnotist_ai`, `orig_190510_hypnotist`
 - [x] `jester` - Jester - AI `jester_ai`
 
 **Armed units** (12)
@@ -327,13 +327,13 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Open world: Imperial Palace
 
-`highmountains`, tier 8 - 31 units, 8 of 29 armed units and bosses have an AI.
+`highmountains`, tier 8 - 31 units, 11 of 29 armed units and bosses have an AI.
 
 **Bosses** (4)
 
-- [x] `notra` - Doctor Notra - AI `notra_ai`
-- [x] `solarissun` - Ra Generator - AI `solarissun_ai`
-- [x] `sprinkles` - Noble Politician - AI `sprinkles_ai`
+- [x] `notra` - Doctor Notra - AI `notra_ai`, `orig_190510_notra`
+- [x] `solarissun` - Ra Generator - AI `orig_190510_solarissun`, `solarissun_ai`
+- [x] `sprinkles` - Noble Politician - AI `orig_190510_sprinkles`, `sprinkles_ai`
 - [x] `ufo` - Ambassador - AI `ambassador` - **leads formation** `ambassador_body`
 
 **Armed units** (25)
@@ -355,9 +355,9 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `notraminion` - Doctor Notra's Specimen
 - [ ] `notraremora` - Doctor Notra's Assistant
 - [ ] `sentinel` - Sentinel
-- [ ] `solarismoon` - Khonsu Drone
-- [ ] `solarisplanet` - Geb Mechanism
-- [ ] `solarisplanet2` - Geb Mechanism II
+- [x] `solarismoon` - Khonsu Drone - AI `orig_190510_solarismoon`
+- [x] `solarisplanet` - Geb Mechanism - AI `orig_190510_solarisplanet`
+- [x] `solarisplanet2` - Geb Mechanism II - AI `orig_190510_solarisplanet2`
 - [ ] `solarisring` - Ra Shield
 - [ ] `sprinkleshyperdrive` - Noble Assassin
 - [x] `ufohopper` - Diplomat - AI `ambassador_diplomat`
@@ -379,7 +379,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [x] `kraken` - Kraken - AI `kraken_ai`
 - [x] `raceboss` - Chariot Judge - AI `raceboss_ai`
 - [x] `raijin` - Jinn - AI `raijin_ai`
-- [x] `spiderboss` - White Spider - AI `spiderboss_ai`
+- [x] `spiderboss` - White Spider - AI `orig_190510_spiderboss`, `spiderboss_ai`
 - [x] `thunderboss` - Rei - AI `thunderboss_ai`
 
 **Unarmed units** (1)
@@ -413,7 +413,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 **Bosses** (1)
 
-- [x] `sneezy` - SN-Z - AI `dungeon_sneezy_sneezy`
+- [x] `sneezy` - SN-Z - AI `dungeon_sneezy_sneezy`, `orig_190510_sneezy`
 
 **Armed units** (2)
 
@@ -431,7 +431,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 **Bosses** (1)
 
-- [x] `bombboss` - The Bomb Maker - AI `dungeon_bomb_bombboss`
+- [x] `bombboss` - The Bomb Maker - AI `dungeon_bomb_bombboss`, `orig_190510_bombboss`
 
 **Armed units** (9)
 
@@ -469,11 +469,11 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Dungeon: Laser Playground
 
-`obstacle` - 28 units, 1 of 21 armed units and bosses have an AI.
+`obstacle` - 28 units, 2 of 21 armed units and bosses have an AI.
 
 **Bosses** (1)
 
-- [x] `turbineking` - Lazer, the Victorious - AI `dungeon_obstacle_turbineking`
+- [x] `turbineking` - Lazer, the Victorious - AI `dungeon_obstacle_turbineking`, `orig_190510_turbineking`
 
 **Armed units** (20)
 
@@ -495,7 +495,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `wavemaker4_inv` - Greater Grater
 - [ ] `wavemakerN` - Grater
 - [ ] `wavemakerW` - Grater
-- [ ] `wavemaster` - The Grinder
+- [x] `wavemaster` - The Grinder - AI `orig_190510_wavemaster`
 - [ ] `wavemasterminion` - Pest
 
 **Walls and scenery** (3)
@@ -613,7 +613,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 **Bosses** (1)
 
-- [x] `octopus` - Cyclopus - AI `dungeon_eye_octopus`
+- [x] `octopus` - Cyclopus - AI `dungeon_eye_octopus`, `orig_190510_octopus`
 
 **Armed units** (20)
 
@@ -653,11 +653,11 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Dungeon: Reeducation Camp
 
-`fire` - 32 units, 2 of 22 armed units and bosses have an AI.
+`fire` - 32 units, 3 of 22 armed units and bosses have an AI.
 
 **Bosses** (1)
 
-- [x] `phoenix5` - Traitor Phoenix - AI `phoenix5_ai`
+- [x] `phoenix5` - Traitor Phoenix - AI `orig_190510_phoenix5`, `phoenix5_ai`
 
 **Armed units** (21)
 
@@ -676,7 +676,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `lavapillar` - Lava
 - [ ] `phoenix` - Traitor Phoenix
 - [ ] `phoenix2` - Phoenix Egg
-- [ ] `phoenix3` - Traitor Phoenix
+- [x] `phoenix3` - Traitor Phoenix - AI `orig_190510_phoenix3`
 - [ ] `phoenix4` - Phoenix Egg
 - [ ] `riotguard` - MaxSec Guard
 - [ ] `scavenger` - Fire Guard
@@ -705,7 +705,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 **Bosses** (1)
 
-- [x] `iceboss` - The Frozen Horror - AI `dungeon_ice_iceboss`
+- [x] `iceboss` - The Frozen Horror - AI `dungeon_ice_iceboss`, `orig_190510_iceboss`
 
 **Armed units** (26)
 
@@ -745,14 +745,14 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `huskyfreezing` - Husky
 - [ ] `huskyfreezingminion` - Husky
 - [ ] `icebossDEATH` - The Frozen Horror
-- [ ] `icebossnodemaster`
+- [x] `icebossnodemaster` - AI `orig_190510_icebossnodemaster`
 - [ ] `icebosssnowflake` - The Frozen Horror
 - [ ] `icedungeontreasure` - Treasure
 - [ ] `icesnakeegg` - Frost Serpent Hatchling
 
 ## Dungeon: Venom Compound
 
-`snake` - 37 units, 1 of 22 armed units and bosses have an AI.
+`snake` - 37 units, 2 of 22 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -765,7 +765,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `coilsnake03` - Poison Convoy
 - [ ] `conveyorbelt_egg`
 - [ ] `dragonsnake02` - Poison God Engine
-- [ ] `dragonsnake03_big` - Poison God
+- [x] `dragonsnake03_big` - Poison God - AI `orig_190510_dragonsnake03_big`
 - [ ] `dragonsnakeminion01` - Snake Servant
 - [ ] `dragonsnakeminion02` - Snake Servant
 - [ ] `hurtsnake2` - Factory Security
@@ -906,16 +906,16 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Dungeon: Temple of Bast
 
-`temple` - 33 units, 2 of 19 armed units and bosses have an AI.
+`temple` - 33 units, 3 of 19 armed units and bosses have an AI.
 
 **Bosses** (1)
 
-- [x] `smokeboss` - High Priestess Tiffany - AI `dungeon_temple_smokeboss`
+- [x] `smokeboss` - High Priestess Tiffany - AI `dungeon_temple_smokeboss`, `orig_190510_smokeboss`
 
 **Armed units** (18)
 
-- [x] `bansheeleader5` - Bast Statue - AI `dungeon_temple_bansheeleader5`
-- [ ] `bansheeleader5treasureroom` - Bast Statue
+- [x] `bansheeleader5` - Bast Statue - AI `dungeon_temple_bansheeleader5`, `orig_190510_bansheeleader5`
+- [x] `bansheeleader5treasureroom` - Bast Statue - AI `orig_190510_bansheeleader5treasureroom`
 - [ ] `bansheesacrifice` - Sacrificial Cultist
 - [ ] `duoguard` - Bast Guardian
 - [ ] `smokebossswarm` - Shade
@@ -1010,7 +1010,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 **Bosses** (1)
 
-- [x] `escortevilorb` - Buried Guardian - AI `dungeon_rescue_escortevilorb`
+- [x] `escortevilorb` - Buried Guardian - AI `dungeon_rescue_escortevilorb`, `orig_190510_escortevilorb`
 
 **Armed units** (11)
 
@@ -1042,7 +1042,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `escortdungeontreasure3` - Legendary Supplies
 - [ ] `escortevilorbDEATH`
 - [ ] `escortexit` - Exit
-- [ ] `escortgoliathmissile`
+- [x] `escortgoliathmissile` - AI `orig_190510_escortgoliathmissile`
 - [x] `escorthealdrone` - ALLY: Repair Drone - AI `dungeon_rescue_escorthealdrone`
 - [x] `escortmission` - ALLY: Tunneling Drill - AI `dungeon_rescue_escortmission`
 - [ ] `escortmission_poop`
@@ -1214,7 +1214,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [x] `tut_05_centipede03` - Catipede Guard - AI `catipede_nest_catipede_tail` - **part of formation** `catipede_nest_catipede`, `catipede_nest_catipede_long`
 - [x] `tut_05_lasereye` - Laser Eye - AI `catipede_nest_laser_eye`
 - [x] `tut_05_navi` - Noble Crawler - AI `catipede_nest_navi`
-- [x] `tut_05_navileader` - Noble Crawler - AI `catipede_nest_noble`
+- [x] `tut_05_navileader` - Noble Crawler - AI `catipede_nest_noble`, `orig_190510_tut_05_navileader`
 - [x] `tut_05_trainA01` - Hunter Crawler - AI `catipede_nest_crawler_head` - **leads formation** `catipede_nest_crawler`
 
 **Unarmed units** (2)
@@ -2253,7 +2253,7 @@ units in no dungeon and no biome; Settings > Units - 12 units, 0 of 1 armed unit
 
 ## Leftover: Other enemies
 
-units in no dungeon and no biome; Settings > Units - 112 units, 3 of 112 armed units and bosses have an AI.
+units in no dungeon and no biome; Settings > Units - 112 units, 4 of 112 armed units and bosses have an AI.
 
 <details><summary><b>Armed units</b> (112)</summary>
 
@@ -2279,7 +2279,7 @@ units in no dungeon and no biome; Settings > Units - 112 units, 3 of 112 armed u
 - [ ] `dragonbabyfireball` - Guard Beast
 - [ ] `dragonmamafireball` - Guard Lion
 - [ ] `dragonsnake02_2` - Poison God Engine
-- [ ] `dragonsnake03` - Poison God
+- [x] `dragonsnake03` - Poison God - AI `orig_190510_dragonsnake03`
 - [ ] `dragonsnake03_inv`
 - [ ] `dragonsnake03_inv_big` - Poison God
 - [ ] `dragonsnakeminion03` - Snake Servant

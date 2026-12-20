@@ -60,7 +60,7 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/enemies.md` | enemy AI protocol, scripted enemies, chat commands |
 | `docs/enemy-ai.md` | Enemy AI editor: AI/behavior files (`Server\ai`), shared core `Shared\EnemyAi`, launcher tab and simulator (English) |
 | `docs/writing-enemy-ai.md` | how to write a unit's AI or formation, for a person or an LLM: ground rules, the files, the fields, worked examples (English) |
-| `docs/original-boss-ai.md` | original boss phase scripts and unit loot found in old config versions (`VersoesAntigas\config-history\`): what they hold, what the AI engine lacks to run them, suggested order (English) |
+| `docs/original-boss-ai.md` | original boss phase scripts and unit loot found in old config versions (`VersoesAntigas\config-history\`): what they hold, the converted AIs of `Server\ai\brains\original\`, what was left out and why (English) |
 | `docs/enemy-ai-checklist.md` | every unit by biome and dungeon: which have an AI made for them, which lead or are part of a formation; written by `tools/make_ai_checklist.py` (English) |
 | `docs/enemy-ai-ux-redesign.md` | the redesign of the Enemy AI and Formation tabs (07-08/12/2026, 0.14.0): inventory of every control, the layout, the screens before and after, the controls and files as built (English) |
 | `docs/stores.md` | stores: shelves, `ClientReceiveStoreContent` bytes, purchase, slots, `stores.json` (English) |
@@ -118,7 +118,8 @@ Maintained 100% by the community, with some additions and improvements.
   - Procedural dungeons: `procedural_dungeons\<dungeon>\` (`_dungeonassets.json` + `_dungeonhost.json` + the rooms by type; `docs/procedural-dungeons.md`); the generator and the assembler are in `Shared\Procedural\`.
   - Maps: `maps\*.json` (format: `docs/map-format.md`, all field names in English). Loot: `loot_tables\`. Enemy AI: `ai\`
     (`brains\`, `behaviors\`, `formations\`). Brains and formations use the same folders: `generic`, `world` (the formation list
-    also groups world files by biome) and `dungeons\<name>`. The Ambassador fight is `brains\world\ambassador*.json` (phase summons,
+    also groups world files by biome) and `dungeons\<name>`. Brains also have `original\`: the game's own boss scripts converted
+    (`orig_190510_<unit>`); they run only where a map names them or where `world\` has no AI for the unit (`docs/original-boss-ai.md`). The Ambassador fight is `brains\world\ambassador*.json` (phase summons,
     not a birth formation). `formations\world\ambassador_body.json` is an optional glued body and is not bound to that AI.
     Place `follow` is a slot offset the piece flies toward, aiming at an area around the point and allowed to stop there (the Sergeant Pup pods); `slot` and `chain`
     stay bolted to the leader. A formation link (shield, kill everyone in the formation, unshield, heal) is one row of the Links

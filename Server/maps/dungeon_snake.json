@@ -397,7 +397,7 @@
     "dragonsnake03_big": {
       "name": "Poison God",
       "template": "dragonsnake03_big",
-      "ai": "generic_charge",
+      "ai": "orig_190510_dragonsnake03_big",
       "preferredDistance": 6,
       "aggroRadius": 30
     },

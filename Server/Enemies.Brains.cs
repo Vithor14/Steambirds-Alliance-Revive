@@ -663,7 +663,7 @@ public static partial class Enemies
         string place = (order.Place ?? "behind").ToLowerInvariant();
         if (AiSummonEntry.IsRing(place))
         {
-            float ringRad = AiSummonEntry.RingAngle(order.Angle, ringSlot, ringSlots) * Rad;
+            float ringRad = AiSummonEntry.RingAngle(order.Angle + (order.Relative ? enemy.Rot : 0f), ringSlot, ringSlots) * Rad;
             float radius = order.Distance <= 0f ? 5f : order.Distance;
             x = enemy.X + MathF.Sin(ringRad) * radius;
             y = enemy.Y + MathF.Cos(ringRad) * radius;

@@ -381,6 +381,11 @@ internal static class AiFields
             "How far from the summoner they appear: the radius of the circle for random, near and ring. 0 = 5 (near: 0 puts them on the summoner). Gray for here, the formation points and pieces, which ignore it, and when this line summons nothing.",
             data => LineLive(data) && LineSpreads(data));
         yield return Number("angle", "Summon angle", 0, -360, 360, 5, AngleHelp, data => LineLive(data) && AiSummonEntry.IsRing(LinePlaceOf(data)));
+        yield return new FieldSpec("relative", "Angle from the unit's nose", FieldKind.Bool)
+        {
+            Help = "ring only. On: Summon angle counts from the way the unit points instead of from the top of the map, so the slots turn with it (the mines SN-Z drops at its shoulders). Off: the angle is on the map. Gray for the other places and when this line summons nothing.",
+            EnabledWhen = data => LineLive(data) && AiSummonEntry.IsRing(LinePlaceOf(data))
+        };
         yield return Number("gap", "Fan gap (degrees)", 0, 0, 180, 5,
             "Degrees between two units of one summon that fan out on a side of the summoner (in front of the summoner, behind it, on its left or on its right), spread evenly around that side. 0 = 40. Four at 60 make a half circle. Gray for the other places and when this line summons nothing.",
             data => LineLive(data) && LinePlaceOf(data) is "front" or "behind" or "left" or "right");
@@ -433,6 +438,12 @@ internal static class AiFields
             Help = "No new summons of this line while this many of them are alive. 0 = no limit. Gray when this line summons nothing.",
             EnabledWhen = LineLive
         };
+        yield return Number("arcFrom", "Player side from (degrees)", 0, -180, 180, 5,
+            "The line only summons while the nearest player is between Player side from and Player side to, measured from the unit's nose, clockwise: 0 is ahead, 90 is its right, -90 is its left. From above to wraps behind it. Both 0 = any side. A line that is due waits until the player is there. Gray when this line summons nothing.", LineLive);
+        yield return Number("arcTo", "Player side to (degrees)", 0, -180, 180, 5,
+            "The other end of Player side from. Gray when this line summons nothing.", LineLive);
+        yield return Number("within", "Only with the player within", 0, 0, 200, 1,
+            "The line only summons while the nearest player is this close. 0 = any distance. A line that is due waits until one is. Gray when this line summons nothing.", LineLive);
     }
 
     // The look a state turns on: an effect, homing bullets. The Look section of the editor.
@@ -1053,6 +1064,13 @@ internal static class AiFields
         else line.Remove("gap");
         line["facing"] = AiSummonEntry.IsFacing(facing) ? facing : "";
         line["turn"] = Json.Num(line, "turn");
+        if (Json.Bool(line, "relative")) line["relative"] = true;
+        else line.Remove("relative");
+        foreach (string key in new[] { "arcFrom", "arcTo", "within" })
+        {
+            if (Json.Num(line, key) != 0) line[key] = Json.Num(line, key);
+            else line.Remove(key);
+        }
     }
 
     // A new line of a "summons" list: the unit of the first piece of the AI's formation, else none yet.
@@ -1131,7 +1149,10 @@ internal static class AiFields
                (corner ? "" : Json.Str(line, "timer").Length > 0 ? "   " + L.F("shared timer {0}", Json.Str(line, "timer"))
                    : Json.Bool(line, "keepTimer") ? "   " + L.T("keeps its timer") : "") +
                (!corner && Json.Num(line, "delay") > 0 ? "   " + L.F("first after {0}s", Json.Num(line, "delay")) : "") +
-               (!corner && Json.Bool(line, "afterGone") ? "   " + L.T("again after the last is gone") : "");
+               (!corner && Json.Bool(line, "afterGone") ? "   " + L.T("again after the last is gone") : "") +
+               (Json.Num(line, "arcFrom") != 0 || Json.Num(line, "arcTo") != 0
+                   ? "   " + L.F("player at {0} to {1} degrees", Json.Num(line, "arcFrom"), Json.Num(line, "arcTo")) : "") +
+               (Json.Num(line, "within") > 0 ? "   " + L.F("player within {0}", Json.Num(line, "within")) : "");
     }
 
     // ------------------------------------------------------------------ section summaries

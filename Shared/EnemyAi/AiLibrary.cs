@@ -220,20 +220,19 @@ public sealed class AiLibrary
     // The one AI in brains\world whose units list names this template (the Ambassador for ufo, the Inquisitor for highmountainhunter).
     // Null when none do, or when more than one does: the host picks among those in the launcher. The server and the launcher both
     // use it to say which AI an open-world unit runs when nobody picked one.
+    // A unit with none there gets its converted original (brains\original), so a hand-made AI always wins over the original one.
     public string? WorldAiMadeFor(string template)
     {
-        string? found = null;
-        foreach (KeyValuePair<string, AiBrainFile> pair in BrainFiles.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase))
-        {
-            if (!BrainOrigins.TryGetValue(pair.Key, out string? origin) ||
-                !string.Equals(origin, AiCatalog.WorldFolder, StringComparison.OrdinalIgnoreCase)) continue;
-            if (!Brains.ContainsKey(pair.Key)) continue;
-            if (!Applies(false, pair.Value.Units, new[] { template })) continue;
-            if (found != null) return null;
-            found = pair.Key;
-        }
-        return found;
+        List<string> made = MadeFor(AiCatalog.WorldFolder, template);
+        if (made.Count == 0) made = MadeFor(AiCatalog.OriginalFolder, template);
+        return made.Count == 1 ? made[0] : null;
     }
+
+    // The AIs of one folder of brains\ that list this template.
+    private List<string> MadeFor(string folder, string template) =>
+        BrainFiles.Where(p => BrainOrigins.TryGetValue(p.Key, out string? origin) && string.Equals(origin, folder, StringComparison.OrdinalIgnoreCase) &&
+                              Brains.ContainsKey(p.Key) && Applies(false, p.Value.Units, new[] { template }))
+            .Select(p => p.Key).ToList();
 
     // Changes when a file is added, removed or saved: the server compares it every few seconds.
     public static string Signature(string folder)
@@ -448,6 +447,10 @@ public sealed class AiLibrary
             Max = Math.Max(0, line.Max),
             Distance = AiSummonEntry.LineDistance(line.Place, line.Distance),
             Angle = line.Angle,
+            Relative = line.Relative,
+            ArcFrom = Math.Clamp(line.ArcFrom, -180f, 180f),
+            ArcTo = Math.Clamp(line.ArcTo, -180f, 180f),
+            Within = Math.Max(0f, line.Within),
             Facing = CleanFacing(line.Facing, problems, where),
             Turn = line.Turn,
             Gap = Math.Clamp(line.Gap, 0f, 180f),

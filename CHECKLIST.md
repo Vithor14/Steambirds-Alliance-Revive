@@ -17,7 +17,7 @@
 | 1 | Base: connection, login and account | 14 | 0 | 0 |
 | 2 | Plane, classes and hangar | 13 | 1 | 0 |
 | 3 | Pilot, permadeath and progression | 13 | 0 | 1 |
-| 4 | Combat and enemies | 15 | 1 | 0 |
+| 4 | Combat and enemies | 16 | 1 | 0 |
 | 5 | Items, inventory and loot | 17 | 0 | 0 |
 | 6 | Rebel City (Nexus) and buildings | 10 | 0 | 2 |
 | 7 | Open world (islands) | 17 | 1 | 1 |
@@ -32,7 +32,7 @@
 | 16 | Launcher — Server tab | 15 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 10 | 0 | 0 |
 | 18 | Editors: maps, AI and formations | 45 | 2 | 0 |
-| | **Total** | **250** | **11** | **6** |
+| | **Total** | **251** | **11** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -118,6 +118,7 @@ Code in `Server\Progression`, doc in `docs/progression.md`.
 - [x] Allies: `ServerSpawnGreenTeamAlly` `23584` spawns the engineer's turrets and the raptor's mines (`Enemies.SpawnAllies`)
 - [x] `ServerReportCloudEffect` `27911` is accepted and ignored (no client of this build sends it); `ClientCloudEffect` `32571` checked against the client for poison, damage boost and shields; wrecks use `ClientInstantEffect` `58535`
 - [x] Screen effects (`ScreenEffects.cs`, `enemies.json` > `effects`)
+- [x] The game's own boss scripts of config 190510 (shields, summons, gun switches) as AIs (`Server\ai\brains\original\`, 0.18.1): 22 bosses and 3 helpers; The Grinder, both Traitor Phoenixes and the big Poison God head of the dungeons run them; checked in the simulator, not played
 
 ## 5. Items, inventory and loot
 

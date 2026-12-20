@@ -74,6 +74,8 @@ public sealed class AiSummonOrder
     public string To = "";
     public float Distance = 5f;
     public float Angle;
+    // ring: Angle counts from the summoner's nose (AiSummonEntry.Relative).
+    public bool Relative;
     // At most alive of the line: the slots of a ring (0 = none).
     public int Max;
     public string Facing = "";
@@ -94,6 +96,7 @@ public sealed class AiSummonOrder
             To = line.To ?? "",
             Distance = AiSummonEntry.LineDistance(line.Place, line.Distance),
             Angle = line.Angle,
+            Relative = line.Relative,
             Max = line.Max,
             Facing = line.Facing ?? "",
             Turn = line.Turn,
@@ -576,16 +579,23 @@ public sealed class AiRuntime
         Roll(state);
     }
 
-    private void QueueSummon(AiSummonEntry line, in AiSense s)
+    // False = the line waits for the player to be where it wants one (AiSummonEntry.NeedsPlayer): the caller leaves it due.
+    private bool QueueSummon(AiSummonEntry line, in AiSense s)
     {
-        if ((line.Unit.Length == 0 && !AiSummonEntry.IsMemberPlace(line.Place)) || line.Count <= 0) return;
+        if ((line.Unit.Length == 0 && !AiSummonEntry.IsMemberPlace(line.Place)) || line.Count <= 0) return true;
+        if (line.NeedsPlayer && !PlayerFits(line, s)) return false;
         if (line.Max > 0 && !cleanSlate)
         {
             int alive = s.CountMatching != null ? s.CountMatching(line.Unit, line.Role) : s.SummonsAlive;
-            if (alive >= line.Max) return;
+            if (alive >= line.Max) return true;
         }
         Out.Summons.Add(AiSummonOrder.From(line));
+        return true;
     }
+
+    private static bool PlayerFits(AiSummonEntry line, in AiSense s) =>
+        s.HasTarget && line.PlayerFits(AiMath.Distance(s.X, s.Y, s.TargetX, s.TargetY),
+            AiMath.AngleDifference(s.Rot, AiMath.Heading(s.X, s.Y, s.TargetX, s.TargetY)));
 
     // One clock per summon line. A line with KeepTimer keeps the time it already chose: coming back does not summon
     // until that time, and time spent in another state still counts. The first entry still summons at once.
@@ -622,8 +632,7 @@ public sealed class AiRuntime
                 // Due or never started: summon now and start the interval again. Otherwise wait for the time another state chose.
                 if (!sharedTimers.TryGetValue(line.Timer, out summonAt[i]) || now + 0.001 >= summonAt[i])
                 {
-                    QueueSummon(line, s);
-                    summonAt[i] = line.Every > 0f ? now + line.Every : double.MaxValue;
+                    summonAt[i] = !QueueSummon(line, s) ? now : line.Every > 0f ? now + line.Every : double.MaxValue;
                     sharedTimers[line.Timer] = summonAt[i];
                 }
                 continue;
@@ -635,8 +644,7 @@ public sealed class AiRuntime
                 // Already due, including a visit that ends before the next tick: summon once and start the interval again.
                 if (line.Every > 0f && now + 0.001 >= summonAt[i])
                 {
-                    QueueSummon(line, s);
-                    summonAt[i] = now + line.Every;
+                    summonAt[i] = QueueSummon(line, s) ? now + line.Every : now;
                 }
             }
             else if (line.Delay > 0f)
@@ -646,8 +654,7 @@ public sealed class AiRuntime
             }
             else
             {
-                QueueSummon(line, s);
-                summonAt[i] = line.Every > 0f ? now + line.Every : double.MaxValue;
+                summonAt[i] = !QueueSummon(line, s) ? now : line.Every > 0f ? now + line.Every : double.MaxValue;
             }
 
             if (memory == null) continue;
@@ -1160,9 +1167,9 @@ public sealed class AiRuntime
             // line's "every" of 0.15 s and make every summon wait one more step.
             // A line with no "every" waits at double.MaxValue after its one summon; a delayed one waits for its first.
             if (s.Now + 0.001 < summonAt[i]) continue;
+            if (!QueueSummon(state.Summons[i], s)) continue;
             summonAt[i] = state.Summons[i].Every > 0f ? s.Now + state.Summons[i].Every : double.MaxValue;
             StoreSummonClock(state, i);
-            QueueSummon(state.Summons[i], s);
         }
         o.ShieldOn = s.Now < shieldUntil;
         o.ShieldEffect = state.ShieldEffect;

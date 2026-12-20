@@ -338,7 +338,7 @@
     "wavemaster": {
       "name": "The Grinder",
       "template": "wavemaster",
-      "ai": "generic_turret",
+      "ai": "orig_190510_wavemaster",
       "aggroRadius": 30,
       "miniboss": true,
       "note": "The Grinder: miniboss according to the wiki (its loot has no 'miniboss')"

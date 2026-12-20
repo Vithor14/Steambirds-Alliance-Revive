@@ -275,6 +275,18 @@ public sealed class AiSummonEntry
     public float Distance { get; set; } = 5f;
     // ring: where slot 0 sits, in degrees on the map (0 = up the map, clockwise).
     public float Angle { get; set; }
+    // ring: Angle counts from the summoner's nose instead of from the top of the map, so the slots turn with it.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Relative { get; set; }
+    // The line only summons while the nearest player is between these angles from the summoner's nose (degrees, clockwise, -180 to
+    // 180; From above To wraps behind it). 0 and 0 = any side.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float ArcFrom { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float ArcTo { get; set; }
+    // The line only summons while that player is this close (0 = any distance). A due line waits for both.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float Within { get; set; }
     // Which way the summoned units point (see FacingRot): empty (the unit's own default), same, away, toward or map.
     public string Facing { get; set; } = "";
     // Degrees added to Facing (turned clockwise); with map it is the heading itself, 0 = up the map.
@@ -301,6 +313,18 @@ public sealed class AiSummonEntry
     // so the line summons again that many seconds after its units die or blow up (Kai's spear missiles, 10 seconds after they
     // explode). Read only with Every above 0.
     public bool AfterGone { get; set; }
+
+    // The line waits for the nearest player to be somewhere (ArcFrom, ArcTo, Within).
+    [JsonIgnore]
+    public bool NeedsPlayer => Within > 0f || ArcFrom != 0f || ArcTo != 0f;
+
+    // Whether a player "distance" away, "bearing" degrees from the summoner's nose, lets the line summon.
+    public bool PlayerFits(float distance, float bearing)
+    {
+        if (Within > 0f && distance > Within) return false;
+        if (ArcFrom == 0f && ArcTo == 0f) return true;
+        return ArcFrom <= ArcTo ? bearing >= ArcFrom && bearing <= ArcTo : bearing >= ArcFrom || bearing <= ArcTo;
+    }
 
     public const string MemberPrefix = "member:";
 

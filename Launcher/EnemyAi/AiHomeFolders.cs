@@ -50,7 +50,7 @@ internal static class AiHomeFolders
                 foreach (string path in Directory.EnumerateFiles(maps, "dungeon_*.json"))
                     dungeons.Add(AiCatalog.CleanId(UnitOriginsFile.DungeonIdOfMap(Path.GetFileNameWithoutExtension(path))));
         }
-        var folders = new List<string> { AiCatalog.GenericFolder, AiCatalog.WorldFolder };
+        var folders = new List<string> { AiCatalog.GenericFolder, AiCatalog.WorldFolder, AiCatalog.OriginalFolder };
         folders.AddRange(dungeons.Where(d => d.Length > 0).Select(Dungeon));
         return folders;
     }

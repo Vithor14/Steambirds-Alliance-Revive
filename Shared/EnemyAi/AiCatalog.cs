@@ -28,6 +28,9 @@ public static class AiCatalog
     public const string GenericFolder = "generic";
     public const string WorldFolder = "world";
     public const string DungeonsFolder = "dungeons";
+    // original\: boss scripts converted from the game's old config versions (docs/original-boss-ai.md). They only run when nobody
+    // made an AI for the unit, or when a map names them.
+    public const string OriginalFolder = "original";
     public const string PackageKind = "steambirds-ai-package";
 
     public static readonly AiOption[] MoveModes =

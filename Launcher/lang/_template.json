@@ -5952,5 +5952,16 @@
   "- A dungeon type whose AI is empty uses the AI of that unit. A type that already names an AI keeps that AI.": "",
   "- The open world has its own place to pick an AI: Server > Open world > Enemies of each biome. When nothing is picked there, the unit still uses the formation bound to it, else the AI made for it, and only then the AI of Settings > Units.": "",
   "- AI: the default AI of that unit. The list is the AIs made for it and the generic ones. Empty uses the Default AI of the page.": "",
-  "It does not choose the formation, the health or the guns. Those are the map, the Formation tab and the open-world list. The AI of one unit in one dungeon or one biome is still set on that map or that biome, and that pick wins over the AI of this page. A unit written in green on the Enemy AI tab has an AI file made for it. That color is not an origin.": ""
+  "It does not choose the formation, the health or the guns. Those are the map, the Formation tab and the open-world list. The AI of one unit in one dungeon or one biome is still set on that map or that biome, and that pick wins over the AI of this page. A unit written in green on the Enemy AI tab has an AI file made for it. That color is not an origin.": "",
+  "Angle from the unit's nose": "",
+  "ring only. On: Summon angle counts from the way the unit points instead of from the top of the map, so the slots turn with it (the mines SN-Z drops at its shoulders). Off: the angle is on the map. Gray for the other places and when this line summons nothing.": "",
+  "Player side from (degrees)": "",
+  "The line only summons while the nearest player is between Player side from and Player side to, measured from the unit's nose, clockwise: 0 is ahead, 90 is its right, -90 is its left. From above to wraps behind it. Both 0 = any side. A line that is due waits until the player is there. Gray when this line summons nothing.": "",
+  "Player side to (degrees)": "",
+  "The other end of Player side from. Gray when this line summons nothing.": "",
+  "Only with the player within": "",
+  "The line only summons while the nearest player is this close. 0 = any distance. A line that is due waits until one is. Gray when this line summons nothing.": "",
+  "player at {0} to {1} degrees": "",
+  "player within {0}": "",
+  "- Angle from the unit's nose turns a ring with the unit. Player side from, Player side to and Only with the player within hold a line back until the nearest player is there, then it summons and Again every counts from that moment (SN-Z drops mines from the shoulder the player is on).": ""
 }
