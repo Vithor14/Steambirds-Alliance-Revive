@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
 | 16 | Launcher — Server tab | 15 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 10 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 45 | 2 | 0 |
-| | **Total** | **251** | **11** | **6** |
+| 18 | Editors: maps, AI and formations | 46 | 2 | 0 |
+| | **Total** | **252** | **11** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -382,6 +382,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Drop a `.json` on the launcher window (0.15.0): a map or a room opens in the Map editor, a formation in Formation, an AI, behavior or package in Enemy AI; Save writes it into the server folder; broken JSON or any other JSON shows an error
 - [x] Help window with a search box in every editor (0.15.0): F1 in the Map editor, Room editor, Enemy AI, Formation and Settings > Units; every word must match, F3 moves through the matches
 - [x] Map editor lists (0.15.1): drag a list taller, Move up / Move down and Sort by name on every list (not where the order counts), Export fields to the clipboard and Import fields from another map (Add or Replace, one undo step); checked in the launcher window
+- [x] Map editor: grids, guides and snapping (0.18.1): grid layers that can stop at the walls, rulers with guide lines, wall guides, snap to guides, objects and walls, Measure, presets; checked in the launcher window
 
 The global open-world map in the editor was **dropped on 24/11**; the open world is edited in the launcher's Open world page.
 

@@ -83,7 +83,7 @@ internal sealed partial class MapEditorTab : UserControl
 
         EditorAssets.Load(context.GameFolder);
         session = existing ?? new MapSession(MapFactory.Blank("new_dungeon", L.T("New dungeon"), "DungeonBomb", 41));
-        canvas = new MapCanvas(session) { Dock = DockStyle.Fill, AltTooltip = true, Look = MapLook.Shared };
+        canvas = new MapCanvas(session) { Dock = DockStyle.Fill, AltTooltip = true, Look = MapLook.Shared, Aids = ViewAids.Shared };
         editor = new EditorContext(session, canvas, context.ToolTip) { OpenFormation = id => context.OpenFormationTab?.Invoke(id) };
 
         var mapPage = new MapSettingsPage(editor);
@@ -163,6 +163,7 @@ internal sealed partial class MapEditorTab : UserControl
         canvas.SelectionChanged += OnCanvasSelection;
         canvas.StructureChanged += OnStructureChanged;
         canvas.CommandRequested += OnCommand;
+        BuildAidsBar();
         settled = new SettledRefresh(OnEditSettled);
         session.Changed += OnSessionChanged;
         session.Replaced += OnSessionReplaced;
@@ -214,6 +215,7 @@ internal sealed partial class MapEditorTab : UserControl
             session.Changed -= OnSessionChanged;
             session.Replaced -= OnSessionReplaced;
             settled.Dispose();
+            DisposeAidsBar();
             context.GameFolderChanged -= OnGameFolderChanged;
             context.GameDataChanged -= OnGameDataChanged;
             // A newer editor tab may already have taken the hooks (the tabs are rebuilt when the language changes).
@@ -384,7 +386,6 @@ internal sealed partial class MapEditorTab : UserControl
         var view = new ToolStripMenuItem(L.T("View"));
         view.DropDownItems.Add(Toggle(L.T("Floor"), canvas.ShowFloor, on => canvas.ShowFloor = on));
         view.DropDownItems.Add(Toggle(L.T("Walls"), canvas.ShowWalls, on => canvas.ShowWalls = on));
-        view.DropDownItems.Add(Toggle(L.T("Grid"), canvas.ShowGrid, on => canvas.ShowGrid = on));
         view.DropDownItems.Add(Toggle(L.T("Areas and lines"), canvas.ShowAreas, on => canvas.ShowAreas = on));
         view.DropDownItems.Add(Toggle(L.T("Invisible walls"), canvas.ShowCollisions, on => canvas.ShowCollisions = on));
         view.DropDownItems.Add(Toggle(L.T("Gates"), canvas.ShowGates, on => canvas.ShowGates = on));
@@ -397,6 +398,7 @@ internal sealed partial class MapEditorTab : UserControl
         if (!pictures.Enabled) pictures.ToolTipText = L.T("The editor-assets folder was not found next to the launcher: shapes and colors are drawn instead of pictures of the game.");
         view.DropDownItems.Add(pictures);
         view.DropDownItems.Add(BuildLookMenu());
+        AddAidsMenu(view);
         view.DropDownItems.Add(new ToolStripSeparator());
         view.DropDownItems.Add(Item(L.T("Fit the map in the window"), () => canvas.FitToMap(), "F"));
         view.DropDownItems.Add(Item(L.T("Zoom in"), () => canvas.ZoomBy(1.25)));

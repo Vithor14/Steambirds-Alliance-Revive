@@ -4,6 +4,20 @@
 
 Base: 0.18.0 (20/12/2026). Client **201219.1413**. Steambirds Quieter **1.42.1**.
 
+## Map editor: grids, guides and snapping
+
+- **A bar over the top right corner of the map** switches the grid, the rulers, your guides and snapping, and opens a panel with
+  every setting (also View > Grids and guides). Everything is drawn by the editor only: nothing goes into the map file.
+- **Grid:** lines at tiles, half tiles, wall cells or the snap step; over the whole view, the floor or only the open floor (it stops
+  at the walls); solid, dashed or dots, in six colors, with a strength, a heavier line every few tiles and tile numbers.
+- **Guides:** rulers, guide lines dragged out of them (kept per map and per room), wall outline, a striped margin beside the walls,
+  center lines of the floor and a crosshair.
+- **Snapping:** steps of 0.25 to 12 u, the middle of the cells, and catching on guides, on the u or v of other objects (on by
+  default) and on wall edges. Shift keeps one axis while dragging, Ctrl does not snap. A readout follows the cursor while dragging.
+- **Measure tool** (M): the distance between two points in u and tiles.
+- Presets (Default, Wall work, Precise placement, Clean view), keys G, R, H and X, a help topic and Portuguese texts.
+- **Fixed:** dragging an object or a gate slowly when zoomed in barely moved it.
+
 ## Enemy AI: the original boss scripts
 
 - **The boss scripts the game shipped with until May 2019 are in the project as AIs** (`Server\ai\brains\original\`, ids

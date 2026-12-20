@@ -57,6 +57,8 @@ internal sealed partial class MapEditorTab
 
         Tool(EditorTool.Select, "Select / move", "Click selects, drag moves. Move the view with the middle button, the right button or Space+drag.",
             "Click selects, drag moves; Shift or Ctrl+click selects more.");
+        Tool(EditorTool.Measure, "Measure", "Drag from one point to another to read the distance in map units (u) and in tiles. It catches on objects and follows the snapping. Changes nothing in the map. Key: M.",
+            "Drag to read a distance; Shift keeps it straight, Esc ends.");
 
         Group(ToolGroup.Terrain, "Terrain");
         Tool(EditorTool.Floor, "Floor", "Left button paints floor tiles, right button erases. With \"Rectangle\" on, drag a rectangle.",
@@ -158,8 +160,8 @@ internal sealed partial class MapEditorTab
 
         Label snapLabel = Ui.Text(L.T("Snap (u)"));
         snap = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = LogicalToDeviceUnits(70) };
-        snap.Items.AddRange(new object[] { L.T("Off"), "0.25", "0.5", "1", "3" });
-        snap.SelectedIndex = 2;
+        snap.Items.AddRange(ViewAids.SnapSteps.Select(s => (object)(s == 0 ? L.T("Off") : s.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))).ToArray());
+        snap.SelectedIndex = Array.IndexOf(ViewAids.SnapSteps, ViewAids.Shared.SnapStep);
         string snapHelp = L.T("Placing and moving objects rounds their position to this step, in map units (u). Off = free position. A tile is 12 u.");
         context.ToolTip.SetToolTip(snapLabel, snapHelp);
         context.ToolTip.SetToolTip(snap, snapHelp);
@@ -204,11 +206,12 @@ internal sealed partial class MapEditorTab
         groupLocal.TextChanged += (_, _) => canvas.PlaceGroup = groupLocal.Text;
         snapLocal.SelectedIndexChanged += (_, _) =>
         {
-            canvas.SnapStep = snapLocal.SelectedIndex <= 0
-                ? 0
-                : double.Parse(snapLocal.Text, System.Globalization.CultureInfo.InvariantCulture);
+            if (settingChoices || snapLocal.SelectedIndex < 0) return;
+            ViewAids.Shared.SnapStep = ViewAids.SnapSteps[snapLocal.SelectedIndex];
+            // Choosing a step here also means wanting to snap.
+            ViewAids.Shared.SnapOn = true;
+            ViewAids.Shared.Commit();
         };
-        canvas.SnapStep = 0.5;
         return bar;
     }
 
@@ -318,7 +321,7 @@ internal sealed partial class MapEditorTab
     {
         EditorTool tool = canvas.Tool;
         bool places = tool is EditorTool.Select or EditorTool.Entrance or EditorTool.Exit or EditorTool.Checkpoint or EditorTool.Point or
-            EditorTool.GroupPoint or EditorTool.Sign or EditorTool.Line or EditorTool.Unit or EditorTool.Route or EditorTool.StorageCarrier;
+            EditorTool.GroupPoint or EditorTool.Sign or EditorTool.Line or EditorTool.Unit or EditorTool.Route or EditorTool.StorageCarrier or EditorTool.Measure;
         var visible = new Dictionary<string, bool>
         {
             ["type"] = tool == EditorTool.Unit,

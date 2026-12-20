@@ -104,6 +104,13 @@ internal static class ToolIcons
             case EditorTool.Select:
                 g.FillPolygon(fill, Points(3, 1, 3, 13, 6, 10.2f, 8.2f, 15, 10.4f, 14, 8.2f, 9.3f, 12.4f, 9.3f));
                 break;
+            case EditorTool.Measure:                                // a ruler laid across, with its marks
+                g.FillPolygon(soft, Points(1, 11.5f, 11.5f, 1, 15, 4.5f, 4.5f, 15));
+                g.DrawPolygon(thin, Points(1, 11.5f, 11.5f, 1, 15, 4.5f, 4.5f, 15));
+                g.DrawLine(thin, 4, 8.5f, 5.8f, 10.3f);
+                g.DrawLine(thin, 6.5f, 6, 9.4f, 8.9f);
+                g.DrawLine(thin, 9, 3.5f, 10.8f, 5.3f);
+                break;
             case EditorTool.Floor:
                 g.FillRectangle(fill, 1.5f, 1.5f, 6, 6);
                 g.FillRectangle(soft, 8.5f, 1.5f, 6, 6);

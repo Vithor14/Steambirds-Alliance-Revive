@@ -276,7 +276,9 @@ internal sealed partial class MapCanvas
 
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
-        if (ShowGrid) DrawGrid(g, p, u0, u1, v0, v1);
+        if (ShowGrid && Aids?.GridOn != false) DrawGrid(g, p, u0, u1, v0, v1);
+        DrawWallGuides(g, u0, u1, v0, v1);
+        DrawCenterLines(g, p);
         DrawGhost(g);
 
         List<MapObject> list = Objects();
@@ -293,9 +295,15 @@ internal sealed partial class MapCanvas
         }
         else if (selected != null && IsKindVisible(selected.Kind)) DrawSelection(g, selected);
         DrawBand(g);
+        DrawUserGuides(g, p);
 
         DrawToolPreview(g, p);
+        DrawSnapMarks(g);
+        DrawCrosshair(g);
+        DrawMeasure(g, p);
+        DrawDragReadout(g, p);
         if (ShowOverlay) DrawOverlay(g, p);
+        InvalidateRulers();
     }
 
     private void DrawFloor(Graphics g, FloorStyle floorStyle, double u0, double u1, double v0, double v1)
@@ -410,45 +418,6 @@ internal sealed partial class MapCanvas
         List<int> ids = Json.Ints(floorJson?["wallSets"]);
         if (ids.Count == 0 && Doc.Territory > 0) ids.Add(Doc.Territory);
         return ids.Where(id => id is > 0 and <= 255).ToArray();
-    }
-
-    private void DrawGrid(Graphics g, Theme.Palette p, double u0, double u1, double v0, double v1)
-    {
-        Color lineColor = Theme.Dark ? Color.FromArgb(34, 255, 255, 255) : Color.FromArgb(40, 0, 0, 0);
-        double tilePx = MapCoords.Tile * scale;
-        using (var pen = new Pen(lineColor, 1f))
-        {
-            if (tilePx >= 10)
-            {
-                for (double u = Math.Ceiling(u0 / MapCoords.Tile) * MapCoords.Tile; u <= u1; u += MapCoords.Tile)
-                    g.DrawLine(pen, ScreenX(u), 0, ScreenX(u), Height);
-                for (double v = Math.Ceiling(v0 / MapCoords.Tile) * MapCoords.Tile; v <= v1; v += MapCoords.Tile)
-                    g.DrawLine(pen, 0, ScreenY(v), Width, ScreenY(v));
-            }
-        }
-
-        if (tilePx >= 56 && (tool == EditorTool.Walls || tool == EditorTool.Gate || tool == EditorTool.ShieldedGate || IsBlockTool(tool)))
-        {
-            using var fine = new Pen(Color.FromArgb(Theme.Dark ? 22 : 28, Theme.Dark ? Color.White : Color.Black), 1f);
-            for (double u = Math.Ceiling(u0 / MapCoords.Sub) * MapCoords.Sub; u <= u1; u += MapCoords.Sub)
-                g.DrawLine(fine, ScreenX(u), 0, ScreenX(u), Height);
-            for (double v = Math.Ceiling(v0 / MapCoords.Sub) * MapCoords.Sub; v <= v1; v += MapCoords.Sub)
-                g.DrawLine(fine, 0, ScreenY(v), Width, ScreenY(v));
-        }
-
-        using (var axis = new Pen(Color.FromArgb(120, 90, 160, 240), 1f))
-        {
-            g.DrawLine(axis, ScreenX(0), 0, ScreenX(0), Height);
-            g.DrawLine(axis, 0, ScreenY(0), Width, ScreenY(0));
-        }
-
-        // The edge of the game grid: floor outside it is not accepted.
-        using (var limit = new Pen(Color.FromArgb(150, 230, 90, 90), 1.5f) { DashStyle = DashStyle.Dash })
-        {
-            float x0 = ScreenX(MapCoords.MinTile * MapCoords.Tile), x1 = ScreenX((MapCoords.MaxTile + 1) * MapCoords.Tile);
-            float y0 = ScreenY((MapCoords.MaxTile + 1) * MapCoords.Tile), y1 = ScreenY(MapCoords.MinTile * MapCoords.Tile);
-            g.DrawRectangle(limit, x0, y0, x1 - x0, y1 - y0);
-        }
     }
 
     // ------------------------------------------------------------------ objects
@@ -846,13 +815,13 @@ internal sealed partial class MapCanvas
                 {
                     float lx = ScreenX(at);
                     g.DrawLine(line, lx, 0, lx, Height);
-                    DrawLabel(g, Theme.P, text, lx + 4, 6, Color.FromArgb(120, 175, 245));
+                    DrawLabel(g, Theme.P, text, lx + 4, RulerSize + 6, Color.FromArgb(120, 175, 245));
                 }
                 else
                 {
                     float ly = ScreenY(at);
                     g.DrawLine(line, 0, ly, Width, ly);
-                    DrawLabel(g, Theme.P, text, 6, ly - 16, Color.FromArgb(120, 175, 245));
+                    DrawLabel(g, Theme.P, text, RulerSize + 6, ly - 16, Color.FromArgb(120, 175, 245));
                 }
                 g.DrawEllipse(pen, x - 13, y - 13, 26, 26);
                 break;
@@ -899,10 +868,10 @@ internal sealed partial class MapCanvas
             }
             else
             {
-                minU = Math.Min(dragStartU, dragLastU);
-                maxU = Math.Max(dragStartU, dragLastU);
-                minV = Math.Min(dragStartV, dragLastV);
-                maxV = Math.Max(dragStartV, dragLastV);
+                // What the area will be: the corners where the snapping puts them.
+                (minU, minV) = SnapPoint(Math.Min(dragStartU, dragLastU), Math.Min(dragStartV, dragLastV));
+                (maxU, maxV) = SnapPoint(Math.Max(dragStartU, dragLastU), Math.Max(dragStartV, dragLastV));
+                areaSize = new SizeF((float)(maxU - minU), (float)(maxV - minV));
             }
             float sx0 = ScreenX(minU), sx1 = ScreenX(maxU);
             float sy0 = ScreenY(maxV), sy1 = ScreenY(minV);
@@ -922,6 +891,9 @@ internal sealed partial class MapCanvas
         }
         if (!hoverValid || drag != DragMode.None) return;
 
+        // What the cursor would catch on is worked out again for this position.
+        marks.Clear();
+        aimed = null;
         using var hover = new Pen(Color.FromArgb(220, SelectionColor), 1.5f);
         switch (tool)
         {
@@ -958,7 +930,9 @@ internal sealed partial class MapCanvas
                 break;
             default:
             {
-                float x = ScreenX(Snap(hoverU)), y = ScreenY(Snap(hoverV));
+                (double u, double v) = SnapPoint(hoverU, hoverV);
+                aimed = (u, v);
+                float x = ScreenX(u), y = ScreenY(v);
                 g.DrawLine(hover, x - 8, y, x + 8, y);
                 g.DrawLine(hover, x, y - 8, x, y + 8);
                 break;
@@ -968,14 +942,15 @@ internal sealed partial class MapCanvas
 
     private void DrawOverlay(Graphics g, Theme.Palette p)
     {
-        // Axes legend.
+        // Axes legend (beside the left ruler when it is on).
+        int left = RulerSize;
         using (var pen = new Pen(p.Text, 1.5f) { EndCap = LineCap.ArrowAnchor })
         {
-            g.DrawLine(pen, 14, Height - 14, 44, Height - 14);
-            g.DrawLine(pen, 14, Height - 14, 14, Height - 44);
+            g.DrawLine(pen, left + 14, Height - 14, left + 44, Height - 14);
+            g.DrawLine(pen, left + 14, Height - 14, left + 14, Height - 44);
         }
-        DrawLabel(g, p, "u", 48, Height - 24, p.Text);
-        DrawLabel(g, p, "v", 18, Height - 58, p.Text);
+        DrawLabel(g, p, "u", left + 48, Height - 24, p.Text);
+        DrawLabel(g, p, "v", left + 18, Height - 58, p.Text);
 
         bool hasPieces = (Json.ArrOrNull(Json.ObjOrNull(Doc.Root, "floor"), "pieces")?.Count ?? 0) > 0;
         if (Doc.Floor.TileCount == 0 && !hasPieces)

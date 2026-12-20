@@ -26,7 +26,8 @@ internal enum EditorTool
     StorageCarrier,
     Unit,
     Route,
-    Door
+    Door,
+    Measure
 }
 
 // The map as the editor draws it: u to the right, v up, one tile = 12 u. This file has the view, the tools and the
@@ -36,10 +37,12 @@ internal enum EditorTool
 // view; the wheel zooms. Floor and Walls tools: right button erases. Alt held: a tooltip with the position and what is under
 // the cursor (MapCanvas.Tip.cs; the same text as the status bar, MapCanvas.Hover.cs).
 // With the Select tool several units can be selected at once (MapCanvas.Multi.cs).
-// Keys: Delete removes, Q / E rotate (Shift = 45 degrees), arrows nudge, Ctrl+D duplicates, F fits the map, Esc = Select tool.
+// Keys: Delete removes, Q / E rotate (Shift = 45 degrees), arrows nudge, Ctrl+D duplicates, F fits the map, Esc = Select tool,
+// G grid, R rulers, H guides, X crosshair, M Measure tool. While something is dragged, Shift keeps one axis and Ctrl does not snap.
+// The grids, guides and snapping are in MapCanvas.Grid.cs, .Rulers.cs and .Snap.cs; what is on comes from ViewAids.
 internal sealed partial class MapCanvas : Control
 {
-    private enum DragMode { None, Pan, Move, Resize, Paint, Rect, Area, GateLine, Band }
+    private enum DragMode { None, Pan, Move, Resize, Paint, Rect, Area, GateLine, Band, Guide, Measure }
 
     private readonly MapSession session;
     private List<MapObject>? objects;
@@ -96,9 +99,6 @@ internal sealed partial class MapCanvas : Control
     // The axes legend and the "no floor" hint (off for the thumbnails of the Server tab).
     public bool ShowOverlay { get; set; } = true;
 
-    // Step objects snap to when they are placed or moved (0 = free).
-    public double SnapStep { get; set; } = 0.5;
-
     // Floor and Walls tools: drag a rectangle instead of painting.
     public bool RectangleMode { get; set; }
 
@@ -118,6 +118,10 @@ internal sealed partial class MapCanvas : Control
             if (tool == value) return;
             tool = value;
             routeName = null;
+            hasMeasure = false;
+            hotGuide = null;
+            aimed = null;
+            marks.Clear();
             Cursor = value == EditorTool.Select ? Cursors.Default : Cursors.Cross;
             ToolChanged?.Invoke();
             Invalidate();
@@ -160,6 +164,8 @@ internal sealed partial class MapCanvas : Control
         objects = null;
         if (selected != null) SetSelected(null);
         routeName = null;
+        hasMeasure = false;
+        marks.Clear();
         RefreshHover();
         Invalidate();
     }
@@ -173,6 +179,7 @@ internal sealed partial class MapCanvas : Control
             DetachFilter();
             DisposeTip();
             labelFont?.Dispose();
+            numberFont?.Dispose();
         }
         base.Dispose(disposing);
     }
@@ -243,12 +250,6 @@ internal sealed partial class MapCanvas : Control
     }
 
     public void ZoomBy(double factor) => ZoomAt(new Point(Width / 2, Height / 2), factor);
-
-    private double Snap(double value)
-    {
-        if (SnapStep <= 0) return value;
-        return Math.Round(value / SnapStep, MidpointRounding.AwayFromZero) * SnapStep;
-    }
 
     // ------------------------------------------------------------------ selection
 
@@ -436,9 +437,34 @@ internal sealed partial class MapCanvas : Control
                 DeleteSelected();
                 e.Handled = true;
                 break;
+            case Keys.G when !e.Control && !e.Alt && Aids != null:
+                Aids.GridOn = !Aids.GridOn;
+                Aids.Commit();
+                e.Handled = true;
+                break;
+            case Keys.R when !e.Control && !e.Alt && Aids != null:
+                Aids.Rulers = !Aids.Rulers;
+                Aids.Commit();
+                e.Handled = true;
+                break;
+            case Keys.H when !e.Control && !e.Alt && Aids != null:
+                Aids.UserGuides = !Aids.UserGuides;
+                Aids.Commit();
+                e.Handled = true;
+                break;
+            case Keys.X when !e.Control && !e.Alt && Aids != null:
+                Aids.Crosshair = !Aids.Crosshair;
+                Aids.Commit();
+                e.Handled = true;
+                break;
+            case Keys.M when !e.Control && !e.Alt && Aids != null:
+                Tool = EditorTool.Measure;
+                e.Handled = true;
+                break;
             case Keys.Escape:
                 if (drag != DragMode.None) CancelDrag();
                 routeName = null;
+                ClearMeasure();
                 Tool = EditorTool.Select;
                 e.Handled = true;
                 break;
@@ -524,7 +550,10 @@ internal sealed partial class MapCanvas : Control
         ShowAlt(false);
         ClearHover();
         PublishStatus();
+        marks.Clear();
+        aimed = null;
         Invalidate();
+        InvalidateRulers();
     }
 
     protected override void OnMouseDown(MouseEventArgs e)
@@ -537,6 +566,7 @@ internal sealed partial class MapCanvas : Control
         dragStartU = dragLastU = u;
         dragStartV = dragLastV = v;
         dragChecked = false;
+        marks.Clear();
 
         if (e.Button == MouseButtons.Middle || (e.Button == MouseButtons.Left && spaceDown))
         {
@@ -545,6 +575,8 @@ internal sealed partial class MapCanvas : Control
         }
 
         bool paintTool = tool == EditorTool.Floor || tool == EditorTool.Walls;
+        // A right click on a guide takes it away (with the tools that select or measure).
+        if (e.Button == MouseButtons.Right && tool is EditorTool.Select or EditorTool.Measure && RemoveGuideAt(e.Location)) return;
         if (e.Button == MouseButtons.Right && !paintTool)
         {
             if (tool == EditorTool.Unit)
@@ -594,6 +626,9 @@ internal sealed partial class MapCanvas : Control
             case EditorTool.ShieldedGate:
                 drag = DragMode.GateLine;
                 break;
+            case EditorTool.Measure:
+                BeginMeasure(u, v);
+                break;
             default:
                 PlaceWithTool(u, v);
                 break;
@@ -631,10 +666,21 @@ internal sealed partial class MapCanvas : Control
                 rectEnd = (MapCoords.Floor(u / cell), MapCoords.Floor(v / cell));
                 break;
             }
+            case DragMode.Guide:
+                DragGuide(e.Location);
+                break;
+            case DragMode.Measure:
+                DragMeasure(u, v);
+                break;
         }
-        dragLastU = u;
-        dragLastV = v;
+        // A move keeps its own reference: it advances it by what the object really moved (MoveSelected).
+        if (drag != DragMode.Move)
+        {
+            dragLastU = u;
+            dragLastV = v;
+        }
         lastMouse = e.Location;
+        UpdateCursor(e.Location);
 
         // The status text is made after the drag step, so it shows where the cursor ended up (a pan moves the view under it).
         ResumeAlt();
@@ -643,7 +689,9 @@ internal sealed partial class MapCanvas : Control
 
         // Only the tools that draw something under the cursor repaint when nothing is dragged: the Select tool draws nothing
         // there, and repainting the whole map on every move is what made the text lag behind the cursor.
-        if (drag != DragMode.None || tool != EditorTool.Select) Invalidate();
+        if (drag != DragMode.None || tool != EditorTool.Select || Aids?.Crosshair == true) Invalidate();
+        // The cursor mark on the rulers.
+        InvalidateRulers();
 
         // While an object is dragged the mouse messages keep the queue full, and Windows paints only when the queue is empty:
         // the object would show up at its new place every few moves and the snap could not be seen. Paint right now.
@@ -683,7 +731,12 @@ internal sealed partial class MapCanvas : Control
                 bandTo = e.Location;
                 FinishBand();
                 break;
+            case DragMode.Guide:
+                FinishGuide();
+                UpdateCursor(e.Location);
+                break;
         }
+        marks.Clear();
         if (hoverValid)
         {
             UpdateHover(e.Location);
@@ -694,7 +747,10 @@ internal sealed partial class MapCanvas : Control
 
     private void CancelDrag()
     {
+        // A guide being dragged stays where it got to.
+        if (drag == DragMode.Guide) FinishGuide();
         drag = DragMode.None;
+        marks.Clear();
         Invalidate();
     }
 
@@ -729,11 +785,16 @@ internal sealed partial class MapCanvas : Control
         }
         else SetSelected(hit);
 
-        if (hit == null) StartBand(at, false);
+        if (hit == null)
+        {
+            if (!BeginGuideDrag(at)) StartBand(at, false);
+        }
         else if (hit.CanMove)
         {
             drag = DragMode.Move;
             dragTargets = Targets();
+            hit.GetPosition(out double fromU, out double fromV);
+            dragOrigin = new PointF((float)fromU, (float)fromV);
         }
     }
 
@@ -744,31 +805,35 @@ internal sealed partial class MapCanvas : Control
 
         double du = u - dragLastU;
         double dv = v - dragLastV;
-        if (SnapStep > 0 && item.Kind != ObjectKind.Gate && !item.IsRectangle)
-        {
-            // Snap the position, not the movement: the object follows the cursor and lands on the step.
-            item.GetPosition(out double cu, out double cv);
-            double tu = Snap(cu + du);
-            double tv = Snap(cv + dv);
-            du = tu - cu;
-            dv = tv - cv;
-            if (Math.Abs(du) < 1e-9 && Math.Abs(dv) < 1e-9) return;
-            dragLastU += du;
-            dragLastV += dv;
-        }
-        else if (item.Kind == ObjectKind.Gate)
+        bool keepAxis = (ModifierKeys & Keys.Shift) != 0;
+        if (item.Kind == ObjectKind.Gate)
         {
             // Gates move by whole sub-cells: wait until the cursor went a whole sub-cell from where we last moved.
-            du = Math.Round((u - dragLastU) / MapCoords.Sub) * MapCoords.Sub;
-            dv = Math.Round((v - dragLastV) / MapCoords.Sub) * MapCoords.Sub;
+            du = Math.Round(du / MapCoords.Sub) * MapCoords.Sub;
+            dv = Math.Round(dv / MapCoords.Sub) * MapCoords.Sub;
             if (du == 0 && dv == 0) return;
             dragLastU += du;
             dragLastV += dv;
         }
         else
         {
-            dragLastU = u;
-            dragLastV = v;
+            // Snap the position, not the movement: the object follows the cursor and lands on the step, a guide or in line with another.
+            item.GetPosition(out double cu, out double cv);
+            double tu = cu + du, tv = cv + dv;
+            // Shift: only along the axis the object went further on, from where it was picked up.
+            bool holdV = keepAxis && Math.Abs(tu - dragOrigin.X) >= Math.Abs(tv - dragOrigin.Y);
+            bool holdU = keepAxis && !holdV;
+            if (holdU) tu = dragOrigin.X;
+            if (holdV) tv = dragOrigin.Y;
+            // Rectangles move freely.
+            if (!item.IsRectangle) (tu, tv) = SnapPoint(tu, tv, dragTargets);
+            if (holdU) tu = dragOrigin.X;
+            if (holdV) tv = dragOrigin.Y;
+            du = tu - cu;
+            dv = tv - cv;
+            if (Math.Abs(du) < 1e-9 && Math.Abs(dv) < 1e-9) return;
+            dragLastU += du;
+            dragLastV += dv;
         }
 
         if (!dragChecked)
@@ -789,8 +854,7 @@ internal sealed partial class MapCanvas : Control
             session.Checkpoint();
             dragChecked = true;
         }
-        double su = Snap(u);
-        double sv = Snap(v);
+        (double su, double sv) = SnapPoint(u, v, new[] { item });
         // Corners: 0 = min u / min v, 1 = max u / min v, 2 = max u / max v, 3 = min u / max v.
         if (resizeCorner == 0 || resizeCorner == 3) item.Data["minU"] = Json.Round(su);
         else item.Data["maxU"] = Json.Round(su);
@@ -1008,8 +1072,7 @@ internal sealed partial class MapCanvas : Control
 
     private void PlaceWithTool(double rawU, double rawV)
     {
-        double u = Snap(rawU);
-        double v = Snap(rawV);
+        (double u, double v) = SnapPoint(rawU, rawV);
         JsonObject root = Doc.Root;
         MapObject? created = null;
         bool backToSelect = false;
@@ -1197,8 +1260,8 @@ internal sealed partial class MapCanvas : Control
 
     private void CreateArea(double u0, double v0, double u1, double v1)
     {
-        double minU = Snap(Math.Min(u0, u1)), maxU = Snap(Math.Max(u0, u1));
-        double minV = Snap(Math.Min(v0, v1)), maxV = Snap(Math.Max(v0, v1));
+        (double minU, double minV) = SnapPoint(Math.Min(u0, u1), Math.Min(v0, v1));
+        (double maxU, double maxV) = SnapPoint(Math.Max(u0, u1), Math.Max(v0, v1));
         if (maxU - minU < 3 || maxV - minV < 3)
         {
             // A click: an area of 24 x 24 u around it.
