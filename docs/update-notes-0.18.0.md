@@ -1,14 +1,15 @@
 # Steambirds Alliance Revive 0.18.0
 
-
 **Status: released (20/12/2026).** English notes for GitHub: `release-notes-0.18.0.md`. Later changes go to `update-notes-0.18.1.md`.
 
 Base: 0.17.3 (18/12/2026). Client **201219.1413**. Steambirds Quieter **1.42.1** (was 1.41.0; 1.42.0 was the sparks, not released).
 
-
 ## Thanks
 
-- **Thank you, Melchi ([@Melchi88](https://github.com/Melchi88)).** Pull request [#14](https://github.com/Vithor14/Steambirds-Alliance-Revive/pull/14) is the main work behind this release: it rebuilds Kai's fight, adds the Enemy AI options used by it and stops boss minions from farming loot. Pull request [#13](https://github.com/Vithor14/Steambirds-Alliance-Revive/pull/13) also brought event-boss guidance and arenas, first released in 0.14.1 and included by this update.
+- **Thank you, Melchi ([@Melchi88](https://github.com/Melchi88)).** Pull request [#14](https://github.com/Vithor14/Steambirds-Alliance-Revive/pull/14) is the main work behind this release: it rebuilds Kai's fight, adds the Enemy AI options used by it and stops boss minions from farming loot. Pull request [#13](https://github.com/Vithor14/Steambirds-Alliance-Revive/pull/13) also brought event-boss guidance and arenas, first released in 0.14.1 and included by this update
+
+
+## Enemy AI: testing guns
 ## Enemy AI: testing guns
 
 - **New chat command `/guntest` shows one gun mount of a unit on its own,** so an attack seen in the game can be tied to the mount name
