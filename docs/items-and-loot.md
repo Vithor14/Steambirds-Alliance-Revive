@@ -1,6 +1,8 @@
-# Items, inventory and loot (v9, 15/11/2026; reviewed on 29/11/2026)
+# Items, inventory and loot
 
-Status on 29/11: the inventory, loot, workshop, recycling and consumables (variants, dyes, keys, XP boost) are on the server. In the 23/11 test, loot, trades, storage and recycling worked in the game. What is still missing is in `CHECKLIST.md`, section 5. First test in the game (15/11, 15:42): the roll works (`[LOOT] ... dropped N bag(s)`) and the client receives the bags (`spawn_log`: prefab 8, shortId 5000000), but none appeared or could be collected. Test on two PCs (16/11, host without the game): no loot. Causes and fixes in the "Fixes" section. Code in `Server\Items`, tables in `loot_tables\` (doc: `loot_tables\README.md`), host options in `items.json`, account data in `accounts\<key>\inventory.json`, catalog in `catalog\item_catalog.md`/`.json` (written by the server; the `catalog\` folder stays out of git).
+Last reviewed: 20/12/2026.
+
+The inventory, loot, workshop, recycling and consumables (variants, dyes, keys, XP boost) are on the server. Loot, trades, storage and recycling worked in the game. What is still missing is in `CHECKLIST.md`, section 5. The first tests showed bags that were rolled (`[LOOT] ... dropped N bag(s)`) and received but never appeared or could be collected: causes and fixes in the "Fixes" section. Code in `Server\Items`, tables in `loot_tables\` (doc: `loot_tables\README.md`), host options in `items.json`, account data in `accounts\<key>\inventory.json`, catalog in `catalog\item_catalog.md`/`.json` (written by the server each time it starts, from the game's `configBinary`; never in git). *(reviewed 21/12/2026)*
 
 ## Files
 
@@ -31,11 +33,11 @@ Status on 29/11: the inventory, loot, workshop, recycling and consumables (varia
 
 Confirm in the game the pickup (`21818` → `ClientInvAdd`, `4422`, `25386`) (pickup and loot worked in the tutorial and in the dungeon with two PCs on 22/11); the consumables `deco`/`dungeon`/`planexpboost`; career rewards of the item type; `upgradeCaps`.
 
-## New consumables and item rewards (22/11/2026, not played)
+## New consumables and item rewards (not played)
 
 - **Dyes and trails (`deco`):** the client repaints the plane at once (`DecorationAction.Perform`) and only then asks for `ServerInvConsumeItem`; the server keeps the result in the account's plane (`SavedPlane.Decoration`, `Planes\PlaneDecoration.cs`) and writes it into the `PlaneRecord`, into the spawn options and into the relay's. Base colors = config `unitColors` + the variant's decoration (fields `extraColor1..3`, `livery`, `normalTrail` directly in the `playerclasses` node `variants[]`); `cleanColors`/`cleanLivery`/`cleanTrails` go back to the variant's. Network id of the trail = Mono hash of the id (like `TemplateHash`). Changing variant erases the saved paint (the client does the same).
 - **Dungeon keys (`dungeon`, `key_*`):** "summon a drop ship". `DungeonKeys.Check` only lets it be used in the Nexus, for a dungeon that `dungeons.json` offers and that is open; otherwise the RPC fails and the item stays. When spent, `DungeonKeys.Use` sends the player to the dungeon with the plane, like a carrier.
-- **Pain Idol (`nearunit` + `dungeon`, 0.13.2):** the one item with `nearunit`. It is not a key: it works inside a dungeon, within 8 u of a living unit of the `nearunit` template (the Mysterious Spiky Box at the end of The Three Brothers); the unit explodes and a carrier to the `dungeon` type stands in its place (`Dungeons\DungeonServer.UnitCarriers.cs`, `docs/dungeon-server.md`). Anywhere else the RPC fails, the item stays and the chat says where to use it.
+- **Pain Idol (`nearunit` + `dungeon`):** the one item with `nearunit`. It is not a key: it works inside a dungeon, within 8 u of a living unit of the `nearunit` template (the Mysterious Spiky Box at the end of The Three Brothers); the unit explodes and a carrier to the `dungeon` type stands in its place (`Dungeons\DungeonServer.UnitCarriers.cs`, `docs/dungeon-server.md`). Anywhere else the RPC fails, the item stays and the chat says where to use it.
 - **XP boost (`planexpboost`):** see `Progression\PlaneXpBoost.cs` (`PilotSave.PlaneXpBoostPercent/Until`). The kill XP raises the % before the per-kill limit.
 - **Career rewards of the Item type:** `Items\ItemDelivery.Give` puts it in the cargo of the living plane or in storage; what does not fit stays in `PilotSave.PendingRewardItems` and is tried again at login, on rank up and on the delivery request.
 - In the store, "use instantly" of a dye or a key leaves the item in the inventory (they need the player); the dye's "use and store" sends `ClientConsumedItemOnPickup` and the server also saves the paint.

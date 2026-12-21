@@ -1,5 +1,7 @@
 # Combat Sim
 
+Last reviewed: 20/12/2026.
+
 The Combat Sim building in Rebel City (prefab 29) opens the client's own menu. The server reads `combatSimulations` from the game's `configBinary`, rolls the same variant and the same temporary planes the menu shows, and runs the fight on a fifth UDP server (`ServerRole.CombatSim` = 4, port `combatSimPort` 1115).
 
 Code: `Server\CombatSim\`. Settings: `Server\combatsim.json` (created when missing, never replaced by an update). Arena: `Server\maps\combat_sim.json`.

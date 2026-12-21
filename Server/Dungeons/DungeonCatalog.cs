@@ -31,9 +31,9 @@ public static class DungeonCatalog
         // How players get into the dungeons: "both" (the carriers outside the city AND the Mission Transport at the end of
         // the main ramp), "portals" (only the carriers) or "missionTransport" (only the Mission Transport mission list).
         public string EntryMode { get; set; } = "both";
-        // true: the doors of a boss room close behind the player until the room is clear (the original game did this;
-        // here it trapped players, so it is off by default).
-        public bool LockBossRooms { get; set; }
+        // true (default): the doors of a boss room close behind the player until the room is clear, as in the original
+        // game. They open again if nobody alive is left inside (DungeonServer.BossDoors.cs), so a party is never locked out.
+        public bool LockBossRooms { get; set; } = true;
         // Dungeon enemies: multiplier on every fire rate, and the most bullets per second one unit may put out
         // (0 = no limit). The original units used one gun pattern at a time; the server fires all the guns of the template.
         public float FireRateScale { get; set; } = 1f;

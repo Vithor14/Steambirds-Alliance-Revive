@@ -1,5 +1,7 @@
 # Playing online with Radmin VPN — step by step
 
+Last reviewed: 20/12/2026.
+
 This guide shows how to play Steambirds Alliance Revive with friends over the internet **without opening any port on
 your router**, using the free program **Radmin VPN**. Radmin VPN makes every player's PC look like it is on the same
 local network, so the launcher finds the server by itself.

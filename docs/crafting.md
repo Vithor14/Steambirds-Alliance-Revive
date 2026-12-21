@@ -1,7 +1,9 @@
 # Crafting at the Workshop
 
+Last reviewed: 20/12/2026.
+
 Code in `Server\Crafting\`, host settings in `Server\crafting.json`, each account's partial progress in
-`accounts\<key>\inventory.json` (`craftingProgress`). Written 28/11/2026, build 201219.1413. Not tested in the game yet.
+`accounts\<key>\inventory.json` (`craftingProgress`). Build 201219.1413. Not tested in the game yet.
 
 ## How the original worked
 

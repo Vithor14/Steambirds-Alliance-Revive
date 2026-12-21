@@ -1,10 +1,13 @@
 # Admin, debug and login tools
 
-Built on 24/11/2026 (0.6.0), compiled and checked against the client's code, **not played yet**. Code: `Server\Admin\`,
+Last reviewed: 20/12/2026.
+
+Compiled and checked against the client's code, **not played yet**. Code: `Server\Admin\`,
 `Server\Network\AccountLogins.cs`, `Server\Enemies.Debug.cs`, hooks in `Program.Messages.cs`, `Program.Udp.cs`, `Game.Shots.cs` (commands).
 
-Who can use what: every chat command and every client debug message goes through `network.json` `chatCommands` (`everyone`, `host`, `none`).
-Things that touch another player or the host's accounts (`/screenshot NAME`, `/soundall`, `/passwd`) also need the game of the host's PC.
+Who can use what: every chat command and every client debug message goes through `network.json` `chatCommands` (`host` by default,
+`everyone`, `none`); the player commands (`/leave`, `/players`, `/redeem`, `/stall`, `/friends`, `/addfriend` and `/events`) are always open.
+Things that touch another player or the host's accounts (`/screenshot NAME`, `/soundall`, `/passwd`) also need the game of the host's PC. *(reviewed 21/12/2026)*
 
 ## Debug settings (`DebugSettings.cs`)
 
@@ -100,7 +103,7 @@ The Steam build hardcodes Steam login (`ExternalAuthServiceSteam.IsActive` is al
 `pilotXpCurrencyAwardThreshold` on (the three come from the game's `configBinary`). Paid when a plane is retired and when it is destroyed (with permadeath off a plane that falls again only
 pays the part it had not paid yet). The client shows `ClientNotificationGiveCurrencyForPilotXp` `54391`. `docs/progression.md`.
 
-## Spectate and follow (`Spectate.cs`, `Enemies.Spectate.cs`, 0.13.0, built, not played yet)
+## Spectate and follow (`Spectate.cs`, `Enemies.Spectate.cs`; built, not played yet)
 
 `/spectate` and `/follow NAME` are the game's own commands: the client turns the camera loose from the plane (and hides the corner HUD) once the server says yes, moves it with the arrow keys or the right mouse button, and follows a unit once the server gives its id. In the original server every one of these answers was empty (always "no" and 0), so the feature is the camera plus what the server owes it: the units around the viewpoint.
 
@@ -113,12 +116,12 @@ pays the part it had not paid yet). The client shows `ClientNotificationGiveCurr
 
 The viewpoint replaces the plane position where the server decides what a player sees: the enemy view radius of the open world (`Enemies.Interest.cs`) and the room view of the dungeons (`DungeonServer.Tick.cs`, `UpdateEnemyView`). The spectator's own plane stays in the world and can be hit (the client keeps flying it): use `/god` or spectate in the Nexus.
 
-## Abuse reports (`AbuseReports.cs`, `QuieterPlugin\AbuseReportRelay.cs`, 0.13.0, built, not played yet)
+## Abuse reports (`AbuseReports.cs`, `QuieterPlugin\AbuseReportRelay.cs`; built, not played yet)
 
 The friend list's Report button (cheating, chat, other) calls `ErrorTrackingIntegration.SendAbuseReport`, which posted the report to a Sentry project of the original developer. The plugin (config `AbuseReportsToHost`, on) replaces that call: it posts a JSON body (type, the reported player and account, the reason, the links to the log and the clip, the last 30 chat lines with the colour tags removed) to `<server>/ozy/revive/abuse_report` with the session ticket in the `X-Session` header, on a worker thread (8 s timeout). Nothing is sent to Sentry any more.
 
 The server (`Program.Http.cs` routes it before the login code) writes a readable entry to `server\abuse-reports.txt` and a `[ABUSE]` line to the log. The reporter comes from the ticket (`PlayerSessions.ByTicket`); a report with no known ticket is kept and marked unverified. Limits: 64 KB a report (413), 8 reports per address in 10 minutes (429), a body that is not JSON (400). The file is not read by the server again: it is the host's inbox. Server tab > Monitor > Abuse reports shows it: a list (newest first) with a filter by kind, the whole entry of the selected report, Copy report, and buttons that open the file and its folder. The page reloads when the file changes.
 
-## Console commands (24/11/2026)
+## Console commands
 
 The launcher (Server tab, Console page) and a terminal can run the chat commands above for a player. The Console page lists every server command, what it does and each of its arguments; a click puts the command in the box. `Server\Admin\ConsoleCommands.cs` reads lines from the standard input (`NAME<TAB>/command`, `*<TAB>/command` for everybody, `/command` for the game of this PC; `/players` lists who is online) and queues the command for the UDP server each player is connected to; the loop of that server runs it with `Game.RunCommand`, as the player, ignoring `chatCommands`. Each run is a `[CONSOLE]` log line.

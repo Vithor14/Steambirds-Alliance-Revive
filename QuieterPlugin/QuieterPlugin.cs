@@ -9,7 +9,7 @@ using UnityEngine;
 [BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", QuieterPlugin.Version)]
 public class QuieterPlugin : BaseUnityPlugin
 {
-    internal const string Version = "1.42.1";
+    internal const string Version = "1.43.0";
 
     private ConfigEntry<bool> hideDebug;
     private ConfigEntry<bool> playLocationMusic;
@@ -49,6 +49,8 @@ public class QuieterPlugin : BaseUnityPlugin
     //  - Kept as a short error log: a message the client could not read or refused (the game only sent those to its error tracker).
     //  - New: GifRecorder. The client's GIF recorder ships disabled on the Main Camera, and only the client can enable it (GifRecorder.cs).
     //    Every death is saved as a GIF with its details next to it, and a server on another PC that keeps death clips gets a copy (GifClips.cs).
+    // 1.43.0: the game announces the plugin to the server when it joins (PluginAnnounce.cs): a server with the experimental
+    // planes lets in only games that have it.
     // 1.42.1: StorageShortcuts no longer stops Awake on UGUIStorage.Init (two methods share that name), so the island mission,
     // the radar, the GIF recorder and the storage scrap key start again.
     // 1.42.0: the sparks a unit wears (grindSparks) are drawn at its engine, not 12 units off the flight plane (EngineSparks.cs).
@@ -139,6 +141,8 @@ public class QuieterPlugin : BaseUnityPlugin
         // Before the game loads its configs: the pre-release classes are dropped while they load. Always on, because a client
         // that does not know a class throws when another player flies it.
         PreReleasePlanes.Apply(harmony, Logger);
+        // Always on: tells the server this game has the plugin (needed where the experimental planes are in use).
+        PluginAnnounce.Apply(harmony, Logger);
         // Always on: only rewrites tags that the game's text renderer shows as plain text.
         TextTagFix.Apply(harmony, Logger);
         // On: the game's own Chat Profanity Filter. Off: chat and speech bubbles are not changed.

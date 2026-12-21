@@ -33,6 +33,17 @@ if ($branch -ne "main") {
 
 Write-Host "Branch: main" -ForegroundColor Cyan
 
+# The build first: only a project that builds is committed, and the testing copy (Launcher\dist) matches what is sent.
+Write-Host "Building first (Build launcher.ps1)..." -ForegroundColor Cyan
+& (Join-Path $PSScriptRoot "Build launcher.ps1") -ForPush
+$buildResult = $LASTEXITCODE
+Set-Location -Path $PSScriptRoot
+if ($buildResult -ne 0) {
+    Write-Host "ERROR: the build failed. Nothing was committed or pushed." -ForegroundColor Red
+    Read-Host -Prompt "Press Enter to close"
+    exit 1
+}
+
 Write-Host "Adding changes..." -ForegroundColor Cyan
 git add -A
 

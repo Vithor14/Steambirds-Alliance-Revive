@@ -1,7 +1,7 @@
 namespace SteambirdsGameFiles;
 
 // Copies the game files to the server and to the map editor:
-//   configBinary (the game's configs)              game\Steambirds_Data\StreamingAssets -> server\data
+//   configBinary, version.bytes (configs, build)   game\Steambirds_Data\StreamingAssets -> server\data
 //   units, actions, map info and portraits data    game\BepInEx (written by the plugin)  -> server\data
 //   ground_assets.txt (names of the floor pieces)  game\BepInEx                          -> editor-assets and server\data (open world)
 //   pictures and thumbs.json                       export folder (drawn by the plugin)   -> editor-assets (ground, units, effects, emotes,
@@ -36,6 +36,9 @@ internal static class GameDataCopy
             return false;
         }
         Report("configBinary", CopyIfChanged(source, Path.Combine(serverData, "configBinary")), null);
+        // Next to it, the file that names the game build: the server writes it into the item catalog and its log.
+        string version = Path.Combine(Path.GetDirectoryName(source)!, "version.bytes");
+        if (File.Exists(version)) Report("version.bytes", CopyIfChanged(version, Path.Combine(serverData, "version.bytes")), null);
         return true;
     }
 

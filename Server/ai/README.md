@@ -1,11 +1,17 @@
 # Enemy AI files (`ai\`)
 
+Last reviewed: 20/12/2026.
+
 How to write one, including formations and the rule for a behavior the editor cannot express yet, is
-`docs/writing-enemy-ai.md`.
+`docs/writing-enemy-ai.md` (in the repository; a release does not carry `docs\`).
 
 Every enemy AI and every behavior is **its own `.json` file**, so they can be edited by hand, copied, shared and loaded as
 needed. The launcher's **Enemy AI** tab edits them and simulates them (with the art and guns of any game unit); the server
 reads this folder by itself whenever a file changes (new enemies use the new version).
+
+**Compatibility** (rule of 21/12/2026, from 0.18.x): newer versions read AI, behavior and formation files made with older ones as
+they are. A new field is optional and, when absent, keeps the old behavior; a field is never renamed or removed without the old
+name still being read. *(reviewed 21/12/2026)*
 
 ```
 ai\
@@ -18,7 +24,7 @@ ai\
   formations\<id>.json                who is born with a leader, where they sit, and the shield / death / heal links
 ```
 
-A **formation** is not an AI. The leader's AI names it with `"formation": "<id>"`. Pieces that are glued (chain, slot, ring, points) do not fly; their AI only shoots. A formation may also go through `states` (a turn of its ring, a spin of its pieces, links limited to a state): see *States* in `docs/writing-enemy-ai.md`. A unit with a formation bound to it (`"bindToUnit": true`: the train, the Sergeant Pup, the Five Star) always comes with it, whatever its AI is; only a unit type's `"formation": "none"`, a biome's *No formation* or an AI picked for the unit on a biome leaves it out. `"bindToUnit": false` waits until an AI, a map or a biome names the file (the Ambassador body, the spirit vessel example). A member with `"summoned": true` is not born with the leader: a summon line of the leader's AI with the place `member:<id>` creates it later and it joins the formation (see *Summons*). A member `place` of kind `chain` follows the path the leader already flew. `distance` is how far that piece, and each copy of its `count`, sits behind the one in front; 0 uses the formation `spacing`. A member `place` of kind `ring` with `count` 1, repeated at 30 degrees, is a clock face; with `"relative": true` the ring is held to the leader (the angle counts from its nose). A formation can have **states** (`states`, `start`): phases with a duration, a turn of the ring and links limited to them (`inState`, `do.state`); see *States* in `docs/writing-enemy-ai.md`. A state's `push` (`{"<role>": units}`, `"*"` = every ring piece) moves ring pieces away from the leader and keeps them there; a link `"when": {"leaderState": "<id>"}` fires when the leader's AI enters that state of its own; `killAll` and `killBehind` take `delay` and `delayMax` (seconds; each piece rolls its own time between them) as `"do": {"kind": "killAll", "delay": 0.5, "delayMax": 1.5}` (the Ghost Ship uses all three). A link `{"signal": "laser", "to": ["n12"], "inState": [...]}` tells the pieces of `to` (member ids or `role:<name>`) the word `signal` while it holds (the same `while...` fields as a shield); nothing else happens to them, their AI reads it with the `signaled` condition (the Time Ghost's numbers start firing this way). In an open-world group, what a formation is born with is not picked as an escort too, and a group with no leader that holds a train's cars is that train. The unit limit never cuts a formation: once its leader is made, every piece is. The Formation tab of the launcher edits these files. The old `formations.json` next to the server is still read; a file in this folder wins for the same leader unit.
+A **formation** is not an AI: it says who is born with a leader, where they sit and which links tie them together (see *Formations* below). The leader's AI names it with `"formation": "<id>"`; a unit with a formation bound to it always comes with it, whatever its AI.
 
 An open-world unit nobody picked an AI for runs the one AI of `brains\world` that lists it; with none there, the one of `brains\original` that
 lists it (`docs\original-boss-ai.md`). Elsewhere an original AI runs only when a map or a host names it.
@@ -190,7 +196,7 @@ A state may also act on the unit when it starts, before the state's own summons 
 summons its own escorts. A group whose amounts the host set (`counts` of `world-enemies.json`) keeps them. The Slave Driver
 (`world\tunaleader_ai.json`) uses the three: it summons 16 workers, sends them away at half health, runs, heals and calls 16 more.
 
-Other top-level fields of the whole AI (every state, every map; the launcher's **Life and death** tab):
+Other top-level fields of the whole AI (every state, every map; the launcher's *Whole AI* page: *The unit* and *When it dies*):
 
 | field | what it does |
 |---|---|
@@ -271,6 +277,78 @@ any more). Fire rate and guns of a phase are the state's `fire.rateMult` / `fire
 `move.waveAngle` (0 to 80 degrees, 0 = off) and `move.wavePeriod` (seconds for one swing, default 4) make the heading of the moves that fly toward a point (`orbit`, `orbitLeader`, `approach`, `straight`, `wander`, `flee`, `home`, `path`) swing to each side of the straight line, so the unit flies a snake; a formation chain follows the head's path, so a swaying head draws a swaying body (the Catipede, `centipede_ai`). `move.curve` is the turn rate of `arc`. `move.facing` is the heading of `hold` and the heading a `dash` locks when the state starts.
 
 `move.points` is one `{x,y}` (or `[x,y]`) per vertex, relative to where the unit was born. The launcher edits them as one `x y` per line. `move.topSpeed`, when set, replaces the unit's own top speed for that state (a unit whose game data says 0 can still move). `move.spinRate` turns the body by itself: on `hold` the unit stays put and spins; on `path` and on a locked orbit the unit slides straight to the point while the body turns (`AiMotion.Slide`). `move.faceForward` on a locked orbit faces along the circle, the way the center turns. `move.revolve` (degrees per second, 0 = off) makes a locked orbit go around by itself, on the side of `spin`, whatever way the center turns, so units that start evenly spread stay so; `move.closeSeconds` moves its circle evenly from where the unit is when the state starts to `distance` in that many seconds; with `move.steady` true it flies that spiral at one speed instead, its length divided by `closeSeconds`, aimed one tick ahead so the next state goes on without a stop, and `revolve` turns only during those seconds: it ends `revolve` x `closeSeconds` degrees round and stays there (Kai's bubbles, `kaijububblemedium_corner_ai`). `move.accel` (units per second each second, 0 = the usual rule: 1.5 x the top speed, 3 x on a slide, at least 3) is how fast the unit gains or loses speed in that state (Kai's Tidal Destroyers, `kaijugiantlefty_ai`). `move.loop` false stops a path at the last point. Path `points` are `[x, y]` or `{"x","y"}`, relative to where the unit was born. Zigzag `pause` and `jitter` apply between dashes only. Summon `place` `around` is the same ring as `ring`.
+
+## Formations
+
+`formations\<id>.json` (a `world` or `dungeons\<dungeon>` subfolder groups it like the brains). A formation is not an AI: each piece still
+has its own AI. The Formation tab of the launcher edits these files.
+
+```json
+{
+  "format": 1, "id": "centipede", "name": "centipede", "bindToUnit": true,
+  "leader": { "unit": "centipede01", "ai": "centipede_ai" },
+  "spacing": 1.7, "members": [], "links": [], "points": []
+}
+```
+
+- **`bindToUnit`**: `true` binds the formation to the leader's unit, so every enemy of that unit is born with it, whatever its AI, in the
+  open world, a dungeon, a map script, a wave or a summon (the train, the Sergeant Pup, the Five Star). Only a unit type's
+  `"formation": "none"`, a biome's *No formation* or an AI picked for the unit on a biome leaves it out. `false` waits until an AI, a map
+  or a biome names the file (the Ambassador body, the spirit vessel example). Do not both bind a formation and summon the same pieces
+  from the AI. In an open-world group, what a formation is born with is not picked as an escort too, and a group with no leader that
+  holds a train's cars is that train. The unit limit never cuts a formation: once the leader is made, every piece is.
+- **Members** (`members`): `unit`, `ai` (empty = that unit's own AI), `role`, `count` and a `place`. A member with a `count` above 1 has no
+  piece called by its own id: its pieces are `m1#1`, `m1#2`... Places:
+  - `chain`: behind, along the path the leader already flew; `distance` is how far that piece, and each copy of its `count`, sits
+    behind the one in front (0 uses the file's `spacing`).
+  - `slot`: x to the right and y in front of the leader, bolted on.
+  - `follow`: the same offset, but the piece flies toward an area around it and may stop to settle, so a moving point does not make it
+    loop (the Sergeant Pup's pods).
+  - `ring`: `count`, `radius`, `spin`, `angle`; a ring with `count` 1 repeated at 30 degrees is a clock face; with `"relative": true`
+    the ring is held to the leader (the angle counts from its nose and the pieces face the way it faces).
+  - `points`: on the formation's `points` (x to the right, y in front of the leader), with a `motion`: `patrol` (vertex to vertex,
+    `pause`, `speed`, `spin`), `fixed`, `toward` or `orbit` (`orbitRadius`); `point` empty plus `count` spreads the copies over the vertices.
+  - `free`: flies its own AI.
+
+  Glued pieces (`chain`, `slot`, `ring`, `points`) do not fly the move of their AI: the formation places them and the AI only shoots. A
+  state with `move.leavePlace` makes a piece fly its move by itself until a state without it begins. A member with `"summoned": true` is
+  not born with the leader: a summon line of the leader's AI with the place `member:<id>` creates it later and it joins the formation.
+- **Links**, one row each: `shield` while some piece is alive (`whileAlive`, `whileRole`, `whileAnyAlive`; the shielded piece takes no
+  damage; an empty `effect` means no bubble, `effect` names the look), `killAll` when `when.died` dies, `killBehind` (the Catipede: only
+  the pieces behind the dead one; `died: "any"` hears every piece and the leader), unshield the next shield when a role is first alive
+  under a health fraction (`when` `role` `firstAlive` `healthBelow`, `do.unshield: "next"`), `heal`, and `signal`
+  (`{"signal": "laser", "to": ["n12"], "inState": [...]}`: tells the pieces of `to`, member ids or `role:<name>`, the word while the link
+  holds; their AI reads it with the `signaled` condition, so one AI serves a whole ring whose pieces act one after another).
+  `killAll` and `killBehind` take `delay` and `delayMax` (each piece rolls its own time between them: `"do": {"kind": "killAll",
+  "delay": 0.5, "delayMax": 1.5}`). A link that says `died: "m1"` for a counted member never fires: name one of the numbered pieces,
+  or use `any`. The Formation tab's Problems list and the server log (`formation: ...`) report a link that names a piece that is not there.
+- **States** (`states`, `start`): the formation changes as a whole, on its own clock (its age). Without them it behaves the same all the time.
+
+  ```json
+  "start": "hold",
+  "states": [
+    { "id": "hold", "duration": 10, "next": "turn" },
+    { "id": "turn", "duration": 4, "next": "hold", "turn": 420, "ease": true }
+  ]
+  ```
+
+  | Field | Meaning |
+  |---|---|
+  | `id` | the name links and other states use |
+  | `duration` | seconds the state lasts; 0 (or no field) has no end of its own, only a link changes it |
+  | `next` | the state that follows; empty = the next in the list, and the first after the last |
+  | `turn` | degrees every `ring` piece advances around the leader during the state, clockwise; the advance is kept (420 leaves the ring 60 degrees further round) |
+  | `spin` | degrees every glued piece turns on itself during the state (360 ends facing as before) |
+  | `push` | map units the `ring` pieces move away from the leader during the state (negative = closer), by role: `{"first": 1.7, "second": 2.9}`, `"*"` = every ring piece; kept when the state ends. A ring piece born with a tiny `radius` (0.1) appears on the leader and a push brings it out |
+  | `ease` | `true` = the turn, the spin and the push start and stop gently |
+
+  `start` is the state the formation is born in (empty = the first). A link takes `"inState": ["turn"]` to count only in those states
+  (outside them a health line waits, while a death is not heard later) and `"do": {"state": "turn"}` sends the formation to a state when
+  the piece in `when.died` dies (`any` = each piece that dies), or when the piece in `when.member` (else the first living one of
+  `when.role`) is down to `when.healthBelow`. `"when": {"leaderState": "spread"}` fires once when the leader's AI enters that state: the
+  AI holds the conditions (time, distance, health), the formation the movement, and the same AI state can carry the `member:<id>` summon
+  line of the pieces that join at that moment. The pieces that are left carry on after the leader dies.
+- The old `formations.json` next to the server is still read; a file in this folder wins for the same leader unit.
 
 ## Sharing
 

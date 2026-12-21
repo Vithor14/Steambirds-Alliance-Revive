@@ -1,8 +1,10 @@
 # Quests: what the game has, and a plan
 
-Research of 28/11/2026 (build 201219.1413), after the Workshop crafting (`docs\crafting.md`), which already uses the quest
-messages. **Steps 1 to 4 of the plan are implemented** (28/11, compiled and checked offline, not tested in the game): the
-Pub quests, the bounties and the daily reward ("Pub quests" and "Bounties and the daily reward" below). English.
+Last reviewed: 20/12/2026.
+
+Research on build 201219.1413, after the Workshop crafting (`docs\crafting.md`), which already uses the quest
+messages. **Steps 1 to 4 of the plan are implemented** (compiled and checked offline, not tested in the game): the
+Pub quests, the bounties and the daily reward ("Pub quests" and "Bounties and the daily reward" below).
 
 ## What the client has
 
@@ -59,7 +61,7 @@ instance id with the kills per goal, `done` instance ids kept 30 days, `complete
   `tut_01`, each later mission once it is finished, `tut_complete` (also from the start unless `campaignLocksPub`) and
   `tut_campaign` after `tut_05` (`TutorialCampaign.History`). A quest handed in is kept under its instance id, so the same quest can come back on another day.
 
-## First mission (0.15.0)
+## First mission
 
 The game's `quests_tutorial` quest `tut_01` ("First Mission") is a permanent mission: kill 3 of `trainA01` (texts: Scavenger
 Convoy), requirement `finishedTutorial`, played on the open world (`missions` entry `tut_01`, `serverRole: World`, scenario
@@ -139,7 +141,7 @@ Example on Saturday 28/11/2026: the Pub offered "Special Mission: The Vaults" (f
 7. Later: the open-world missions (`DQ_*`, `type: mission` with a `World` server role), Boss Arena as a mission, the answer of
    `ServerRequestQuestGoalSourceInfo` (`12007`) and the squads' power levels (`13505`).
 
-## Active quest, mission quests, conversations and squads (0.13.0, 06/12/2026)
+## Active quest, mission quests, conversations and squads
 
 Code in `Server\Quests\` (`ActiveQuests.cs`, `MissionQuests.cs`, `QuestDialogues.cs`, `Conversations.cs`, `BatchSpeech.cs`),
 `Server\Dungeons\` (`MissionTransport.cs`, `MissionUpdates.cs`, `DungeonServer.Guidance.cs`) and `Server\Social\Squads.cs`.

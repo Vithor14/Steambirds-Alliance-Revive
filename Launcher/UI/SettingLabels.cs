@@ -114,7 +114,7 @@ internal static class SettingLabels
         ["nexusCombat"] = new SettingInfo("Nexus combat",
             "On: players shoot and use every skill in the Nexus (secondary weapon, maneuvers, clouds, turrets and mines), and the other players of that Nexus see it. There is no damage between players. Each player needs Steambirds Quieter 1.33.0 or newer to shoot there. Off: the Nexus is peaceful, as in the original game."),
         ["chatCommands"] = new SettingInfo("Who can use chat commands",
-            "Commands like /xp, /dungeon and /items: everyone, host (only the game of this PC) or none. /leave and /players always work.",
+            "Commands like /xp, /dungeon and /items: host (only the game of this PC), everyone or none. The player commands (/leave, /players, /redeem, /stall, /friends, /addfriend, /events) always work.",
             new[] { "everyone", "host", "none" }),
         ["welcomeMessage"] = new SettingInfo("Welcome message", "Extra chat message for every player who arrives at the Nexus (empty = none)."),
         ["passwordLogin"] = new SettingInfo("Accounts with username and password",

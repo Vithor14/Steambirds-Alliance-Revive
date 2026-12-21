@@ -1,7 +1,8 @@
 # Open world (terrain `Basic`, ServerRole.World)
 
-Status (22/11/2026): tested in the game (the Nexus portal, the floor, the zones, enemies, carriers and the launcher map worked). Also tested with a test client that speaks the game's messages (joins port 1114, receives and
-parses the whole floor, region names, enemies and carriers; the Nexus portal switches the plane to the world).
+Last reviewed: 20/12/2026.
+
+Tested in the game: the Nexus portal, the floor, the zones, enemies, carriers and the launcher map work; what was added later and not played is said in its section and in `CHECKLIST.md`.
 Code in `Server\World\`, settings in `Server\world.json`, port `worldPort` (1114) in `network.json`.
 
 ## What the client brings and what was rebuilt
@@ -24,8 +25,7 @@ The client has the data structures (`WorldLayout`, `GroundAssetContainer`, `Terr
    `/world` does the same from anywhere.
 2. **Welcome:** role `1` (World), terrain and scenario `Basic`. The map is built here when the world is empty (about 100 ms for
    a seed, `WorldGenerator`), and kept while at least one player is in it. The last player to leave discards it.
-3. **Floor:** `ClientReceiveTerrainTiles` in chunks of 200 tiles, the nearest to the spawn point first (about 9000 tiles,
-   300 KB). The client adds every chunk to its grid.
+3. **Floor:** `ClientReceiveTerrainTiles` in chunks of 200 tiles, the nearest to the spawn point first (thousands of tiles at the default size). The client adds every chunk to its grid.
 4. **Spawn:** `world.json` > `spawn` (the center of the starting beach), a few units apart for each player.
 5. **While playing** (`WorldServer.Tick`, every 0.5 s):
    - region name: `ReceiveCurrentSubterritoryName` (`62683`) with the base name (`beach`, `lowlands`, `midlands`, `highlands`,
@@ -33,7 +33,7 @@ The client has the data structures (`WorldLayout`, `GroundAssetContainer`, `Terr
    - enemies: spawn sites near the players (see below);
    - carriers: on a timer and/or dropped by enemies (see "Dungeon carriers" below). `ServerSendMeThroughPortal` on a carrier sends
      the player to that dungeon, which returns to the Nexus as always.
-6. **Other players:** the relay (`PlayerRelay`, room `world`) already sends every plane to every client, at any distance. The green markers on the ring around the local plane are the client's radar (`Radar`). Outside the Nexus the client hides a player who is not in the squad (`GameClient.IsUnitSquadVisible`) and anyone past `radarPlayerCutoff`, and it caps how many non-friends it draws. The server puts the players of a room in one squad (`Server\Social\Squads.cs`), which is the game's own way past the first filter, and the plugin (1.28.0 as `WorldPlayerRadar.cs`, since 1.31.0 `QuieterPlugin\GameConfigTweaks.cs`, `[Fixes] PlayerRadarAnyDistance`) sets the distance cutoff and the cap in the game's config to "no limit" in every map, so every player on the map is a green marker in the direction they are. A player who is on the screen is still the plane itself. A friend keeps the game's star and a flockmate keeps the game's other color. Dungeons keep the game's own rules. Off with `Fixes` / `OpenWorldPlayerRadar`.
+6. **Other players:** the relay (`PlayerRelay`, room `world`) already sends every plane to every client, at any distance. The green markers on the ring around the local plane are the client's radar (`Radar`). Outside the Nexus the client hides a player who is not in the squad (`GameClient.IsUnitSquadVisible`) and anyone past `radarPlayerCutoff`, and it caps how many non-friends it draws. The server puts the players of a room in one squad (`Server\Social\Squads.cs`), which is the game's own way past the first filter, and the plugin (`QuieterPlugin\GameConfigTweaks.cs`, `[Fixes] PlayerRadarAnyDistance`) sets the distance cutoff and the cap in the game's config to "no limit" in every map, so every player on the map is a green marker in the direction they are. A player who is on the screen is still the plane itself. A friend keeps the game's star and a flockmate keeps the game's other color. Dungeons keep the game's own rules. Off with `Fixes` / `PlayerRadarAnyDistance`.
 7. **Way out:** the menu's "Return to Rebel City" (`ServerSendMeToNexus`) or `/leave`. While the first mission is open (`tut_01`, kill 3 Scavenger Convoys; `docs/tutorial.md`, `docs/quests.md`) that request is sent back to the world, and the Nexus login is too: Rebel City opens when the mission is done.
 
 ## Island name (`generatedName`)
@@ -44,7 +44,7 @@ The original islands were separate servers. The client does not store their name
 
 ## The map (`WorldGenerator`)
 
-- `sizeScale` of `world.json` (default 2) sets the radius: 650 x scale, so 1300 units and 217 x 217 cells of 12 units. The client sizes its tile grid from the radius of the welcome message (`WorldServer.RadiusFor`), and every region band grows with the scale (elevation uses distance / scale), so the layout is the same, only bigger, with more islands. The grid is the client's (rotated 45 degrees, `Ground.cs`); only the cells whose center is inside the
+- `sizeScale` of `world.json` (default 1.3333) sets the radius: 650 x scale, about 867 units, in cells of 12 units. The client sizes its tile grid from the radius of the welcome message (`WorldServer.RadiusFor`), and every region band grows with the scale (elevation uses distance / scale), so the layout is the same, only bigger, with more islands. The grid is the client's (rotated 45 degrees, `Ground.cs`); only the cells whose center is inside the
   circle exist; the last 36 units are water.
 - Elevation falls with the distance from the center: `100 - distance / 8.575`. Bands: beach 92..100 (about 0..69 units), lowlands
   72..92, midlands 51..72, highlands 31..51, mountains 18..31, highmountains 0..18 (past the land limit, so rare or none).
@@ -56,7 +56,7 @@ The original islands were separate servers. The client does not store their name
   so every island except the beach has a one-cell canyon ring. Cliff pieces appear where the `continuityGroup` changes.
 - Walls: strips of 3-unit sub-cells inside each region that has `wallPlacement: strip`; none within 36 units of the spawn point.
 - The floor pieces are chosen with a seeded generator per cell, so the same seed gives the same world.
-- Since 0.10.0 the weighted pick of the pieces and the scatter roll live in `World\WorldFloorLook.cs`, which a map that is not the open world can use too (`floor.worldTile` in the map file, `docs/map-format.md`: an arena or a dungeon with the ground of a biome or a boss zone). The world generator calls the same functions, in the same order, so a world of a given seed is the same as before (checked: three seeds, 1135 scatter pieces, the tiles hash the same with the code before and after).
+- The weighted pick of the pieces and the scatter roll live in `World\WorldFloorLook.cs`, which a map that is not the open world can use too (`floor.worldTile` in the map file, `docs/map-format.md`: an arena or a dungeon with the ground of a biome or a boss zone). The world generator calls the same functions, in the same order, so a seed always gives the same world.
 
 ## Enemies (`WorldEnemyPools`, `WorldServer.Sites.cs`)
 
@@ -67,11 +67,11 @@ The original islands were separate servers. The client does not store their name
   (controllers, grenades, clones, exploders...) and what units fire (names ending in missile, bomb, laser, fireball, hammer...) are left out by name.
 - A region has "spawn sites" on a jittered grid (`siteSpacingTiles`). `enemies.density` (default 2) divides that spacing by the
   square root of the density, so 2 places twice as many sites, and gives each player their own alive count: `maxAlive` times the
-  density (100 at density 2 keeps 200 near that player), instead of one cap shared by the whole world. Since 0.17.2 players within
+  density (100 at density 2 keeps 200 near that player), instead of one cap shared by the whole world. Players within
   `spawnRadius` of each other (directly or through a third player) are one group and share one count, so three players side by side
   keep what one keeps; the world stops at 1500 (600 for one player or group), and `maxAlivePerRegion` (default 400, 0 = off) limits the
   enemies from sites in one map region whoever is in it. Server > Open world > Enemies. The sites change the next time the world is built; the count applies at once.
-- **The unit limit is soft** (0.17.0). The count is every living unit of the instance: group members, formation pieces, summons and
+- **The unit limit is soft.** The count is every living unit of the instance: group members, formation pieces, summons and
   wrecks. A new unit, or the leader of a formation, is made only while the count is under the limit (the pieces still owed to the
   units just made count too). What belongs to it is then made even past the limit: formation pieces (summoned ones included), boss
   parts and death wrecks (`CreateEnemy`, `companion`). Nothing else is made until the count is under the limit again. The players'
@@ -82,11 +82,11 @@ The original islands were separate servers. The client does not store their name
   `secondsPerStandardEnemyIn10x10 x enemies x respawnScale`.
 - A leader whose AI has `comesAlone` (the Slave Driver) is placed without the rest of its group, unless the host set the amounts.
   A site does not track what its units summon: a summon whose summoner is gone vanishes once no player is within `despawnRadius`.
-- No site is placed within `spawn.safeZoneRadius` of the spawn point (30 units; it was 70 until 0.14.0, which covered the whole starting beach,
+- No site is placed within `spawn.safeZoneRadius` of the spawn point (30 units: a radius of 70 covered the whole starting beach,
   about 68 units wide in the `rings` layout, and left City Ruins with no enemy). A biome that ends up with no site has no enemies and cannot
   keep its `minimum`; the Map tab's *Spawn sites* layer counts the sites per biome and warns about a biome with none.
 - The type is `world/<template>` (the game's unit, free to roam, no area limit). A unit with no AI picked for its biome runs the formation bound to it, else the AI made for it, else the default AI of Settings > Units (`generic_chase` until the host picks another). Biome lists, exact group counts, `generic_orbit_leader` and the boss formations are in *Lists, bosses and requests* (`world-enemies.json`, `formations.json`, `Server/ai/brains/world`).
-- A dungeon instance starts at 140 enemies. The open world raises that to the cap of the sites plus 300 (0.17.2: room for summons, formation pieces and event bosses, so a full world does not refuse a Zookeeper's fence) before it spawns, because one player can keep more than 140.
+- A dungeon instance starts at 140 enemies. The open world raises that to the cap of the sites plus 300 (room for summons, formation pieces and event bosses, so a full world does not refuse a Zookeeper's fence) before it spawns, because one player can keep more than 140.
 
 ### What each client is told about (`Enemies.Interest.cs`, `viewRadius`)
 
@@ -147,12 +147,7 @@ false: placed like the timer's) and stays `lifetimeSeconds`. No dungeon ever has
 With the game's tiers, City Ruins (0) only opens the Forward Base of a new pilot, biomes of tier 2 to 5 open the low dungeons,
 6 the middle ones and the Imperial Palace (8) the tier 10 ones. Reconstruction: the hosted game's rule is not in the client.
 
-## Nexus carriers (22/11)
-
-`dungeons.json` > `nexusPortals` now starts at `u -18, v -21` with a `step` of 15 (half of the old values). The portal of the open world is
-at `u 72, v 9` (`world.json` > `nexusPortal`).
-
-## Rings layout (05/12, 0.12.0, default)
+## Rings layout (the default)
 
 `world.json` > `layout` is `"rings"` by default (`WorldRings.cs`). The world is concentric rings, and the tier goes up from the center
 outward:
@@ -187,7 +182,7 @@ outward:
   When a band is not 1×, the random layout uses the same shares, and the original layout grows each zone's weight and the Imperial Palace ring.
   Server > Open world > World settings has a slider per band, and one for the world size (`sizeScale`).
 
-## Boss arenas (05/12, 0.12.0)
+## Boss arenas
 
 Code: `Server\World\WorldArenas.cs` (called by `WorldGenerator` after the zones are laid out, before the canyons and walls).
 
@@ -229,7 +224,7 @@ Code: `Server\World\WorldArenas.cs` (called by `WorldGenerator` after the zones 
   from x and y, like every cliff of the game, so on screen and on the launcher's map the square is a diamond. No client code reads
   `subterritorySize` (the code that used it ran on the original server only), so the original shape is not known. A square is the
   closest guess: the size is a whole number, unlike the game's disk radius and its clear radius, which are decimals, and the
-  ASCII layouts are rectangles. (Before 05/12 the arenas were disks.)
+  ASCII layouts are rectangles.
 - **Size and spot.** The side is `bossArenaSize` units (36, so 3 x 3 cells), rounded to whole cells. The square's middle cell is a
   random cell of the boss's zone, with a cell of the zone all around the square, out of the spawn's safe zone, and at least
   `bossArenaMinDistance` (150) from the other arenas.
@@ -242,7 +237,7 @@ Code: `Server\World\WorldArenas.cs` (called by `WorldGenerator` after the zones 
   there, and any other character clears the wall.
 - **Spawns.** Each arena has one spawn site at its center. A boss with an arena in its zone only spawns there (still asleep until
   a player is within `wakeRadius`). Other kept units and ordinary groups never use it. Dungeon carriers stay out of arenas.
-- **Safe zone (0.17.0).** No ordinary site is placed within `bossArenaSafeZone` units (60) of the sides of an arena. The distance is
+- **Safe zone.** No ordinary site is placed within `bossArenaSafeZone` units (60) of the sides of an arena. The distance is
   to the site, around which the group is made. 60 puts the nearest group farther than `wakeRadius` (75) from a pilot in the middle
   of a 36-unit arena; the minimum is 12, one floor cell, the only margin before. A live event boss has the same zone around its
   painted arena (around the spot it appeared at when it has none): no group is made there while it lives, and the groups nobody has
@@ -259,10 +254,8 @@ Code: `Server\World\WorldArenas.cs` (called by `WorldGenerator` after the zones 
   The first four are on Server > Open world > World settings. A change builds the waiting world again.
   `world-map.json` lists the arenas (`arenas`: boss, tile, zone, x, y, size, cells), and the launcher's World map draws each square
   with the boss's name.
-- Tested 05/12 on seed 201219 (rings, default size), with the squares of 36 units (3 x 3 cells): all 11 arenas were placed inside their zones,
-  none squeezed, no floor piece was missing, the world built in 148 ms, and the launcher's map shows them. Not played in the game yet.
 
-## Island mission: the guards of Meowza (05/12, 0.12.0)
+## Island mission: the guards of Meowza
 
 Code: `Server\World\WorldServer.Meowza.cs`.
 
@@ -271,12 +264,12 @@ Code: `Server\World\WorldServer.Meowza.cs`.
 `questIslandQuestRecommendedLevel`, "Kill N remaining bosses guarding Meowza", "Take down the Great Leader Meowza". N is
 `GameClient.NumWorldBossesRemaining`: `bossesRemaining` of `ClientWelcomeMessage`, then each `ClientSetNumBossesRemaining`
 (`18380`). The goal is ticked at 0. The last goal is ticked by `ClientReceiveIslandQuestNotification` (`54199`, `int` = `QuestNotifyType`:
-New, Completed, Failed, Cancelled), which the server sends since 0.13.0 (see "The notice `54199`" below).
+New, Completed, Failed, Cancelled), which the server sends (see "The notice `54199`" below).
 
 **Why it did not show, and the fix:** the `global` config of build 201219 has `completelyDisableIslandQuests: true` (next to
 `restartOverworldInsteadOfMeowza: true` and the `triggerFinalPhaseAfterTimeout*` timers, which only the original server read): the
 game turned the mission off before it closed. With that flag `QuestManager.GetConnectedIslandQuestId` returns null and the
-mission never draws. The plugin (1.29.0 as `IslandMission.cs`, since 1.31.0 `QuieterPlugin\GameConfigTweaks.cs`) sets the flag to false on the object
+mission never draws. The plugin (`QuieterPlugin\GameConfigTweaks.cs`) sets the flag to false on the object
 `SBConfig.GetGlobalConfig` returns (`GameBase.globals` comes from the same call), checked once a second; off with `Fixes` / `IslandMission`. The panel also needs the player's
 `activeQuestId` to be the island id, `Q-island-` + the server's procId (`QuestManager.ISLAND_QUEST_PREFIX`), so the world welcome
 sends `Q-island-revive-world-1` (`WorldServer.IslandQuestId`); `[-]` (`CyclePlayerActiveQuest`) still switches quests. The game's
@@ -299,7 +292,7 @@ world sends its shown name (`generatedName` builds one from the seed, otherwise 
 - `world.json`: `meowzaGuardMinTier` (1 to 10), `meowzaTransport` and `meowzaGuidance`, also on Server > Open world > World settings.
   A new world starts the mission again.
 
-### The quest pointer (05/12, 0.12.0)
+### The quest pointer
 
 Code: `Server\World\WorldServer.Guidance.cs` (who), `Server\Enemies.Guidance.cs` (the message and the view exception).
 
@@ -329,7 +322,7 @@ changes the active quest.
 - Only the open world sends it: dungeons hide the rooms a player is not in, and the game's `fallbackGuidanceTargets`
   (`portal_<terrain>`, pointing at a dungeon's carrier) are not used yet.
 
-## Original zones layout (22/11)
+## Original zones layout
 
 `world.json` > `layout` `"original"` (the default until 0.11.2): the world is the twelve zones of the game's own world map (the picture the
 Sergeant shows in the tutorial conversation) instead of random islands (`"random"` keeps the old disks, with `biomeScale` and
@@ -354,10 +347,9 @@ The names come from `Texts/lore` (`territory_tile_<tile>_name`) and the ingredie
 itself shows "Now entering: <zone>" when the plane flies over a tile. The positions were read from the picture of the map; Hospital
 Area is not labeled in it, so it sits in the unlabeled corner. Imperial Palace is the endgame destination, so the other zones are that
 same picture shrunk to the inner 86% of the land radius and the land outside that, all the way around, is `highmountains`. The
-north-east site still reaches further in. The border of the ring wiggles with the same noise as the other borders. `sizeScale` is
-now 1.3333 (radius about 867).
+north-east site still reaches further in. The border of the ring wiggles with the same noise as the other borders. `sizeScale` defaults to 1.3333 (radius about 867).
 
-## Open world page of the launcher (22/11; tabs since 0.7.1)
+## Open world page of the launcher
 
 Server tab > Open world (`Launcher\UI\WorldPage.cs`, `Launcher\UI\WorldMapPage.cs`, `WorldMapView.cs`). Since 0.15.0 the Map tab is the screen: the picture is a square and the width that is left has three tabs, Legend (regions, players, carriers), Enemies (how enemies spawn) and World settings. Enemies of each biome stays its own tab across the window (the list is wide and does not change the picture). The server writes two files in its folder
 (`Server\World\WorldLive.cs`): `world-map.json` when the world is built (the zone of every cell) and `world-live.json` every second
@@ -368,15 +360,15 @@ countdown; hovering the map shows the coordinates and the zone. Clicking a playe
 at the right show the players and the carriers. It reads the server folder of the launcher (`server\`), so it follows the server the
 launcher starts.
 
-**What the settings do, on the map (0.14.1; checkboxes again in 0.15.0).** One fixed row above the map turns on the safe zone, the spawn sites, the reach of an enemy group
+**What the settings do, on the map.** One fixed row above the map turns on the safe zone, the spawn sites, the reach of an enemy group
 (`spawnRadius`, `wakeRadius`, `viewRadius`, `despawnRadius`), the world edge (`edgeMode`) and the carrier distance ring
-(`carriers.minDistance` to `maxDistance`) and, since 0.17.2, the safe zone around each boss arena (`bossArenaSafeZone`: the arena's square grown by that distance, drawn as a pink dashed diamond, with its sample beside the field in World settings). Each box shows the color and the dash of its circle, and the row does not grow. The same sample sits beside the number that moves that circle (Enemies: On the map and Spawn sites; World settings: World edge). Reach follows the pointer and, when the pointer leaves the map, stays on the last point inside the world (the spawn, until the pointer has entered), marked with a cross. A key in the corner names each circle and its number; a number that is not saved yet is drawn in the accent color, and the circle follows the field before Save. Spawn sites are the one layer that can be turned off. The tooltip under the pointer still lists each reach circle. The circles are read from `world.json` (`Launcher\Core\WorldOverlaySettings.cs`) and from the fields beside the map. The sites are the server's own list (`WorldServer.BuildSites`), saved in `world-map.json` as `sites` (`[x, y, legend index, arena]`) with
+(`carriers.minDistance` to `maxDistance`) and the safe zone around each boss arena (`bossArenaSafeZone`: the arena's square grown by that distance, drawn as a pink dashed diamond, with its sample beside the field in World settings). Each box shows the color and the dash of its circle, and the row does not grow. The same sample sits beside the number that moves that circle (Enemies: On the map and Spawn sites; World settings: World edge). Reach follows the pointer and, when the pointer leaves the map, stays on the last point inside the world (the spawn, until the pointer has entered), marked with a cross. A key in the corner names each circle and its number; a number that is not saved yet is drawn in the accent color, and the circle follows the field before Save. Spawn sites are the one layer that can be turned off. The tooltip under the pointer still lists each reach circle. The circles are read from `world.json` (`Launcher\Core\WorldOverlaySettings.cs`) and from the fields beside the map. The sites are the server's own list (`WorldServer.BuildSites`), saved in `world-map.json` as `sites` (`[x, y, legend index, arena]`) with
 `siteSettings` (`safeZoneRadius`, `siteSpacingTiles`): when `world.json` no longer matches those, the tab says the sites are from before the
 change. The legend counts the sites per biome.
 
-**Preview with the server closed (0.15.0).** Reroll world writes only a new seed in `world.json`. If the server is not running, the launcher runs `SteambirdsServer.exe --preview-world <temp file>` (`Server\World\WorldPreview.cs`): the same generator, without the floor pieces, and the same spawn sites, written to that temp file and then deleted. `world-map.json` and `world-live.json` are not touched. The map shows a Preview mark. Showing the Map tab builds that picture from the saved `world.json` when it is not already on screen. Nothing of the picture is kept on disk. If the preview cannot be built, the last `world-map.json` stays, with the reason. With the server running and the world empty, the server builds the real world as before. With players inside, the picture does not change until the world is empty.
+**Preview with the server closed.** Reroll world writes only a new seed in `world.json`. If the server is not running, the launcher runs `SteambirdsServer.exe --preview-world <temp file>` (`Server\World\WorldPreview.cs`): the same generator, without the floor pieces, and the same spawn sites, written to that temp file and then deleted. `world-map.json` and `world-live.json` are not touched. The map shows a Preview mark. Showing the Map tab builds that picture from the saved `world.json` when it is not already on screen. Nothing of the picture is kept on disk. If the preview cannot be built, the last `world-map.json` stays, with the reason. With the server running and the world empty, the server builds the real world as before. With players inside, the picture does not change until the world is empty.
 
-## Built in advance, settings and reroll (22/11)
+## Built in advance, settings and reroll
 
 - **Standby world** (`WorldServer.Standby.cs`, `pregenerate` in `world.json`, on by default): the server builds the world when it starts,
   before anybody joins, and writes `world-map.json` and a `world-live.json` with `"standby": true`. The first player takes that world over
@@ -384,40 +376,39 @@ change. The legend counts the sites per biome.
   standby is built at once (a new random seed when `seed` is 0). If the map settings of `world.json` change (seed, size, layout,
   biome scale, land fraction, spawn point, site spacing, skipped units) while nobody is in the world, the standby is built again.
   With players inside nothing changes until the world is empty.
-- **Launcher, Server > Open world** (0.7.1; the page was called World map until 0.13.0; the map and its settings share one screen since 0.15.0): the Map tab holds the square picture and, beside it, Legend, Enemies (spawn numbers) and World settings. Enemies of each biome is the other tab (a grouped list and a panel since 0.15.0). World settings edits the scalar keys of `world.json` (on/off, name, generated island name,
+- **Launcher, Server > Open world:** the Map tab holds the square picture and, beside it, Legend, Enemies (spawn numbers) and World settings. Enemies of each biome is the other tab (a grouped list and a panel since 0.15.0). World settings edits the scalar keys of `world.json` (on/off, name, generated island name,
   maximum players, how it is generated, size, seed, build in advance, island size and land fraction for the random layout, what happens at the edge of the world).
   The nested keys (enemies, carriers, spawn point, Nexus portal) stay in the file (Settings tab, Files), except the enemy numbers, which are the Enemies tab. **Reroll world** writes a new random
   seed in `world.json`. With the server running and the world empty, the server rebuilds the standby world within a second and the map shows it. With the server closed, the map shows a preview and does not write `world-map.json`. With players inside it asks first and the picture stays until the world is empty.
 
-## Lists, bosses and requests (24/11)
+## Lists, bosses and requests
 
 Launcher: Server > Open world > **Enemies** tab (spawn numbers) and **Enemies of each biome** tab (groups, AI and boss per biome). Server: `World\WorldEnemyLists.cs`, `WorldEnemyPools.cs`, `WorldServer.Requests.cs`.
 
 - **Numbers.** The tab edits `world.json` > `enemies` in place (`JsoncFile.ApplyChangesIn`: the comments stay, a key the object lacks is added):
-  `spawnRadius`, `despawnRadius`, `wakeRadius`, `viewRadius`, `maxAlive`, `maxAlivePerRegion` (0.17.2), `siteSpacingTiles`, `groupSizeMax`, `respawnScale`,
-  `healthMultiplier` and `enabled`, plus `spawn.safeZoneRadius` (0.14.1; it is in the `spawn` object). The server rereads them every second
-  (`siteSpacingTiles` and `safeZoneRadius` only matter when the world is built). *Reset to defaults* puts the project's values back (0.14.1).
+  `spawnRadius`, `despawnRadius`, `wakeRadius`, `viewRadius`, `maxAlive`, `maxAlivePerRegion`, `siteSpacingTiles`, `groupSizeMax`, `respawnScale`,
+  `healthMultiplier` and `enabled`, plus `spawn.safeZoneRadius` (it is in the `spawn` object). The server rereads them every second
+  (`siteSpacingTiles` and `safeZoneRadius` only matter when the world is built). *Reset to defaults* puts the project's values back.
   `tierOffset` is in the file but nothing reads it yet, so the tab does not show it.
 - **Lists per biome.** `world-enemies.json` (written by the launcher, gitignored, reread when it changes) holds what the host changed:
-  `regions.<tile name>` (`beach`, `lowlands`, `lowlands2`...) with `groups`, `boss`, `ai`, `formations`, `minimum`, `wait` and `frequency` (0.17.2). `ai` is `{ "<unit>": "<AI id>" }`: the AI file (`Server\ai\brains`) each unit runs in that biome (`WorldEnemyLists.AiFor`); a unit that is not in it runs `generic_chase`. `formations` is `{ "<unit>": "<formation id>" }` or `{ "<unit>": ["<id>", "<id>"] }` (one id stays a string). When that unit leads a group or spawns alone, that formation is born with it and the random escorts are not (`WorldEnemyLists.FormsOf`, `Shared\Maps\WorldFormationVariants.cs`). Several forms: a group or *Spawn boss here* picks one at random; a minimum that covers every form keeps one of each alive, on separate sites. City Ruins keeps `trainA01` as `shield_convoy` and `shield_convoy_2` while its minimum is 2. A host entry replaces that built-in pair, including a single id; clearing it brings the pair back. Choosing a form turns a stored AI off (the leader runs the formation's leader AI). Choosing an AI turns the forms off, including the built-in pair. No entry and no picked AI keeps the built-in list, or the formation the AI names, or the one bound to the unit when the AI is generic. The launcher offers, for each enemy, the AIs made for it (their `units` list) first and then the generic ones, and only the formations whose leader is that unit. A unit with its own AI is a type of its own (`world/<unit>~<AI id>`). A group is `{ "name", "solo", "leaders", "members", "counts" }` (`counts` is `{ "<unit>": n }`, see below):
+  `regions.<tile name>` (`beach`, `lowlands`, `lowlands2`...) with `groups`, `boss`, `ai`, `formations`, `minimum`, `wait` and `frequency`. `ai` is `{ "<unit>": "<AI id>" }`: the AI file (`Server\ai\brains`) each unit runs in that biome (`WorldEnemyLists.AiFor`); a unit that is not in it runs `generic_chase`. `formations` is `{ "<unit>": "<formation id>" }` or `{ "<unit>": ["<id>", "<id>"] }` (one id stays a string). When that unit leads a group or spawns alone, that formation is born with it and the random escorts are not (`WorldEnemyLists.FormsOf`, `Shared\Maps\WorldFormationVariants.cs`). Several forms: a group or *Spawn boss here* picks one at random; a minimum that covers every form keeps one of each alive, on separate sites. City Ruins keeps `trainA01` as `shield_convoy` and `shield_convoy_2` while its minimum is 2. A host entry replaces that built-in pair, including a single id; clearing it brings the pair back. Choosing a form turns a stored AI off (the leader runs the formation's leader AI). Choosing an AI turns the forms off, including the built-in pair. No entry and no picked AI keeps the built-in list, or the formation the AI names, or the one bound to the unit when the AI is generic. The launcher offers, for each enemy, the AIs made for it (their `units` list) first and then the generic ones, and only the formations whose leader is that unit. A unit with its own AI is a type of its own (`world/<unit>~<AI id>`). A group is `{ "name", "solo", "leaders", "members", "counts" }` (`counts` is `{ "<unit>": n }`, see below):
   a leader and its followers, or `solo: true` (a spawn site creates one enemy of `members`). A region with `groups` in the file uses
   them instead of the game's groups; a region that is not in the file keeps the game's (`WorldEnemyPools.For` / `DefaultsFor`). Units
   that are not in the catalog, walls, player planes and the `enemies.skip` of `world.json` are ignored. A site picks the group when it
   spawns, so a change reaches new spawns only; groups already on the map stay until they die. Regions with no enemies keep their sites
   (the host may fill them later) and look again every 20 s.
-- **Only finished units (0.18.1).** `enemies.readyOnly` (off by default; the Enemies tab) leaves unfinished units out
+- **Only finished units.** `enemies.readyOnly` (off by default; the Enemies tab) leaves unfinished units out
   (`Server\World\WorldServer.Ready.cs`). A unit is finished when the AI it would run in that biome is made for units and ready
   (`madeBy` / `ready` of the AI file, `Server\ai\README.md`); with only a generic AI, when a formation it is born with is ready. It
   filters the groups of the sites, the units a biome keeps (bosses included), the guards of Meowza, event bosses and the quest
   pointer; an unfinished world AI also gives way to the converted original one. Tutorial mission targets, a boss the host asks for,
-  formation pieces and summons are not filtered. Boss arenas stay on the map. With the project's files of 20/12/2026 and the game's
-  groups, 68 units spawn and 49 are left out.
+  formation pieces and summons are not filtered. Boss arenas stay on the map.
 - **Game's lists.** The server writes `world-enemy-defaults.json` (gitignored) every time it builds the pools: per region the zone name,
   tier, the game's groups and the boss choices. The launcher reads it to show what is default and to go back to it.
-- **A unit born as another unit (09/12, 0.14.1).** An AI whose first state has `becomes` swaps the unit at birth (`Server\Enemies.Become.cs`, `BirthBecomes`): the spawn site makes the unit the biome list names, and the server gives it the other body, AI and state at once, with the same short id. The Pufferfish is the example: `pufferfish_ai` is born as `pufferfishpre` running `puffer_small`, which swells back into `pufferfish` (state `blast`) at 3 units. The swapped unit keeps the type's multipliers, so `enemies.healthMultiplier` of `world.json` still applies to it. An AI file whose `units` names a unit is its default when exactly one file lists it, so the four units of 0.14.1 (`unicorn`, `ninjaA`, `centipede01`, `pufferfish`) need no entry in the biome list; an entry still wins.
-- **Amounts and escorts (25/11).** Without `counts` a spawn site creates a random group (a leader and 2 up to `groupSizeMax` units of the members). With `counts` the group is exact: one leader of `leaders` (at random) and **every** unit of `members`, each as many times as `counts` says (a unit without an entry counts as 1, 0 = none, at most 30). The launcher edits amount, formation and AI in the panel of the selected enemy (a form and an AI are not both stored; choosing one turns the other off). *Random group* takes the amounts off. The AI list is the ones made for that unit, then the generic ones. The formation list is only the formations whose leader is that unit. The original game's Five Star group was a leader with 5 escorts. The unit created first as the leader is the group's leader (`Enemy.Leader` of the others, `Enemies.SetLeader`), and an AI whose state moves with `orbitLeader` (`generic_orbit_leader`) makes the escorts circle it; without a leader they circle the player. Reconstruction: the ring and the speed are our values, the game's numbers are not known.
-- **Frequency (0.17.2).** `frequency` is `{ "<unit>": number }` (0 to 100, `Shared\Maps\WorldEnemyFrequency.cs`): how often a spawn site picks that unit. 1 (a unit that is not in it) is the normal chance, 0.25 a quarter as often, 3 three times as often, 0 never. A group is picked by the mean frequency of the units that start it (its leaders, or its solo enemies, leaving out the pieces of a formation); inside a group a leader, a solo enemy or a follower is picked by its own number. With nothing set every group has the same chance, as before. It works on the game's own groups too (no need to copy them into `groups`). The pieces of a formation (the train's cars, the snake's segments: `Shared\Maps\WorldFormationPieces.cs`) are not listed in Server > Open world > Enemies of each biome, because they come with their leader; the list shows each group's chance in the Frequency column.
-- **Minimum alive in the biome (04/12).** `minimum` is `{ "<unit>": n }` (0 to 8): while a player is within `spawnRadius` of the biome, the world keeps at least that many of that unit alive there. A missing unit uses the built-in count in `Shared\Maps\WorldBiomeMinimum.cs`. City Ruins (`beach`) keeps **2** `fivestarleader` and **2** `trainA01`, because those two bosses are too small to stay rare. The two trains are the two forms of `trainA01` (`shield_convoy` and `shield_convoy_2`): the biome keeps one of each, on two sites, and killing one replaces that form (`WorldFormationVariants`). Each other kept unit is born with the formation bound to it and sleeps until a player is within `wakeRadius`. When one of those dies, another nearby site replaces it at once. Every other boss of a biome stays at **1** (the boss unit, with its formation or its parts, asleep). `wait` is `{ "<unit>": seconds }` (0 to 3600): after a kept unit dies, the next one waits that long. A boss waits **120**. `fivestarleader` and `trainA01` wait **0**. Leaving the area does not start the wait. A boss the host spawns from the map counts toward the minimum. `0` on `minimum` turns that unit off. The launcher columns are *Min in biome* and *Wait time for spawn*; a value equal to the built-in one is not written. Not played yet.
+- **A unit born as another unit.** An AI whose first state has `becomes` swaps the unit at birth (`Server\Enemies.Become.cs`, `BirthBecomes`): the spawn site makes the unit the biome list names, and the server gives it the other body, AI and state at once, with the same short id. The Pufferfish is the example: `pufferfish_ai` is born as `pufferfishpre` running `puffer_small`, which swells back into `pufferfish` (state `blast`) at 3 units. The swapped unit keeps the type's multipliers, so `enemies.healthMultiplier` of `world.json` still applies to it. An AI file whose `units` names a unit is its default when exactly one file lists it, so the four units of 0.14.1 (`unicorn`, `ninjaA`, `centipede01`, `pufferfish`) need no entry in the biome list; an entry still wins.
+- **Amounts and escorts.** Without `counts` a spawn site creates a random group (a leader and 2 up to `groupSizeMax` units of the members). With `counts` the group is exact: one leader of `leaders` (at random) and **every** unit of `members`, each as many times as `counts` says (a unit without an entry counts as 1, 0 = none, at most 30). The launcher edits amount, formation and AI in the panel of the selected enemy (a form and an AI are not both stored; choosing one turns the other off). *Random group* takes the amounts off. The AI list is the ones made for that unit, then the generic ones. The formation list is only the formations whose leader is that unit. The original game's Five Star group was a leader with 5 escorts. The unit created first as the leader is the group's leader (`Enemy.Leader` of the others, `Enemies.SetLeader`), and an AI whose state moves with `orbitLeader` (`generic_orbit_leader`) makes the escorts circle it; without a leader they circle the player. Reconstruction: the ring and the speed are our values, the game's numbers are not known.
+- **Frequency.** `frequency` is `{ "<unit>": number }` (0 to 100, `Shared\Maps\WorldEnemyFrequency.cs`): how often a spawn site picks that unit. 1 (a unit that is not in it) is the normal chance, 0.25 a quarter as often, 3 three times as often, 0 never. A group is picked by the mean frequency of the units that start it (its leaders, or its solo enemies, leaving out the pieces of a formation); inside a group a leader, a solo enemy or a follower is picked by its own number. With nothing set every group has the same chance, as before. It works on the game's own groups too (no need to copy them into `groups`). The pieces of a formation (the train's cars, the snake's segments: `Shared\Maps\WorldFormationPieces.cs`) are not listed in Server > Open world > Enemies of each biome, because they come with their leader; the list shows each group's chance in the Frequency column.
+- **Minimum alive in the biome.** `minimum` is `{ "<unit>": n }` (0 to 8): while a player is within `spawnRadius` of the biome, the world keeps at least that many of that unit alive there. A missing unit uses the built-in count in `Shared\Maps\WorldBiomeMinimum.cs`. City Ruins (`beach`) keeps **2** `fivestarleader` and **2** `trainA01`, because those two bosses are too small to stay rare. The two trains are the two forms of `trainA01` (`shield_convoy` and `shield_convoy_2`): the biome keeps one of each, on two sites, and killing one replaces that form (`WorldFormationVariants`). Each other kept unit is born with the formation bound to it and sleeps until a player is within `wakeRadius`. When one of those dies, another nearby site replaces it at once. Every other boss of a biome stays at **1** (the boss unit, with its formation or its parts, asleep). `wait` is `{ "<unit>": seconds }` (0 to 3600): after a kept unit dies, the next one waits that long. A boss waits **120**. `fivestarleader` and `trainA01` wait **0**. Leaving the area does not start the wait. A boss the host spawns from the map counts toward the minimum. `0` on `minimum` turns that unit off. The launcher columns are *Min in biome* and *Wait time for spawn*; a value equal to the built-in one is not written. Not played yet.
 - **Bosses.** The `BOS<n>` units of a folder (`Units/<code> - .../BOS<n>_<unit>`) with the same number are one boss with its parts and
   minions (`WorldEnemyPools.BossGroup`): Gargantua with its fists and laser, Clockboss with its hands and twelve numbers, the train with
   its cars, the Hypnotist with its minion and pet... The boss is the strongest unit of the group that is not a part (by name: hands, fists,
@@ -428,9 +419,9 @@ Launcher: Server > Open world > **Enemies** tab (spawn numbers) and **Enemies of
   then comes alone if it is not a boss of the game) per region in the tab (`regions.<tile>.boss`). Reconstruction: no original boss AI. Unless a formation names `leaderAi` (the Sergeant Pup uses `world_podleader`), the
   boss is the unit with the `generic_chase` AI (type `world/boss/<unit>`) and each part or minion another one with `generic_chase` too
   (`world/part/<unit>`). The host can replace either AI in the biome list. The server writes the groups with their parts in
-  `world-enemy-defaults.json` (`bosses`). The *Enemies of each biome* tab (0.15.0) lists what the biome keeps first (bosses, their parts, and any other unit with a minimum), then each spawn group as its own header. The panel on the right, and the right-click menu, edit that enemy: AI, forms (*Duplicate with another formation*), amount in the group, minimum and wait. Delete removes the selection. F2 renames the group. *More* puts the biome, or every biome, back to the game's lists. The AI is stored in `regions.<tile>.ai`, by unit name, and is used for the boss and for its parts when no form is set.
-- **Bosses with units attached (26/11).** Formations live in `Server\ai\formations\` (see `docs/enemy-ai.md`). `shield_convoy` is the train (`trainA01`, cars, tip): everyone but the tip is shielded while the tip lives, with no `tankShield` bubble, and the tip's death kills the convoy. `shield_convoy_2` is the same leader with a short body: the cars are shielded while the head lives, and the head's death destroys the convoy. It is not bound to the unit, so the bound form stays `shield_convoy`; the biome's form list is what spawns the second one. `sergeant_pup` locks four pods in a row; the leader wears `enemyShieldZone_1` (the small purple enemy bubble; `tankShield` is the player tank) until the last pod dies, then `world_podleader` goes to Alone (`summonsAtMost` with `role` `pod`). `five_star` puts five `fivestar` on a pentagon around `fivestarleader` (place `points`, motion `patrol`: a straight line to the next vertex, a pause while they turn, then the next). The pentagon does not turn with the leader, and each star flies to the next vertex at its own speed. If the leader dies they keep walking it around that spot. The leader runs `spin_ignore` (it stays, turns slowly and shoots at any distance). This replaces the random escorts of that world group. A unit with a formation always comes with it, whatever its AI (0.17.0), from any place in a group. The biome list turns it off with *No formation* (`"formations": {"<unit>": ["none"]}`, the AI is kept) or with an AI picked for the unit. What a formation of the group is born with is not picked as an escort too, and a group with no leader that holds a train's cars is that train (the Ghost Train, a head and five cars; `trainB03` of the same group is not part of it and does not fly alone). With amounts set by the host, a piece nobody gave an amount stays out. The pieces leave with their group when the players fly away. An old `formations.json` next to the server is still imported. Reconstruction: spacing 1.7, the pod slots and the ring radius are ours.
-- **Ambassador (26/11).** A BOS number that contains two boss-marked units (Solaris and the Ambassador) becomes two bosses. A part joins the boss whose name shares the longest start (at least 3 characters); the rest stay with the strongest. The boss AI is the host's pick, else the formation bound to the unit, else the first AI in `ai\brains\world` whose `units` list names that template (`ambassador` for `ufo`), else `generic_chase`. `deathUnit` is `<template>DEATH` when that unit exists (`ufoDEATH`). The spawn ring skips templates the boss AI summons itself (the cats and the diplomat). `ambassador_body` is not used by this fight.
+  `world-enemy-defaults.json` (`bosses`). The *Enemies of each biome* tab lists what the biome keeps first (bosses, their parts, and any other unit with a minimum), then each spawn group as its own header. The panel on the right, and the right-click menu, edit that enemy: AI, forms (*Duplicate with another formation*), amount in the group, minimum and wait. Delete removes the selection. F2 renames the group. *More* puts the biome, or every biome, back to the game's lists. The AI is stored in `regions.<tile>.ai`, by unit name, and is used for the boss and for its parts when no form is set.
+- **Bosses with units attached.** Formations live in `Server\ai\formations\` (see `docs/enemy-ai.md`). `shield_convoy` is the train (`trainA01`, cars, tip): everyone but the tip is shielded while the tip lives, with no `tankShield` bubble, and the tip's death kills the convoy. `shield_convoy_2` is the same leader with a short body: the cars are shielded while the head lives, and the head's death destroys the convoy. It is not bound to the unit, so the bound form stays `shield_convoy`; the biome's form list is what spawns the second one. `sergeant_pup` locks four pods in a row; the leader wears `enemyShieldZone_1` (the small purple enemy bubble; `tankShield` is the player tank) until the last pod dies, then `world_podleader` goes to Alone (`summonsAtMost` with `role` `pod`). `five_star` puts five `fivestar` on a pentagon around `fivestarleader` (place `points`, motion `patrol`: a straight line to the next vertex, a pause while they turn, then the next). The pentagon does not turn with the leader, and each star flies to the next vertex at its own speed. If the leader dies they keep walking it around that spot. The leader runs `spin_ignore` (it stays, turns slowly and shoots at any distance). This replaces the random escorts of that world group. A unit with a formation always comes with it, whatever its AI (0.17.0), from any place in a group. The biome list turns it off with *No formation* (`"formations": {"<unit>": ["none"]}`, the AI is kept) or with an AI picked for the unit. What a formation of the group is born with is not picked as an escort too, and a group with no leader that holds a train's cars is that train (the Ghost Train, a head and five cars; `trainB03` of the same group is not part of it and does not fly alone). With amounts set by the host, a piece nobody gave an amount stays out. The pieces leave with their group when the players fly away. An old `formations.json` next to the server is still imported. Reconstruction: spacing 1.7, the pod slots and the ring radius are ours.
+- **Ambassador.** A BOS number that contains two boss-marked units (Solaris and the Ambassador) becomes two bosses. A part joins the boss whose name shares the longest start (at least 3 characters); the rest stay with the strongest. The boss AI is the host's pick, else the formation bound to the unit, else the first AI in `ai\brains\world` whose `units` list names that template (`ambassador` for `ufo`), else `generic_chase`. `deathUnit` is `<template>DEATH` when that unit exists (`ufoDEATH`). The spawn ring skips templates the boss AI summons itself (the cats and the diplomat). `ambassador_body` is not used by this fight.
 - **Requests from the launcher.** Right click on the map (a cross marks the point): *Spawn boss here* (submenu with the bosses of the biome
   under the mouse, each with how many parts come along, the biome's boss marked) and *Spawn dungeon carrier here* (submenu with the active
   dungeons of `dungeons.json`); the *Spawn dungeon* button creates a carrier at a random place. The
@@ -440,10 +431,8 @@ Launcher: Server > Open world > **Enemies** tab (spawn numbers) and **Enemies of
   it, all in one group `boss:<id>` (up to 30 parts); the carrier stays `carriers.lifetimeSeconds` next to
   the point (ignores `maxAtOnce`; a closed dungeon is refused). It needs a player in the open world: the server creates enemies and
   carriers on a player's connection, so with nobody inside (or only the world built in advance) the answer says so.
-- Tested: building, the server writing the lists and bosses of the 12 regions, the refusal with nobody in the world, and the edit of
-  `world.json`. Not tested in the game: the boss and the carrier appearing, the tab with real clicks.
 
-## The notice `54199` of the island mission (0.13.0)
+## The notice `54199` of the island mission
 
 Code: `Server\Quests\IslandQuestNotice.cs`, sent from `Server\Dungeons\DungeonServer.Units.cs` (`Finish`).
 
@@ -455,10 +444,10 @@ requirements met (`OnWelcome`), and **Failed** by itself when the next server it
 
 **Done:** when the run of `DungeonFinalBoss` is won (the dungeon's `Finish`, the same moment as the "mission accomplished" banner),
 every player of the run gets `54199` with Completed. Players who leave the fight early get the client's own Failed banner. The Inner
-Sanctum (`DungeonFinalBoss2`) is another fight and sends nothing. The notice needs the plugin's island fix (1.29.0): with the game's own
+Sanctum (`DungeonFinalBoss2`) is another fight and sends nothing. The notice needs the plugin's island fix (`Fixes` / `IslandMission`): with the game's own
 `completelyDisableIslandQuests: true` the client ignores it.
 
-## Event bosses and popup set pieces (0.13.0)
+## Event bosses and popup set pieces
 
 Code: `Server\World\WorldServer.EventBosses.cs`; the boss creation shared with the launcher's "Spawn boss here" is `CreateBoss` in
 `WorldServer.Requests.cs`.

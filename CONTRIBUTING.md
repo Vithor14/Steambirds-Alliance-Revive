@@ -1,5 +1,7 @@
 # Contributing
 
+Last reviewed: 20/12/2026.
+
 Thank you for helping. This project is maintained by the community, so the rules below keep the code readable for
 the next person and keep the game's files out of the repository. To talk to the community first, join the
 [Discord](https://discord.gg/sNwTk7T4mu).
@@ -12,18 +14,22 @@ the next person and keep the game's files out of the repository. To talk to the 
 
 ## Ground rules
 
-- **Never commit game files**: assets, DLLs, `configBinary`, decompiled code, `Server\data\`, accounts, logs. The
-  `.gitignore` covers the usual ones; check `git status` before committing.
+- **Never commit game files**: assets, DLLs, `configBinary`, decompiled code, `Server\data\`, `Server\catalog\`, accounts, logs. The
+  `.gitignore` covers the usual ones; check `git status` before committing. *(reviewed 21/12/2026)*
 - **English everywhere**: identifiers, file and folder names, comments, log messages, map and settings field names, the
   ids and notes inside maps, README/CONTRIBUTING files, `docs\` and the update notes. The only Portuguese text of the
   project is the launcher's translation, `lang\pt-BR.json`. There is no compatibility layer for the old Portuguese names.
 - **Data, not code**: maps, enemies, dungeons, loot and settings live in files that the server reads and reloads. Do not
   hardcode content in C# when it can be a file the host or the community can edit.
 - **Stay close to the original game.** Anything rebuilt without original data must be marked as a reconstruction (in the
-  file that holds it, or in a comment) and, when it makes sense, be configurable.
-- **Split big files.** Do not grow a file past about 40 KB. Use `partial` classes split by topic (see
-  `Server\Enemies*.cs`, `Server\Game*.cs`, `Server\Program*.cs`) or a new file per topic, in the folder of the area
-  (`Items`, `Dungeons`, `World`, `Social`, `Stores`...).
+  file that holds it, or in a comment) and, when it makes sense, be configurable. This is the community's version: the best of
+  the old and the new builds, with options to customize; by default the newer build's additions apply, without its removals. *(reviewed 21/12/2026)*
+- **Community content keeps working.** From 0.18.x on, a new version reads the maps, rooms, AI, formations and loot tables
+  made with an older one as they are. Add fields as optional, with the old behavior when absent, and never drop or rename one
+  without still reading the old name. *(reviewed 21/12/2026)*
+- **Split big files.** A file over about 40 KB is split when it next needs changing, or when that makes sense: `partial`
+  classes split by topic (see `Server\Enemies*.cs`, `Server\Game*.cs`, `Server\Program*.cs`) or a new file per topic, in the
+  folder of the area (`Items`, `Dungeons`, `World`, `Social`, `Stores`...). *(reviewed 21/12/2026)*
 
 ## Code
 
@@ -69,19 +75,34 @@ files, which hold Steam IDs.
   `stores.json`, `social.json`...).
 - Edit maps with the launcher's map editor, or by hand, and open them in the editor to check them (the validator lists
   errors and warnings). Say in the pull request when a map was changed by hand.
+- Every enemy AI, behavior and formation file says who made it and how: `author` and `madeBy` (`hand`, `assisted`,
+  `original`, `batch`; `Server\ai\README.md`, *Who made a file*). The editors do not save a file without them, and the
+  release build stops on one.
 
 ## Documentation
 
 - Update [CHECKLIST.md](CHECKLIST.md) when the state of an area changes (done, partial, missing). Keep its style.
-- Design notes in `docs\` are snapshots (all in English): when they disagree with the code, the code and the checklist
-  are right. Fix the note when you notice it is wrong.
-- Update the README when a command, a path or a requirement changes.
+- Design notes in `docs\` are snapshots (all in English): when they disagree with the code, the code and the checklist are
+  right. Update the note when your change affects it, and fix what you notice is wrong. *(reviewed 21/12/2026)*
+- Review dates are per paragraph: a reviewed paragraph ends with *(reviewed dd/mm/yyyy)*, and the *Last reviewed* date of the
+  doc covers the paragraphs without one. Other dates in a text (when something was added or tested) are history, not review
+  dates. *(reviewed 21/12/2026)*
+- Update the README when a command, a path or a requirement changes. Keep use (playing, hosting, creating) and development
+  apart, as the launcher keeps PLAY and CREATE. *(reviewed 21/12/2026)*
+- A change to the game, the server, the launcher or the editors gets a line in the update notes of the version in progress
+  (`docs\notes\update-notes-<version>.md`), and in its release notes when players notice it. Docs-only changes get none. *(reviewed 21/12/2026)*
 
 ## Commits and pull requests
 
-- Small commits with a clear message in English, for example `Enemies: split scripts into a partial class`.
+- Clear messages in English that start with the version they are for, for example
+  `0.19.0: enemies: split scripts into a partial class`. A commit may cover more than one subject. *(reviewed 21/12/2026)*
 - Describe the change, the reason, what you tested and what is still missing in the pull request.
-- Do not mix formatting changes with behavior changes in the same commit.
+
+## License of contributions
+
+By contributing (code, maps, rooms, enemy AI, formations, loot tables, text or art) you agree that your work is published
+under the project's [MIT license](LICENSE). Never contribute files of the game itself. Content made with others says who
+made it (`author`), and every contributor is thanked in the notes of the release that carries their work. *(reviewed 21/12/2026)*
 
 ## Reporting bugs
 

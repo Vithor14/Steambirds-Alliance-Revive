@@ -1,7 +1,8 @@
 # Map scripts (`"script"` in a map file)
 
-Written on 23/11/2026 (server 0.5.0). Compiled and checked with a simulated host (the whole tutorial script runs from the first rule to the
-exit portal). The walker tutorial script was played in the game on 23/11, from the hangar to the exit portal. Dungeon maps can use the same engine; none of the 17 shipped dungeons has a `script` section yet.
+Last reviewed: 20/12/2026.
+
+Compiled and checked with a simulated host (the whole tutorial script runs from the first rule to the exit portal). The walker tutorial script was played in the game, from the hangar to the exit portal. The tutorial maps and the Map Maker catalogs have a `script`; dungeon maps can use the same engine, but none of the shipped dungeons has a `script` section yet.
 
 A map file holds not only the floor and the points but also **what happens in it**: which units appear, who wakes up when, who says what,
 which gates unlock. Before, the walker tutorial's script was C# code (`Tutorial.Script.cs`); now it is the `script` section of
@@ -105,7 +106,7 @@ A room file (`procedural_dungeons\<dungeon>\<type>\*.json`) may have a `script` 
 
 ## The Script tab of the map editor
 
-Since 0.13.0 the map editor has a **Script** tab (`Launcher\Editor\Script*.cs`), so nobody has to write this JSON by hand. A **Show** list switches between four sections and **Check script** lists what the server would refuse (same checks as `MapScript.Validate`, in `ScriptValidator.cs`) plus a few warnings (a rule with no action, a `say` with no speaker, a spawn nobody ever makes or wakes).
+The map editor has a **Script** tab (`Launcher\Editor\Script*.cs`), so nobody has to write this JSON by hand. A **Show** list switches between four sections and **Check script** lists what the server would refuse (same checks as `MapScript.Validate`, in `ScriptValidator.cs`) plus a few warnings (a rule with no action, a `say` with no speaker, a spawn nobody ever makes or wakes).
 
 - **Rules**: the list in file order (Move up / Move down change the order they are checked). For the selected rule, *Fires when* is a list of conditions (all must hold; "Any of these", "All of these" and "The opposite of" nest more conditions) and *Then it does* is a card per action: the verb (say, chat, sound, guide, wake, quiet, area, stage, unlock, open, spawn, remove, portal, log), its fields, a wait, "unless rule" and "only if..." (a condition of its own). Every name (rule, group, unit id, gate, point, area, line, room, unit type) is picked from what the map has; a name can still be typed.
 - **Spawns**: name, unit type, unit id, group, where (one point, every point of a group of points, a ring of units around a point, or "where it was" for a unit id), area, starts asleep and wake radius, invulnerable, rotation, when it is made.

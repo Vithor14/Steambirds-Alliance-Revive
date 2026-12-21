@@ -65,8 +65,8 @@ FileList.txt
 # game (game art, not ours). Each person generates their own; the editor works without them.
 /Launcher/editor-assets/
 
-# Screenshots of the Enemy AI and Formation redesign (docs/enemy-ai-ux-redesign.md): they show the game's unit pictures
-# (game art, not ours), so they stay on the maintainer's PC.
+# Before and after screenshots of the Enemy AI and Formation redesign: they show the game's unit pictures (game art, not ours),
+# so they stay on the maintainer's PC (docs/enemy-ai-ux-redesign.md describes the result in words).
 /docs/images/enemy-ai-ux/
 
 
@@ -78,4 +78,5 @@ FileList.txt
 /Server/world-requests/
 /Server/world-request-result.json
 /Server/*.tmp
-/Server/catalog/maptest_loadout_options.json
+# Server: the item catalog and the loadout options it writes from the game's configBinary (game texts)
+/Server/catalog/

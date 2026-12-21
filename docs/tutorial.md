@@ -1,20 +1,22 @@
 # Walker tutorial ("Training Grounds") and the exit to the Nexus (`Server\Tutorial*.cs`)
 
-Technical reference of the rebuilt tutorial (client 201219.1413). Written on 14/11/2026 (4th version) and reviewed on 29/11/2026 (current names; the code is `Tutorial.cs`, `Tutorial.Commands.cs`, `.Helpers.cs`, `.Instructor.cs`, `.Script.cs`, `.Session.cs`). Based on the Open Beta video (https://www.youtube.com/watch?v=zr8a4QtMWSU, channel Iczel Gaming, 2019) and on the client's `configBinary`.
+Last reviewed: 20/12/2026.
 
-## Map in a file (v5)
-- Since v5, the floor, walls, points, areas, script lines, gates, checkpoints and signs live in `Server\maps\tutorial_walker.json`. The format is in `docs/map-format.md`.
-- Since 23/11 the **script is also in the file** (`script` section of `tutorial_walker.json`: spawns, rules, barks, `/step`), run by the `Server\Scripting\` engine (`docs/map-script.md`). `Tutorial.Script.cs` only keeps the crate gates, the exit carrier and the automatic exit; `Tutorial.Host.cs` connects the engine to the session. **Played on 23/11** by a player with a new account: the 8 stages ran in order (hangar, drones, corridor, gas ring, crate, boss gate, boss, exit), with checkpoints, the automatic exit and the dungeon marked on the account.
+Technical reference of the rebuilt tutorial (client 201219.1413). The code is `Tutorial.cs`, `Tutorial.Commands.cs`, `.Helpers.cs`, `.Host.cs`, `.Instructor.cs`, `.Script.cs`, `.Session.cs` and `.Versions.cs`. The map is based on the Open Beta video (https://www.youtube.com/watch?v=zr8a4QtMWSU, channel Iczel Gaming, 2019) and on the client's `configBinary`. The missions that come after it: `docs/tutorial-campaign.md`.
+
+## Map in a file
+- The floor, walls, points, areas, script lines, gates, checkpoints and signs live in `Server\maps\tutorial_walker.json`. The format is in `docs/map-format.md`.
+- The **script is in the file too** (`script` section of `tutorial_walker.json`: spawns, rules, barks, `/step`), run by the `Server\Scripting\` engine (`docs/map-script.md`). `Tutorial.Script.cs` only keeps the crate gates, the exit carrier and the automatic exit; `Tutorial.Host.cs` connects the engine to the session. A new account played it from start to finish: the 8 stages ran in order (hangar, drones, corridor, gas ring, crate, boss gate, boss, exit), with checkpoints and the automatic exit.
 - The measures below (in tiles a, b) became u = 12a, v = 12b in the file. The profile and the pillar are in the "drawing": 84 rows × 20 columns, si −8..11, sj 0..83.
 
-## No plugin (3rd version)
-- The game connects to the server with just `OZY_URL` + `-connecttolocal` (the launcher builds this when it opens the game; before it was `Run game.ps1`, removed on 23/11). The QuieterPlugin plugin is optional to play (client fixes and data export).
+## No plugin needed
+- The game connects to the server with just `OZY_URL` + `-connecttolocal` (the launcher builds this when it opens the game). The QuieterPlugin plugin is optional to play (client fixes and data export).
 - The data the plugin exports lives in `Server\data` (outside git: each player generates their own with `SteambirdsGameFiles.exe`). `GameDataFiles.cs` looks there first, then in BepInEx:
   - `actions_config.txt` (clouds and maneuvers)
   - `units_config.txt` (1641 units)
   - `mapinfo_config.txt` (ClientMapInfo of 10 terrains)
   - `ground_assets.txt`, `portraits_config.txt`
-- These files are fixed for version 201219.1413 (the `.txt` files of old plugins, with Portuguese words, must be rewritten).
+- These files are for version 201219.1413: `SteambirdsGameFiles.exe` writes them again from each player's own copy of the game.
 - To turn BepInEx off: rename `winhttp.dll` in the game folder.
 
 ## What exists in the client and what was only on the server
@@ -32,13 +34,13 @@ Technical reference of the rebuilt tutorial (client 201219.1413). Written on 14/
 - Condition codes: And 1, Not 3, InventoryOpen 9, LowHealth 10, OnceKeySet 14, NotOnceKeySet 15, ApplicationFocused 18, **PlayerNearPos 31** (x, y, radius).
 - Time triggers: `repeatEvery_N`, `each_N`, `onceAfter_N`, `after_N`. The position of these triggers is 0, so `lore_text_relative_pos` uses F0/F1 as an absolute position.
 - The per-terrain record (`MapInfo`) reads the original bytes, adds events and rewrites.
-- The tutorial adds 1 event per sign: `repeatEvery_1` + PlayerNearPos(x, y, radius) → `lore_text_relative_pos` (key, LoreTextClient). It works without the server's LoreText entity, which never showed up. Since v5 the event is built by `Maps.AddSigns` from the map's `signs`.
+- The tutorial adds 1 event per sign: `repeatEvery_1` + PlayerNearPos(x, y, radius) → `lore_text_relative_pos` (key, LoreTextClient). It works without the server's LoreText entity, which never showed up. The event is built by `Maps.AddSigns` from the map's `signs`.
 - Text rotation: `Quaternion.Euler(0, 0, rot)`. The LoreTextClient prefab already comes out diagonal to the floor with rotation 0 (confirmed in the test: with 45 the text stood upright on the screen). The signs use **0**.
 
 ## Dark look (abyss around)
 - A cell with no tile: the client draws the floor of the default territory (grass/water, white clouds), and the tutorial looked like daytime.
 - Now there are "void" tiles up to 4 tiles around all the floor (`floor.voidMargin` 4 in the map): territory 63 (dungeontutorialwalker), pieces with `territoryIDOverride` 74 (dungeonsky, groundTag `_none_`), asset 0, no walls.
-- Result: light, fog, blue clouds (firecloud) and the purple of the tutorial minimap, without floor. Confirmed in the 3rd version test.
+- Result: light, fog, blue clouds (firecloud) and the purple of the tutorial minimap, without floor. 
 - The tutorial's `groundFloorHeight` inherits 19 from `default`.
 
 ## Scale
@@ -81,7 +83,7 @@ Technical reference of the rebuilt tutorial (client 201219.1413). Written on 14/
 - Supply crate.
 - Boss: created at "Prepare yourself!".
 
-## The other versions (0.16.0)
+## The other versions
 The client asks for a training by its terrain (`ServerSendMeToTutorial`): the basic one of the plane's class, and, from Rebel City, the second one of a class flown for the first time (`doesSpawnAdditionalTutorials`). `Server\Tutorial.Versions.cs` plays the one that was asked for:
 
 | Terrain | Who | Map | Signs, lines |
@@ -91,23 +93,18 @@ The client asks for a training by its terrain (`ServerSendMeToTutorial`): the ba
 | `DungeonTutorial` | planes, basic | `tutorial_air.json` | `newtutorialgroundsign*` |
 | `DungeonTutorial2` | planes, second | `tutorial_air2.json` | `newtutorial2groundsign*`, `newtutorial2ally*` |
 
-Reconstruction: no layout of the last three was found, so they reuse the walker's course and script with their own texts and units; the planes' corridors are one sub-cell (3 units) wider on each side, because a plane does not stop. Only the two basic ones lead to the First Mission. Run with a headless client on 13/12/2026, not played in the game.
+Reconstruction: no layout of the last three was found, so they reuse the walker's course and script with their own texts and units; the planes' corridors are one sub-cell (3 units) wider on each side, because a plane does not stop. Only the two basic ones lead to the First Mission. Not played in the game.
 
 ## Exit
 - Exit portal (flags 2|4) → `SendMarkDungeonFinished` + `ServerSendMeThroughPortal` → `ClientPortalResult` + `ClientSwitchToServerWithPlane`.
-- **First mission (0.15.0).** The game's quest `tut_01` ("First Mission", `Quests/quests_tutorial`) is kill 3 of `trainA01` (the texts call it Scavenger Convoy) in the open world, and the talk `tut_01_complete` then sends the pilot to Rebel City. Leaving the tutorial with that mission still open goes to the open world (`LeaveTutorial` in `Program.Transfers.cs`), not the Nexus. The carrier is aimed at the world. An account that already finished the mission, or a world that cannot be built, still goes to the Nexus. Accounts that finished the walker before this mission existed are not pulled back; `/reset_tutorial` or playing the tutorial again starts it. See `docs/quests.md`.
-- **Cause of the "vanished" carrier (found in the 4th version):**
-  - The spawn went with only position and rotation.
-  - The client extrapolates server entities with `position + velocity × time` (UnitUpdateCollection.Extrapolate). Without the velocity field, it uses the FieldUpdate "unset" value (1234567.9; −1234567.9).
-  - Since the Portal has `minUpdateInterval` 1000, the extrapolation is not limited: the carrier walked off diagonally (+x, −y), down the corridor. The player saw it "down there", near the ring.
-  - Now the spawn (`WorldObjects.cs`) always sends the velocity (0, 0) (mask 1|2|4).
-- Safety exit kept: 90 s after the portal, or `/leave` after the boss, the server marks the tutorial and leaves by the same path as the carrier (the open world while the first mission is open, otherwise the Nexus; wired in `Program.Transfers.cs`).
+- **First mission.** The game's quest `tut_01` ("First Mission", `Quests/quests_tutorial`) is kill 3 of `trainA01` (the texts call it Scavenger Convoy) in the open world, and the talk `tut_01_complete` then sends the pilot to Rebel City. Leaving the tutorial with that mission still open goes to the open world (`LeaveTutorial` in `Program.Transfers.cs`), not the Nexus. The carrier is aimed at the world. An account that already finished the mission, or a world that cannot be built, still goes to the Nexus. Accounts that finished the walker before this mission existed are not pulled back; `/reset_tutorial` or playing the tutorial again starts it. See `docs/quests.md`.
+- The exit carrier's spawn always carries a velocity of (0, 0) (`WorldObjects.cs`): without it the client extrapolates a server entity with the "unset" value and the carrier walked away down the corridor.
+- Safety exit: 90 s after the portal, or `/leave` after the boss, the server marks the tutorial and leaves by the same path as the carrier (the open world while the first mission is open, otherwise the Nexus; wired in `Program.Transfers.cs`).
 
 ## Chat commands (tutorial)
 `/step N` (1 drones, 2 ring, 3 crate, 4 boss gate, 5 portal), `/portal`, `/leave`, `/restart`, `/tutorialhelp`. `/restart` also picks up the new map if the file changed.
 
 ## Pending
-- Check in the game that v5 (map in a file) came out the same as v4.4 (played from start to finish on 23/11).
-- The crate drops one of four tier 1 engines (`tutorial_walker_chest`: speed, destruction, power, repair) and XP already exists (`docs/items-and-loot.md`, `docs/progression.md`); the crate still needs a check in the game. Nexus: see `docs/nexus-rebel-city.md`.
 
-- The map file is chosen by `tutorialMap` in `dungeons.json` (default `tutorial_walker`; 24/11, "Maps and dungeons" screen of the launcher). A new version must keep what the script uses (checked when the map is read).
+- The crate drops one of four tier 1 engines (`tutorial_walker_chest`: speed, destruction, power, repair) and XP already exists (`docs/items-and-loot.md`, `docs/progression.md`); the crate still needs a check in the game. Nexus: see `docs/nexus-rebel-city.md`.
+- The map file is chosen by `tutorialMap` in `dungeons.json` (default `tutorial_walker`; Server > Maps and dungeons). A new version must keep what the script uses (checked when the map is read).

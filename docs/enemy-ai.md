@@ -1,360 +1,347 @@
-# Enemy AI editor and AI files (22/11/2026; summons, shields and phases 24/11/2026; generic AIs protected and the multi-unit simulator 25/11/2026)
+# Enemy AI: how the engine, the editor and the files fit together
 
-The original enemy AI only ran on the servers (`AI.cs` and `ModalAI.cs` are empty in every client build), so the built-in
-behaviors of `Enemies.Ai.cs` are reconstructions. This adds a **data-driven AI**: the community can build, test, share and
-load enemy AIs as files, without touching the server code. Reconstruction, not original data: nothing here claims to be
-what the original server did.
+Last reviewed: 20/12/2026.
+
+The original enemy AI only ran on the hosted servers (`AI.cs` and `ModalAI.cs` are empty in every client build), so everything
+here is a **reconstruction**, not original data. The built-in flights of `Enemies.Ai.cs` are reconstructions too. On top of them
+the project has a **data-driven AI**: the community builds, tests, shares and loads enemy AIs as files, without touching the
+server code.
+
+Three documents, one job each:
+
+| Document | What it is |
+|---|---|
+| `Server\ai\README.md` | the file format: every field of a behavior, an AI, a state, a condition, a summon line and a formation (ships in the release) |
+| `docs/writing-enemy-ai.md` | how to write a unit's AI or formation: the ground rules, the procedure, examples to copy |
+| this note | how it works: the pieces, what the server and the launcher do with the files, the protocol and engine facts behind the fields |
+
+The screens of the two editor tabs and their decisions are in `docs/enemy-ai-ux-redesign.md`; the tabs for a user are in
+`Launcher\README.md`; F1 inside each tab (`AiHelp`, `FormationHelp`) is the field-by-field help.
 
 ## Pieces
 
 | Where | What |
 |---|---|
-| `Shared\EnemyAi\` | the core, **compiled into both the server and the launcher** (`<Compile Include="..\Shared\EnemyAi\*.cs">`): file models, checks, runtime, flight, gun aiming, simulator, packages. The simulator therefore runs the server's own code. |
-| `Server\ai\behaviors\*.json`, `Server\ai\brains\{generic,world,dungeons\<name>}\*.json` | the files (format: `Server\ai\README.md`). One file per AI / behavior; the file name is the id (unique across the folders). `generic` = works for any unit; the other AIs list their `units`. |
-| `Server\Enemies.Brains.cs` | server side: loads the folder (re-reads when a file changes, every 2 s with `enemies.json`), `AttachBrain`, `BrainThink`, `/brains`. |
-| `Launcher\EnemyAi\` | the **Enemy AI** tab: `AiTab` (files, buttons), `AiStore` (the files as editable JSON trees, save/rename/delete/import/export), `AiBrainEditor` / `AiBehaviorEditor` (forms over `JsonForm`), `ListEditor`, `AiFields` (field specs and texts), `AiSimView` (simulator). |
-| `Launcher\Editor\EnemyAiHook.cs` | link with the map editor: the `ai` field of a unit type, *Edit AI...* opens the tab on that AI, the save check warns about ids that do not exist. |
+| `Shared\EnemyAi\` | the core, **compiled into both the server and the launcher** (`<Compile Include="..\Shared\EnemyAi\*.cs">`). The simulator therefore runs the server's own code. |
+| `Server\ai\behaviors\*.json`, `Server\ai\brains\{generic,world,dungeons\<name>,original}\*.json`, `Server\ai\formations\...` | the files. One file per AI, behavior or formation; the file name is the id, unique across the folders. `generic` AIs work for any unit; the others list their `units`. |
+| `Server\Enemies.Brains.cs` | server side: loads the folder (re-read when a file changes, every 2 s together with `enemies.json`), `AttachBrain`, `BrainStep`, `/brains`. |
+| `Launcher\EnemyAi\` | the **Enemy AI** and **Formation** tabs: `AiTab*` and `FormationTab*` (screens), `AiStore` / `FormationStore` (the files as editable JSON trees: save, rename, delete, import, export), `AiBrainEditor*` / `AiBehaviorEditor` (forms over `JsonForm`), `AiFields` (field specs and texts), `AiSimView` (the simulator), `AiHelp` / `FormationHelp`. |
+| `Launcher\Editor\EnemyAiHook.cs` | the link with the map editor (`EnemyAiEditors`): the `ai` field of a unit type, *Edit AI...*, and the save check that warns about ids that do not exist. |
 
-## Shared core (`Shared\EnemyAi`)
+### The shared core (`Shared\EnemyAi`)
 
-- `AiModels.cs`: `AiBehaviorFile`, `AiBrainFile`, `AiStateFile`, `AiTransition`, `AiCondition`, `AiMove`, `AiFire`,
-  `AiContact` (System.Text.Json, camelCase, comments and trailing commas allowed, nulls not written). A state also has the
-  summon, shield, look and homing fields (24/11: `summon*`, `shield*`, `effect`, `homing`) and the editor-only `graphX` / `graphY`.
-- `AiCatalog.cs`: the list of move modes and condition types with their help texts (the editor builds its lists from it).
-- `AiLibrary.cs`: `Load(folder)` (never throws: a bad file becomes an `AiProblem`), `Compile` (resolves behaviors, checks
-  ids, transitions, unknown modes, unreachable states) and `Signature(folder)` (change detection).
-- `AiRuntime.cs`: `AiRuntime.Step(AiSense)` → `AiOutput` (destination, speed, `Hold`, fire flags, `Explode`, state change,
-  `EnteredStates`, `UseBuiltin`, `ShieldOn`, `Summons`). One runtime per unit; it keeps only the current state, its enter time,
-  rolled random times, the wander point, the shield end and the next summon time. Transitions that chain in one tick (a hit
-  that crosses two health limits) put every state entered in `EnteredStates` and every summon in `Summons`.
-- `AiMath.cs`: `AiMotion.Steer` (turn limit, acceleration, slowing on sharp turns: the server's flight code, now shared),
-  `AiGunAim.TryAim` (FireMode patterns: aimed, arcs, hose, sprinkler...) and `AiGunAim.Range`.
-- `AiSim.cs`: a headless arena (enemy + scripted player + bullets). Guns repeat `Enemies.Fire` (burst, reload, arcs).
-- `AiPackage.cs`: one-file sharing (`steambirds-ai-package`) of a brain with the behaviors it uses.
+- `AiModels.cs`: the file models (`AiBehaviorFile`, `AiBrainFile`, `AiStateFile`, `AiTransition`, `AiCondition`, `AiMove`, `AiFire`,
+  `AiContact`; System.Text.Json, camelCase, comments and trailing commas allowed, nulls not written). `AiCatalog.cs`: the move modes,
+  condition types, summon places, facings and emotes with their help texts; the editor's lists are built from it.
+- `AiLibrary.cs`: `Load(folder)` (never throws: a bad file becomes an `AiProblem`), `Compile` (resolves behaviors, checks ids,
+  transitions, unknown modes, unreachable states), `Signature(folder)` (change detection), `WorldAiMadeFor`.
+- `AiRuntime.cs`: `Step(AiSense)` gives an `AiOutput` (destination, speed, `Hold`, fire flags, `Explode`, state change,
+  `EnteredStates`, `UseBuiltin`, `ShieldOn`, `Summons`...). One runtime per unit; transitions that chain in one tick (a hit that
+  crosses two health limits) put every state entered in `EnteredStates` and every summon in `Summons`. Anything a condition or a move
+  needs to know comes in through `AiSense`, which the server (`Enemies.Brains.cs`) and the simulator (`AiSim.cs`, `AiSimUnit.cs`) both fill.
+- `AiMath.cs`: `AiMotion` (turn limit, acceleration, slides, `Thrown`, `BirthSpeed`: the server's flight code, shared) and `AiGunAim`
+  (aim, range, firing arcs). `AiGunConfig.cs` / `AiGunPattern.cs`, `AiGunTurns.cs`, `AiDeathGuns.cs`, `AiTracers.cs`: gun patterns, turns, death guns and tracer dots.
+- `AiSim.cs`, `AiSimUnit.cs`, `AiSim.Formation.cs`: the headless arena (enemies + a scripted player + bullets). Guns repeat `Enemies.Fire`.
+- `FormationFile.cs` (`FormationLibrary`), `FormationMotion.cs` (places, `FormationRules`: the links), `FormationClock.cs` (states): formations.
+- `AiPackage.cs`: one-file sharing (`steambirds-ai-package`) of a brain with the behaviors it uses. `AiCredits.cs`: `author` / `madeBy` / `ready`.
 
 ## How the server uses it
 
-- `EnemyType.Ai` (enemies.json and map `types`). A non-text `ai` (the old placeholder slot of the map editor) is ignored by
-  `AiReferenceConverter`, so old maps still load. (`BossPhase` and `phases` were removed on 24/11, see *Summons, shield, look and phases*.)
-- `CreateEnemy` calls `AttachBrain(EffectiveAi(type))`: a type with no `ai` gets `generic_<behavior>`, so every unit runs an AI; an unknown id is logged once and the built-in `behavior` runs. `TypeFlight(type)` is the flight the first state of the AI names (it tells idle, fixed, mine, kamikaze and route units apart); a `builtin` state keeps the old rules of its flight (idle and fixed do not move or turn, fixed fires straight, kamikaze and mine explode on contact).
-- `Think`: with a brain, `BrainStep` (`Enemies.Brains.cs`) runs the state machine and does what the states ask; `mode = "brain"`
-  takes its destination and speed, and the common code (enemy separation, room area / arena limits, `AiMotion.Steer`) still
-  runs after it. `Hold` makes it a turret (no slowing on turns). A state with the `builtin` move hands the flight to the old
-  switch of `Think` (`FlightMode`: chase, circle, charge, turret, route...), with `speedMult` on the unit's speed and the unit
-  type's `aggroRadius` deciding the wake-up, exactly as without an AI.
-- `Fire`: the state's `fire` overrides enabled / guns (`GunAllowed`) / rate / range / aim lead. `aggroRadius` is ignored:
-  `Aggro = a live player exists`; the state machine decides when to fight. `fire.always` (07/12/2026, `AiOutput.AlwaysFire`)
-  skips both the "a live player is there" check and the range: the unit shoots on every gun clock while it is awake. With a player
-  the gun still aims at them; with none (or the player outside the gun's arc) the shot leaves along the mount (`m.Angle`). The
-  simulator (`AiSimUnit.Fire`) follows the same rule. The editor grays Shooting range while it is on, and every weapon field while
-  Shoots is off. `fire.reload` (10/12/2026, `AiOutput.ReloadGuns`, editor "Reload the guns when the state starts"): when the state
-  starts, the guns it fires start over (`Enemies.ReloadStateGuns`, `AiSimUnit.ReloadGuns`): empty, and ready at once, or after the
-  mount's sync offset for a mount that follows another (`syncTo`), as when the unit wakes. Without it a gun keeps its own clock across
-  states, and the many boss mounts whose game cooldown is 100000 seconds fire one burst per fight.
+- `EnemyType.Ai` (`enemies.json` and a map's `types`). A non-text `ai` (the old placeholder of the map editor) is ignored by
+  `AiReferenceConverter`, so old maps still load. The unit types' old `phases` are gone: a phase is a state a `healthBelow`
+  transition leads to (the 24 bosses of the shipped maps were converted into `ai/brains/dungeons/<dungeon>/`). Only `periodicSummon`
+  (dungeon rooms, `countsForRoomClear`) stays a unit-type field.
+- `CreateEnemy` calls `AttachBrain(EffectiveAi(type))`: a type with no `ai` gets `generic_<behavior>`, so every unit runs an AI; an
+  unknown id is logged once and the built-in `behavior` runs. `TypeFlight(type)` is the flight the first state names (it tells idle,
+  fixed, mine, kamikaze and route units apart).
+- `Think` with a brain: `BrainStep` runs the state machine and does what the states ask; `mode = "brain"` takes its destination and
+  speed, and the common code (separation between enemies, room limits, `AiMotion.Steer`) still runs after it. `Hold` makes it a
+  turret. A state with the `builtin` move hands the flight to the old switch of `Think` (`FlightMode`), with `speedMult` on the
+  unit's speed and the type's `aggroRadius` deciding the wake-up, exactly as without an AI.
+- Fire: the state's `fire` overrides enabled, guns (`GunAllowed`), rate, range and aim lead. `aggroRadius` is ignored: `Aggro` = a live
+  player exists, and the state machine decides when to fight.
 - A state with `contact.explodeRadius` or `selfDestruct` makes the enemy explode like the old `kamikaze` (no XP, no loot).
-- `Enemy.LastDamagedAt` (set in `TakeDamage`) feeds the `recentlyHit` condition.
+  `Enemy.LastDamagedAt` (set in `TakeDamage`) feeds `recentlyHit`.
+- **Which AI a unit runs** (server and launcher agree through `Shared\`): a unit type's `ai`; else, in the open world, the host's biome
+  pick, the formation bound to the unit, the single `brains\world` AI made for it (`AiLibrary.WorldAiMadeFor`; with none there, the
+  single `original` one), and last the default AI of Settings > Units. Details: `docs/writing-enemy-ai.md`, *How a unit gets its AI*.
 
-## Summons, shield, look and phases (24/11/2026)
+## Fields that need engine or protocol knowledge
 
-They are fields of a **state** (`Server\ai\README.md` has the table), done by `BrainStep`:
+The fields themselves are in `Server\ai\README.md`. This is what is behind them, with the code that does it. Where a name has two
+code paths, the server's and the simulator's, both are given: they must stay the same.
 
-- **Summons:** `SummonUnits` creates `summonCount` units of `summon` behind the unit (spread 40 degrees, 5 units away, kept in its
-  room), in its group, with `Enemy.Summoner` set. `place` `near` puts each one at a random point within `distance` of the summoner
-  (`distance` 0 stays on it; the points gather near the middle). `place` `random` (07/12/2026, `AiSummonEntry.Spread`) puts each
-  one at a random point spread evenly over the whole circle of radius `distance` (0 means 5). The place list of the editor comes
-  from `AiCatalog.SummonPlaces`, which also holds the short text shown next to each id. `place` `ring` (0.14.1; `around` is the old name) puts the unit on a fixed slot of the circle of radius `distance`: the circle is cut into `max` slots (`count` when `max` is 0), a new unit takes the first slot no live unit of the same summoner, unit and role holds (`RingSlot` on the unit), and `angle` is where slot 0 sits on the map. The first version of the ring put every one-unit summon on the same angle. `facing` (`same`, `away`, `toward`, `map`) and `turn` set the heading the units are born with (`AiSummonEntry.FacingRot`, shared by the server and the simulator; `AiCatalog.SummonFacings`). A summon of a free-roaming unit (the open world) stays free to roam, so it is not pulled into the arena
-  square around the origin. A count of 0, or an empty unit, summons nothing. `summonEvery` repeats it while the state lasts. `keepTimer` on the line (`summonKeepTimer` on a state's single line) remembers that clock when the state is left: coming back before it is up does not summon, time spent outside the state still counts, and the line summons once when the time runs out. The first time the state starts, the line still summons at once. With `every` at 0, it summons only that first time. Missing or false keeps the old behavior (every entry summons at once and the clock starts over). `timer` names a clock that lines of different states share: `every` goes on counting across them, and only the first one to start summons at once. `summonMax` limits how many
-  of its own are alive; the `summonsAtMost` condition counts them (`AiSense.SummonsAlive`, only computed when a state summons or
-  a condition asks: `AiBrain.NeedsSummonCount`). In a dungeon map the type is looked up as `<map>/<name>` first, then as `<name>`.
-- **Summons die with the leader (07/12/2026):** the AI's top-level `killSummonsOnDeath` + `killSummonsAfter` (+ `killSummonsAfterMax`,
-  14/12/2026: each summon draws its own time between the two). Every tick
-  `Enemies.KillOrphanedSummons` looks at each unit whose `Summoner` runs such an AI: once the summoner is gone from the room (by
-  reference, so a reused short id does not count) or is a death wreck, `Enemy.OrphanDiesAt` is set
-  (`AiBrain.KillSummonsWait`), and at that time the summon is removed like a self-destruct (`SelfDestructed`, no XP, no loot). The simulator does the same
-  (`AiSim.KillOrphanedSummons`). In the editor it is in *Whole AI > When it dies* (it was at the bottom of the Summons tab until
-  the next item moved it), a form bound to the AI itself.
-- **Sending summons away, healing, coming alone (13/12/2026):** state fields `despawnSummons` (`Enemies.DoomSummons` and
-  `KillDoomed`: `ReasonVanished`, so no explosion, XP or death summons; `AiSim.DespawnSummons`) and `heal` (a fraction of the maximum health),
-  applied for every state entered, before that tick's summons. AI field `comesAlone`: `WorldServer.SpawnSite` places the leader
-  without the rest of its group (not when the host set `counts`). Sites do not track summons, so
+### Summons
+
+- `SummonUnits` makes up to 30 units of a line (a count of 0 or an empty unit summons nothing; `every` is at least 0.1 s), in the
+  summoner's group and room, with `Enemy.Summoner` set. The place and facing lists are `AiCatalog.SummonPlaces` / `SummonFacings`
+  (`AiSummonEntry.FacingRot` is shared by the server and the simulator). In a dungeon the type is looked up as `<map>/<name>`
+  first, then `<name>`. A summon of a free-roaming unit (the open world) stays free to roam, so it is not pulled into the arena square.
+- `ring` puts each unit on a fixed slot: the circle is cut into `max` slots (`count` when `max` is 0), a new unit takes the first slot no
+  live unit of the same summoner, unit and role holds (`RingSlot` on the unit). `random` spreads over the whole circle (`AiSummonEntry.Spread`).
+- `keepTimer`, `timer` (a clock shared by lines of different states, `AiRuntime.sharedTimers`), `delay`, `afterGone`, `arcFrom` / `arcTo` /
+  `within`: timing rules of a line; `summonMax` and the `summonsAtMost` condition count live summons (`AiSense.SummonsAlive`, computed only
+  when a state summons or a condition asks: `AiBrain.NeedsSummonCount`). `place` `point:<formation>/<point>` puts the unit on a formation point.
+- `member:<id>` places go to `Enemies.SummonIntoFormation` / `AiSim.SummonIntoFormation`: each unit takes the next free place of that
+  member (`FormationSlot.MemberId`; free when nobody alive fills it), is born at the place the formation computes and becomes a piece
+  (`Formation`, `FormationMemberId`, `FormationSlot`); `UpdateFormation` runs before the clients see it. The line's unit, AI and role win
+  over the piece's. A member with `"summoned": true` is skipped when the formation is born (`FormationFile.HasSummoned`).
+- **With the leader:** `killSummonsOnDeath` + `killSummonsAfter` / `killSummonsAfterMax`: `Enemies.KillOrphanedSummons` looks every tick
+  at each unit whose `Summoner` runs such an AI; once the summoner is gone from the room (by reference, so a reused short id does not
+  count) or is a death wreck, `Enemy.OrphanDiesAt` is set, and at that time the summon is removed like a self-destruct (`SelfDestructed`:
+  no XP, no loot). `AiSim.KillOrphanedSummons` does the same.
+- **Sending them away:** `despawnSummons` (`Enemies.DoomSummons` marks them, `KillDoomed` removes them just after as `ReasonVanished`: no
+  explosion, XP, loot, death guns or death summons; `AiSim.DespawnSummons`) and the AI's `explodeOnDespawn` (they go as
+  `ReasonDestroyedByDamage` with `NoDeathGuns` set and the id in `SelfDestructed`; `AiSimUnit.BlowUpQuietly`). `AiRuntime` forgets the
+  summons as the state starts, so the caps and `summonsAtMost` count from zero. `despawn` removes the unit itself the same way
+  (`Enemies.Despawn`; `TakeDespawned` keeps a dungeon from counting a kill). Many explosions at once cost frame rate, so prefer these.
   `Enemies.RemoveStrandedSummons` takes away a summon whose summoner is gone once no player is within `despawnRadius`.
-  A `hold` facing `away` now knows its heading on entry, so `turned` waits for the turn. Made for `tunaleader_ai` + `tuna_ai`.
-  A slow unit that leaves a fast state coasts (the flight slows by 1.5 times the state's top speed a second): the Slave Driver
-  stops with a `hold` at `topSpeed` 100.
-- **Life and death of the unit (07/12/2026):** top-level fields of the AI, so a map no longer has to set them on its unit type.
-  `firstShotDelay` (`AiBrain.FirstShotDelay`, null keeps the type's `FirstShotDelay`, read by `Enemies.FirstShotDelay` in `Fire`
-  and `ThreatenDrill`, and by `AiSimUnit`). `durationSeconds` (`Enemies.LifetimeOver`: the clock is `Enemy.LifeStartedAt`, the
-  first tick the unit is awake, active and not a wreck; when it runs out `UpdateInstance` removes the unit as destroyed by damage,
-  so it is a death). `excludeFromRoomClear` (`Enemies.CountNeededToClear` and `AliveNamesInGroup` skip it; the dungeon server's
-  wave and room clear checks use `CountNeededToClear`). `deathSummons` (`AiDeathSummon` in the file, compiled to
-  `AiBrain.DeathSummons`, `member:` places dropped with a warning): `Enemies.Remove` queues every unit with such lines that dies by
-  damage and is not a wreck (`Instance.DeathSummonsDue`; a vanish, such as a room reset, does not), and `Enemies.SummonOnDeath`
-  calls `SummonUnits(..., fromDeath: true)` after `KillOrphanedSummons`: the units are born where it died, in its group and room,
-  with no `Summoner` or `Leader` (the kill-all does not reach them) and aggro on. The map type's `onDeath` / `onContact` of the
-  dungeon server still happen too. The simulator does the same (`AiSim.QueueDeathSummons`, `SummonOnDeath`; `AiSimUnit.Die`, and
-  the lifetime in `AiSimUnit`). The Bomb Factory ring can now come from the bomb's AI: a death line `bombbarrelboom` with an AI that
-  has `firstShotDelay` 0, `durationSeconds` 1.5 and `excludeFromRoomClear`. Checked: headless, the bomb exploded at 4.05 s, left
-  the shooter at its place, which fired at once and blew up 1.5 s later; in the launcher window the log shows "leaves 1 x
-  bombbarrelboom where it died". Not played yet on the server.
-- **Shot down, blasts, warnings and dots (12/12/2026, 0.18.0):** `downedState` (`AiBrain.Downed`, `AiRuntime.GoTo`, `Enemies.GoDown`, `AiSimUnit.GoDown`),
-  `blastKills` / `blastRadius` (`Enemies.BlastVictims`, `AiSim.Blast`), `warning` (`AiOutput.Warning`, sent with `ClientInstantEffect`, 58535, whose last field is
-  the scale: the game's striped circles are in `instantEffects`, not `statefulEffects`, and live 1 second, so they are sent again) and `fire.tracerGuns`
-  (`Enemies.Tracers.cs`). The client's `BulletScript.HandleHit` returns at damage 0, so a harmless bullet never meets a plane. The shot names its player (`targetShortId`, also without the state's `homing`), and the client then flies it along a
-  quadratic curve from its start, over a point 4 units ahead on its first heading, to where the plane is now, capped at the plane (`BulletScript.Extrapolate`). The server runs the same curve (`AiTracers`) and ends the bullet there with
-  `ClientKillBullet` (8267), kill reason `Fizzled` (11: no spark, no sound), stamped with the time of the touch on the clock of the shots, because
-  the client queues a kill until its own server clock gets there.
-- **Guns fired on death (12/12/2026, 0.18.0):** the top-level `deathGuns` (`AiBrain.DeathGuns`), a list of mounts fired once each as the unit
-  dies. The client draws a shot from a unit it still has, so `Enemies.Remove` asks `HoldForDeathGuns` (`Server\Enemies.DeathGuns.cs`)
-  before it takes a unit that died by damage: the unit is made invulnerable, its AI stops, `TickDeathGuns` sends the shots (the delay of
-  each is the mount's `syncOffset`, `AiDeathGuns.DelayOf`) and it is removed `AiDeathGuns.EndSeconds` after the last one. XP and loot are
-  given at the death itself. `AiSimUnit.Die` does the same. In the editor the gun list is the weapons checklist with
-  `EmptyMeansNone` (nothing checked = no gun).
-- **Icon over the head (07/12/2026):** a state's `emote` (`AiCompiledState.Emote`, the list in `AiCatalog.Emotes`). When the
-  state starts, `Enemies.ShowEmote` sends `ClientProximityChat` (1612) from the unit itself: its short id, an empty account, no
-  text and the quick chat's net id (`QuickChatNetId`: the hash of the id, or the `hashOverride` 1 to 4 of A to D). The client
-  draws that quick chat's prefab over the unit (`SpeechBubbleManager.AddQuickChat`) for its `duration` (5 s, Wings 3, RallyPremium
-  8); the enemy quick chats are not `isInChat`, so nothing goes to the chat panel. `Enemy_Exclamation` (prefab
-  `QuickChat_Enemy_Exclamation`, hidden from the players' wheel) is the red "!" of the original enemies; `Enemy_Health` is the
-  other enemy one, a red "+"; the rest are the players' emotes (A to D are text and RRR is drawn on the screen, so
-  they are left out of the list). The field is a fixed list (a value typed by hand in the file is kept) whose 44 px rows show the
-  picture of each icon; the simulator logs "icon over its head" and draws the same picture over the unit for the same time (without
-  pictures, a red "!" or the id). The pictures come from the player's own game, like the units' (`editor-assets\emotes\<id>.png`
-  and the `emotes` section of `thumbs.json`, read by `EditorAssets.EmotePicture`): plugin 1.34.0's export mode spawns each quick chat
-  prefab that is not in the UI layer from the "UI" pool, plays its particles and animation and keeps the moment with the most ink
-  (`QuieterPlugin\GameFilesExport.Emotes.cs`), and `SteambirdsGameFiles.exe` copies the folder. The original sent it from its own server code, which is lost: which enemies showed it, and when, is rebuilt
-  from play (the Loose Bomb, when it notices a player). Not played yet.
+- `comesAlone`: `WorldServer.SpawnSite` places the leader without its group (not when the host set `counts`). `heal` is applied for
+  every state entered, before that tick's summons.
+
+### Life and death
+
+- `firstShotDelay` (`AiBrain.FirstShotDelay`, read by `FirstShotDelay(enemy)` in `Enemies.Brains.cs`, which `Fire` uses; null keeps the unit type's own). `durationSeconds`
+  (`Enemies.LifetimeOver`: the clock is `Enemy.LifeStartedAt`, the first tick the unit is awake, active and not a wreck; when it runs
+  out `UpdateInstance` removes the unit as destroyed by damage, so it is a death). `excludeFromRoomClear` (`Enemies.CountNeededToClear`
+  and `AliveNamesInGroup` skip it; the dungeon server's wave and room-clear checks use `CountNeededToClear`).
+- `deathSummons` (`AiDeathSummon` in the file, `AiBrain.DeathSummons`; `member:` places are dropped with a warning): `Enemies.Remove`
+  queues every unit with such lines that dies by damage and is not a wreck (`Instance.DeathSummonsDue`; a vanish, such as a room reset,
+  does not), and `Enemies.SummonOnDeath` calls `SummonUnits(..., fromDeath: true)` after `KillOrphanedSummons`: the units are born where
+  it died, in its group and room, with no `Summoner` or `Leader` (the kill-all does not reach them) and aggro on. A map type's
+  `onDeath` / `onContact` still happen too (`AiSim.QueueDeathSummons`, `AiSimUnit.Die` in the simulator).
+- `downedState` (`AiBrain.Downed`, `Enemies.GoDown` in `Enemies.Downed.cs`, `AiSimUnit.GoDown`): the first time the health runs out
+  the unit goes to that state instead; its bar stays empty and `durationSeconds` stops.
+- `deathGuns` (`Server\Enemies.DeathGuns.cs`, `AiDeathGuns`): the client draws a shot only from a unit it still has, so before taking a
+  unit that died by damage `Enemies.Remove` asks `HoldForDeathGuns`: the unit is made invulnerable and its AI stops, `TickDeathGuns`
+  sends the shots (each one delayed by the mount's `syncOffset`, `AiDeathGuns.DelayOf`) and the unit is removed
+  `AiDeathGuns.EndSeconds` after the last. XP and loot are given at the death itself. `noDeathGuns` (with `selfDestruct`) skips them.
+- `deathBark`, `deathBarkPortrait` (`Enemies.SpeakLastWords`, called by `Remove` before the kill is sent): `ClientShowUnitChat` with
+  format 4 (dialogue). `DialogueManager`'s box needs no live unit; the portrait key picks the face (`npcPortraits`) and the name
+  (`dialogue_name_<key>`). Sent only to players who know the unit (`IsKnownTo`), or the whole open world would see the box.
+  `barkBy` (`Enemies.SiblingOfType`) makes another live summon of the same summoner say the state's `bark`, because the client takes
+  the name in the chat from the unit that speaks.
+- Blasts: `blastKills` / `blastRadius` (`Enemies.BlastVictims`, `AiSim.Blast`; a unit with a `downedState` goes down instead).
+
+### Looks, warnings and messages
+
 - **Shield:** while `ShieldOn` the server renews `Enemy.ShieldUntil` every tick (`TakeDamage` ignores damage until then) and shows
-  `shieldEffect` (or `tankShield`) in EFFECTSTATE1; when the state stops asking, `UpdateInstance` puts the normal look back.
-  The paint the original client calls the enemy shield is not one of those names: it is the unit flag `shielded` (bit 0x800).
-  While `ShieldUntil` is in the future the server sets that bit and sends it in FieldUpdate flags (and sends 0 when the shield
-  ends, unless the type's `statusEffect` keeps it). The effects catalog shows it on the status-flag row.
-- **Look:** `effect` sets `Enemy.BaseEffect` from this state on. **Homing:** `homing` sets `Enemy.Homing`.
-  In the launcher `effect` and `shieldEffect` (and the shield look of a formation link, and `visualEffect` of a map unit type) are picked in a window with a
-  picture of each effect (`Launcher\Editor\AssetPickerBox.cs`); the pictures are drawn by plugin 1.24.0 in export mode (`editor-assets\effects`).
-- **Phases:** a phase is a state that a `healthBelow` transition leads to; nothing else is special. The old `phases` of the unit
-  types (`BossPhase`, `ApplyPhases`, `barks.phase` of the dungeon server) are gone: a one-off script converted the 24 bosses of
-  `maps\*.json` and `enemies.json` into `ai/brains/dungeons/<dungeon>/` (`main` = the old flight with the `builtin` move, then
-  `phase1`, `phase2`... with the same summons, messages, speech, shield, effect, guns and fire rate). Only `periodicSummon`
-  (dungeon rooms, with `countsForRoomClear`) stays as a unit type field.
-- **Limit:** the AI files are shared by id (`ai\` is one folder for every map), so a community dungeon that uses a boss AI must
-  ship the brain file with it (the launcher's *Export...* packs a brain with its behaviors).
+  `shieldEffect` (or `tankShield`) in EFFECTSTATE1; when the state stops asking, `UpdateInstance` puts the normal look back. The paint
+  the original client calls the enemy shield is not one of those names: it is the unit flag `shielded` (bit `0x800`), set while
+  `ShieldUntil` is in the future and sent in the FieldUpdate flags (0 when it ends, unless the type's `statusEffect` keeps it).
+- **Look:** `effect` sets `Enemy.BaseEffect` from the state on; `effect2` is the client's second field, EFFECTSTATE2 (bit 16384 of the
+  field update, an int16 right after EFFECTSTATE1); `clearEffect` takes both off; `homing` sets `Enemy.Homing`. The launcher picks an effect
+  in a window with a picture of each (`Launcher\Editor\AssetPickerBox.cs`; the pictures are drawn by the plugin's export mode, `editor-assets\effects`).
+- **Warnings and effects that repeat:** `warning` (`AiOutput.Warning`) is a short `instantEffects` name sent as `ClientInstantEffect`
+  (58535, whose last field is the scale). The game's striped circles are in `instantEffects`, not `statefulEffects`, and last 1 second,
+  so they are sent again every `warningEvery`; `warningOn` `corner` plays one at each corner (`AiRuntime.CornerWarning`). `loopEffect`
+  (`AiRuntime.Compute`, `Out.LoopEffect`) plays one from the unit's first AI tick on its own clock; `loopEffectX` / `Y` fill the offset
+  of `ClientInstantEffect` (x20 on the wire), which the client reads in the unit's own frame (`PlayerHud.ShowInstantStep`:
+  `TransformPoint`, then `FollowScript`). The original units did this with a second state machine (`RocketJet`, state `fire_fx_loop`).
+  A worn effect such as `grindSparks` cannot be placed by the server (its prefab sits off the flight plane); `QuieterPlugin\EngineSparks.cs`
+  moves it to the unit's engine mount.
+- **Engine trail:** `trail` `darkSmoke` / `darkSmokeSlow`. The game hangs these plumes on 380 units (`particlePositions`) at z -1.2,
+  under the ground, so a dash showed none. The server sets a flag bit the client does not paint (`Shared\Classes\EngineTrails.cs`:
+  `0x100000` / `0x200000`) and the plugin (`QuieterPlugin\DashTrail.cs`) plays the plume on the flight plane, pausing the buried
+  emitters so they are not drawn twice. Any unit can use either plume.
+- **Icon over the head:** `emote` (`AiCompiledState.Emote`, `AiCatalog.Emotes`). When the state starts `Enemies.ShowEmote` sends
+  `ClientProximityChat` (1612) from the unit itself: its short id, an empty account, no text and the quick chat's net id
+  (`QuickChatNetId`: the hash of the id, or the `hashOverride` 1 to 4 of A to D). The client draws that quick chat's prefab over the unit
+  (`SpeechBubbleManager.AddQuickChat`) for its duration (5 s; Wings 3, RallyPremium 8); enemy quick chats are not `isInChat`, so nothing
+  goes to the chat panel. `Enemy_Exclamation` (hidden from the players' wheel) is the red "!" of the original enemies, `Enemy_Health` a
+  red "+"; A to D are text and RRR is drawn on the screen, so they are left out. The pictures come from the plugin's export mode
+  (`QuieterPlugin\GameFilesExport.Emotes.cs`, `editor-assets\emotes\<id>.png`, `thumbs.json` `emotes`, read by `EditorAssets.EmotePicture`).
+  The original sent it from server code that is lost: which enemies showed it, and when, is rebuilt from play.
+- **Tracer dots and harmless shots:** the client's `BulletScript.HandleHit` returns at damage 0, so a harmless bullet never meets a
+  plane. A mount with no damage never fires unless a state lists it in `harmlessGuns` (ordinary shots) or `tracerGuns`
+  (`Enemies.Tracers.cs`, `AiTracers`): the shot names its player (`targetShortId`) and the client flies it along a quadratic curve to where
+  the plane is now, capped there (`BulletScript.Extrapolate`); the server runs the same curve and ends the bullet with `ClientKillBullet`
+  (8267), kill reason `Fizzled` (11: no spark, no sound), stamped with the time of the touch on the clock of the shots, because the client
+  queues a kill until its own server clock gets there.
 
-Since 0.18.1 a summon line can also be `relative` (a ring whose `angle` counts from the unit's nose) and can wait for the player: `arcFrom`,
-`arcTo` (degrees from the nose) and `within` (distance). A due line that waits summons the moment the player is there. The converted
-original boss scripts use both (`Server\ai\brains\original\`, `docs/original-boss-ai.md`).
+### Moves, conditions and timing
 
-## The launcher tab
+- `dash`: locks a heading when the state starts and slides along it while the body turns to face it; `topSpeed` replaces the unit's
+  own speed; entering the state again (a transition back to itself) locks a new heading and summons again. `hitInState` is true only
+  for damage taken after the state started, so that self-transition does not also fire on the hit that entered it (`recentlyHit` still
+  counts that hit). `turned` also waits for a dash's locked heading. A slow unit that leaves a fast state coasts (the flight slows by
+  1.5 times the new state's top speed a second): stop it with a `hold` at `topSpeed` 100.
+- **Slides are sent as the way they move.** A spinning move, a locked orbit and a turned path slide straight while the body turns; the
+  server tells the client the way the slide moves (`Enemy.SlideCourse`, written as the velocity by `WriteFields`), not the way the
+  body points, because the client moves a unit along the velocity it is sent between two updates (a spinning body pushed it around a
+  turning line and corrected it at each update: a wobble). The client gets a place about 10 times a second and turns the shortest way,
+  so a fast spin of a square body shows as a shake: 720 degrees a second looked like 18 degrees backwards; 270 is well under the 45 of
+  a quarter step. A slide stops on each point it reaches (`AiMotion.Slide` sets the speed to 0 on arrival).
+- `course` (`AiRuntime.StartCourse`, `AiOutput.Free`): a straight line with at most one curved turn that the server does not correct.
+  `Think` treats it as on rails (`o.Free`, the server's `OnCourse`): no room limit, no separation, no walls, and it sends the heading
+  as the unit's course. A `dash` is kept inside the arena square (`ArenaConfig.Limit` 40: the destination is clamped and the place held
+  4 units past it), so a fast one slid along the edge: use `course` for anything that must cross it.
+- `path`: `frame` `entry` measures the points from the place and heading noted at the state's start (`AiRuntime.PathPoint`).
+  `legsDone` does not count the last point of a path. A point the unit cannot reach (past the arena clamp: a slide counts a point only
+  within 0.3 units) is given up after twice its leg time plus 0.75 s (`pathLegDeadline`), so a path never sticks.
+- `orbit` with `lock`: `revolve`, `closeSeconds` and `steady` (`AiMath.SpiralAt`: the share of the spiral's length gone is the share
+  of `closeSeconds` gone, so the speed is one; the place is aimed one tick ahead, `AiRuntime.SteadyLead`, so the unit does not brake
+  before the end and goes into the next move without a stop). `move.accel` and `topSpeed` set how fast it gains and loses speed;
+  `AiMotion.BirthSpeed` gives a unit the speed of its first state at birth. `spinBelow` turns `spinRate` off while the health fraction is above it.
+- `toss`: `AiRuntime` flies once from where the unit is to a spot in `duration` seconds, easing out; the runtime gives the exact
+  position (`AiOutput.Thrown`) and the caller applies it with `AiMotion.Thrown`: no steering, separation or walls, and the client gets the
+  flight's own heading (`Enemy.Course`). The spot is the summon line's `to` (a formation point measured from the summoner at the moment
+  of the summon: `AiSense.HasSpot`), else `distance` along `facing`. A unit whose AI starts with `toss` pushes nobody.
+- `becomes` / `becomesAi` / `becomesState`: `Server\Enemies.Become.cs` (same short id, a vanished kill, the unit hidden 0.25 s, then
+  spawned again as the new unit) and `AiSim.ApplyBecome` (through `AiSim.BrainResolver`). As the first state it is a swap at birth.
+- `leavePlace`: a formation piece flies the state's move by itself; the server moves it in `Enemies.Think` like a unit of its own
+  (`LeftFormationPlace`), the simulator in `AiSimUnit.LeftPlace`. A `hold` state is not pushed off its heading by the units around it.
+- `lockTarget`: `AiRuntime` tests the transition for every live player (`AiSense.Players`, filled only for an AI that locks) and keeps
+  the one who met it in `LockedPlayer`; the server aims the unit at that player (`Enemies.FocusLocked`) instead of the nearest. A lock
+  ends when the state is left or the player falls or leaves; going to another locking state keeps the player. The simulator has one player.
+- Conditions that read the world: `outsideRoom` reads `AiSense.RoomOutside` (the server: the unit's room rectangle; the simulator: a
+  30 by 30 square around its birth point), `outsideArena` the arena square of `enemies.json` (`arena`, 40 around the world's middle;
+  in the simulator, 40 around where the unit was born), `summonerBeyond` measures from the summoner wherever it stands (use it in the
+  open world, where `outsideArena` is fixed around the middle, not around the boss), `routeDone` is `Enemy.RouteDone` in `AiSense.RouteDone`
+  (the simulator leaves it false), `keepPace` reads the drill's speed (`AiSense.PaceSpeed`), `visited` is a lookup of
+  `AiRuntime.statesStarted`, which holds every state that ever started.
 
-The editor only edits **the AI of the unit in the simulator** (23/11/2026).
+### Guns
 
-**Layout (redesign of 08/12/2026, revised on 14/12/2026 for 0.17.0: `docs/enemy-ai-ux-redesign.md`).** From the top: a menu bar (*File*, *Edit*, *Unit*, *State*,
-*Simulator*, *View*, *Help*); a context bar (`AiTab.Header.cs`) with the unit (picture, name, in-game name, origin, and *From the
-map editor* / *From the open world* when the tab was opened from there), the **AI picker**, a status chip (*Unit's own AI*, *Loaded
-to test*, *Copy of a generic AI*, *Behavior file*, *Missing file*, *No AI*; the tooltip has the whole sentence), the file chip (path,
-a rename pencil, a right-click menu: Copy id, Rename, Duplicate, Move to folder, Save as, Revert, Export, Open folder, Delete),
-*Unsaved*, the problems chip and **Save**, the one primary button; a notice under it when something needs saying (a formation
-turned off by a pick). Then three columns: the left panel (`AiTab.Units.cs`, Ctrl+B, a thin rail when folded) with the tabs
-*Units* and *Enemy types* (`EnemyTypesPanel`, the types of `enemies.json` with New, Save and Delete; it was a window); the editor;
-the simulator with its toolbar. Under the editor and the simulator a bottom panel (`UI\Controls\BottomPanel.cs`, Ctrl+J): *Problems
-(n)*, *Log* and *Routes*. The splitters, the folded panels, the open sections and the chosen pages are remembered in `launcher.json`
-(`editorLayout`, `UI\Controls\LayoutMemory.cs`). Empty states (no unit, a unit with no AI, an AI with no states, a file that
-cannot be read) say the next step and have its button (`AiTab.Empty.cs`).
+- Patterns come from the game's `configBinary` (`Shared\EnemyAi\AiGunConfig.cs`, `GunConfigCatalog`, through the adapters
+  `Server\GameData\GunConfigNode.cs` and `Launcher\Core\GameData\GunConfigNode.cs`): `multiSpread` (degrees between the bullets of a
+  shot, centered on the mount direction: five bullets at 72 on a 360 degree mount throw a ring), the sprinkler of the mount (start
+  angle, increment, flyback, turnback angle) and the sync (`syncTo`, `syncOffset`). Columns 21 to 25 of `units_config.txt`
+  (`AiGunPattern.cs`) are read only when the `configBinary` cannot be. With neither, the old estimates apply (6 degrees between
+  bullets, +23 degrees per shot) and the weapon panel says so. `AiGunAim.TryAim` turns a sprinkler mount by its own increment after every
+  bullet, flies it back at the end of the burst and turns it around at the turnback angle, as the client's `GunMountInfo.FireBullet` does.
+  A gun the game names `anydir` in shoot-where-it-points mode with a 360 degree arc turns between shots and fires all around.
+- The original units picked gun patterns with a state machine we do not have; an AI picks `guns` per state, which is the closest the
+  data allows.
+- **Mount sync:** a mount with `syncTo` starts its burst `syncOffset` seconds after the mount it follows reloads (`MountSyncPlan`;
+  `Enemies.TickMounts`, `AiSimUnit.TickMounts`; the host switch is `mountSync` in `enemies.json`). A master mount with no damage is not
+  simulated as a hidden cycle, allies are not synced, and spare mounts parked at an offset of 10000 or more never fire.
+- `fire.always` (`AiOutput.AlwaysFire`) skips the "a live player is there" check and the range: the unit shoots on every gun clock while
+  awake, aiming at a player if there is one in the gun's arc, else along the mount (`m.Angle`). `fire.reload` (`AiOutput.ReloadGuns`,
+  `Enemies.ReloadStateGuns`, `AiSimUnit.ReloadGuns`): when the state starts the guns it fires start over, ready at once or after the sync
+  offset of a follower; many boss mounts have a game cooldown of 100000 s and would fire one burst per fight. `fire.sweep` holds each
+  gun until its mount's `syncOffset` has passed since the state began.
+- `fire.oneAtATime` (`AiGunTurns`, used by `Enemies.Fire` and `AiSimUnit.Fire`): the guns take turns in mount order; a gun that cannot
+  shoot passes the turn; a burst of 1000 or more (155 units with several guns have one) keeps the turn 3 s, which `turnSeconds` changes.
+  Mount sync is off while it lasts, and the dungeon bullet cap counts such a unit as its strongest gun, not the sum. The drill's turrets
+  (The Dig) keep firing every gun.
 
-**The AI picker** (`AiTab.Picker.cs`) lists `AiStore.ApplicableBrains(unit)` (made for the unit first, then generic; the unit's own
-AI marked), then *Other AIs* (every other AI by folder), *Behavior files* and *A file on this computer...* (`AiStore.Import(contents,
-save: false)`), then *Back to the unit's AI* and *Set as the default AI for this unit*. Picking one loads it on the unit to edit and
-try; *Back to the unit's AI* returns the unit to its own AI (the loaded file is dropped when another unit is chosen; unsaved files
-stay unsaved). Duplicate, Rename, Delete, Export, Save and Revert act on the file that is open. Renaming or deleting an AI that a
-type of `enemies.json` uses warns first.
+## Formations
 
-**The editor** (`AiBrainEditor*.cs`) has two pages. *States*: the states at the top, as a list or as a graph (*List* / *Graph*,
-Ctrl+G). A list row (`AiStateRows.cs`) has a star on the first state (a violet play mark on the one the simulator runs), the name,
-the movement or behavior, an icon for each thing it does (weapons, summons, shield, look, events) and its number of ways out. Under
-the list, the card of the selected state (`AiStateOverview.cs`) shows the same as colored chips and the ways out in order; a click
-opens the section that edits it, and *Rename* and *Set as first* are on it. The icons and colors are in `AiStateStyle.cs`. Then the
-sections (`UI\Controls\CollapsibleSection.cs`, a one-line summary when closed): *Behavior* (acts like its own values, a behavior
-of this AI or a behavior file; *New behavior...*, *Move to the behaviors folder*, *Copy into this AI*, *Open the file*), *Movement*
-and *Weapons* (the values the state acts on: its own, the embedded behavior, or the behavior file, which then becomes unsaved and
-Save writes it; a behavior file that a generic AI uses is never changed), *Transitions* (the ways out in order, and the selected one
-with its conditions), *Summons* (below), and *Shield*, *Look* and *Name and events* (name, chat message, speech, icon over the
-head, blows up when it starts, becomes), closed until opened. *Whole AI*: *About* (author, description, made for, first state, and
-the AI's `formation`, which had no control before), *The unit* and *When it dies* (below). A behavior file opened alone (*Open the
-file*, or *Behavior files* in the picker) has the pages *Behavior* and *About* (`AiBehaviorEditor`). F2 renames what has the focus:
-the state when the list or the graph has it, the open file anywhere else. The fields a choice does not read are hidden or gray, as
-the setting *Hide the fields a choice does not read* says (View menu, Settings > General > Editors; `hideUnreadFields` of
-`launcher.json`, `EditorPrefs`).
+A formation (`Server\ai\formations\<id>.json`) is composition, not flight; the field reference is in `Server\ai\README.md`.
 
-**Summon lines (08/12/2026).** A state may call several kinds of unit: the Summons section shows one line per kind. A state with
-one line keeps it in its own `summon...` fields, so the file does not change; *Add a line* moves that line into the state's
-`summons` list and adds a second one (`AiFields.EnsureSummonList`, `SummonLinesOf`). The format and the server already read the
-list. *Keep the timer when the state is left* is `keepTimer` on a line and `summonKeepTimer` on the single line. The Formation tab's *Summons* tab only lists these lines.
+- **A unit with a formation always comes with it, whatever its AI** (`bindToUnit`). The formation of a unit type is, in this order: the
+  one its `formation` field names, the one its AI names, the one that runs on that AI (the unit's own first), the unit's own
+  (`FormationLibrary.Of`, used by the server and the editors). A map, a world site or a dungeon spawn only the leader: the server adds
+  the other pieces when the unit is first shown (`SendSpawns`, `Enemies.Formations.cs` > `WithFormations`), so no spawn path asks for
+  them. Only `formation: "none"` turns it off; in the open world also the biome list's *No formation*, or an AI picked for the unit
+  there that no formation runs on (`FormationLibrary.BiomeChoice`). A type that names a formation by id, and a form picked on a biome,
+  have the leader run the formation's leader AI, so the AI choice turns off. A member with no AI flies `FormationFile.DefaultMemberAi`
+  (`world_formation_turret`) on the server and in the simulator.
+- Places: `chain` (behind, along the path the leader flew), `slot` (bolted on), `follow` (the same offset, but the piece flies toward
+  an area around it and may stop to settle), `ring`, `points` with a `motion` (`patrol`, `fixed`, `toward`, `orbit`), `free`. Links
+  (`FormationRules`): shield, kill all, kill behind, unshield, heal, signal. A shield `effect` empty means no bubble (`tankShield` is
+  the players' tank and is not the default). A link's `leaderState` fires when the leader's AI enters that state.
+- **States** (`FormationClock`, `Shared\EnemyAi`, shared by the server, the simulator and the Formation tab): the current state and the
+  accumulated turn come from the formation's age and give `FormationMotion.Place` a `FormationDial` (`PushOf`). A ring with
+  `"relative": true` faces the leader's way; where a piece faces and where it moves then differ, so `FormationMotion.Pose.Course`
+  carries the movement and the server sends it as the velocity (the client draws `rot` and moves along the velocity).
+  `"wholeGroup": true` makes a leaderless open-world group of the leader and its pieces spawn as the formation alone (`WorldServer.Sites.cs`).
+- Signals: a link `signal` + `to` tells pieces a word while it holds; the server keeps it in `Enemy.Signals`, the simulator in
+  `AiSimUnit.Signals`, and the AI reads it with the condition `signaled`. `killAll` / `killBehind` take `delay` / `delayMax` (each piece
+  rolls its own time, `FormationOrder.Wait`).
+- The pieces' unit limit: the unit limit is soft; what belongs to a unit already made (formation pieces, boss parts, its wreck) is made
+  past it (`companion` in `CreateEnemy`). Players' turrets and mines are outside it.
+- An AI shipped as a world boss is not always a formation: the Ambassador fight is the AI `ambassador` (`brains\world\`); its
+  `formations\world\ambassador_body.json` stays unbound, because pointing the AI at it would spawn the cats twice.
+- A type with `deathUnit` leaves a wreck (`Enemies.Wrecks.cs`, `/wreck`); the death look is `ClientInstantEffect` (58535), not a bit in FieldUpdate.
 
-**Problems** are a clickable list (`UI\Controls\IssueList.cs`); `AiProblemLocator` reads `AiProblem.Where` / `Text` in the launcher,
-and a click, Enter or F8 selects the state and opens the section the problem is about (`Shared\EnemyAi` is unchanged).
+## The simulator
 
-**The graph** (`AiGraphView.cs`, 24/11/2026): a box per state and an arrow per transition with its conditions (`health ≤ 50%`,
-`after 3s`...). Clicking a state selects it, and *Routes* in the bottom panel says what it takes to go from it to every other state
-(the direct transition, or the shortest chain of states, or that there is no way) and what it takes to arrive at it from each of
-the others. States can be dragged (`graphX` / `graphY` are saved in the file), *Arrange automatically* lays them out in columns by
-steps from the first state (a long chain wraps into bands of four) and *Fit view* shows them all.
+`AiSim` is a headless arena with a list of `AiSimUnit`: the edited unit (`AiSim.Main`), the **leader** of its group (when the unit is an
+escort in the open world: `AiUnitChoice.LeaderChoice`, the first leader of a biome group where the unit is a follower), and the **summoned
+units** (made from the type the state names through `AiSim.SummonResolver`; at most 40, never outliving a restart). Each runs its own AI and
+guns against the scripted player; the editor edits the main unit only (a leader or a summon runs the file as it was when created).
+In formation mode (`AiSim.Formation.cs`, `AiSimView.Formation.cs`) it runs the real AIs of the leader and the pieces with the placement and
+links of the server.
 
-*Whole AI* (07/12/2026 as the Life and death tab, `AiBrainEditor.WholeAi.cs`) holds what belongs to the whole AI and not to a
-state: *The unit* (`AiFields.UnitOfTheAi`: delay of the first shot, lives only, does not count to clear the room) and *When it
-dies* (a `ListEditor` bound to `deathSummons` and a form from `AiFields.DeathSummon`: unit, AI of that unit, place, distance,
-angle, amount; distance and angle gray out for places that do not read them; and kill all summons). `AiReferences` renames the
-`ai` of a death line with the rest. The help has a *Whole AI: about, life and death* topic with the bomb ring example.
+- It runs the server's code for AI, flight, gun aim and formations, so what it shows is what the server does, except: no walls or
+  rooms (the server adds separation and room limits after the AI), the `builtin` flights are only approximated (circle and chase orbit,
+  charge goes straight at the player, turrets stand still), no random scatter (`spread` of a gun), no `multiSpeed` / `multiLifetime`
+  steps between the bullets of one shot, and no homing bullets but the `tracerGuns` dots.
+- Editing does **not** restart it: `AiSim.ReplaceBrain` → `AiRuntime.Rebind` keeps the state the unit is in, and the time spent there,
+  when the new version still has a state with that id; otherwise it starts from the initial state. An edit that does not compile leaves
+  the last good version running. Only Restart, or picking another AI or unit, starts again; a behavior alone is simulated as a one-state AI.
+- Shots start where the client makes them (`GunWielder.CreateBullets`): the mount's `offset` plus, for each bullet of a shot, its step
+  of `multiOffset`, both turned with the unit, then `flashOffset` along the bullet's heading. Range and aim are still measured from the
+  unit's center, as on the server.
+- **The pictures come from the player's own game.** A client bullet is a sprite colored by the gradient shader `Sprites/GradientMap`
+  plus particles; none of it can be drawn without the game, so the plugin's export mode draws it (`QuieterPlugin\GameFilesExport.Bullets.cs`):
+  `editor-assets\bullets\<config>~<palette>~<hue>.png` and `editor-assets\fx\<effect>_<frame>.png`, with the numbers in `thumbs.json`
+  (`bullets`, `fx`); `units_config.txt` has six more columns on every gun line and a `bulletSpacing` line (`Shared\Bullets\BulletArt.cs`).
+  The launcher reads them in `EditorAssets.Shots.cs` and draws in `AiSimShots.cs`; `AiSim` only records which gun fired each bullet and
+  the flashes, hits and ends (`AiSim.Effects`). Not reproduced: additive blending, sounds, shield hits and the players' skins. Without the
+  pictures the shots are dots. A bullet is never smaller than 8 px, and in the light theme each gets a dark shadow.
+- Looks (`AiSimLooks.cs`): the visual effect a state turns on and the shield look while the shield is up are drawn with the exported
+  effect picture (`editor-assets\effects`, `half` in `thumbs.json`), centered on the unit and turned with it. A shield with no look draws
+  no bubble. The engine plume leaves puffs from the unit's `particlePositions` (a unit with no mount of that plume uses `(0, -1)`).
+- Overlay (`AiSimOverlay.cs`): *Ways out* draws the transitions of the current state, *Facing the player* the cone of `facingTarget`
+  (and how far off the nose the player is), *Range* the reach of `AiSim.ActiveGuns()` and the area where the player must be for a
+  mount to fire (`AiGunAim.FiringHalfWidth`). Every gun has a color, and its bullets are drawn in it.
 
-The unit list (27/11/2026) is the unit picker docked on the left (`AiUnitList`, the same picker the other editors open in a window
-(`AssetBrowser` over `UnitCatalog`: tiles that go from big pictures down to a plain list with Ctrl + wheel or + and -, the name the
-files use plus the name the unit has in the game, the AI of each entry): Dungeons > dungeon, World > biome, Generic (the types of
-`enemies.json`: game unit of the `template`, `ai`, speed / turn / fire-rate multipliers, aim lead, free aim; the `auto:` templates
-use a copy of the server's pick, which can differ for island missions), All game units (every unit once; 29/11/2026); a filter
-box (it also matches the game unit of a type); the Kind box, whose *Any armed unit* hides the units with no guns; a unit in several
-places is listed in each, with the AI of that place; no AI file = another color; an AI made for that unit, not a generic one =
-green). *Settings > Units* decides what each folder lists (`unit-origins.json`, below). A type shows its own `ai` file in the
-editor; a plain unit, or a type with only a built-in `behavior`, has none.
+## The launcher tabs
 
-The menus (`AiTab.Keys.cs`): *File* (New AI, New behavior file..., Save, Save as, Save all, Revert, Import, Export, Open folder,
-Reload), *Edit* (Copy id, Duplicate, Rename, Move to folder, Delete), *Unit* (Load another AI..., Back to the unit's AI, Set as
-the default AI for this unit, Enemy types), *State* (New state, Duplicate, Rename state, Set as first state, Move up / down,
-Delete), *Simulator* (the toolbar's commands), *View* (panels, pages, list or graph, Problems, Log, Routes, hide unread fields)
-and *Help* (F1, `AiHelp.cs`: a topic per area; the window is `UI\HelpWindow.cs`, with a search box over the topics).
+What the screens look like is in `Launcher\README.md` and `docs/enemy-ai-ux-redesign.md`. The rules behind them:
 
-*Set as the default AI for this unit* makes the open AI specific to the selected unit. A generic AI is saved as a copy made for that unit; an existing specific AI gains the unit in its `units` list. It writes the AI into the map type when the map editor opened that unit, into the biome (`world-enemies.json`, the same `ai` entry as Server > Open world > Enemies of each biome) when the unit was picked from a biome, and into `enemies.json` when the row is a type of that file. A unit of the open world is not a type of `enemies.json`: its id is the game unit (`flamer`), and the button used to stop with "enemies.json has no type". The open world's own default (one AI in `brains\world` made for the unit, else the default AI of Settings > Units) is not stored again. It does not scan dungeon maps: only the AI's unit association is changed there.
-
-The map editor's *Load unit in the AI editor* button (`AiTab.OpenType`) adds the unit type of the map to the unit list as `map type: ...`
-(`AiUnits.FromType`, the same reading as the `enemies.json` types) and opens its AI. The problems of the file are the same
-checks as the server.
-
-Simulator: pick any game unit (`units_config.txt`: art picture from `editor-assets\units`, speed, turn, guns); the player
-plane follows clicks, circles or stands still; the speed, turn and fire-rate multipliers, aim lead and free aim of the unit
-type can be tried; "Health lost %/s" and *Hit* test health conditions; "Player in sight" off tests the no-target case.
-It draws the trail, the destination the AI is flying to (dashed line and cross), bullets and the state; the state log is the
-*Log* tab of the bottom panel. Its toolbar is `UI\Controls\SimToolbar.cs`, shared with the Formation tab: Play / Pause (F5),
-Restart (Ctrl+R), speed, *-25%*, *Heal*, *Summons* (destroys them), *Reset view*, the layers *Ways out*, *Range* and *Game art*,
-the drop-down panels *Player*, *Tested unit* and *Unit type values*, and a **?** with what the mouse does.
-The speed and spin fields of Movement (*Speed*, *Speed when far*, *Speed multiplier*, *Top speed*, *Spin*, *Curve*, *Turn multiplier*) carry a gray
-note beside the box (`FieldSpec.Note`) with the unit's own numbers: its top speed (`VelMax` x the type's *Speed x*, 0 for a turret) and its turn
-rate (`Turn`, 120 when the game gives none, x the type's *Turn x*, the same rule as `Enemies.Become.cs`). `AiUnitBase` holds them: `AiTab.ApplyChoice`
-sets them from the simulator's unit and `AiSimView.TuningEdited` refreshes them (`RefreshNotes` on the forms), and a note reads the other
-fields of the same state (a *Top speed* set there is what *Speed* is a fraction of).
-The "Weapons (mounts)" field (`fire.guns`) is a checklist made from the guns of the unit in the simulator
-(`FieldKind.GunMounts`, `Editor\GunMountList.cs`; the guns come from `AiUnits.CurrentGuns`): checked = shoots in that state,
-all checked = the field is removed (every mount of the unit). At least one mount stays checked (turn off *Shoots* for none).
-Each mount is an expandable section (several can be open at once): clicking its name opens its data under it: pattern, mount angle and arc, position on the art, fire rate / burst / reload,
-bullets, damage, speed, lifetime, reach, bullet steering, the shot type (gun type name) and which mount it follows. The shot type is the last column
-of the `gun` lines of `units_config.txt` (plugin 1.22.0): rebuild the plugin and export the game files again to get it.
-**The pattern of each mount comes from the game's configBinary (29/11/2026)**, read by `Shared\EnemyAi\AiGunConfig.cs` (`GunConfigCatalog`) through the adapters
-`Server\GameData\GunConfigNode.cs` and `Launcher\Core\GameData\GunConfigNode.cs`, so the server and the launcher need no plugin columns for it: `multiSpread` (degrees between the bullets of a shot;
-the bullets are centered on the mount direction, so a 360 degree mount with five bullets and a spread of 72 throws a ring), the sprinkler of the mount
-(start angle, increment, flyback, turnback angle) and the sync (`syncTo`, `syncOffset`). Columns 21 to 25 of `units_config.txt` (`Shared\EnemyAi\AiGunPattern.cs`, 29/11/2026)
-are still read when the configBinary cannot be, and are optional. `AiGunAim.TryAim` turns a Sprinkler / SprinklerTurnback mount by its own
-increment after every bullet, flies it back at the end of the burst and turns it around at the turnback angle, as the client's `GunMountInfo.FireBullet` does, on the server
-and in the simulator. Only when neither source is available the old estimates apply: 6 degrees between bullets (a ring for a 360 degree mount) and +23 degrees per shot, and the weapon panel says so.
-**Mount sync (0.9.0):** a mount with `syncTo` starts its burst `syncOffset` seconds after the mount it follows reloads (`MountSyncPlan`; `Enemies.TickMounts` on the server,
-`AiSimUnit.TickMounts` in the simulator; the host switch is `mountSync` in `enemies.json`, the simulator's is `AiSimTuning.SyncMounts`). A master mount with no damage is not
-simulated as a hidden cycle (its followers only get the first offset), allies are not synced, and spare mounts parked at an offset of 10000 or more never fire. Every gun of the unit has a color (HUD list, dimmed when the current state does not let it fire) and its bullets are drawn in
-that color, so it is clear which gun fired what (`AiSimBullet.Gun`).
-
-**One gun at a time (0.16.0):** *Weapons > One gun at a time* (`fire.oneAtATime`) makes the guns of the state take turns in mount order
-instead of shooting together: one fires its burst and the next starts only while that one is cooling down, one shot interval after its
-last shot. A gun that cannot shoot (cooling down, not ticked, no damage, the player out of its arc or range) passes the turn; when none
-can, the unit waits. A gun that never cools down (a burst of 1000 or more: 155 units with several guns have one) keeps the turn 3 s;
-*Longest turn of a gun* (`fire.turnSeconds`) changes that and also cuts a long burst short, putting the gun into its cooldown. Mount sync
-is off while it lasts, and it takes two guns that can fire. The rule is `AiGunTurns`, used by `Enemies.Fire` and `AiSimUnit.Fire`; the
-dungeon bullet cap counts such a unit as its strongest gun, not the sum. The drill's turrets (The Dig) keep firing every gun.
-Editing does **not** restart the simulation (24/11/2026): the new version takes over and the unit goes on from where it is (`AiSim.ReplaceBrain` → `AiRuntime.Rebind`: it keeps the state it is in, and the time spent there, when the new version still has a state with that id; otherwise it starts from the initial state). An edit that does not compile leaves the last good version running. Only the Restart button, or picking another AI or unit, starts it again; a behavior alone is simulated as a one-state AI.
-
-**An AI's name is its id (29/11/2026).** `AiDoc.DisplayName` is the id, the editor has no *Name* field, and `AiStore.Save`, `Add` and `Rename` write `name` = `id` into the file.
-
-**The tab follows the map (29/11/2026).** `AiTab.OpenType` keeps the unit type of the map (the live object) and the before / after callbacks of the map editor (`AiEditorBridge.Edit`). When the AI picker, *Load another AI...* or an import picks another AI while that type is the unit in the simulator, `AiTab.FollowOnMap` sets `ai` on the type (and removes its `formation`), tells the map editor, and opens the type again with the new AI as its own: no "testing X, the unit's own AI is Y" banner.
-
-**Where the tab can be opened from (29/11/2026).** The map editor (*Load unit in the AI editor*, `UnitTypesPage.EditAi`: the live type, or a copy of it with the formation's leader AI when the type names a formation) and the open-world list (`WorldEnemiesPage.LoadInAiEditor`: a copy of the enemy named `world/<unit>`, with the leader AI of its formation when it has one, and callbacks that call `SetUnitAi` so the pick lands in `world-enemies.json`'s `ai`) both go through `EnemyAiEditors.Current.Edit(...)` → `AiTab.OpenType`. A name that starts with `world/` is shown as "world enemy"; the unit goes on top of the list in its own folder. When a pick turns a formation off, `followNote` says so in the notice under the context bar.
-
-**Renaming keeps references (29/11/2026).** `AiTab.RenameCurrent` (the pencil of the file chip, F2) and `FormationTab.Rename` (the pencil next to the formation's name, F2 and double-click on the list) ask `AiReferences.Find` what names the file and then `AiReferences.Rename` changes it. Text files (`enemies.json`, `world-enemies.json`, `formations.json`, every map, every formation file) go through `JsonStringRefs.Replace`, which rewrites only the string values at known paths (`types.*.ai`, `types.*.formation`, `regions.*.ai.*`, `regions.*.formations.*`, `leader.ai`, `members[].ai`, `states[].summons[].ai`, `states[].summonAi`, `formation`, and the `point:<formation>/...` places) and keeps comments and layout. The AI files are changed in the launcher's own list (`AiStore`, saved at once when they had no unsaved changes) and the map open in the editor in memory through `EnemyAiEditors.OpenMapReplace` (with a checkpoint for undo, and its file is skipped on the disk). `AiReferences.Renamed` tells the Formation tab and the open-world list to bring their in-memory copies along. The name inside every AI, behavior and formation file is its id (`AiStore.Save`, `FormationStore.Save`; the shipped files were normalized with the same `JsonStringRefs`).
-
-**Summoned pieces (29/11/2026).** A formation member with `"summoned": true` (`FormationMember.Summoned`, `FormationSlot.Summoned`) is skipped when the formation is born (`Enemies.SpawnFormationMembers`, `AiSim.SpawnFormation`), but the formation state exists from the start (`FormationFile.HasSummoned`). A summon line with the place `member:<id>` (`AiSummonEntry.IsMemberPlace`; an empty `unit` is allowed then) goes to `Enemies.SummonIntoFormation` / `AiSim.SummonIntoFormation` instead of the ordinary summon: each unit takes the next free place of that member (`FormationSlot.MemberId`; a place is free when nobody alive fills it), is created at the place the formation computes, becomes a part (`Formation`, `FormationMemberId`, `FormationSlot`), and `UpdateFormation` runs before the clients see it. The line's unit, AI and role win over the piece's. In the Formation tab, *Born* on a member marks it; the place list of a summon line in the Enemy AI tab offers `member:<id>` for the pieces of the AI's formation, choosing it fills unit, AI and role from the piece; and the Formation tab's *Repeat...* (`FormationNames`) copies a piece with the number at the end of the id and of the unit counted up and a ring piece turned by a step.
-
-**Generic AIs are protected (25/11/2026).** An AI in `brains\generic` (and a behavior file one of them uses) is never changed from the editor: `AiStore.IsProtected` is true for it (it exists on the disk), and `Save`, `Rename`, `Move` and `Delete` refuse it. Loading a unit opens its generic AI as it is; when an edit comes in (`AiTab.OnEdited`), the tab queues `DivertToCopy`, which calls `AiStore.DivertEdits`: the edited tree is cloned into a new unsaved AI **"new {unit} AI"** (id `new_<unit>_ai`, `units` = the unit, origin = `AiUnitChoice.AiFolder`: `dungeons/<dungeon>` for dungeon types, `world` otherwise), and the generic file is read from the disk again (`RestoreFromDisk`). The copy is loaded on the unit and the simulation goes on (`Rebind(restart: false)`). *Save as...* (`AiStore.SaveAs`), *Duplicate*, *Export* (`AiStore.Export(forUnit)`), *New AI* and *Import* (`place`) make the same kind of AI: made for the selected unit, in its folder, never generic.
-
-In *Movement* (`AiFields.Behavior`) a movement field is hidden or greyed out (the setting above) when the selected `move.mode` does not read it (`EnabledWhen = UsedBy(...)`, the "Uses:" list of each mode in `AiCatalog.MoveModes`; an empty mode counts as `orbit`). The `orbitLeader` move (circles the leader of the unit's group, `AiSense.HasLeader/LeaderX/LeaderY`, filled by `Enemies.BrainStep` from `Enemy.Leader`) also runs in the simulator when that unit has a leader (see *Several units in the simulator* below). `AiGunAim.IsAnyDirection` (since 0.8.0): a gun the game names `anydir`, in shoot-where-it-points mode with a 360 degree arc, turns between shots and fires all around, in the simulator and on the server. Before that it only fired forward. Reconstruction: the original unit told the mount where to point. `JsonForm.SetEnabled` applies these dependencies again, so a state's own values form does not wake them up when it is switched on.
-
-Unsaved AI files and formations are kept when the language changes (the tabs are built again; both stores are owned by `MainForm`) and the launcher asks to save before closing.
-
-**The list of what is saved** (`UnsavedFilesForm.cs`). *Save all* (menu and Ctrl+Shift+S) opens a window with every file `AiStore.Unsaved()` returns (the list `SaveAll` writes): name, kind (AI or behavior), folder and *New* or *Changed*, with *Save all* and *Cancel*. Closing the launcher (or updating it) opens the same window with those files and the unsaved formations (`FormationTab.Unsaved()`, after taking in what the open one's fields hold) in one list, with *Save*, *Don't save* and *Cancel*. A file that cannot be written keeps the launcher open.
-
-**Drop a file on the launcher (10/12/2026).** Dragging a brain, a behavior or a package `.json` onto the window opens this tab with that file (`JsonFileDrop`, `AiTab.OpenDropped`). A file already in `server\ai` just opens. One from somewhere else is added unsaved: Save writes a brain into the folder the path names (`brains\world`, `brains\dungeons/<name>`) or into `brains\world` when the path names none or names `generic` (a new generic file would be protected as soon as it was saved), and a behavior into `behaviors\`. The file that was dropped is not deleted or overwritten. When the id already exists, the new file gets another id and the launcher says so. A formation `.json` opens in the Formation tab the same way (`FormationTab.OpenDropped`); Save writes it into the folder of its leader.
-
-## Limits
-
-- Units in the original have gun patterns chosen by a state machine we do not have; the AI can pick `guns` per state, which
-  is the closest the data allows.
-- The simulator has no walls or rooms (the server adds separation and room limits after the AI). It runs the group leader, the units a state summons, and, when the AI names a formation, the glued pieces (chain, slot, ring, follow) with the same placement and links as the server (`FormationMotion`, `FormationRules`).
-- A formation piece can leave its place for as long as a state says so (`move.leavePlace`, 0.16.0, from any place): the server then moves it in `Enemies.Think` like a unit of its own (`LeftFormationPlace`), and the simulator does the same (`AiSimUnit.LeftPlace`). A `hold` state is no longer pushed off its heading by the units around it (the separation push is skipped while the AI holds).
-
-**Formation signals and the gun sweep (13/12/2026, 0.16.0), added for the Time Ghost.** A formation link `signal` + `to` (`FormationRules`, `FormationOrder.Signal`) tells pieces a word while it holds; the server keeps it in `Enemy.Signals`, the simulator in `AiSimUnit.Signals`, and the AI reads it with the condition `signaled`. `fire.sweep` holds each gun until its mount's `syncOffset` has passed since the state began: a mount that reloaded while the state before did not shoot is loaded, so the mount clocks alone would fire a sweeping ring all at once. The Time Ghost (`time_ghost_ai` and the `time_ghost` formation) is a reconstruction from a description and screenshots of the fight; the units, guns and offsets are the game's.
-
-**Engine trail (11/12/2026, 0.15.0).** A state names `trail` `darkSmoke` or `darkSmokeSlow` and the unit leaves that plume while the state lasts. The game hangs these on 380 units (`particlePositions`), the Rhino included, at z −1.2, which sits under the ground, so the dash showed no trail. The server sets a flag bit the client does not paint (`EngineTrails`, `0x100000` / `0x200000`) and Steambirds Quieter 1.35.0 plays the plume on the flight plane, pausing the buried emitters so they are not drawn twice. Any unit can use either plume. The Enemy AI unit list writes the plume under a unit that has one, and the bar at the top says what the open unit has, or that it has none. The Rhino's dash (`unicorn_ai`) uses `darkSmoke`.
-
-**Kai's first phase (12/12/2026, 0.18.0).** `kaiju_ai` starts in `waiting` (shielded, no look) and goes to `hydrosphere` (0.5 s) at 30 units, then loops `sprays`, `sprays_turned`, `bombs` (8.4 s), `sirens` (1.6 s) and `cannons` (7.2 s), about 22 s a round. `sprays` summons three `kaijuspraylefty` on a ring of 8 (inside the blue ring, 10.7, and clear of the orb, 4.4) at angle 0 and `sprays_turned` three more at 345 (15 degrees counter-clockwise); each leaves when 1 s has passed and `summonsAtMost` 0 `kaijuspraylefty` is true, so the next step never overlaps the sprayers. `kaijuspraylefty_ai` is `charge` (mount 0, 0.5 s), `spray` (mount 1, 1.5 s) and `gone` (`selfDestruct`), all shielded with no bubble, the first two a `hold` facing the player; measured headless it lives 2.3 to 2.4 s, the 0.3 s a summon waits before its AI starts included. `hydrosphere` is shielded with the look `enemyShieldWaterZone_3`, holding still, with two summon lines: `kaijubigbubble` (`here`, the red pulse, the frost and the look `enemyEffect_DamageZone_large` over Kai's model: so it stays apart from Kai's own look, the blue ring) and two `kaijuminion` on a ring of 7 (`kaijuminion_ai`: `turn`, a `hold` facing the player for 0.5 s, and `forward`, a `dash` with no `facing` for 2 s, in a loop; `fire.always`, `fire.burst` 1 on mount 1 so the flash is one shot every 2 s and not three, and the look `enemyEffect_DamageZone_small`, a red jagged ring; its sizes small, small-medium, medium and large reach about 1.5, 2.2, 3 and 4.4 units). The state `bombs` makes six `kaijubigbubblebomb` on a ring of 0.2 at 25 degrees, `facing` `away`, so they start in Kai's center and the direction each one faces is the way it flies: `kaijubigbubblebomb_ai` is a `dash` (`out`, top speed 3.5) for 3 s, the same `dash` at 0.5 (`drift`, 3.8 s; it ends about 15.5 units out), that drift with `warning` `dangerCircle_2` (`warn`, 3 s) and `explode` (`selfDestruct`), with `fire.guns` `[1]` (`lasercharge`) and `always`, the look `weakspot_stateful` (two broken red rings of radius 1 and 1.25) and `deathGuns` `[2, 3]`. Its `downedState` is `captured`: shielded with no bubble, `clearEffect`, an `approach` at 2.5 with `turnMult` 4 (the game turn rate of 40 degrees a second is too slow to come back), `guns` `[1]` and `tracerGuns` `[0]` with `range` 60 (the mount's own is 8); after 6 s `blast` (`selfDestruct`, `blastKills` `kaijubigbubble`, `blastRadius` 10.7, the radius of the blue ring).. Checked headless on the server code with the game's unit data: mounts 2 and 3 fire only at a death, 0.2 s apart. 8.4 seconds after the bombs it goes to `sirens` (1.6 s): three `kaijuringminion` on a ring of 9.3 (inside the blue ring), `facing` `away` with `turn` 90 (the clockwise tangent). `kaijuringminion_ai` is one `orbit` around the summoner with `lock`, `distance` 3.8 (the edge of Kai's drawn body), `revolve` 72 and `closeSeconds` 3, then `selfDestruct` after 9.7 s. A free `orbit` was tried first: the push that keeps enemies from stacking threw the three off the circle, and a locked one slides, so it is not pushed. A summoned unit's AI runs its first tick 0.2 to 0.35 s after its birth (shielded meanwhile) and the server keeps a shield 0.35 s after it stops, so `shieldSeconds` 0.35 gives the 1 second asked for. Measured headless: bombs blow up 2.0 s after the Sirens appear, shield 0.9 to 1.05 s, small circle at 3.3 s, gone at 10 s. As the bombs blow up it goes to `cannons`, the same shielded hold with one summon line: three `kaijuspraylefty2` on a ring of 5 at 60, 180 and 300 degrees, `facing` `away`. A state of its own because a summon line has no start delay (`every` also summons when the state starts). The cannon's `fire` mount shoots along the body, so the way it faces is the way it sprays. `kaijuspraylefty2_ai` winds up for a second (`charge`), then always fires: it goes to `wander` and from there to `locked` (`approach`) when `playerWithin` 15 and `facingTarget` 30 are both true, which together make a detection cone. `turnMult` slows its game turn rate of 360 degrees a second to 45 (wander) and 90 (locked). `locked` has `lockTarget`: `AiRuntime` tests the transition for every live player (`AiSense.Players`, filled only for an AI that locks) and keeps the one who met it in `LockedPlayer`, and the server aims the unit at that player (`Enemies.FocusLocked`) instead of the nearest. A lock ends when the state is left or the player falls or leaves. Going from one state that locks to another keeps the player. The launcher's simulator has one player, so it only shows the lock starting and ending. That line has `keepTimer` with `every` 0, so it summons only the first time the loop gets there and the cannons that were destroyed do not come back. After 7.2 s `cannons` goes back to `sprays`. All six states leave for `damaged` when no `kaijubigbubble` is alive (`damaged` says the bark `kaijubigbubble`, "Damage detected.", for 4.5 s and goes to `ricochet`; in `hydrosphere`, `timeInState` 0.4 goes with it, because the state's transitions are read once before its summons exist). The frost shot uses the bullet `invisibleSpinningBullet`, which draws nothing; the collider is 0.26 wide, so size 73 reaches 9.5 units and size 24 reaches 3.1, the sizes `enemyShieldWaterZone_3` (10.7) and `_1` (3.6) ring. The middle ring, `_2` (7.2), with the frost cut to it was tried and taken back: too small. The client applies the slow and the frost look (`freezeEffect`) by itself on the hit and then reports it (`ServerReportPlayerEffect`); with `/god` it ignores every status effect, so test with `/god effects`. The orb is a plain summon, not a formation piece, so it also works with `/enemy`; a state where Kai moves would need it glued. `AiMotion.BirthSpeed` sets the speed a unit is born with from its first state.
-
-**The break of the Hydrosphere (13/12/2026, 0.18.0).** `damaged` has `despawnSummons` (it was a field of its own, `killSummons`, until it was merged into the released one): `AiRuntime` forgets the unit's summons as the state starts, so the caps and `summonsAtMost` count from zero, and the server marks them (`Enemies.DoomSummons`) and removes them just after (`KillDoomed`), shield or not, as `KillReason.Fizzled`, which the client plays nothing for: no explosion, no `deathGuns`. They blew up at first, and six Timed Bombs at once (`ExplosionBig_NoDebris_Hazard_Deadly_1` and 240 bullets) dropped the frame rate. A state's `despawn` sends the unit itself the same way. Three summon lines follow, the last one for the small bubbles below: three `kaijububblemedium` on a ring of 0.2 at angle 0 and three at 60, `facing` `away`. The corner AI is a locked `orbit` around `leader` with `distance` 14 and the side AI the same with 7, which is the middle of the side of a triangle whose corners are at 14. `around` `leader` keeps the angles of the map while Kai turns (`summoner` would turn the triangle with its body), and without `closeSeconds` all six fly at the same 4 units a second, so the side ones stop first. After 4.2 s `formed` raises the top speed to 8 so they keep up with Kai. They are shielded in both states (the game data gives them 10 million health and 1000 s of protection at birth) and always fire both mounts. Each shows two looks: `effect` `enemyEffect_DamageZone_small` (1.5 units, over the core shot of 1.1) and `effect2` `enemyShieldWaterZone_1` (3.6, over the frost of 3.1). `effect2` is the client's second field, `EFFECTSTATE2` (bit 16384 of the field update, an int16 right after `EFFECTSTATE1`), which the server never sent before. Checked headless on the server code over the network: the shield is gone 0.35 s after the break, the bubbles are in place at about 4 s, and they die with Kai.
-
-**Kai's second phase (15/12/2026, 0.18.0).** Kai's gun loop (`ricochet`, `trail`, `blast`, `rage`) was replaced by the Breathing Vortex, a punish dash and the Tidal Destroyer lanes. `damaged` (4.2 s), `formed` (6 s) and the four vortex states `inhale_1`, `exhale_1`, `inhale_2`, `exhale_2` (`timeInState` 5.58, 3.83, 5.58, 3.83: 5.6 and 3.85 s, whole ticks) are a `hold` facing the player with no guns, and drive the bubbles: each bubble state leaves on `summonerInState` of the next Kai state. A bubble move is a locked `orbit` `around` `leader` with `steady` (`AiMath.SpiralAt`: the share of the spiral's length gone is the share of `closeSeconds` gone, so the speed is one; the place is aimed one tick ahead, `AiRuntime.SteadyLead`, so the bubble does not brake before the end and goes into the next move without a stop) and `closeSeconds` equal to Kai's state, so the bubble ends its spiral on the tick Kai changes state. The outer trio always winds clockwise (`spin` 1) and the inner one counter-clockwise (`spin` -1): inhale, outer 14 to 7 turning 115 degrees (`in_to_ring`) and inner 7 to 1 (the orbit minimum) turning 304 (`in_to_core`); exhale, outer along 7 for 125 degrees (`along_ring`) and inner 1 to 14 for 56 (`out_to_edge`). The turns were solved (a scratch script) so the two spirals of a phase have the same length (22.26 and 15.26 units: 4 units per second, the speed the bubbles flew out at), the outer trio turns 240 and the inner 360 per cycle, so the triangle is exactly inverted after a cycle, and the trios stay apart. Measured headless: every bubble flies at 3.94 to 4.01 units per second through the whole vortex, two bubbles of different trios never come closer than 2.79 units (the inner trio meets itself at 1.73 in Kai's middle), the triangle is inverted at 20.2 s and upright at 29.65 s to the degree. The dash comes at health breakpoints (it came on `healthLost` 0.2 since `inhale_1` at first): every state of phase two and `lefty_warn` first check, in this order, `healthBelow` 0.05 (to `final_punish`), then 0.25, 0.5 and 0.75 each with not `visited` its own punish state and the deeper ones (`AiRuntime.healthAtStart` holds every state that ever started, so `visited` is a lookup), so each breakpoint runs once and a big drop skips the ones above. `punish_75`, `punish_50` and `punish_25` are the same state: `despawnSummons`, shield, a `hold` that does not turn, gun 0 with `reload` (it fires on that tick: `Enemies.ReloadStateGuns` sets `NextShot` to now) and in `harmlessGuns`: the mount deals no damage, and such a mount never fired (`Enemies.Fire` and `AiSimUnit` skip it unless a state lists it there or in `tracerGuns`), so the circles did not appear in the first test in the game. Gun 0, `kaijuricochet`, is 7 bullets of speed 0 with `flashOffset` 15, `multiSpread` 154.2857 and `mountAngle` 102.857, so bullet i sits 15 units out at i x 154.2857 degrees clockwise from Kai's nose (bullet 0 straight ahead), a seven-pointed star; `multiLifetime` 1 adds a second per bullet (`GunWielder.CreateBullets` adds `multiSpread` to the angle and `multiLifetime` to the lifetime of each bullet in turn, read from the client's IL), so bullet i goes at 4 + i s. `aim` (2 s, `dangerRect_3` every second) is followed by `dash`: a `path` with `frame` `entry` (`AiRuntime.PathPoint`: the place and heading noted at the state's start) through the seven points, then the middle twice (the last point of a path is not counted by `legsDone`, so `legsDone` 8 means "back in the middle"), `topSpeed` 35 and `spinRate` 270. It spun at 720 at first: the client gets a place about 10 times a second and turns the shortest way, so it saw jumps of 72 degrees on a square body that repeats every 90, which reads as 18 degrees backwards, a shake. A body held still on the path (`AiRuntime.PathFace`) looked odd in the game too; 270 is 27 degrees a step, well under 45. Since 16/12 it is `-270`, counter-clockwise, and the server tells the client the way a slide moves (`Enemy.SlideCourse`, written as the velocity by `WriteFields`), not the way the spinning body points: the client moves a unit along the velocity it is sent between two updates, so a spinning slide was pushed around a turning line and corrected each update, the wobble of the dash. Every slide (a spinning move, a locked orbit, a turned path) is sent this way now. A slide stops on each point it reaches (`AiMotion.Slide` sets the speed to 0 on arrival), so a leg of 29.25 units takes 29.25 / 35 + 1/6 = 1.0 s and the first one, 15 units, 0.6 s from the start at 3.4 s: measured headless, each point is reached at 4.00, 5.00 ... 10.00 s, the second its circle goes. In the game a dash started near the edge of the arena square once stuck: a point past it was out of reach (the destination is clamped to 40 and a slide counts a point only within 0.3 units), so Kai shook there, spinning. A path leg now gives up after twice its time (its length over the speed) plus 0.75 s (`AiRuntime` `pathLegDeadline`) and goes on to the next point; measured headless with Kai held under y 8 as if by an edge, the dash went on to `blast` in 10.5 s, and a free one still takes 7.2 s. `warning` `enemyDashMedium` with `warningOn` `corner` (`AiRuntime.CornerWarning`) plays the boosters' sound at the start and at every point. `dash` is shielded for `shieldSeconds` 0.6, the first leg (measured headless: leg 1 at +0.60 s, shield down at the next tick), and `blast` is not. Every state of the dashing phase also fires gun 1 (`kaijuricochettrail`). At 5% `final_punish`, `final_aim` and `final_dash` (shielded the same way) go to `loop_blast`, `loop_punish`, `loop_aim` and `loop_dash` (no shield), which loop until Kai dies. `blast` (0.5 s, gun 2, `topSpeed` 100 to brake) goes to `lefty_warn` (`despawnSummons`, shield, `dangerCircle_2`, 6 units, 2 s), which `exhale_2` also leads to. `lefty_1` and `lefty_2` (4 s each, shielded) summon three `kaijugiantlefty` on a ring of 3.5 at angle 0 and 60, `facing` `away`, with no `max` so the second wave is never held back by the first. `kaijugiantlefty_ai`: `telegraph` (0.4 s, `hold` with no turn, `dangerRect_3`), `rush` (0.4 s, `course` at `topSpeed` 5 and `accel` 40, full speed in 0.125 s, both mounts `always`, `dangerRect_3`), `surge` (until `outsideArena` 0, the edge of the arena square, or 7.2 s at the latest; a `course` again at `topSpeed` 40 and `accel` 19, going on from the heading already flown. They were a `dash` until the first test in the game: a dash is kept in the arena square (`Enemies.Ai.cs`, `ArenaConfig.Limit` 40, the destination clamped and the place held 4 units past it), so at 40 units per second some slid along its edge and others pushed against it; a course sets `o.Free`, the server's `OnCourse`, which skips the square and the walls. Measured headless, from Kai at the middle they reach the edge and go 2.5 to 2.7 s after they appeared, at 40.2 and 47.9 units from Kai), `gone` (`despawn`). `lefty_2` goes back to `hydrosphere_plus` when `healthBelow` 0.5 and to `hydrosphere` otherwise. `hydrosphere_plus` is `hydrosphere` with two more summon lines on a ring of 0.2: four `kaijubigbubble2bubble` (role `orb`, angle 0) and four `kaijubigbubble2missile` (role `spear`, angle 45, `delay` 10 on the shared timer `spears`), `facing` `away`, and it leads to its own round with no Timed Bombs: `plus_sprays`, `plus_sprays_turned`, `plus_calm` (the 8.4 s of `bombs`, no summons), `plus_sirens` and `plus_cannons`, each with the spear line on `spears` and no delay, so the missiles come 10 s in whichever state Kai is in (a delayed line restarts its timer when its state starts; the others summon when it runs out). Every spear line has `every` 10 with `afterGone`: while a missile of the line lives the next summon stays 10 s away (`AiRuntime.Compute` pushes the line's clock and stores it in the shared timer), so four new ones come 10 s after the last one blows up (measured: dead at 75.25, new at 85.25). Each round state also has a transition to `damaged` on `summonsAtMost` 0 of `kaijubigbubble2bubble` role `orb`, right after the one on the Hydrosphere: all four orbs back in Kai end the phase. The hands, three lines in each state of that round on one cycle of 18.7 s (shared timers `inner hands`, `outer hands`, `big hands`, `delay` 2, 5.5 and 9 on `hydrosphere_plus`): four `kaijulefty` (`kaijulefty_ai`) `place` `front`, `gap` 60 (a new summon field: degrees between the units of a side place, 0 = 40; `AiSummonEntry.SideAngle`, used by the server and the simulator, which did not fan out `front`, `left` and `right` before), distance 6 and then 10.7, and four `kaijuboth` (`kaijuboth_ai`) on a ring of 4, `facing` `away`. Both AIs are `charge`, `charge2`, `charge3` (0.45 s each, mounts 0 to 2), `fire` (mounts 3 and 4 together; 2.1 s for `kaijulefty`, which then lived 3.5 s, 0.3 s for `kaijuboth`, 1.7 s) and `gone` (`despawn`), all shielded; `kaijulefty` holds facing the player, `kaijuboth` does not turn. Measured headless: the hands at plus +2.0, +5.5 (the tick the first ones went) and +9.0, the big ones gone at +10.7 and the next half circle at +20.7. The big Tidal Cannons share the timer `cannons` in `cannons` and `plus_cannons`, so they still come once per fight. `kaijubigbubble2bubble_ai`: `out` (dash at 2 units per second for 5.4 s, to 11.1 units, where the blue ring of 10.7 covers about 40% of the orb's circle of 3.6; `effect` `enemyShieldWaterZone_1`, `effect2` `weakspot_stateful`, the Timed Bomb's target rings, guns 1 and 3) and `posted` (hold, the same guns); its `downedState` `returning` is shielded, fires guns 0 and 2 and is a locked `orbit` `around` `home` (its birth place, Kai's middle, with no turn of Kai's body in it) closing to 1 unit over 1.5 s (`topSpeed` 16; it was 6 s), with `clearEffect` and the blue circle set again so the target rings go, then `gone` (`despawn`) at 1.6 s. `kaijubigbubble2missile_ai`, shielded in every state, `deathGuns` 1 and 2 (`explodegun`, `explodegun2`, the Timed Bomb's spiral): `out` (dash at 4 for 5.5 s, `grindSparks` and `lockOnCrosshair` (kept through every state: the client has two effect slots), `trail` `darkSmoke` (the unit's own plume in the game's `particlePositions`), gun 0 `lasercharge` always: three slow bullets 120 degrees apart, the trail), `aim` (hold facing the player, `turnMult` 3, 3 s, `dangerRect_3` every second), `run` (`course` at 9, `accel` 30, 2.55 s, the same distance, `trail` `darkSmoke`, gun 0 again) to `end` (`selfDestruct`), or to `hit` on `siblingWithin` 2.5 of `kaijubigbubble2bubble`: `selfDestruct` with `blastKills` `kaijubigbubble2bubble` and `blastRadius` 3.5, and a blast now downs a unit that has a `downedState` (`Enemies.BlastVictims`, `AiSim.Blast`). Measured headless: the orbs stop at 11.1 units (12.3 before), every orb downed at plus +20 was back in Kai 1.6 s later and Kai went to `damaged` the next tick, unshielded, the Hydrosphere and the hands gone, the missiles come 10.0 s into `hydrosphere_plus` (no bomb in that round) and aim from 22.2, trail bullets while they fly and the spiral when they blow up, a missile steered across the east orb downed it, and a downed orb was back in Kai 1.6 s later. Played in the game, and the fight looks good. The rectangles are sent on the unit (`SendInstantEffect`), with no angle of their own.
-
-**Kai from 50% health, and its missiles (16/12/2026, 0.18.0).** Four options any unit can use. `move.spinBelow` (`AiRuntime`, where `o.SpinRate` is set) turns `spinRate` off while the health fraction is above it, so one state spins only late in the fight: Kai's phase-two, lane and upgraded-Hydrosphere states (`hold`, `spinRate` 50, `spinBelow` 0.5) face the player above 50% and turn clockwise below it; the punish, aim, dash and blast states have no spin. The state field `noDeathGuns` (`AiCompiledState.NoDeathGuns`) with `selfDestruct` sets `Enemy.NoDeathGuns`, which `HoldForDeathGuns` and the death summons read (`AiSimUnit` the same). The top-level `explodeOnDespawn` (`AiBrain.ExplodeOnDespawn`) makes `KillDoomed` remove those units with `ReasonDestroyedByDamage` (an explosion), `NoDeathGuns` set and the id in `SelfDestructed` (no XP, no loot), instead of `ReasonVanished` (`AiSim.DespawnSummons` calls `AiSimUnit.BlowUpQuietly`). The condition `summonerBeyond` (`AiRuntime`) measures from the summoner: the Tidal Destroyers ran on `outsideArena`, but in the open world that is the fixed square of `enemies.json` `arena` (40 around the world's middle, 0, 0), so near the middle the lanes on one side ended at about 27 units and far from it (any `/eventboss` spot) every lane ended as its rush did. Checked in a headless run of the shared simulator (lanes end at 40.1 units, the waves of the upgraded lanes one second apart in front of and behind Kai, its heading 30 degrees further each second at the first rate, the orbs posted at 10.3 units, the missiles aiming at 14.2, and the missiles still out when the triangle phase starts blowing up with no death guns); played in the game.
-
-**An effect that repeats in every state (19/12/2026, 0.18.0).** The AI fields `loopEffect` and `loopEffectEvery` play an `instantEffects` name on the unit from its first AI tick and then on their own clock (`AiRuntime.Compute`, `Out.LoopEffect`; the server sends it like a `warning`). The original units did this with a second state machine beside the flight one: a listing of build 190510_2231 gives `kaijubigbubble2missile` the machine `RocketJet`, whose only working state `fire_fx_loop` plays `explosionSmallMuted` and goes back to itself after 1 s. `kaijubigbubble2missile_ai` plays it every 0.15 s, by eye. In build 201219 the effect is the prefab `ExplosionSmall`. `loopEffectX` and `loopEffectY` fill the offset of `ClientInstantEffect` (x20 on the wire), which the client reads in the unit's own frame (`PlayerHud.ShowInstantStep`: `TransformPoint`, then `FollowScript`), so -1.55 in front is the missile's tail (its `particlePositions` `darkSmoke` is at y -1.556). The missile's `grindSparks` is a worn effect (`statefulEffects`), not an instant one, and the server cannot place it: its prefab loops but sits at z -12.16 from the unit, off the flight plane. `QuieterPlugin\EngineSparks.cs` (1.38.0) moves it to the unit's engine mount.
-
-**Kai's grenade hands and the missiles' end (16/12/2026, 0.18.0).** No new option: `kaijugrenadelefty_ai` starts in `wander` (around home, no fire) until `playerWithin` 7 or a hit (`recentlyHit` 0.5) from a player within 18, and gives up (`return`, a `home` move, until within 9 of Kai) on `playerBeyond` 18, `summonerBeyond` 18 or no `hasTarget`, waking on the way back only within 12 of Kai, so each hand wakes by itself, then loops `charge` (0.7 s, `fire.reload` with the one mount, a 6-shot burst at 9 a second) and `throw` (2.3 s, a `front` summon of `kaijugrenade` facing `same`), so a grenade follows each burst, one every 3 s; both have `turnMult` 0.125 (45 degrees per second). `kaijugrenade_ai` is a `course` for 2.2 s at 6 units per second (about 13 units) that fires mount 0 (`core`) `always`, with `contact.explodeRadius` 1, then `selfDestruct`; its `deathGuns` [0, 1] fire `core` and `boom`. Kai's line for the hands has `delay` 10 in `hydrosphere_plus` on the shared timer `grenadiers` and no `every` in the other states of the round: once per upgraded Hydrosphere. The spear missile's `run` has `siblingWithin` 4.5 of `kaijubigbubble` before its end, so it bursts on the Hydrosphere. Headless run: the orbs post at 9.3, the grenades burst 5.5 units past their hand (with the 1.25 s flight they had then), one missile aimed across Kai's center blew up 4.5 units from it with its spiral.
-
-**Kai's triangle hold and the smart missiles' lock (19/12/2026, 0.18.0).** No new option. `exhale_1` leads to `inverted` (4 s, the same `hold`, summon line and health breakpoints as the other vortex states), which leads to `inhale_2`. The bubbles need no state for it: a `steady` orbit stays at the end of its spiral until Kai's next state. The orbs' ring is at `angle` 45 and the missiles' at 0 in every state of the upgraded round. `kaijubigbubble2missile_ai` leaves `out` for `aim` with `playerWithin` 7.5, else for `search` (`hold`, `spinRate` 90) until then, or `end` after 10 s; every flying state fires `lasercharge`; `aim` has `lockTarget` and goes to `run` on `hasTarget` `not`, on `playerBeyond` 9 (wider than 7.5, so a player at the edge is not lost at once) or after 3 s; `run` is a `course`, so it goes on along the heading the body has. In `run` the orb check (`siblingWithin` 2.5) comes before the Hydrosphere one, now 10.7, the radius of the blue ring (measured from the missile's center). Headless run: the triangle held to the degree from 20.25 to 24.25 s, the next cycle upright again; a missile that lost its player at 9.1 units left on the heading it had; one aimed at Kai burst 10.6 units from it; one led along the edge of the ring downed an orb; with nobody near, the four blew up at +23.75 s of the phase and the next came at +33.75.
-
-**Kai's Water Serpent waves (19/12/2026, 0.18.0).** No new option. Every state of both Hydrosphere rounds has a `kaijuminion` line on the shared timer `serpents`, `every` 30, `count` 2 (3 in the upgraded round) and `max` 1: the cap is checked before the whole line is made, so `max` 1 means "only when none is left". It is not `afterGone`, which would count the 30 s from the last death. The line of the first state (`hydrosphere`, `hydrosphere_plus`) has `delay` 0.05 to start the timer over, so a new phase always brings them at once. `kaijuminion_ai` starts in `wander_turn` (a `hold` facing `random`, 0.5 s) and `wander_forward` (the chase's own `dash`, 2 s); past 12 units from Kai (`summonerBeyond`) `wander_back` flies `home` until it is within 10, which is always reached before the small circle of `home` (it is born 7 from Kai). `playerWithin` 8 starts the chase, `playerBeyond` 12 ends it. Headless run: with one of two killed at 20 s none came at 30; with both dead at 40 two came at 60; three in the upgraded phase.
-
-**Kai's grenade hands throw all the time (19/12/2026, 0.18.0).** No new option. `kaijugrenadelefty_ai` wakes at `playerWithin` 9 and repeats the chase's pair of states (a burst for 0.7 s with `fire.reload`, then a throw on entry and 2.3 s) in each mode: `wander_charge` (the first state; `straight`, so the burst points where the grenade goes) and `wander`, `charge` and `throw`, `return_charge` and `return`. `return` goes to `wander_charge`, within 9 units of Kai, only at the end of its 2.3 s, so the rhythm holds. A wandering hand picks a new point every 3 s. The spear missile's `out` is 4 s (was 3.5). Headless run: every hand fired its burst and threw every 3.0 s through wander, chase, return and wander again (a hand that wakes or gives up starts a new burst at once, so it may throw sooner), the missiles stopped at 16.7 units, and headings 136 to 143 of the north missile still downed the northeast orb.
-
-**Who speaks, and last words (19/12/2026, 0.18.0).** Two options any unit can use. The state field `barkBy` (`Enemies.SiblingOfType`) sends the state's `bark` from another live summon of the same summoner, because the client takes the name in the chat from the unit that speaks. The top-level `deathBark` / `deathBarkPortrait` (`Enemies.SpeakLastWords`, called by `Remove` before the kill is sent, for the deaths that leave `deathSummons`) go out as `ClientShowUnitChat` with format 4 (dialogue): `GameClient.ClientShowUnitChat` hands those to `DialogueManager`, whose box needs no live unit; the portrait key picks the face (`npcPortraits`) and the name (`dialogue_name_<key>`, "Commander Kai" for `kaiju`). It is sent only to players who know the unit (`IsKnownTo`), or the whole open world would see the box. In Kai's fight the orb's state `arriving` (0.1 s, after 1.5 s of `returning`) has the bark, and the speaker is `kaijubigbubble2`, the unit the game names Shielded Sphere: one is summoned in `hydrosphere_plus`, shielded and with no guns on, so the Hydrosphere (`kaijubigbubble`, 1111 base health against 3000) keeps its health and its part in the phase. Checked in a headless run (four orbs, four lines, 0.1 s before each vanishes; the death line) and in the launcher window; played in the game.
-
-**Kai's small bubbles.** `damaged`, `formed` and the vortex states are all a `hold` facing the player, so Kai never moves there. Each has the same summon line of three `kaijububblesmall` (ring of 0.2 at angle 0, `facing` `away`, `every` 8, `timer` `small bubbles`): the lines share one timer (`AiRuntime.sharedTimers`), so a wave comes every 8 s whatever state Kai is in. No `max`: it would cut the ring into that many slots, and the bubbles would no longer face the corners. `kaijububblesmall_ai` is `chase` (shielded, `lockTarget`, `approach` at the game's 4 units a second with `turnMult` 5: 50 degrees a second, a turning radius of about 4.6 units; the game's plain 10, a radius of 23, was tried first and never came around to the player, both mounts always firing, the look `enemyEffect_DamageZone_small`) for 10 s and `gone` (`despawn`, a field of its own, `vanish`, until it was merged into the released one). A higher `turnMult` makes it turn tighter. Checked headless: same place from the break to the death, a new trio every 8 s, each gone after about 10 s, and only silent removals.
-
-**Dash and a hit since the state started (11/12/2026, 0.15.0).** Two options any unit can use, added because the Great Pooper could not be written with the ones that existed. `dash` (`AiRuntime`, `facing` `away` / `player` / `random` / empty) locks a heading when the state starts and slides along it while the body turns to face it; `topSpeed` replaces the unit's own speed, and entering the state again (a transition back to itself) locks a new heading and summons again. `hitInState` is true only for damage taken after the state started, so that self-transition does not also fire on the hit that entered it. `recentlyHit` still counts that entering hit. `turned` also waits for a dash's locked heading. Speed is no longer gray on the `arc` move (the arc reads it). The Great Pooper (`minelayer_ai`) wanders, and a hit bolts it away for one second at top speed 12 (about 10 units) dropping a Waste Bomb (`minelayergrenade_ai`) on the way in and, after a clean second, one more; each hit during the bolt drops another bomb and restarts the second. The bomb sits still and, at 3 seconds or when a player is within 4, fires its own 16-bullet ring and blows up. How to build the next one, including the rule that a missing editor option is added to the editor, is `docs/writing-enemy-ai.md`.
-
-**Thrown units (13/12/2026, 0.16.0).** A generic move and a summon field, added for the Robo Bomber's bombs and the Brother Bomber's missiles. `toss` (`AiRuntime`) flies once from where the unit is to a spot in `duration` seconds, easing out; the runtime gives the exact position (`AiOutput.Thrown`) and the caller applies it with `AiMotion.Thrown`: no steering, separation or walls, and the client gets the flight's own heading (`Enemy.Course`). The spot is the summon line's `to` (a formation point, measured from the summoner at the moment of the summon: `AiSense.HasSpot`), else `distance` along `facing`. A unit whose AI starts with `toss` pushes nobody. The Robo Bomber (`flakboss_ai`, `formations/world/robo_bomber.json`: the arm point and five landing points, a Brother Bomber `follow` at each side) is made with them. Reconstruction from a description of the fight.
-
-**Four world units (09/12/2026, 0.14.1).** The Rhino (`unicorn_ai`), the Bomb Kitten (`ninjaa_ai` and its bombs `ninjaagrenade_ai`), the Catipede (`centipede_ai`) and the Pufferfish (`pufferfish_ai`, `puffer_small`) are AI files in `Server\ai\brains\world\` made with six generic options, so any unit can use them: the `arc` move (`curve`, `spin`), `hold` `facing` (`player`, `away`, `random`) with the conditions `turned` and `summonerInState`, the sway of a move (`waveAngle`, `wavePeriod`), `becomes` / `becomesAi` / `becomesState` on a state (a unit swap, also at birth), a summon `every` down to 0.1 s, and the formation link `killBehind` with `died: any`. They are reconstructions from a description of the fights (the original AI lived only on the server). Where each lives: movement and conditions in `AiRuntime` (`Shared\EnemyAi`), the swap in `Server\Enemies.Become.cs` (same short id, a vanished kill, the unit hidden 0.25 s, then spawned again as the new unit) and in `AiSim.ApplyBecome` (the simulator swaps the unit too, through `AiSim.BrainResolver`), the chain break in `FormationMotion` (`FormationActor.ChainIndex`). The Rhino's game speed is 0, so its states set `move.topSpeed` (a dash is a state with a high top speed for 0.5 s, then a state that brakes). The editor: Movement has *Turns to*, *Curve* and *Sway*; the State section has *Becomes another unit*; the condition form has *Summoner's state*; the Formation tab's link rule *Kill the pieces behind the one that died*.
-
-**Formations (26/11/2026, points and the editor the same day).** `Server\ai\formations\<id>.json` is composition, not flight. A formation may list `points` (x right, y in front of the leader). Place `points` uses `motion` `patrol` (vertex to vertex, `pause` seconds turning by `spin` degrees per second, then the next edge), `fixed`, `toward` or `orbit` (`orbitRadius`). The Five Star is that pentagon. Shield `effect` empty means no bubble; `tankShield` is the player tank and is not the default. The Formation tab edits points and links, and lists the summon lines of the leader's AI. The *Enemy types* tab of the Enemy AI left panel writes one type into `enemies.json` (`deathUnit` included). An AI in `brains\world` that names exactly one unit is what that unit runs when the host did not pick another. Path `points` are edited as `x y` lines. The leader AI has `"formation": "<id>"`. Places: `chain` (behind, along the path; `spacing` is the default gap, and a member's `distance` is the gap to the piece in front, 0 uses `spacing`), `slot` (x right, y front, bolted on), `follow` (the same offset, but the piece flies toward an area around it and may stop to settle, so a moving point does not make it loop; the Sergeant Pup pods), `ring` (`count`, `radius`, `spin`, `angle`), `free` (flies with its own AI). Links: `shield` while `whileAlive` / `whileRole` / `whileAnyAlive` (empty `effect` means no damage and no `tankShield` bubble; `effect` names the look), `when.died` + `do: killAll`, `when` role `firstAlive` `healthBelow` 33 + `do.unshield: next`, `do.heal`. **A unit with a formation always comes with it, whatever its AI** (0.17.0): `bindToUnit: true` binds the formation to the leader's unit. The formation of a unit type is, in this order: the one its `formation` field names, the one its AI names, the one that runs on that AI (the unit's own first), the unit's own (`FormationLibrary.Of`, used by the server and the editors). The map, a world site and a dungeon spawn only the leader: the server adds the other pieces when the unit is first shown (`SendSpawns`, `Enemies.Formations.cs` > `WithFormations`), so no spawn path asks for them. Only `formation: "none"` turns it off; on the open world also the biome list's *No formation*, or an AI picked for the unit there that is not the one a formation runs on (`FormationLibrary.BiomeChoice`). A unit type that names a formation by id, and a form picked on a biome, have the leader run the formation's leader AI, so the AI choice turns off. The Formation tab (redesign of 08/12/2026, revised for 0.17.0) has the tabs *Leader*, *Members* (sections *Piece*, *Born and place*, *Position*, *On the points*: `MemberEditor.cs`), *Links*, *Points*, *States* and *Summons* (each titled with its count; members, links and states are rows of chips and words, `FormationRows.cs`; an empty tab says what its items are for), the last one a read-only list of the leader AI's summon lines by state, each with *Edit in Enemy AI* (`LauncherContext.OpenAiState` -> `AiTab.OpenState`: that state with its Summons section open). File actions are the File / Edit menus and the right-click menus of the list and of the formation's name in the context bar. The simulator column is the Enemy AI simulator in formation mode (`AiSimView.Formation.cs`, `Shared\EnemyAi\AiSim.Formation.cs`): the real AIs of the leader and the pieces against the player, with *Follow*, *Edit points*, a click on a piece selecting its member, the pieces not born yet drawn faded, and the *Leader and pieces* panel (leader moves as its AI flies it, in a circle, stands still or to Ctrl+click; health drain, right-click damage, respawn). A member with no AI flies `FormationFile.DefaultMemberAi` (`world_formation_turret`), as on the server. The bottom panel lists the problems (`FormationChecks`: a leader with no unit, a missing AI, two members with one id, a member with no unit or an unknown point, and the unreadable files of the folder). Link edits mark the formation unsaved (they did not before 0.14.0). A state's `summons` list (unit, ai, role, place, count, every, max of that line, up to 30) replaces the single `summon` fields when it is not empty. `place` may be `point:<formation>/<point id>` (or `point:<point id>` on the summoner's own formation): the unit is born on that point, x to the right and y in front. The editors pick units from the same folders as the Enemy AI unit list. In Enemy AI, Shield is a section of the state; a formation shield is a link kind on the Links list. `shieldEffect` empty means no bubble. `summonsAtMost` takes optional `unit` and `role`. Move modes `path`, `zigzag` and `steps`, and orbit `around` the summoner, home or leader, live on the move. `steps` walks a shape that does not follow the player (square, hexagon, triangle, octagon, a 90 degree grid, or a custom angle): a straight step of `distance`, a stop while the body turns, then the next step. A summon line with `on` `corner` and place `here` is left on that corner. The Zookeeper (`gridleader`) walks a square and leaves a Laser Fence (`grid`, four fixed shots) at each corner. The Bee Queen (`beequeen`) walks a wide hexagon and summons Worker Bees (`beehex`), which walk a smaller hexagon and leave stationary trail shots along it. Reconstruction, from the units' guns and from play, not from original server data. A type with `deathUnit` leaves a wreck (`Enemies.Wrecks.cs`, `/wreck`); the death look is `ClientInstantEffect` (58535), not a bit in FieldUpdate. F1 on the Formation tab opens `FormationHelp`. The editor hides or grays (the setting) a field the current place, motion, link rule or summon line does not read (the value stays in the file), and each Formation tab has a ? with a short note plus a tip on every field. A summon amount of 0 summons nothing. The simulator log writes `shield up` / `shield down` only when the shield actually changes: an AI state and a formation link each ask, and the unit stays shielded while either one still wants it. Renewing a formation shield every tick does not write a line.
-
-**Formation states and the Disinfector (13/12/2026, 0.16.0).** A formation may list `states` (`id`, `duration`, `next`, `turn`, `spin`, `ease`) and `start`. `FormationClock` (`Shared\EnemyAi`) keeps the current state and the accumulated turn from the formation's age, and hands `FormationMotion.Place` a `FormationDial`; the server, the simulator and the Formation tab use the same one. A link takes `inState` and the action `{"state": "<id>"}`. A ring with `"relative": true` counts its angle from the leader's nose and faces the leader's way; where a piece faces and where it moves are then different, so `FormationMotion.Pose.Course` carries the movement and the server sends it as the velocity (the client draws `rot` and moves along the velocity). `"wholeGroup": true` makes a leaderless open-world group of the leader and its pieces spawn as the formation alone (`WorldServer.Sites.cs`). The Formation tab has a *States* page (`StateEditor`), as a list or as a graph of the states and the links that change them (`FormationStateGraph.cs`, Ctrl+G). The Disinfector (`formations\world\sweeper.json`) is made with them: a reconstruction.
-
-**The Ghost Ship (13/12/2026, 0.16.0).** Three more generic options: a state's `push` (ring pieces move away from the leader, by role; `FormationClock` keeps it, `FormationDial.PushOf`), the link condition `leaderState` (the leader's AI is in that state; both the server and the simulator fill `FormationActor.AiState`) and `delay` / `delayMax` on `killAll` and `killBehind` (each piece rolls its own time, `FormationOrder.Wait`). The Ghost Ship (`ghostship_ai`, `formations\world\ghostship.json`) is made with them: eight Skulls, and about 15 s after it wakes, with a player within 20 units, the ring moves out from 3 to 4.7 units while eight more come out of the ship into the gaps; its death blows each Skull up 0.5 to 1.5 s later. A reconstruction from videos of the hosted game.
-
-**Ambassador and Inquisitor (26/11/2026).** The shipped Ambassador fight is the AI `ambassador` (`Server\ai\brains\world\`), not `formations\ambassador_body.json`. That formation stays unbound: pointing the AI at it spawns the cats twice. The boss waits, spins, summons three cats on a locked orbit (`around` summoner, `lock`, `faceForward`), flies a triangle (`path` points as `{x,y}` or `[x,y]`, `loop`, `topSpeed` replaces the unit speed, `spinRate` slides the body), then diplomat waves. Diplomats zigzag (`legsDone` counts dashes; `pause` and `jitter` belong to the dash, not to every tick). Under 30% health he returns to the center and summons inner cats, which stay shielded until the outer cats are gone (`siblingsAtMost`), then an open triangle. `inquisitor_chase` is the highmountainhunter that closes in. A world unit whose host did not pick an AI uses the formation bound to the unit, else the only world-folder AI made for that unit (`WorldAiMadeFor`; two AIs for the same unit means the host picks), else the default AI of Settings > Units. One BOS group can hold two bosses (Solaris and the Ambassador); a part goes to the boss whose name it shares the longest start with. Parts the boss AI summons itself are not also placed on the spawn ring. Reconstruction: the phases and the numbers come from the community fight, not from original server data.
-- The simulator has no homing bullets but the `tracerGuns` dots, no random scatter (`spread` of a gun) and no `multiSpeed` / `multiLifetime` steps between the bullets of one shot.
-- The `builtin` flights are only
-  approximated there (circle and chase orbit, charge goes straight at the player, turrets stand still).
-- Not done yet: an undo history in the AI editor (use *Revert*), and per-state changes of health or damage.
-
-**Several units in the simulator (25/11/2026).** `AiSim` now holds a list of `AiSimUnit` (`Shared\EnemyAi\AiSimUnit.cs`): the edited unit (`AiSim.Main`, whose members `AiSim` still forwards), the **leader** of its group and the **summoned units**. Each one runs its own AI and guns against the scripted player. The leader exists when the unit is an escort in the open world (`AiUnitChoice.LeaderChoice`: the first leader of a biome group where the unit is a follower, with the AI the host picked for it); the launcher's *Leader* box makes it run its AI, fly to the point of a Ctrl+click (`AiSimControl.Goal`), stand still, or be taken away. A summon is made from the type the state names (`AiSim.SummonResolver`, answered by the tab: a type of the same group, any type, or a game unit; unknown names come as a dummy), stays until destroyed (at most 40) and cannot outlive a restart. A **right click** on any unit takes the percent of the *Right click takes %* box from it (a right drag still moves the view). The `orbitLeader` move uses `AiSense.HasLeader`/`LeaderX`/`LeaderY`, which the simulator fills from `AiSimUnit.Leader`, so *generic_orbit_leader* can be tried there. The AI editor still edits the main unit only: a leader or a summon runs the AI file as it was when it was created (it is not rebound while editing).
-
-**Where shots leave from (13/12/2026, 0.16.0).** The simulator makes each bullet where the client does (`GunWielder.CreateBullets`): the mount's `offset` (`AiGunStats.OffsetX` / `OffsetY`, from `units_config.txt`) plus, for each bullet of a shot, its step of `multiOffset`, both turned with the unit (x to its right, y ahead), then `flashOffset` along the bullet's own heading. `multiOffset` and `flashOffset` are read from the config with the rest of the gun pattern (`GunPattern`, `AiGunConfig.cs`); the server does not use them, because its clients place their own bullets. Checked headless against the config for all 862 armed units (159 284 bullets, none more than 0.01 away). The AI still measures range and aim from the unit's center, as the server does.
-
-**Looks in the simulator (18/12/2026, 0.17.3).** The simulator draws the visual effect a state turns on, and the shield look while the shield is up, with the exported picture of that effect (`editor-assets\effects`, `half` in `thumbs.json`: half the side of the picture, in world units). The picture is centered on the unit and turned with it, under the unit's art. A shield with no look draws no bubble. The engine trail of the current state leaves puffs from the unit's `particlePositions` of that plume (x to the right, y ahead; the buried z is dropped). `darkSmoke` is emitted by distance, one puff every 0.1 units; `darkSmokeSlow` by time, 12 a second. Size, life, speed and color follow the game's particle systems (mesh about 2 units wide at size 1, `startSize` 0.1 to 0.2). A unit with no mount of that plume uses one point behind it, `(0, -1)`, as the plugin does. The puffs stay in the world and shrink away, drawn at the mesh width. The smoke material's gray emission is added so the trail reads on the dark grid. A shield with no look draws no bubble. `Launcher\EnemyAi\AiSimLooks.cs`.
-
-**Shots as the game draws them (13/12/2026, 0.16.0).** A client bullet is a sprite colored by the gradient shader `Sprites/GradientMap` (the red channel of its color picks the palette, the green one the hue), at the gun's `bulletSize`, plus particles for its element; a shot flashes at the gun and a hit throws sparks. None of it can be drawn without the game, so the export does it (`QuieterPlugin\GameFilesExport.Bullets.cs`, plugin 1.36.0): `editor-assets\bullets\<config>~<palette>~<hue>.png` (one per look a gun mount uses, at size 1, nose up) and `editor-assets\fx\<effect>_<frame>.png` (`muzzle`, `spark`, `<element>Hit`, the `<element>` trail at 10 u/s and `<element>_still`), with `half`, the animation values and the frame times in `thumbs.json` (`bullets`, `fx`). The particle systems are fed by the same rules as `ExplicitParticleManager` (by time, by distance, all at once), with a fixed seed and step; the plain spark is an animated mesh. `units_config.txt` gets six columns on every gun line (bullet config, palette, hue, size, element, muzzle flash) and a `bulletSpacing` line; the names live in `Shared\Bullets\BulletArt.cs`, compiled into the plugin and the launcher. The launcher reads them in `EditorAssets.Shots.cs` and draws in `Launcher\EnemyAi\AiSimShots.cs`; `AiSim` only records which gun fired each bullet and the flashes, hits and ends (`AiSim.Effects`). Not reproduced: additive blending (the pictures are alpha blended), the sounds, the shield hits (the player of the simulator has no shield) and the skins of a player's plane. Without the pictures or the columns the shots are the old dots. Two adjustments for reading the screen: a bullet is never smaller than 8 px on its longest side, and in the light theme each picture gets a dark shadow (the game never shows a shot on white).
-
-The simulator overlay (24/11/2026, `Launcher\EnemyAi\AiSimOverlay.cs`): *Ways out* draws the transitions of the current state (`AiSim.CurrentState`, with the random time of `timeInState` from `AiRuntime.Rolled`) and a legend; *Facing the player* is a cone N degrees to each side of the unit's nose, labelled with its angle and, while a player is in sight, how far off the nose the player is now (a dotted line points at the player); *not facing* is the rest of the circle, dashed (0.14.1, `AiSimOverlay.DrawFacing`). *Range* draws the reach of `AiSim.ActiveGuns()` (`AiSim.WeaponRange`) and the area where the player must be for a mount to fire (`AiGunAim.FiringHalfWidth`, the same limits as `TryAim`).
-
-**Route finished (0.17.3).** `routeDone` is true once a route flown once (`routeStops`) has reached its last point (`Enemy.RouteDone`, filled into `AiSense.RouteDone`). The Buried Guardian leaves its retreat for the stop on it. The simulator leaves it false.
-**Strafing runs (0.17.1).** `course` (`AiRuntime.StartCourse`, `AiOutput.Free`) is a straight line with at most one curved turn that the server does not correct: `Think` treats it as on rails (no room limit, no separation, no walls) and sends its heading as the unit's course. `outsideRoom` reads `AiSense.RoomOutside` (the server: the room rectangle of the unit; the simulator: a 30 by 30 square around its birth point). A state with `despawn` removes the unit with no death (`Enemies.Despawn`, `TakeDespawned` so the dungeon does not count a kill). `keepPace` reads the drill's speed (`AiSense.PaceSpeed`). The folder a new AI goes to is `AiHomeFolders.Of` (the launcher).
+- The Enemy AI tab edits **the AI of the unit in the simulator**. The unit list is the unit picker docked on the left (`AiUnitList`
+  over `UnitCatalog`: Dungeons > dungeon, World > biome, Generic, All game units; a filter; the Kind box). A type shows its own `ai`
+  file; a plain unit, or a type with only a built-in `behavior`, has none. A unit in several places is listed in each, with the AI of
+  that place.
+- **Generic AIs are protected.** An AI in `brains\generic` (and a behavior file one of them uses) is never changed from the editor
+  (`AiStore.IsProtected`; `Save`, `Rename`, `Move` and `Delete` refuse it). When an edit comes in (`AiTab.OnEdited`) the tab queues
+  `DivertToCopy` → `AiStore.DivertEdits`: the edited tree is cloned into a new unsaved AI "new {unit} AI" (`new_<unit>_ai`, `units` =
+  the unit, folder from `AiUnitChoice.AiFolder`), the generic file is read from the disk again and the simulation goes on. *Save as*,
+  *Duplicate*, *Export*, *New AI* and *Import* make the same kind of AI: made for the selected unit, never generic.
+- **An AI's name is its id.** `AiStore.Save`, `Add` and `Rename` write `name` = `id` into the file; the editor has no *Name* field.
+- **Set as the default AI for this unit** makes the open AI specific to the unit (a generic AI is saved as a copy made for it) and
+  writes it where the unit came from: the map type when the map editor opened it, the biome (`world-enemies.json`, the same `ai` entry as
+  Server > Open world > Enemies of each biome) when it was picked from a biome, `enemies.json` when the row is a type of that file. It does not scan dungeon maps.
+- **Biome rows.** On Server > Open world > Enemies of each biome, Formation, AI and Amount are edited on the enemy's row. Formation is the column
+  before AI; choosing one turns the other cell off, and a formation overrides an AI picked for that unit. The formation list holds only the
+  formations whose leader is that unit, and the AI list the ones made for that unit plus the generic ones.
+- **The tab follows the map.** `AiTab.OpenType` keeps the live unit type of the map and the map editor's callbacks
+  (`AiEditorBridge.Edit`); picking another AI while that type is the unit in the simulator sets `ai` on the type (and removes its
+  `formation`) through `AiTab.FollowOnMap`. It is opened from the map editor (*Load unit in the AI editor*, `UnitTypesPage.EditAi`) and
+  from the open-world list (`WorldEnemiesPage.LoadInAiEditor`, whose callbacks call `SetUnitAi` so the pick lands in `world-enemies.json`),
+  both through `EnemyAiEditors.Current.Edit(...)` → `AiTab.OpenType`.
+- **Renaming keeps references.** `AiTab.RenameCurrent` and `FormationTab.Rename` ask `AiReferences.Find` what names the file, then
+  `AiReferences.Rename` changes it. Text files (`enemies.json`, `world-enemies.json`, `formations.json`, every map, every formation file) go
+  through `JsonStringRefs.Replace`, which rewrites only the string values at known paths (`types.*.ai`, `types.*.formation`,
+  `regions.*.ai.*`, `regions.*.formations.*`, `leader.ai`, `members[].ai`, `states[].summons[].ai`, `states[].summonAi`, `formation`, the
+  `point:<formation>/...` places) and keeps comments and layout. The AI files change in the launcher's own list, the map open in the
+  editor in memory (`EnemyAiEditors.OpenMapReplace`, with a checkpoint for undo). Renaming or deleting an AI that a type of `enemies.json` uses warns first.
+- **Unsaved files:** the AI and formation stores are owned by `MainForm`, so unsaved files survive a language change (the tabs are
+  built again). *Save all* and closing or updating the launcher open `UnsavedFilesForm` with every unsaved AI, behavior and formation;
+  a file that cannot be written keeps the launcher open.
+- **Drop a file on the launcher:** a brain, a behavior or a package `.json` opens this tab (`JsonFileDrop`, `AiTab.OpenDropped`); a
+  formation opens the Formation tab. A file already in `server\ai` just opens; one from elsewhere is added unsaved and Save writes a brain
+  into the folder its path names (`brains\world`, `brains\dungeons\<name>`) or into `brains\world` when it names none or `generic`.
+  The dropped file is never deleted or overwritten; an id that already exists gets another id and the launcher says so.
+- Movement fields a choice does not read are hidden or gray (`EnabledWhen = UsedBy(...)`, the "Uses:" list of each mode in
+  `AiCatalog.MoveModes`; an empty mode counts as `orbit`); the speed and spin fields carry a gray note with the unit's own numbers
+  (`AiUnitBase`, `FieldSpec.Note`). The *Weapons* field (`fire.guns`) is a checklist of the unit's mounts (`GunMountList.cs`), and each
+  mount opens its data (pattern, arc, rate, bullets, steering, the shot type).
+- Not done: an undo history in the AI editor (use *Revert*), and per-state changes of health or damage.
+- Problems are a clickable list (`IssueList`); `AiProblemLocator` maps `AiProblem.Where` / `Text` to a state and a section. The graph
+  (`AiGraphView`) saves `graphX` / `graphY` in the file; *Routes* says what it takes to go from a state to every other.
 
 ## Where each unit comes from: Settings > Units (`unit-origins.json`)
 
-`server\unit-origins.json` (format `steambirds-unit-origins`, version 1; comments accepted, unknown keys kept when the launcher saves) says which units
-belong to which dungeon, biome and "Generic", the leftover category of units that belong to none of those, and the default AI. The launcher's unit pickers read it through one place, `AiUnitOrigins.Build`, so the Enemy AI tab, the
-Formation tab, the map editor (template and summon pickers), the enemies of a biome (*Add enemy*) and the units table of a procedural dungeon agree. **The server
-reads only `options.defaultAi`**: the origins only decide what can be *picked*; a map or a world list keeps the units it already uses.
+`server\unit-origins.json` (format `steambirds-unit-origins`, version 1; comments accepted, unknown keys kept when the launcher saves)
+says which units belong to which dungeon, biome and "Generic", the leftover category of units that belong to none of those, and the
+default AI. **The server reads only `options.defaultAi`**: the origins decide what can be *picked*; a map or a world list keeps the units
+it already uses. The launcher's pickers read it through one place, `AiUnitOrigins.Build`, so the Enemy AI and Formation tabs, the map
+editor (template and summon pickers), the enemies of a biome (*Add enemy*) and the units table of a procedural dungeon agree.
 
 ```json
 {
@@ -364,26 +351,22 @@ reads only `options.defaultAi`**: the origins only decide what can be *picked*; 
 }
 ```
 
-- Keys are game unit names (the `template` of a map type; case does not matter). Dungeon ids are the map file without `dungeon_` (`bomb` = `dungeon_bomb.json`; `tutorial` is the
-  tutorial); world ids are the region keys of `world-enemy-defaults.json`, plus `tutorial` for the "Tutorial missions" folder under World (the
-  targets of the tutorial missions played in the open world, which belong to no biome) and `events` for the event bosses of `world.json`. A unit can have several.
-- Each folder lists exactly the units assigned to it. A unit that a map type (or a biome list) already uses keeps the AI it runs there; any other assigned unit is a plain unit
-  (in a biome it runs the open world's default AI). Options: show the *All game units* folder, the *Generic* folder, and the leftover category folders of units that have no origin
-  (all on by default, so no unit is ever out of sight). `defaultAi` is the page default. A unit may also have `"ai"`: that unit's own default, picked on its row. The row lists the AIs made for that unit and the generic ones. Empty uses `defaultAi`. A dungeon type with an empty AI, a summon with none, the Combat Sim and `/enemy` of a game unit with no AI made for it use the unit's AI, else `defaultAi`. A type that already names an AI keeps it. The open world still prefers the biome pick, then the formation, then the AI made for the unit, and only then the AI of Settings > Units.
-- Units with no dungeon, biome or Generic get a `category` (`daily_quests`, `wrecks`, `player_gear`, ...). The pickers list one folder per category (`Shared\Units\UnitLeftoverCategories.cs`).
-- A picker made for one dungeon (the units table of its settings form) or one biome (*Add enemy*) lists only that origin, then *All game units* when that option is on. The map editor
-  lists the folder of the dungeon that is open first. Units picked there are assigned to that dungeon or biome by themselves.
-- Without the file every picker lists what the maps and the world lists use, as before 0.10.0. The first change made in *Settings > Units* writes the file starting from
-  that (*Fill from maps and world lists*), so nothing vanishes from a picker because one unit was assigned.
-- The release carries it pre-filled in `server\defaults\unit-origins.json` (made from the `types` of the `dungeon_*.json` maps, the tutorial types of `enemies.json` and the
-  lists of the world); `SettingsDefaults` copies it only when missing. *Fill from maps and world lists* never removes anything and adds nothing the second time.
-  A host who already has the file gets the units of the tutorial groups (`tutorial`, `forward_base`, `catipede_nest`) and of the event bosses (`events`) added once, for units the file has no
-  entry for (`Shared\Defaults\UnitOriginDefaults.cs`).
-- The *Units* page of Settings is part of CREATE: it exists only after the CREATE button of the header was clicked (the pickers read the file whether or not the page exists).
-- The page has two views: **Units** (one line per unit) and **AI files** (one line per AI, formation and behavior file, with `madeBy`, `author` and `ready`; see *Who made a
-  file* in `Server\ai\README.md`). The *Default AI* column always shows the unit's effective default: its own `ai` in this file, else `options.defaultAi`. Only a pick made for a
-  unit is written; units that follow the default have no `ai` key, so changing the page's default moves all of them.
-- The *Default AI* is the last choice: a formation's leader AI, a type's `ai` and, in the open world, the host's biome pick and the AI made for the unit come before it.
-- Code: `Launcher\Core\UnitOriginsFile.cs` (load, save, fill), `Launcher\UI\UnitOriginsPage*.cs` and `UnitOriginsPickForm.cs` (the page), `Launcher\EnemyAi\AiCreditIndex.cs` (who made what), `Launcher\EnemyAi\AiUnitOrigins.cs` (the pickers).
-- `docs\enemy-ai-checklist.md` is the same grouping as a checklist: each unit under its biome or dungeon, ticked when a non-generic AI is made for it (an AI file that lists it in `units`, a
-  map or `enemies.json` type that runs one, or a formation that gives it one) and marked when it leads or is part of a formation. `python tools\make_ai_checklist.py` writes it again.
+- Keys are game unit names (the `template` of a map type; case does not matter). Dungeon ids are the map file without `dungeon_`
+  (`bomb` = `dungeon_bomb.json`; `tutorial` is the tutorial); world ids are the region keys of `world-enemy-defaults.json`, plus
+  `tutorial` (the targets of the tutorial missions played in the open world) and `events` (the event bosses of `world.json`). A unit can have several.
+- Each folder lists exactly the units assigned to it. A unit that a map type or a biome list already uses keeps the AI it runs there;
+  any other assigned unit is a plain unit (in a biome it runs the open world's default AI). Units with no dungeon, biome or Generic get
+  a `category` (`daily_quests`, `wrecks`, `player_gear`...), one folder per category (`Shared\Units\UnitLeftoverCategories.cs`). A picker
+  made for one dungeon or one biome lists only that origin, then *All game units*.
+- **Default AI**, from the last choice to the first: a unit's own `ai` in this file, else `options.defaultAi`. A formation's leader AI, a
+  type's `ai` and, in the open world, the host's biome pick and the AI made for the unit all come before it. A dungeon type with an empty
+  AI, a summon with none, the Combat Sim and `/enemy` of a game unit with no AI made for it use it. `Shared\Units\DefaultUnitAi.cs` reads it for the server and the launcher.
+- Without the file every picker lists what the maps and the world lists use; the first change in *Settings > Units* writes it starting
+  from that (*Fill from maps and world lists*, which never removes anything). The release carries it pre-filled in
+  `server\defaults\unit-origins.json`, copied only when missing; a host who already has it gets the units of new groups added once
+  (`Shared\Defaults\UnitOriginDefaults.cs`, its `NewPlaces` list).
+- The page is part of CREATE and has two views: **Units** (one line per unit) and **AI files** (one line per AI, formation and behavior
+  file, with `madeBy`, `author` and `ready`). Code: `Launcher\Core\UnitOriginsFile.cs`, `Launcher\UI\UnitOriginsPage*.cs`,
+  `UnitOriginsPickForm.cs`, `Launcher\EnemyAi\AiCreditIndex.cs`, `AiUnitOrigins.cs`.
+- `docs\enemy-ai-checklist.md` is the same grouping as a checklist (each unit under its biome or dungeon, ticked when a non-generic AI
+  is made for it, marked when it leads or is part of a formation); `python tools\make_ai_checklist.py` writes it again.

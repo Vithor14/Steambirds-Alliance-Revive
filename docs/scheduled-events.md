@@ -1,8 +1,9 @@
 # Scheduled events
 
+Last reviewed: 20/12/2026.
+
 Code: `Server\Events\ScheduledEvents.cs` (the runner, the announcements, the `/events` command and the XP bonus),
 `Server\Events\EventSettings.cs` (the `events` section of `progression.json`), `Server\Quests\QuestEvents.cs` (the calendar).
-Written in 0.13.0.
 
 ## What the game has
 

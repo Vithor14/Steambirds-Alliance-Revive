@@ -1,8 +1,10 @@
 # Loot tables
 
+Last reviewed: 20/12/2026.
+
 Each `.json` file in this folder is **one loot table**. To create a new table, just drop a file here:
 the server rereads the folder by itself (every 2 seconds) and nothing in the code has to change. Files may sit in
-subfolders and accept `//` comments.
+subfolders and accept `//` comments. From 0.18.x on, newer versions read tables made with older ones as they are. *(reviewed 21/12/2026)*
 
 On an installed release, updating brings the release's tables: one the release changed or removed replaces yours (with a copy in
 `server\_backup`), and your own files stay. A table of yours with a new file name is never touched.
@@ -96,13 +98,6 @@ says its rates are datamined, based on a pattern or estimated from observation (
   are not items of build 201219 (`iron`) are skipped and listed in the header of the file.
 - These units no longer get the generic `dungeon_miniboss` / `boss` loot (tier items, health, scrap).
 
-The files are **generated**: save the unit pages (`https://meowzadb.com/unit/<templateName>`, browser "Save Page As",
-HTML only) into a folder outside the repository and run
-
-```powershell
-.\tools\import_meowzadb_drops.ps1 -Pages "D:\path\to\saved pages"
-```
-
-Rerunning overwrites the files of the units it finds and warns when another table also lists one of them in `units`
-(remove it there). To hand-tune a unit, stop regenerating it (or move its file out of `meowzadb\`) first. The saved
-pages themselves are meowzaDB's and are not committed.
+The files were generated once from the saved unit pages of meowzaDB (`https://meowzadb.com/unit/<templateName>`) by a script that is no longer in
+the repository, so edit them by hand now (the comment at the top of each file still says the script can be rerun: it cannot). A unit that
+another table also lists in `units` is a mistake: only one table counts for a unit, so remove it from the other.

@@ -1,6 +1,8 @@
 # The Dig (`dungeon_rescue_by_ulisesvolador`)
 
-Written on 02/12/2026 for 0.11.0, layout rebuilt on 03/12/2026 and replaced on 15/12/2026 (0.17.1). The map is `Server\maps\dungeon_rescue_by_ulisesvolador.json` (`dungeon_rescue.json` until 0.17.0). The mechanic is
+Last reviewed: 20/12/2026.
+
+The map is `Server\maps\dungeon_rescue_by_ulisesvolador.json` (`dungeon_rescue.json` until 0.17.0). The mechanic is
 `Server\Dungeons\DungeonServer.Drill.cs`. Status: **the drill, the turret and bomb damage, the repair and the failed run are built and compiled, not played yet**. The Dig is not procedural: the Procedural
 switch is not offered for `DungeonRescue` (`Shared\Procedural\ProceduralRules.cs`), and a host file that still has the flag plays this map.
 
@@ -85,7 +87,7 @@ From the review (the same points the frames agree with):
 5. **Enemies and mines (14/12).** A room with `"wakes": "drill"` stays empty until the drill is inside its area: then its enemies appear where the map
    puts them and wake, however far ahead the pilots are flying (the stone towers of its turrets stand from the start). A room with `"wakes": "onEnter"`
    is set up as the pilots come near, like any dungeon's. Nothing flies in unless a type says so (`arrive`: the side it comes from, `docs/map-format.md`). Since the drill passes most rooms by, what is left alive piles up, and the walls and towers are units too: an
-   instance takes every unit its map places (every dungeon does, `docs/dungeon-tuning.md`).
+   instance takes every unit its map places (every dungeon does, `docs/dungeon-server.md`).
    **Strafing runs (0.17.1).** A unit type that flies in (`arrive`) and runs `escortgrunt_strafe_ai` (grunts, V+) or `escortspotter_escort_ai` (War and Super Relics, V-) flies a straight line down the passage or beside the drill, turns away out of its room and leaves (`Server\ai\brains\dungeons\rescue\`). The shipped map's grunts and War and Super Relics run them.
    **When each unit appears (0.17.3).** A room with `"wakes": "drill"` starts its clock when the drill enters the room's area (the area's `minV`, since the route runs straight up +v). The drill moves at 1 unit a second, and one unit of v is one unit of world along that line, so the seconds until the drill reaches a point are that point's `v` minus the area's `minV`. The placed `delay` is that many seconds minus a lead: grunts 14 (they are in front of the drill and fly down toward it), spotters 2 (they appear a little ahead of the drill, off to the side), mines and turrets 20. A result below zero is left off, so the unit appears when the room wakes, which is as early as that room can be. The time the drill spends chewing a wall is not added: the clock is the distance. Units that were standing outside the Entrance (that room wakes when a pilot comes in, so its clock is not the drill) belong to the drill room whose area holds them.
    A grunt or a spotter whose appearance would be within 24 units of a living pilot is moved up the tunnel (+v), the point and the fly-in together, until that appearance is 36 units ahead of the pilot. Mines stay on the map point (sliding one forward put it inside the next checkpoint). Turrets stay on their towers. Bosses stay where the map puts them.

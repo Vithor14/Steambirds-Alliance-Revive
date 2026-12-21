@@ -44,7 +44,7 @@ public static class DungeonCatalogFile
         public double AutoExitSeconds { get; set; } = 180;      // "autoExitSeconds"
         public bool NexusPortalsOn { get; set; } = true;        // "nexusPortals.enabled"
         public string EntryMode { get; set; } = "both";         // "entryMode": both, portals or missionTransport
-        public bool LockBossRooms { get; set; }                 // "lockBossRooms"
+        public bool LockBossRooms { get; set; } = true;          // "lockBossRooms"
         public double FireRateScale { get; set; } = 1.0;        // "fireRateScale"
         public double MaxBulletsPerSecond { get; set; } = 10;   // "maxBulletsPerSecond"
         // "enemyView": "room" = a player's game only knows the enemies of the room the plane is in (the radar arrows do not give
@@ -77,7 +77,7 @@ public static class DungeonCatalogFile
             MaxPlayers = (int)GetNumber(root, "maxPlayers", 10),
             AutoExitSeconds = GetNumber(root, "autoExitSeconds", 180),
             EntryMode = GetString(root, "entryMode", "both"),
-            LockBossRooms = GetBool(root, "lockBossRooms", false),
+            LockBossRooms = GetBool(root, "lockBossRooms", true),
             FireRateScale = GetNumber(root, "fireRateScale", 1.0),
             MaxBulletsPerSecond = GetNumber(root, "maxBulletsPerSecond", 10),
             EnemyViewByRoom = !string.Equals(GetString(root, "enemyView", "room").Trim(), "all", StringComparison.OrdinalIgnoreCase),

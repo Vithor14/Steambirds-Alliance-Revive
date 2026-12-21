@@ -37,6 +37,7 @@ public static partial class DungeonServer
         UpdateDrill(s, now, log);
         UpdateWaves(s, now, log);
         UpdateClears(s, now, log);
+        ReopenEmptyRooms(s, now, log);
         UpdateGates(s, now, log);
         UpdateBuildings(s, now, log);
         UpdateDeferred(s, now, log);
@@ -290,26 +291,6 @@ public static partial class DungeonServer
         }
         log("DUNGEON", "[dungeon] room '" + room.Name + "' woke up (" + awake + " unit(s))" +
             (room.Encounter.Boss ? " [boss]" : room.Encounter.Miniboss ? " [miniboss]" : ""));
-    }
-
-    // Doors of a boss room close behind the player until the room is clear.
-    private static void CloseBehind(Session s, RoomState room, double now, Action<string, string> log)
-    {
-        room.Closed = true;
-        int closed = 0;
-        foreach (GateState gate in s.Gates)
-        {
-            if (!gate.Open || !string.Equals(gate.Def.Room, room.Name, StringComparison.OrdinalIgnoreCase)) continue;
-            SpawnGate(s, gate, true, now, log);
-            gate.ClosedBehind = true;
-            gate.ReopenRoom = room.Name;
-            closed++;
-        }
-        if (closed > 0)
-        {
-            Chat(s, "The doors closed behind you!");
-            log("DUNGEON", "[dungeon] room '" + room.Name + "': " + closed + " gate(s) closed behind the player");
-        }
     }
 
     private static void UpdateWaves(Session s, double now, Action<string, string> log)

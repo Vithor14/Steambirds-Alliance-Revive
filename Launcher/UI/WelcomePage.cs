@@ -158,7 +158,8 @@ internal sealed class WelcomePage : UserControl
     {
         documents = docs;
         notesKey = string.Join("|", docs.Select(d => d.VersionText));
-        notesCard.Title = docs.Count == 1 ? L.F("What's new in {0}", docs[0].VersionText) : L.T("What's new");
+        notesCard.Title = docs.Count != 1 ? L.T("What's new")
+            : docs[0].InProgress ? L.F("What's new in {0} (in progress)", docs[0].VersionText) : L.F("What's new in {0}", docs[0].VersionText);
         fullLogButton.Visible = docs.Any(d => !string.IsNullOrEmpty(d.FullLog));
         notesHint.Visible = docs.Count > 0 && docs.Any(d => d.Sections.Count > 0 || d.Intro.Length > 0);
 
@@ -200,7 +201,7 @@ internal sealed class WelcomePage : UserControl
             {
                 var version = new Label
                 {
-                    Text = L.F("Version {0}", doc.VersionText),
+                    Text = doc.InProgress ? L.F("Version {0} (in progress)", doc.VersionText) : L.F("Version {0}", doc.VersionText),
                     AutoSize = true,
                     Font = Theme.Heading(12f),
                     Margin = new Padding(0, n == 0 ? 0 : 8, 0, 4)

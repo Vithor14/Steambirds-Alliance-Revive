@@ -1,20 +1,23 @@
 using System.Reflection;
 using System.Text;
+using SteambirdsLauncher.Core;
 
 namespace SteambirdsLauncher.UI;
 
-// The notes the welcome page shows. The short text is docs\release-notes-<version>.md (what GitHub gets). The long
-// text is docs\update-notes-<version>.md, opened from the page. Both are compiled into the exe.
+// The notes the welcome page shows. The short text is docs\notes\release-notes-<version>.md (what GitHub gets). The long
+// text is docs\notes\update-notes-<version>.md, opened from the page. Both are compiled into the exe.
 //
 // Shown: the latest x.y.0, and the latest x.y.z only when that patch is newer than the x.y.0 (so 0.10.1, which shipped
 // inside 0.11.0, stays out of the 0.11.0 page). A version the exe does not have yet is taken from the GitHub release
-// text when the update check read one. A log that says it is not released, and a log with no release-notes file, stay hidden.
+// text when the update check read one. A log that says it is not released stays hidden, except in a build of that same
+// version (a test build lists its own changes, marked in progress). A log with no release-notes file stays hidden.
 internal static class ReleaseNotes
 {
     internal sealed class Document
     {
         public string VersionText = "";
         public Version Version = new Version(0, 0);
+        public bool InProgress;    // the notes of this build's own version, before its release
         public string Intro = "";
         public List<Section> Sections = new List<Section>();
         public string? FullLog;
@@ -72,8 +75,11 @@ internal static class ReleaseNotes
         {
             if (!TryVersion(name, "release-notes-", out string version)) continue;
             string text = Read(assembly, name);
-            if (Unreleased(text)) continue;
-            docs.Add(Parse(version, text, fullLog: null));
+            bool inProgress = Unreleased(text);
+            if (inProgress && version != LauncherInfo.Version) continue;
+            Document doc = Parse(version, text, fullLog: null);
+            doc.InProgress = inProgress;
+            docs.Add(doc);
         }
         foreach (string name in names)
         {
@@ -81,7 +87,7 @@ internal static class ReleaseNotes
             Document? doc = docs.FirstOrDefault(d => d.VersionText == version);
             if (doc == null) continue;
             string text = Read(assembly, name);
-            if (Unreleased(text)) continue;
+            if (Unreleased(text) && !doc.InProgress) continue;
             doc.FullLog = ToPlain(text);
         }
         bundled = docs;

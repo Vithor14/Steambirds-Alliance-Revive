@@ -35,9 +35,9 @@ public sealed class ServerNetworkSettings
     // by itself; a player's game asks for it when it arrives at the Nexus and every 30 seconds there.
     public bool NexusCombat { get; set; }
 
-    // Who can use the chat commands (/xp, /dungeon, /items...): "everyone", "host" (only the game of this PC) or "none".
-    // /leave and /players always work.
-    public string ChatCommands { get; set; } = "everyone";
+    // Who can use the chat commands (/xp, /dungeon, /items...): "host" (only the game of this PC, the default), "everyone"
+    // or "none". The player commands (ServerNetworkSettingsFile.IsPlayerCommand, and /players) always work.
+    public string ChatCommands { get; set; } = "host";
 
     // Extra chat message for every player who arrives at the Nexus (empty = none).
     public string WelcomeMessage { get; set; } = "";
@@ -258,12 +258,19 @@ public static class ServerNetworkSettingsFile
         }
     }
 
-    // "everyone", "host" or "none" (anything else = "everyone").
+    // "everyone", "host" or "none" (anything else = "host", the default).
     public static string NormalizedCommands(string? value)
     {
         string v = (value ?? "").Trim().ToLowerInvariant();
-        return v == "host" || v == "none" ? v : "everyone";
+        return v == "everyone" || v == "none" ? v : "host";
     }
+
+    // Commands every player may always use, whatever "chatCommands" says: they are game features with their own switches
+    // (redeem-codes.json, social.json), not cheats or host tools. /players is answered by the gate itself.
+    private static readonly HashSet<string> PlayerCommands = new(StringComparer.OrdinalIgnoreCase)
+        { "/leave", "/redeem", "/stall", "/friends", "/addfriend", "/events" };
+
+    public static bool IsPlayerCommand(string command) => PlayerCommands.Contains(command);
 
     private static bool ExtraNexusPortsFit(int first, int nexusCount, HashSet<int> taken)
     {

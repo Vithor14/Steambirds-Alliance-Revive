@@ -14,7 +14,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>SteambirdsLauncher</AssemblyName>
     <RootNamespace>SteambirdsLauncher</RootNamespace>
-    <Version>0.18.0</Version>
+    <Version>0.19.0</Version>
     <Product>Steambirds Alliance Revive Launcher</Product>
     <Company>Steambirds Alliance Revive community</Company>
     <Description>Launcher for the community revival of Steambirds Alliance</Description>
@@ -35,8 +35,8 @@
     <EmbeddedResource Include="..\Branding\kofi-cup.png" LogicalName="kofi-cup.png" />
     <!-- Short release text and the long update log. The welcome page shows the latest x.y.0, and a newer x.y.z when one exists.
          An update-notes file with no release-notes twin (the version in progress) is in the exe and is not shown. -->
-    <EmbeddedResource Include="..\docs\release-notes-*.md" LogicalName="%(Filename)%(Extension)" />
-    <EmbeddedResource Include="..\docs\update-notes-*.md" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\docs\notes\release-notes-*.md" LogicalName="%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\docs\notes\update-notes-*.md" LogicalName="%(Filename)%(Extension)" />
     <!-- The project's own copy of each host settings file (the ones the release zip carries in server\defaults\): what "Reset to defaults"
          puts back on the Server tab pages (Core\ServerDefaults.cs). -->
     <EmbeddedResource Include="..\Server\combatsim.json" LogicalName="server-defaults/combatsim.json" />

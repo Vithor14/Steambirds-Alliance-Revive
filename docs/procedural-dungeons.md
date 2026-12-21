@@ -1,6 +1,8 @@
 # Procedural dungeons
 
-Written on 1/12/2026 (0.10.0). A procedural dungeon is not one map file: the server makes a layout for each dungeon that starts, from the
+Last reviewed: 20/12/2026.
+
+A procedural dungeon is not one map file: the server makes a layout for each dungeon that starts, from the
 **rooms** of a folder (`server\procedural_dungeons\<dungeon>\`) and the settings of the dungeon (two files, `_dungeonassets.json` and `_dungeonhost.json`), and plays it like a fixed map.
 Everything here is in English; the launcher texts are translated in `Launcher\lang\pt-BR.json`.
 

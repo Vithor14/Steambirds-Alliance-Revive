@@ -72,6 +72,7 @@ public static partial class DungeonServer
         public bool Awake;
         public bool Cleared;
         public bool Closed;
+        public double EmptySince = -1;   // closed doors with nobody alive inside since then (DungeonServer.BossDoors.cs)
         public int Wave = -1;            // last wave that came in
         public double WaveAt = -1;       // when the next wave comes (-1 = none scheduled)
         public double HintAt = -1;       // when to tell the player which units are still holding the room

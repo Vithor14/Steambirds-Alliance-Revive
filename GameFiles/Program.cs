@@ -262,6 +262,7 @@ internal static class Program
             ConsoleUi.Done(pictures + " picture(s) copied to " + layout.EditorAssetsFolder);
             try { Directory.Delete(exportFolder, recursive: true); } catch { }
         }
+        ReportItemCatalog(layout);
 
         // ------------------------------------------------------------ 8. result
         ConsoleUi.Title("Result");
@@ -295,6 +296,15 @@ internal static class Program
         PrepareStamp.Write(identity, layout);
         ConsoleUi.Progress(1, "Done");
         return 0;
+    }
+
+    // The item catalog (server\catalog\item_catalog.md and .json: the names the launcher shows) is not part of the project.
+    // The server writes it from the configBinary copied above each time it starts, so the test server of this run wrote it.
+    private static void ReportItemCatalog(ToolLayout layout)
+    {
+        string folder = Path.Combine(layout.ServerFolder, "catalog");
+        if (File.Exists(Path.Combine(folder, "item_catalog.json"))) ConsoleUi.Done("item catalog in " + folder);
+        else ConsoleUi.Info("item catalog: the server writes it in " + folder + " the next time it starts.");
     }
 
     private static string? FindGame(Options options)

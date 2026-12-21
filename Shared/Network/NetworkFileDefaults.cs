@@ -36,8 +36,9 @@ public static class NetworkFileDefaults
   // false: the Nexus is peaceful, as in the original game. A player's game reads it when it arrives at the Nexus.
   ""nexusCombat"": false,
 
-  // Who can use the chat commands (/xp, /dungeon, /items...): ""everyone"", ""host"" (only the game of this PC) or ""none"".
-  ""chatCommands"": ""everyone"",
+  // Who can use the chat commands (/xp, /dungeon, /items...): ""host"" (only the game of this PC), ""everyone"" or ""none"".
+  // The player commands (/leave, /players, /redeem, /stall, /friends, /addfriend, /events) always work.
+  ""chatCommands"": ""host"",
 
   // Extra chat message for every player who arrives at the Nexus (empty = none).
   ""welcomeMessage"": """",

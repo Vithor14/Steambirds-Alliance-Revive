@@ -1,6 +1,8 @@
-# Pilot and plane progression (server v7; reviewed on 29/11/2026)
+# Pilot and plane progression
 
-Section 3 of the checklist. In the game, XP per kill, level, class unlocks (14/11 and 22/11), the plane change in the hangar, permadeath and healing (23/11) have been checked. Retirement, the XP boost, item rewards and the currency for pilot XP (24/11, `docs/update-notes-0.6.0.md`) have not been played yet. Code in `Server\Progression` and `Server\GameData`, names and comments in English.
+Last reviewed: 20/12/2026.
+
+Section 3 of the checklist. In the game, XP per kill, level, class unlocks (14/11 and 22/11), the plane change in the hangar, permadeath and healing (23/11) have been checked. Retirement, the XP boost, item rewards and the currency for pilot XP (24/11, `docs/notes/update-notes-0.6.0.md`) have not been played yet. Code in `Server\Progression` and `Server\GameData`, names and comments in English.
 
 ## Where the data comes from
 
@@ -31,7 +33,9 @@ Confirmed in the first test (build 201219.1413): 1953 configs, 1641 units, 200 s
 - **Class unlocks:** `unlocks` rules (always / classLevelGreater) with the highest level of each class. Tested: walker level 9 → paladin.
 - **Pre-release classes (0.13.2, plugin 1.32.0):** the game data has two more classes marked `preRelease`, Big Bird (`bigbird`) and Angler (`angler`), the same in every build from 190426 to 201219 and with no unlock rule. The client drops them while it loads its config (`SBConfig.IsPreReleaseContentRestricted` returns a constant true). Steambirds Quieter 1.32.0 patches that check and `IsShowingPreleaseContent` before the configs load (`QuieterPlugin\PreReleasePlanes.cs`), then sets each pre-release class to `hideIfLocked` with its own unlock item `playerclass_<id>` (`Shared\Classes\PreReleaseClasses.cs`, the same rule in the server and the launcher): the game gives Big Bird `playerclass_daggerknight`, Dagger Knight's item. So a pre-release plane shows in the hangar and the Pilot School only for an account that has its item, and only the host gives it: `startingUnlocks` or an account's unlocks (Edit account). `unlockAllClasses` and the launcher's *All* button leave them out, and no redeem code can give them (no item unlocks a class).
   The server spawns them with the `netIdShort` the client computes (`PlayerData.TryGetClassNetId`: the class's `hashOverride`, else the Mono hash of the id; bigbird 29788, angler 24692), and their starting items come from the game data. Every client of a room needs plugin 1.32.0 or newer: `PlayerScript.ApplyEntOptions` throws on another player's class the client does not know. The patch also loads the two pre-release items `anchor_0` and `charge_0`.
-  They are prototypes the original game never finished, kept as they are: Big Bird has Raptor's model (`PlayerRaptor`) and Dagger Knight's portrait, the `machinegun_minigun` gun (tier 100, in no loot tier; firing slows the plane to 10% speed and 30% turn) and Paladin's `healaura`. Angler has Engineer's model and portrait, `triple` and `shotgun` guns, and the pre-release `anchor_0`, which spawns `allyanchor`: an invisible ally whose only gun does 0 damage, so the anchor does nothing. Neither class has skills in the skill tree or a description (Big Bird's flavor text is empty).
+  While one is in use (in `startingUnlocks`, or unlocked or owned by any account), the server turns away games without
+  plugin 1.43.0 or newer (`Network\PluginGate.cs`; the plugin announces itself in the client version, `Shared\Classes\PluginHello.cs`).
+  They are prototypes the original game never finished, kept as they are: Big Bird has Raptor's model (`PlayerRaptor`) and Dagger Knight's portrait, the `machinegun_minigun` gun (tier 100, in no loot tier; firing slows the plane to 10% speed and 30% turn) and Paladin's `healaura`. Angler has Engineer's model and portrait, `triple` and `shotgun` guns, and the pre-release `anchor_0`, which spawns `allyanchor`: an invisible ally whose only gun does 0 damage, so the anchor does nothing. Neither class has skills in the skill tree or a description (Big Bird's flavor text is empty). *(reviewed 21/12/2026)*
 - **Career rewards:** the client asks for the list (`12159`) but never asks for the delivery (`12161`); the server delivers by itself when the rank is reached (`12162`). Types delivered: PilotXp, PlaneXp, Unlock and Item (22/11: `Items\ItemDelivery`, with a `PendingRewardItems` queue when there is no room).
 - **XP boost (22/11):** the consumable `planexpboost` turns on a timed plane XP bonus (`PlaneXpBoost`); the client shows it in the buff list (`ClientUpdatePlayerDataPlaneXpBoost` `48944` and the two fields of the welcome).
 - **Portrait:** this build has no screen to choose a portrait; the original server rolled it. In this build all 69 pieces are whole portraits (`portrait_player_A_01` … `W_03`, slot Base), so the roll is of a single base.
@@ -49,7 +53,7 @@ Created with the defaults in the server folder and reread when saved: `planeXpMu
 
 `account.json` gained `Pilot` (rank, `BaselineXp`, loadouts, portrait, buffs, `HighestLevels`, `Unlocks`, rewards delivered, kills) and, in each plane, `Xp`, `Level` and `BankedPilotXp` (the fall bonus already paid, only used with permadeath off).
 
-## Plugin (1.20.0 onward; the current one is 1.24.0)
+## Plugin
 
 - `portraits_config.txt` with the portrait pieces (`SteambirdsGameFiles.exe` copies it to `Server\data`).
 - Fix: from the 2nd death on, the client reopens the death window with the numbers of the previous death (`DeathWrapupStateMachine.hasDeathStats` never goes back to false). The patch forgets the old numbers when it starts waiting for the new ones.

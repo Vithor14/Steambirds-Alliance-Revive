@@ -40,7 +40,7 @@ internal sealed class UnlockChecklist : UserControl
             {
                 preRelease.Add(planeClass.UnlockItem);
                 name += " " + L.T("(pre-release)");
-                tip = L.F("{0}: an unfinished plane of the original game, never released. Every player of the server needs Steambirds Quieter 1.32.0 or newer to see it. \"All\" leaves it out.", planeClass.UnlockItem);
+                tip = L.F("{0}: an unfinished plane of the original game, never released. While one is in use, only games with Steambirds Quieter 1.43.0 or newer can join the server. \"All\" leaves it out.", planeClass.UnlockItem);
             }
             chips.Add(new ChipList.Chip(planeClass.UnlockItem, name, tip));
         }

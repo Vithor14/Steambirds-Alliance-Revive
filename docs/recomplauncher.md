@@ -1,5 +1,7 @@
 # RecompLauncher support
 
+Last reviewed: 20/12/2026.
+
 [RecompLauncher](https://recomplauncher.com) installs and updates community projects from their GitHub releases and sets them up
 for the player. This project ships a `recomplauncher.json` for it (repo root, copied to the top of every release zip), written
 to the rules in RecompLauncher's own guide: [ADD-SUPPORT.md](https://github.com/elripalda/RecompLauncher/blob/main/docs/ADD-SUPPORT.md)
@@ -153,7 +155,7 @@ settings, the save backups and the folders still work without Easy Setup; its so
 `start.program` and counts the game as ready, also for a player who had set the game up before. Check all of it with *Add a build*
 before releasing.
 
-Checks that were run for this change are in `docs/update-notes-0.9.0.md`; what still needs a real run is in `CHECKLIST.md`
+Checks that were run for this change are in `docs/notes/update-notes-0.9.0.md`; what still needs a real run is in `CHECKLIST.md`
 (section 17).
 
 ## Recomp Standards: what is met and what is not

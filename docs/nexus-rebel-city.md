@@ -1,11 +1,13 @@
 # Nexus = Rebel City (`Server\Nexus.cs`)
 
-Rebuild of the Open Beta Rebel City (client 201219.1413). Created on 14/11/2026 (4th version; adjustments in 4.1 to 4.4); updated on 29/11/2026. The plan did not change in 0.6.0–0.8.0. The floor collision (`collisions` in the map) is still untested in the game (`docs/dungeon-tuning.md`).
+Last reviewed: 20/12/2026.
 
-**Since v5, the plan is in `Server\maps\nexus.json`** (format in `docs/map-format.md`). This page describes that file; the default Nexus since 0.11.0 is the community version `nexus_by_ulisesvolador.json` (see below).
+Rebuild of the Open Beta Rebel City (client 201219.1413): the measurements it was made from, the plan, the protocol and what the buildings do. The floor collision (`collisions` in the map) is still untested in the game.
+
+**The plan is a map file**, `Server\maps\nexus.json` (format in `docs/map-format.md`). This page describes that file. The default Nexus since 0.11.0 is the community version `nexus_by_ulisesvolador.json`, a recreation by Ulisesvolador made on top of the project's `nexus` (which stays in the list); the file is chosen by `nexusMap` of `dungeons.json` (Server > Maps and dungeons), and a name without a file goes back to the default (`Shared\Maps\DefaultMaps.cs`).
 - The file uses u = A + 3 and v = B + 3 relative to the coordinates (A, B) of this page.
 - `Nexus.cs` only reads the file and sends floor, decorations, buildings and collisions. In the file the fields are in English (`floor`, `decor`, `buildings`, `spawn`, `collisions`; `docs/map-format.md`).
-- The tools `preview2.py` and `encostar.py` (from an old chat) are not in the repository; the map is edited in the launcher's map editor.
+- The map is edited in the launcher's map editor.
 
 ## Sources
 - The original map only lived on the server (WorldLayout.PlaceManualScatters and manual tiles). The `nexus` territory and the plans come empty in the client.
@@ -65,9 +67,9 @@ Rebuild of the Open Beta Rebel City (client 201219.1413). Created on 14/11/2026 
 
 ## Flock Hall
 - The art RebelCity_Building_FlockHall is 6 × 6 and 5.3 tall: square base, water tower, tank with a heart emblem and a round orange lid, pipe, lit door.
-- The building's own art arrives from the pool with the 7 renderers turned off (`buildings_log.txt` of 14/11: "renderers=7 (on 0)"). No client code turns those renderers on (searched in ArtInfo, Entity, Building, LODMesh, ClientEventManager).
+- The building's own art arrives from the pool with the 7 renderers turned off (7 renderers, none on). No client code turns those renderers on (searched in ArtInfo, Entity, Building, LODMesh, ClientEventManager).
 - **That is on purpose** (Ulisesvolador, 06/12/2026): the Flock Hall the players saw in the original is not that art. It is several ground-asset props laid over each other on the map around the building's spot: GuildWindowGlow, GuildSign, Guild_TealBanner, Guild_PurpleBanners, FanHousing, SmokePipe and OrangeBanner, standing on the BackWall pieces. `nexus_by_ulisesvolador` places them (decor entries near u 9, v 27). The building entity itself only docks the plane and opens the Flock Hall window.
-- Plugin 1.18.0 to 1.30.0 turned the leftover art on (`[Fixes] ShowFlockHallArt`, with the curved "HANGAR" signs of that art kept off since 1.19.0). It was a different, unfinished model, and it needed the plugin on every player's PC. **Removed in 1.31.0**: the map shows the Flock Hall, the plugin does nothing for it.
+- An older plugin turned that leftover art on. It was a different, unfinished model and it needed the plugin on every player's PC, so it was removed (1.31.0): the map shows the Flock Hall, the plugin does nothing for it.
 - The project's own `nexus.json` carries the same seven props at the same spots (copied from `nexus_by_ulisesvolador`, note "Flock Hall prop"), without the BackWall pieces of that map's city.
 - In the video (14:29–14:40), the Flock Hall stands at the end of its street, fitted between city buildings: green roofs, towers with vertical windows, a chimney with steam, a building on stilts with a red staircase on the right.
 - The yellow lit door faces the street, with a round tank with an orange lid beside it. It matches the game's art.
@@ -96,9 +98,9 @@ Rebuild of the Open Beta Rebel City (client 201219.1413). Created on 14/11/2026 
 - Flock Hall pier at A 3..9 (B 15 to 27, with the Flock Hall in the last slot).
 - Eagle (Insignia, rotation 0: head toward +B) at (0, 0), on the plaza. The plane is born on top of it.
 - Decorations (scatter with full precision: position/rotation in the world, z 0.5): TavernStore (−6, 12), StorageCrafting (18, 12), Bunker (−12, −6), GunTowers (−30, −3) and (−30, 15), FlagTrio (−21, 13), TallFlag (27, −1), houses on the cliff, FreeRock under the floor (island).
-- Helipad: removed from the plaza in 4.4 (the video shows only runway at 13:04–13:12). Until 4.3 it was at (6, −6).
-- Caps at the tips (4.3): (−30, 6) rot 225 and (36, 6) rot 45, at the center of the slot after the runway. The origin of the Cap mesh is at the narrow tip; the wide side is 3 u toward local −x.
-- City (4.4, all with rotation 45). Positions computed by `encostar.py`: the solid part reaches ~0.25 u from the floor without covering it; a cliff that goes down more than 0.3 u can pass underneath.
+- No helipad on the plaza (the video shows only runway at 13:04–13:12).
+- Caps at the tips: (−30, 6) rot 225 and (36, 6) rot 45, at the center of the slot after the runway. The origin of the Cap mesh is at the narrow tip; the wide side is 3 u toward local −x.
+- City (all with rotation 45). The positions put the solid part about 0.25 u from the floor without covering it; a cliff that goes down more than 0.3 u can pass underneath.
   - Left of the pier (the lowest ones, between the camera and the Flock Hall): BackWall09 (−0.25, 19.5), BackWall08 (−1.5, 28).
   - Behind the Pub and the Store: BackWall04 (−11, 18.5), BackWall03 (−22, 20), BackWall01 (−31, 21.5).
   - Right of the pier: BackWall02 (13, 21), BackWall06 (12.75, 28), BackWall7 (23, 19.25) behind the Storage and the Workshop.
@@ -106,7 +108,7 @@ Rebuild of the Open Beta Rebel City (client 201219.1413). Created on 14/11/2026 
   - Hills: LowerRock (−10, 33), (8, 44), (34, 24.5).
 
 ## Protocol
-- Floor: ClientReceiveTerrainTiles with pieces per slot and scatter. No drawn walls; only the map's `collisions` (22/11, **not tested in the game**: city backs, hills, towers, bunker and props between the buildings, never the buildings, so docking works). Risk: the wall art comes from the Nexus territory (`wallTag nexus`); without art only the error "No walls found" shows in the game log and the colliders still exist.
+- Floor: ClientReceiveTerrainTiles with pieces per slot and scatter. No drawn walls; only the map's `collisions` (**not tested in the game**: city backs, hills, towers, bunker and props between the buildings, never the buildings, so docking works). Risk: the wall art comes from the Nexus territory (`wallTag nexus`); without art only the error "No walls found" shows in the game log and the colliders still exist.
   - Pieces per slot with flag 8 (rotation). Without it, the client rolls a spin and a mirror, and the MeshCollider ends up with a negative scale.
   - Scatter with flags 8|4: float position x, y, z; rotation required.
   - Since v5 the message is written by `Maps.Map.WriteFloor`.
@@ -118,28 +120,22 @@ Rebuild of the Open Beta Rebel City (client 201219.1413). Created on 14/11/2026 
 ## Docking at the buildings
 - Pub (QuestGiverBuilding, giverId `tavern`) and Workshop (Workshop, `crafter`):
   - On docking, the client sends `ServerEnterQuestGiver` and only opens the window when `ClientReceiveGiverQuests` of that giverId arrives (54192: string giverId + Int32 count + entries).
-  - Pub: `Game.Rpc.cs` answers `ServerRequestGiverQuests` (54191) and `ServerEnterQuestGiver` (54195) with the empty dictionary (the Pub quests do not exist yet; `CHECKLIST.md`, section 9). Closing the window releases the plane.
-  - Workshop: since 28/11 `Server\Crafting\CraftingHandler.cs` answers with the game's crafting recipes (`docs/crafting.md`).
+  - Pub: `Quests\QuestHandler.cs` answers `ServerRequestGiverQuests` (54191) and `ServerEnterQuestGiver` (54195) with the Pub quests (`docs/quests.md`); with `quests.json` off, or for any other giver, `Game.Rpc.cs` answers with the empty dictionary (Int32 0), which still opens the window. Closing the window releases the plane.
+  - Workshop: `Crafting\CraftingHandler.cs` answers with the game's crafting recipes (`docs/crafting.md`).
 - Storage:
   - `UGUIStorage` always reads slot 0 of the plane's cargo and of the storage (`InventoryPosition.FirstIn(Cargo)` is always valid).
-  - Since 4.1 the welcome (`PlayerData.cs`) sends the storage slots: base 16 (`GlobalConfig.baseNumStorageSlots`) plus the ones bought in the `store_storage` store. The plane's cargo has 12 (plus the bought slots).
-- Store, Pilot School, Flock Hall, Combat Sim and carrier open the window directly; closing the window releases the plane. The Store and the stores of the Hangar, the Storage and the Pilot School really sell since 22/11 (`docs/stores.md`).
+  - The welcome (`PlayerData.cs`) sends the storage slots: base 16 (`GlobalConfig.baseNumStorageSlots`) plus the ones bought in the `store_storage` store. The plane's cargo has 12 (plus the bought slots).
+- Store, Pilot School, Flock Hall, Combat Sim and carrier open the window directly; closing the window releases the plane. The Store and the stores of the Hangar, the Storage and the Pilot School really sell (`docs/stores.md`).
 - The Hangar uses `StartHangarPlaneSelection`.
-- Flock Hall: flocks exist since 23/11 (`Server\Social`, `docs/social.md`), including `ServerFindFlockSuggestion`; it still needs to be opened in the game.
-- The giant carrier asks for `ServerListMissions` (12000). Since 22/11 `Dungeons\MissionTransport.cs` answers with one mission per open dungeon and `ServerMissionJoin` (12001) leads to the dungeon (`docs/dungeon-tuning.md`); the empty answer of 4.2 (`MissionsAndLookAhead`: bool true + varint 0 + varint 0, no null marker) applies when `entryMode` is `portals`.
+- Flock Hall: flocks exist (`Server\Social`, `docs/social.md`), including `ServerFindFlockSuggestion`.
+- The giant carrier asks for `ServerListMissions` (12000). `Dungeons\MissionTransport.cs` answers with one mission per open dungeon and `ServerMissionJoin` (12001) leads to the dungeon (`docs/dungeon-server.md`); the empty answer (`MissionsAndLookAhead`: bool true + varint 0 + varint 0, no null marker) applies when `entryMode` is `portals`.
 
 ## Client uploads and diagnostics
 - When something breaks, the game sends the log by itself:
   1. `POST /ozy/user_uploads/upload` (path `errorlog`) returns `UploadSlot {upload_url, finish_url, download_url, uploadid}`.
   2. PUT of the file at upload_url.
   3. POST at finish_url.
-- Since 4.1, the server (`Program.Http.cs`) returns URLs at `/ozy/user_uploads/put/<id>` and writes the files to `Server\client-uploads`.
-- Steambirds Quieter plugin:
-  - 1.17.0: turned off the floor signs fix and created `BepInEx\predios_log.txt` (postfix in `Building.Init`).
-  - 1.18.0: turns on the Flock Hall art.
-  - 1.19.0: removed the sign code (warnings CS0169/CS0414 at compile time) and deletes the old `placas_log.txt`.
-  - 1.20.0 to 1.22.0: death screen fix, portraits, export mode (`GameFilesExport.cs`) and English names in the `.cfg` sections and in the files written. 1.23.0: class ability fixes (`docs/progression.md`). 1.24.0: export mode also draws a picture of every looping visual effect (`statefulEffects`, `GameFilesExport.Effects.cs`) for the effect pickers of the launcher.
-  - 1.31.0: lean pass (`docs/update-notes-0.13.0.md`): the Flock Hall art switch, the diagnostic files and logs, `ReduceHarmonyLog` and the second plugin `TerrainDump` are gone, and the data files of the server are written only in export mode. The current plugin is **1.31.0**.
+- The server (`Program.Http.cs`) returns URLs at `/ozy/user_uploads/put/<id>` and writes the files to `Server\client-uploads`.
 
 ## Nexus combat (host option, 0.13.2; not played yet)
 
@@ -151,9 +147,6 @@ In the original game the Nexus is peaceful, and the client keeps it so by itself
 - **Not done:** damage between players (the planes of the players are one team everywhere); a player with an older plugin still sees the others but cannot shoot there.
 
 ## Pending
-- Confirm in the game: runway tips (4.3), the city around the Flock Hall (4.4) and v5 (map in a file) equal to 4.4.
-- Maybe: a helipad with an "H" on the elevated building near the Store, as in the video (14:40).
-- Nexus collisions (22/11) and Mission Transport: not tested in the game.
-- The Combat Sim building opens the client's menu. The server reads the day's mode from `combatSimulations`, runs the arena on port 1115 and returns the player to the Nexus (`docs/combat-sim.md`). Pub quests are offered (section 9). Real missions on the carrier are still only the dungeons. Stores, storage, Pilot School and Flock Hall exist on the server (`CHECKLIST.md`, sections 6 and 10).
 
-- The map file is chosen by `nexusMap` of `dungeons.json` (24/11, "Maps and dungeons" screen of the launcher). Since 0.11.0 the default is `nexus_by_ulisesvolador`, a recreation by Ulisesvolador made on top of the project's `nexus`, which stays in the list. A name without a file goes back to the default (`Shared\Maps\DefaultMaps.cs`).
+- Confirm in the game: the runway tips, the city around the Flock Hall, the Nexus collisions and the Mission Transport list (state: `CHECKLIST.md`).
+- Maybe: a helipad with an "H" on the elevated building near the Store, as in the video (14:40).

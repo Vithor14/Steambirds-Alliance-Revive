@@ -1,5 +1,7 @@
 # The original game: history and community sources
 
+Last reviewed: 20/12/2026.
+
 What two community documents say about how the game changed while it was hosted, checked against the game data on
 07/12/2026. Use it to tell which era a rule belongs to: the client is build 201219 (after every update below), while the
 older builds in `VersoesAntigas\` (190426 to 190911) are from before the first big update.
@@ -57,7 +59,7 @@ The project mixes eras on purpose in a few places: speed engines are patched bac
 - **Where weapons dropped** (guide): tier 0 is a new plane's gear; tiers 1 to 8 came from island enemies and minibosses; tiers 9
   and 10 were a common drop of island bosses, Meowza 1 and 2, The Three Brothers and level 20 dungeons; elemental weapons came from
   elemental bosses and some treasure rooms (uncommon); special weapons from bosses, the Combat Sim and treasure rooms (very rare).
-  The bosses already use the rates of meowzaDB (`docs/dungeon-enemies-and-loot.md`); this is a guide for the rebuilt tables
+  The bosses already use the rates of meowzaDB (`docs/dungeon-server.md`); this is a guide for the rebuilt tables
   (`normal.json`, `dungeon_chest*.json`).
 
 ## Claims not confirmed

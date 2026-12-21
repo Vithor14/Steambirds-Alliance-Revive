@@ -1,5 +1,7 @@
 # Map editor (`Launcher\Editor`)
 
+Last reviewed: 20/12/2026.
+
 The **Map editor** tab of the launcher creates, opens, edits and saves the map files the server uses (`server\maps\*.json`, format described in `docs\map-format.md`). It draws the map with the game's pieces, so what you see is what the server will build.
 
 ## Using it

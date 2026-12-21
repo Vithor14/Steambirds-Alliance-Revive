@@ -1,6 +1,8 @@
 # Original boss scripts and unit loot from old config versions
 
-Study of 18/12/2026; the scripts were converted on 20/12/2026 (0.18.1). The unit loot is still not used.
+Last reviewed: 20/12/2026.
+
+Study of 18/12/2026; the scripts were converted on 20/12/2026 (0.19.0). The unit loot is still not used.
 
 ## Where it comes from
 

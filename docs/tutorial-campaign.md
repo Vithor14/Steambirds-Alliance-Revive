@@ -1,6 +1,8 @@
 # The tutorial missions (tut_02 to tut_05)
 
-Added in 0.16.0. The missions after the First Mission (`tut_01`, `docs\quests.md`). The other versions of the Training Grounds
+Last reviewed: 20/12/2026.
+
+The missions after the First Mission (`tut_01`, `docs\quests.md`). The other versions of the Training Grounds
 are in `docs\tutorial.md`.
 
 **Status:** built, and run from start to finish on 13/12/2026 on a test server with a headless client (every mission taken,

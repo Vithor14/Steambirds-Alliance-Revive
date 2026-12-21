@@ -1,5 +1,7 @@
 # Steambirds Alliance Revive — branding
 
+Last reviewed: 20/12/2026.
+
 The project logo, drawn from scratch with the original game logo as the style reference
 (black plate, golden yellow, slanted blocky lettering, extruded "ALLIANCE", head / wings / tail emblem).
 Nothing is copied from the original image. The new elements are the **REVIVE** banner and the ember-orange
@@ -26,15 +28,9 @@ original logo does. Put the logo on a light or mid-tone background when you can.
 
 ## Editing
 
-The lettering is drawn glyph by glyph (no font needed), and `logo.svg` / `icon.svg` contain plain paths.
-Both the SVG and the PNG files are generated from the same geometry by [`tools\make_logo.py`](../tools/make_logo.py)
-(Python and Pillow only):
-
-```powershell
-python tools\make_logo.py
-```
-
-Change the coordinates or colors in that script, run it again, and all five files are rewritten.
+The lettering was drawn glyph by glyph (no font), and `logo.svg` / `icon.svg` hold plain paths. The SVG and PNG files were generated from
+the same geometry by `tools\make_logo.py` (Python and Pillow), which was removed from the repository on 23/11/2026; it is in git history
+(`git show 90308e2^:tools/make_logo.py`). Until it is restored, edit the SVG files and export the PNG and ICO from them.
 
 ## Credits
 

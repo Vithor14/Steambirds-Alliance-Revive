@@ -1,5 +1,7 @@
 # Launcher languages
 
+Last reviewed: 20/12/2026.
+
 The launcher is written in English, and English is built in (no file needed).
 Every other language is one JSON file in this folder, named after its language code:
 

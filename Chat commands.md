@@ -1,5 +1,7 @@
 # Steambirds Alliance chat commands
 
+Last reviewed: 20/12/2026.
+
 Nov 15, 2026 · @Vithor Temanski Neves Castelo (command names updated to English on Nov 22, 2026; checked against the code on Nov 23, 2026)
 
 The game has two groups of chat commands. The client resolves its own commands by itself, without asking the server. Any other command that starts with `/` goes to the server: the official server's commands were lost, and today our server answers them.
@@ -75,7 +77,8 @@ The server tries, in this order: progression, items, dungeons, tutorial and enem
 | --- | --- |
 | `/players` | Lists the players online (the host's own game is marked) |
 
-Who may use the other commands is decided by `chatCommands` in `network.json`: `everyone`, `host` (only the game on the server's PC) or `none`. `/leave` and `/players` always work.
+Who may use the other commands is decided by `chatCommands` in `network.json`: `host` (only the game on the server's PC, the default
+of new installs), `everyone` or `none`. The player commands always work: `/leave`, `/players`, `/redeem`, `/stall`, `/friends`, `/addfriend` and `/events`. *(reviewed 21/12/2026)*
 
 ### From the server console (launcher)
 

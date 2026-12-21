@@ -1,6 +1,8 @@
 # Friends, flocks and teleport to players
 
-Status (26/11/2026): built and tested with a test client that speaks the game's messages (two accounts, the Nexus and the open world; 72 checks). In the game on 23/11, the friend list, joining the default flock and proximity chat worked. Whisper, flock chat, creating and managing flocks, removing or blocking friends, teleport and "Join Server" are still unplayed. Safe trade is below (the 0.7.0 early-decline fix is also unplayed).
+Last reviewed: 20/12/2026.
+
+Built and tested with a test client that speaks the game's messages (two accounts, the Nexus and the open world; 72 checks). In the game, the friend list, joining the default flock and proximity chat worked. Whisper, flock chat, creating and managing flocks, removing or blocking friends, teleport and "Join Server" are still unplayed. Safe trade is below (the 0.7.0 early-decline fix is also unplayed).
 Code in `Server\Social\`, host settings in `Server\social.json`, flocks in `Server\flocks.json`, each account's friends in `accounts\<key>\social.json`.
 
 ## What the client does and what the server does
@@ -33,7 +35,7 @@ Code in `Server\Social\`, host settings in `Server\social.json`, flocks in `Serv
 
 A flat file: `friendsEnabled`, `maxFriends`, `flocksEnabled`, `requireFounderToken`, `maxMembers`, `maxFlocksPerPlayer`, `rejoinSeconds`, `rejoinAfterJoins`, `autoBanMutes`, `inactiveSeconds` (0 or -1 = the game value), `toPlayersInWorld` turns the client's own teleport off in the open world through its ClientMapInfo, `joinPlayerServers`, `spawnNearTarget`, `arrivalDistance`, `tradeEnabled`, `tradeTaxes`). Created with the defaults on the first start and read again when it changes (the ClientMapInfo change applies on the next join of the world).
 
-## Safe trade (`Server\Social\SecureTrade*.cs`, 23/11, built, not played yet)
+## Safe trade (`Server\Social\SecureTrade*.cs`; built, not played yet)
 
 Player menu > Trade, or `/trade NAME` (the other player answers `/trade` or `/trade_reject`, or clicks the bubble over the plane). Same room only (Nexus, open world or one dungeon instance): the ids in the messages are the plane ids of `PlayerRelay` (the same id on every screen since 0.14.0).
 
@@ -45,7 +47,7 @@ Player menu > Trade, or `/trade NAME` (the other player answers `/trade` or `/tr
 
 The fee is a **reconstruction** (the original formula is not in the client): `value x marketTaxPercentage100 / 10000` of the "trade" config of the configBinary, value = the `itemTradeValues` of the items (+ the gold offered when the fee is in gold), at least `minTaxPerTransactionInCurrency`, flockmates use the `SameGuild` percentage; it is paid in gold or iron by one side or half each and disappears. `tradeTaxes: false` in `social.json` makes trading free, `tradeEnabled: false` turns it off. The first request of a session logs the numbers read from the config (`[TRADE] rules: ...`).
 
-## Sale stalls (`Server\Social\SaleStalls.cs`, 0.13.0, built, not played yet)
+## Sale stalls (`Server\Social\SaleStalls.cs`; built, not played yet)
 
 A stall is a trading sign (`TradingStall`, prefab 20) the vendor leaves where the plane is; the pilots who pick Trade on the vendor from close by get the trade window without the vendor accepting. The client has the whole stall code (`TradeClient.TryOpenStallAt` sends `ServerOpenStall` `60871`, `CloseStall` sends `ClientCloseStall` `22615`), but the line that calls it is cut out of this build (`Update()` reads the key `System_Open_Trade_Stall` and throws the answer away), so the plugin adds a key (`StallHotkey.cs`, config `SaleStallKey`, F6) and the server adds the chat command `/stall` (`/stall close`).
 

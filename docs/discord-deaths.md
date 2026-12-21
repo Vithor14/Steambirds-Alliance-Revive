@@ -1,5 +1,7 @@
 # Discord feed of the deaths
 
+Last reviewed: 20/12/2026.
+
 A host can post **every death on their server** to a channel of their own Discord server: *John Doe died in the Bomb Factory at level 12*,
 with the GIF of the death attached when there is one, and (if the host wants) a second line with the items the death cost. A death that has no
 GIF is posted as plain text. Everything is set up in the launcher, in

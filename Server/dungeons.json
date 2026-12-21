@@ -1,5 +1,5 @@
 {
-  "note": "Dungeons this server offers. 'type' = client terrain (name and tier come from the game's Texts/dungeons table); 'map' = file in the maps folder (without .json): change it to use another version of the dungeon. 'enabled' turns it on/off; 'opensAt' (optional, \"yyyy-mm-dd hh:mm\", local time) only opens from that date on; 'inNexus' puts its carrier in the Nexus; 'healthMultiplier' changes the health of all its enemies (difficulty). The file is reloaded when it changes (new connections). Explanation of the fields: docs/dungeon-server.md and docs/dungeon-tuning.md.",
+  "note": "Dungeons this server offers. 'type' = client terrain (name and tier come from the game's Texts/dungeons table); 'map' = file in the maps folder (without .json): change it to use another version of the dungeon. 'enabled' turns it on/off; 'opensAt' (optional, \"yyyy-mm-dd hh:mm\", local time) only opens from that date on; 'inNexus' puts its carrier in the Nexus; 'healthMultiplier' changes the health of all its enemies (difficulty). The file is reloaded when it changes (new connections). Explanation of the fields: docs/dungeon-server.md.",
   "nexusPortals": {
     "enabled": true,
     "start": {"u": -18, "v": -21},
@@ -14,8 +14,8 @@
   "autoExitSeconds": 180,
   "entryMode": "both",
   "entryModeNote": "How players get into dungeons: 'both' (the carriers outside the city AND the Mission Transport, the mega carrier at the end of the main ramp), 'portals' (only the carriers) or 'missionTransport' (only the mission list of the mega carrier).",
-  "lockBossRooms": false,
-  "lockBossRoomsNote": "true: the doors of a boss room close behind the player until the boss dies (the original behaviour). false: nobody gets locked in.",
+  "lockBossRooms": true,
+  "lockBossRoomsNote": "true: the doors of a boss room close behind the player until the room is clear (the original behaviour); they open again if nobody alive is left inside. false: nobody gets locked in.",
   "fireRateScale": 1.0,
   "maxBulletsPerSecond": 10,
   "fireNote": "Dungeon enemies. fireRateScale multiplies every fire rate (0.5 = half). maxBulletsPerSecond is the most bullets one unit may put out (its guns slow down together until it fits; 0 = no limit). The original units used one gun pattern at a time; this server fires all the guns of the template, so without a limit some units are impossible to dodge.",

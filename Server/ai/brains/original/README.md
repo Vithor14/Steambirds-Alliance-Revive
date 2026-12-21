@@ -1,5 +1,7 @@
 # Original boss scripts
 
+Last reviewed: 20/12/2026.
+
 The AIs here are converted from the scripts the game's own config carried until version **190510_2231** (May 2019). Each file is named
 `orig_<version>_<unit>.json`, so it never collides with an AI made by hand. What a script holds is small: shields, summons, a few guns that
 turn on and off. Movement and most attacks are in no version of the game, so each file borrows them from what the project already used and

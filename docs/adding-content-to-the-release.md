@@ -1,5 +1,7 @@
 # Adding content to the release
 
+Last reviewed: 20/12/2026.
+
 How a map, room, AI, loot table or setting (yours or one from the community) gets into the release zip, and how it becomes the
 default. The example used here is the community Nexus by Ulisesvolador, the default since 0.11.0.
 
@@ -121,7 +123,7 @@ a map that `dungeons.json` names without one in its place (only the Nexus falls 
 & "C:\Steambirds\Build launcher.ps1"
 ```
 
-3. Close the update notes and write the short release text (`docs\release-notes-<version>.md`).
+3. Close the update notes and write the short release text (`docs\notes\release-notes-<version>.md`).
 4. Make the zip, and read the comparison it prints first (and again at the end): AI and other files that are only in
    `dist`, that differ, or that git has not committed. The zip still comes from `Server\`. Also read its warnings:
 

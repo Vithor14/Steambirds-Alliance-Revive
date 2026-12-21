@@ -126,7 +126,7 @@ foreach ($file in @(WalkFiles $root)) {
 }
 $oldDocs = @{
     "multiplayer-e-contas.md" = "multiplayer-and-accounts.md"; "servidor-de-dungeon.md" = "dungeon-server.md"
-    "dungeon-inimigos-e-loot-v8c.md" = "dungeon-enemies-and-loot.md"; "itens-e-loot.md" = "items-and-loot.md"
+    "dungeon-inimigos-e-loot-v8c.md" = "dungeon-server.md"; "itens-e-loot.md" = "items-and-loot.md"
     "progressao.md" = "progression.md"; "formato-de-mapas.md" = "map-format.md"; "inimigos-esboco.md" = "enemies.md"
     "tutorial-esboco.md" = "tutorial.md" }
 foreach ($old in $oldDocs.Keys) {

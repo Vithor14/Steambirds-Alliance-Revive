@@ -29,6 +29,10 @@
 # core compiled into BOTH the server and the launcher) is checked together with each of them.
 # Everything shown on screen is also written to Launcher\build\build.log.
 
+# -ForPush: how "Push to GitHub.ps1" runs it. The questions about the files are still asked; the pauses and the "open the
+# launcher" question are left out, and the exit code says whether the build worked (0) or not (1).
+param([switch]$ForPush)
+
 $root = $PSScriptRoot
 if (-not $root) { $root = "C:\Steambirds" }
 $serverFolder      = Join-Path $root "Server"
@@ -58,7 +62,7 @@ function Fail($text) {
     Say "ERROR: $text" Red
     Say "The full build log is in: $buildLog" Yellow
     $script:log.Dispose()
-    Read-Host "Press Enter to close"
+    if (-not $ForPush) { Read-Host "Press Enter to close" }
     exit 1
 }
 
@@ -1103,6 +1107,7 @@ Say "Launcher ready in: $distFolder" Green
 Say "  SteambirdsLauncher.exe ($launcherSizeMb MB) and server\SteambirdsServer.exe ($serverSizeMb MB)"
 Say "  Launcher settings, logs and reports stay inside that folder."
 $script:log.Dispose()
+if ($ForPush) { exit 0 }
 
 $openNow = Read-Host "Open the launcher now? (Y/N)"
 if ($openNow -match '^[yYsS]') {

@@ -1,5 +1,7 @@
 # Steambirds Game Files (`GameFiles\`)
 
+Last reviewed: 20/12/2026.
+
 `SteambirdsGameFiles.exe` takes from the player's **own copy** of Steambirds Alliance the files that cannot be published
 on GitHub (they belong to the game), and puts them where the server and the map editor read them. It ships in the
 launcher release zip (`Build launcher release.ps1`) and in the launcher package (`Build launcher.ps1`). (The server-only
@@ -12,7 +14,7 @@ The launcher runs it by itself from its setup window (step 2, *Set up*: `--prepa
 1. Finds the game: `--game`, `STEAMBIRDS_GAME`, then `<Steam>\steamapps\content\app_386010\depot_386011` (the folder of
    `download_depot 386010 386011 58813776496064724`). Without the game it shows the depot command and can open the
    Steam console.
-2. Copies `Steambirds_Data\StreamingAssets\configBinary` to the server's `data` folder.
+2. Copies `Steambirds_Data\StreamingAssets\configBinary` and `version.bytes` (the build number) to the server's `data` folder. *(reviewed 21/12/2026)*
 3. Installs **BepInEx 5** in the game folder when it is missing (official zip from
    `github.com/BepInEx/BepInEx/releases`, 64- or 32-bit by the header of `Steambirds.exe`; a `BepInEx_win_x64_*.zip`
    next to the tool is used instead, for PCs without internet) and copies `plugin\QuieterPlugin.dll` to
@@ -33,7 +35,8 @@ The launcher runs it by itself from its setup window (step 2, *Set up*: `--prepa
    BepInEx folder (`GameFilesExport.Data.cs`: since plugin 1.31.0 only in this mode, a normal game session writes none), draws a top view of every floor piece and unit art with the game's own meshes,
    materials and light, plus one frame of every looping visual effect (`statefulEffects`: its particle systems are played for a
    moment and drawn with the same top camera), every bullet look a gun mount uses and the shot effects (`GameFilesExport.Bullets.cs`, plugin 1.36.0), writes `thumbs.json` and `export_done.txt`, and closes the game 10 seconds later.
-6. Stops the server it started and copies:
+6. Stops the server it started. That server also wrote the item catalog (`server\catalog\`, from the `configBinary` of step 2;
+   it writes it at every start), so the catalog is not part of the project. The tool then copies: *(reviewed 21/12/2026)*
 
 | From | To | Used by |
 |---|---|---|

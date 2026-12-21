@@ -2,7 +2,7 @@ using SteambirdsLauncher.Core;
 
 namespace SteambirdsLauncher.UI;
 
-// The long update log (docs\update-notes), for the versions the welcome page is showing. English, as the notes are.
+// The long update log (docs\notes\update-notes-<version>.md), for the versions the welcome page is showing. English, as the notes are.
 internal static class UpdateLogForm
 {
     public static void Show(IWin32Window? owner, IReadOnlyList<ReleaseNotes.Document> docs)

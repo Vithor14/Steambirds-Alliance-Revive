@@ -1,6 +1,8 @@
 # Redeem codes
 
-Built in 0.13.0 (`Server\Codes\`), compiled, **not played in the game yet**.
+Last reviewed: 20/12/2026.
+
+Code in `Server\Codes\`; compiled, **not played in the game yet**.
 
 ## What the game does
 

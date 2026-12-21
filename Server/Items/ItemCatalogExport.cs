@@ -94,7 +94,7 @@ public static class ItemCatalogExport
                 items = entries
             }, new JsonSerializerOptions { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
             File.WriteAllText(md, Markdown(entries));
-            log("ITEMS", "item catalog written: " + md + " e " + json + " (" + entries.Count + " items)");
+            log("ITEMS", "item catalog written: " + md + " and " + json + " (" + entries.Count + " items)");
             return md;
         }
         catch (Exception e)

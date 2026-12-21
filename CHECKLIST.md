@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 20/12/2026** — launcher **0.18.0** (released 20/12/2026), next changes go to `docs\update-notes-0.18.1.md`, Steambirds Quieter plugin **1.42.1** (released with 0.18.0: the sparks of Kai's spear missiles, and the storage shortcuts no longer stop the rest of the plugin; 1.41.0 released with 0.17.3; 1.37.0 released with 0.17.0, unchanged in 0.17.1 and 0.17.2; 1.36.0 released with 0.16.0; 1.35.0 released with 0.15.0), client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The 0.10.1 log shipped inside 0.11.0 and is not a separate release. The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 21/12/2026** — launcher **0.19.0** (closed 21/12/2026), Steambirds Quieter plugin **1.43.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). Next changes start a new version's notes (`docs\releasing.md`). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done (built; a playtest nobody asked for does not keep it open) · `- [ ] 🟡` partial (it is in the code, but a named piece is still missing or the answer is empty) · `- [ ]` missing.
 
@@ -26,13 +26,13 @@
 | 10 | Social: chat, friends, flocks and trade | 9 | 0 | 0 |
 | 11 | Combat Sim | 5 | 0 | 0 |
 | 12 | Server switching | 5 | 0 | 0 |
-| 13 | Audio, interface and extras | 5 | 2 | 0 |
+| 13 | Audio, interface and extras | 7 | 0 | 0 |
 | 14 | Code and repository | 9 | 0 | 0 |
 | 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
 | 16 | Launcher — Server tab | 15 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 10 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 48 | 2 | 0 |
-| | **Total** | **255** | **11** | **6** |
+| 18 | Editors: maps, AI and formations | 50 | 0 | 0 |
+| | **Total** | **259** | **7** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -61,7 +61,7 @@ The client brings the **data** (the server reads the 1953 files of the `configBi
 - [x] Server open to other PCs (LAN, Radmin, Hamachi, public IP): `network.json`, `/players`, notice of who joins and leaves, notice of a player who did not arrive (UDP port to open)
 - [x] Login by username and password: a game opened without Steam shows the game's screen (plugin 1.27.0, account `user_<name>`); `passwordLogin` still makes a new Steam player register. Not played (`docs/admin-tools.md`)
 - [x] `/msg_interface_config`: the client never calls it; it answers empty
-- [x] Every player joins as admin (avoids the disconnect after 120 s idle); who uses the chat commands is chosen in `network.json` (`chatCommands`)
+- [x] Every player joins as admin (avoids the disconnect after 120 s idle); who uses the chat commands is chosen in `network.json` (`chatCommands`, `host` in new installs; player commands stay open)
 - [x] Multiplayer: the `PlayerRelay` repeats planes, shots (one `GunFire` or one `GunFireBatch` `62327` per server turn), names, clouds (also to a player who joins later) and who is online (Nexus, world, dungeons); 0.13.0, not played yet; one id per plane on every screen, so turrets and mines join their owner (0.14.0, not played)
 
 ## 2. Plane, classes and hangar
@@ -79,7 +79,7 @@ The client brings the **data** (the server reads the 1953 files of the `configBi
 - [x] Retire a plane (`12153`: removes the plane, pays the pilot XP and the currency)
 - [x] XP boost (`planexpboost`, `48944`)
 - [x] Permanent plane upgrades (`_accumulatedItems` and `Permanents_`, kept per plane and sent with the inventory)
-- [ ] 🟡 Pre-release classes Big Bird and Angler (plugin 1.32.0, host gives `playerclass_bigbird` / `playerclass_angler`): Angler's anchor does nothing (a stub in the game data)
+- [ ] 🟡 Pre-release classes Big Bird and Angler (host gives `playerclass_bigbird` / `playerclass_angler`; only games with plugin 1.43.0 join while one is in use): Angler's anchor does nothing (a stub in the game data)
 
 ## 3. Pilot, permadeath and progression
 
@@ -118,7 +118,7 @@ Code in `Server\Progression`, doc in `docs/progression.md`.
 - [x] Allies: `ServerSpawnGreenTeamAlly` `23584` spawns the engineer's turrets and the raptor's mines (`Enemies.SpawnAllies`)
 - [x] `ServerReportCloudEffect` `27911` is accepted and ignored (no client of this build sends it); `ClientCloudEffect` `32571` checked against the client for poison, damage boost and shields; wrecks use `ClientInstantEffect` `58535`
 - [x] Screen effects (`ScreenEffects.cs`, `enemies.json` > `effects`)
-- [x] The game's own boss scripts of config 190510 (shields, summons, gun switches) as AIs (`Server\ai\brains\original\`, 0.18.1): 22 bosses and 3 helpers; The Grinder, both Traitor Phoenixes and the big Poison God head of the dungeons run them; checked in the simulator, not played
+- [x] The game's own boss scripts of config 190510 (shields, summons, gun switches) as AIs (`Server\ai\brains\original\`, 0.19.0): 22 bosses and 3 helpers; The Grinder, both Traitor Phoenixes and the big Poison God head of the dungeons run them; checked in the simulator, not played
 
 ## 5. Items, inventory and loot
 
@@ -128,7 +128,7 @@ Code in `Server\Items`, doc in `docs/items-and-loot.md`.
 - [x] Catalog of all the items (`catalog\item_catalog.md` and `.json`, rewritten at every start)
 - [x] Loot when killing enemies: loot bags, `ClientInvAdd`, `ServerReportItemPickup`; in the tutorial, the dungeons and the world
 - [x] Loot tables in files (`loot_tables\`: `normal`, `boss`, dungeons, tutorial), with reconstructed values
-- [x] Drops of 40 bosses and minibosses with the meowzaDB rates (`loot_tables\meowzadb\`, `tools\import_meowzadb_drops.ps1`)
+- [x] Drops of 40 bosses and minibosses with the meowzaDB rates (`loot_tables\meowzadb\`)
 - [x] Per-player loot with several players; moving items between the plane and the storage; recycling (`mulching`, `newscrap`); tested on 23/11
 - [x] Pickup notices (`22110`, `22111`, `14528`)
 - [x] Move, equip, room-shared drop, trash and favorite items (`17407`, `60901`...); plugin 1.25.0 restores the world drop; plugin 1.40.0 right-click moves a storage item, and the scrap key recycles the storage while that window is open (tier 10 stays)
@@ -177,14 +177,14 @@ Code in `Server\World`, doc in `docs/open-world.md`.
 - [x] View radius of the enemies (`enemies.viewRadius`)
 - [x] Other players as green radar markers at any distance (plugin 1.28.0, `docs/open-world.md`); in every map, dungeons too, through the squads the server sends (`Server\Social\Squads.cs`) and the plugin's `PlayerRadarAnyDistance` (1.31.0)
 - [x] Safe zone at spawn (`spawn.safeZoneRadius`) and teleport (`12006`, heard when the client finishes one)
-- [x] Event bosses and popup set pieces (EventBossesConfig, PopupSetpieceConfig): Kraken, Race Boss, White Spider, Kaiju, Raijin, Lightning Boss and Treasure Ship appear on a chance, announced in the chat, seen at any distance and shown by the quest pointer, Kai, Jinn and Rei on an arena painted under them (`world.json` `eventBosses`; the game's `island` config is empty, so the list is rebuilt); the minor set-piece bosses are the kept biome bosses
+- [x] Event bosses and popup set pieces (EventBossesConfig, PopupSetpieceConfig): Kraken, Race Boss, White Spider, Kaiju, Raijin, Lightning Boss and Treasure Ship appear on a chance, announced and shown by the quest pointer; Kai, Jinn and Rei on an arena painted under them (`world.json` `eventBosses`; the game's `island` config is empty, so the list is rebuilt)
 - [ ] Quest set pieces (QuestSetpieceConfig: the `SP_5XHMT_*` units of the thief, ice, fire and arena entrances)
 - [x] Island quest: shown again (plugin 1.29.0), guards of Meowza counted (tier 7+ kept bosses), quest pointer to the nearest guard, trip to Meowza, and `54199` Completed sent when the Meowza fight is won (the client shows New and Failed by itself)
 - [ ] 🟡 Scheduled events: start and end announced, `/events`, double XP in the zone or dungeon of the weekday; the game's own list (UGUIUpcomingEventsList) is built by the client from its config; "superior salvage" not done
 
 ## 8. Dungeons and tutorials
 
-Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.md`, `docs/tutorial.md`, `docs/map-script.md`.
+Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/tutorial.md`, `docs/map-script.md`.
 
 - [x] Walker tutorial rebuilt from the Open Beta video (`maps\tutorial_walker.json`); played from start to finish on 23/11
 - [x] After the walker, the open world and First Mission (kill 3 Scavenger Convoys, quest `tut_01`) before Rebel City (`docs/tutorial.md`, `docs/quests.md`)
@@ -210,7 +210,7 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [x] Enemy view in the dungeons (`dungeons.json` `enemyView`): a player's game only knows the enemies of the room the plane is in, so the radar arrows do not give the way away
 - [x] Armed invisible units: an invisible unit with no gun is not created. Barrel shooters (`bombbarrelboom`, `firebarrelboom`) fire only from the barrel's `onDeath`. The other named traps stay as placed (`docs/dungeons-190828.md`)
 - [x] Settings of one placed unit (0.17.0): unit, exact position, delay after the trigger, how long a fly-in takes to reach the point, bullet limit, a second unit on the same spot; a unit type can attack another unit (`docs/map-format.md`; run on the server with a fake pilot, not played)
-- [x] The Dig drill (`docs/the-dig.md`): straight route; towers stand from the start and turrets sit on them, firing small shootable missiles; enemies of a drill room appear on a delay from when the drill enters it (grunts 14 s before it reaches them, spotters 2 s before, mines and turrets 20 s before); mines fly at the drill when it comes near; the last boss backs down the tunnel with its lasers on; layout by Ulisesvolador, grunts and spotters on strafing runs (0.17.1) and the Deep Leviathan and Stone Worm firing turret missiles at the drill (0.17.2; not played since 14/12); a pilot in the drone's circle sends it to shoot the drill, and at full health the drone flies to the entrance and leaves; the drill's death fails the run after 18 s; the mission panel "Defend the Drill" shows on entering and leaves when the drill is destroyed or every goal is done (plugin 1.41.0); a new install has The Dig on
+- [x] The Dig drill (`docs/the-dig.md`): straight route, towers and turrets, enemies timed by the drill, a drone a pilot sends to heal it, the drill's death fails the run after 18 s, the "Defend the Drill" panel (plugin 1.41.0), layout by Ulisesvolador; the changes of 0.17.1 and 0.17.2 not played since 14/12; a new install has The Dig on
 - [ ] Special mechanics: Horus key and altar (The Vaults), altars with curses (Temple of Bast), ambush (Super Secret Base), conveyors (Venom Compound), nurse rails (Home for Special Children), heat vents
 - [x] The other Training Grounds (`DungeonTutorial`, `DungeonTutorial2`, `DungeonTutorialWalker2`), rebuilt on the walker's course (`docs/tutorial.md`); not played
 - [x] Tutorial missions `tut_02` to `tut_05`: two open-world targets and the Forward Base and Catipede Nest dungeons, listed and editable like any dungeon (optional Nexus carrier and procedural rooms), their units and walls grouped in the editors (`docs/tutorial-campaign.md`); run with a headless client, not played
@@ -223,7 +223,7 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/dungeon-tuning.
 - [x] Pub quests (`Server\Quests\`, `quests.json`, `docs/quests.md`): 112 hunts and collects and 14 world-boss quests, a fixed daily set per player
 - [x] Boss and squad bounties and the daily reward (`docs/quests.md`)
 - [x] Accept, check and hand in (`54188`–`54199`) for the Workshop recipes, the Pub quests, the bounties and the daily reward
-- [x] Active quest (`54190`, `54091`): `54090` carries the Pub quests, part-paid recipes and the history (`Quests\PlayerQuests.cs`). The choice is saved per account (`quests.activeQuestId`), carried in the welcome and cleared with `54091` when the quest is handed in, dropped or run out; the open world's pointer follows it (`Quests\ActiveQuests.cs`). The client itself only lets a mission quest or the island mission be active (`onlyMissionQuestsCanBeActive`)
+- [x] Active quest (`54190`, `54091`, `54090`): saved per account (`quests.activeQuestId`) and carried in the welcome, the open world's pointer follows it (`Quests\ActiveQuests.cs`); the client only lets a mission quest or the island mission be active (`onlyMissionQuestsCanBeActive`)
 - [x] Quest rewards (`54197`/`54198`) for the crafting recipes and the Pub quests
 - [ ] 🟡 Quest dialogues and guide arrow (`7334`, `54088`, `12007`): the Sergeant's start and completion lines of a dungeon's mission (`Quests\QuestDialogues.cs`) and the pointer to the mission's boss in the dungeons the game turns it on for (`dungeons.json` `questPointer`). `12007` (where a goal can be done) still answers empty; the open-world hunt missions, which carry most of the other lines, are not in the mission list
 - [x] Carrier missions: the list and the entry (section 8), `ClientMissionsChanged` `12002` when the list changes, the schedule (dungeons with a future `opensAt`) and `ClientMissionsPickFollowUpMission` `12003` when a run is done (`Dungeons\MissionUpdates.cs`). Besides the dungeons, only the tutorial missions are listed
@@ -271,8 +271,8 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Debug and admin settings (`/debug`, `/god`, `/watchai`, `ServerQuery` `45861`)
 - [x] Screenshot and audit (`/screenshot`, `/audit`) and server statistics (`/stats`, `/serverstats on`)
 - [x] Music: plugin 1.26.0 plays the game's tracks for the title screen, the server role, the terrain and a boss (`MusicFix`)
-- [ ] 🟡 GIF recorder: the plugin (1.31.0, `GifRecorder`) switches on the client's own recorder (last 7 s, Capture GIF key, clip of a bug or abuse report) and keeps a `.json` of details next to each GIF; seen recording in the game, the key and the report clip not tried
-- [ ] 🟡 Death clips: every death is a GIF on the player's PC, made by the plugin since 1.31.1 (the game's own clip was lost in the dungeon -> Nexus switch); a copy goes to a server on another PC (`death-clips\`, `death-clips.json`); a real remote death in Rebel City arrived (07/12), 1.31.1 not tried in the game yet
+- [x] GIF recorder: the plugin (1.31.0, `GifRecorder`) switches on the client's own recorder (last 7 s, Capture GIF key, clip of a bug or abuse report) and keeps a `.json` of details next to each GIF; seen recording in the game, the key and the report clip not tried
+- [x] Death clips: every death is a GIF on the player's PC, made by the plugin since 1.31.1 (the game's own clip was lost in the dungeon -> Nexus switch); a copy goes to a server on another PC (`death-clips\`, `death-clips.json`); a real remote death in Rebel City arrived (07/12), 1.31.1 not tried in the game yet
 
 ## 14. Code and repository
 
@@ -280,7 +280,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Server split by topic; big files in `partial`
 - [x] Identifiers, comments, logs, READMEs, docs, update notes and maps in English; the one Portuguese text is the launcher translation (`pt-BR.json`); map fields in English (format `steambirds-map`); the ids and notes inside the shipped maps in English too (29/11, `nexus.json` finished on 30/11); no compatibility layer for the Portuguese names
 - [x] Installation `README.md` and `CONTRIBUTING.md`
-- [x] Server published as an executable (`Build launcher.ps1`) and launcher release (`Build launcher release.ps1`); the flow on a PC without the project still needs to be tested. Since 29/11 the zip carries `recomplauncher.json` at the top; the host settings (29/11) and the maps, rooms, AI files and loot tables (03/12) are in `server\defaults\` (created in `server\` only when missing), so an update never replaces them; a new host settings file has to be added to `$hostSettingFiles` and a new data folder to `$releaseFolders`
+- [x] Server published as an executable (`Build launcher.ps1`) and launcher release (`Build launcher release.ps1`): the zip carries `recomplauncher.json` and the host settings, maps, rooms, AI files and loot tables in `server\defaults\` (`docs/adding-content-to-the-release.md`); the flow on a PC without the project still needs to be tested
 - [x] Update notes of each version in `docs\`: English and Portuguese for 0.5.0 to 0.9.0, English only from 0.10.0
 - [x] Discord community: invite in `README.md`, in `CONTRIBUTING.md` and in the launcher
 - [x] Game files outside GitHub: `SteambirdsGameFiles.exe` takes the `configBinary`, the plugin `.txt` files and the editor pictures from each player's copy of the game
@@ -329,7 +329,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Setup window on the first run: download the game or pick its folder, then prepare its files, in one window with three steps (0.17.0; the download and the real export were not run again through the new window)
 - [x] Place the files the game needs to log in through Steam (`steam_appid.txt`, plugin in `BepInEx`; BepInEx comes from `SteambirdsGameFiles.exe`)
 - [x] Updating delivers the release's maps, AI, formations, rooms and loot tables, removals included, with copies of what differed (0.17.0; run on a scratch 0.16.0 install, not on a published release)
-- [x] RecompLauncher (`docs\recomplauncher.md`): `recomplauncher.json`, Play opening the launcher and its setup window (no Easy Setup since 0.17.0; not tried in RecompLauncher yet), settings that are not replaced on update, one data folder (`--data` / `RECOMPLAUNCHER_DATA`, the manifest passes `{data}`), `--game <folder>` on the launcher and game controller navigation (0.13.0; the controller was tested with scripted input, not with a real pad yet). Linux and macOS are out of scope: the launcher and the depot are Windows only
+- [x] RecompLauncher (`docs\recomplauncher.md`): `recomplauncher.json`, Play opening the launcher and its setup window, settings kept on update, one data folder (`--data` / `RECOMPLAUNCHER_DATA`), `--game <folder>` and controller navigation. Not tried in RecompLauncher yet; the controller was tested with scripted input, not a real pad. Linux and macOS are out of scope: the launcher and the depot are Windows only
 - [x] RecompLauncher catalog entry: the project is listed at https://recomplauncher.com/game/steambirds-alliance-revive (`docs\recomplauncher.md`)
 
 ## 18. Editors: maps, AI and formations
@@ -346,8 +346,8 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Author, how it was made and description of maps, rooms, AI and formations, asked on the first save and required in every AI, behavior and formation file (editors and release script)
 - [x] The 17 dungeons open in the editor (the `.json` is the source); the host chooses the file of each dungeon, and the community can swap versions
 - [x] Map editor: Shielded gate tool (a gate of invulnerable boxes, the unit type made by itself) and Storage carrier tool; checked in the editor window
-- [ ] 🟡 Map editor: several enemies selected at once, their room picked from a list, *Auto rooms* by position and enemies of no room (`freeEnemies`, server included); checked with a scripted run of the editor, not played
-- [ ] 🟡 Map and room editors: Destroyable box and Shielded box tools (one box of the dungeon's wall per click); checked in the editor window, not played (the shield was not seen in game)
+- [x] Map editor: several enemies selected at once, their room picked from a list, *Auto rooms* by position and enemies of no room (`freeEnemies`, server included); checked with a scripted run of the editor, not played
+- [x] Map and room editors: Destroyable box and Shielded box tools (one box of the dungeon's wall per click); checked in the editor window, not played (the shield was not seen in game)
 - [x] Map editor: invisible collision rectangles can be created, moved, resized and edited in Points; not tested in the game
 - [x] Map editor: Selection tab for the enemies selected on the map, there only while some are (0.17.0); checked in the editor window with a script, not played
 - [x] World floor of a map (`floor.worldTile`, 0.10.0): the server still reads it; the editor sets a ground by picking a terrain now
@@ -375,17 +375,17 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Enemy AI: a follower can leave its formation place (0.16.0, `leavePlace`); the Setter Master and its Irish Setters are made with it; checked in a headless simulator run and in the launcher window, not played
 - [x] Enemy AI and Formation: formation signals (`signaled`) and gun sweep (`fire.sweep`), 0.16.0; the Time Ghost and its clock are made with them (`docs\enemy-ai.md`); checked in a headless simulator run and in the launcher window, not played
 - [x] Enemy AI: dash on a locked heading and `hitInState` (0.15.0); the Great Pooper wanders and drops Waste Bombs when hit (`minelayer_ai`, `minelayergrenade_ai`); guide `docs/writing-enemy-ai.md`
-- [x] Enemy AI: even-paced locked orbits, an acceleration per state, harmless guns fired as plain shots, paths measured from the unit, a warning at each corner, the `visited`, `siblingWithin`, `outsideArena` and `summonerBeyond` conditions, a spin from a health on (`spinBelow`), blasts without death guns (`noDeathGuns`, `explodeOnDespawn`), a speech said by another summon (`barkBy`) or on death in the dialogue box (`deathBark`), delayed summons, summons counted from the last one gone, fan gaps, path legs that give up and blasts that down a unit (0.18.0); Kai's Breathing Vortex, health-breakpoint dashes and upgraded Hydrosphere are made with them; checked in a headless simulator run and in the launcher window, and the Kai fight played in the game
+- [x] Enemy AI engine additions of 0.18.0 (new conditions, spin, blasts without death guns, speeches by other units, delayed summons, fan gaps, path legs: `docs/enemy-ai.md`); Kai's fight is made with them, checked in a headless simulator and in the launcher window, and played in the game
 - [x] Enemy AI: a state can play an engine plume while it lasts (0.15.0, `trail`: `darkSmoke` or `darkSmokeSlow`; the Rhino's dash); needs plugin 1.35.0; checked in the launcher window, not played
 - [x] Enemy AI checklist of every unit by biome and dungeon (`docs/enemy-ai-checklist.md`, written by `tools\make_ai_checklist.py`): which units have an AI, which are formation pieces
 - [x] Map, world and AI editor talk to each other: changing the AI or the formation in one changes it in the other; the unit list is the same in the three
-- [x] Settings > Units (`server\unit-origins.json`): where each unit comes from; leftover categories for units in no dungeon or biome; *Default AI* and a per-unit AI drop-down (generic AIs and the ones made for that unit) used in dungeons and wherever no other AI is named; every unit picker lists what is assigned (Enemy AI, Formation, map editor, biome enemies, units of a procedural dungeon); *Fill from maps and world lists*; checked in the real window
+- [x] Settings > Units (`server\unit-origins.json`): where each unit comes from, leftover categories, *Default AI*, a per-unit AI, and the lists every unit picker reads (`docs/enemy-ai.md`); checked in the real window
 - [x] Settings > Units views: units and AI files with who made each, filters, column sorting, default AI shown and picked per unit; checked in the real window
 - [x] Room editor of procedural dungeons (the Room editor tab: sheet of rooms, New room, Copy from a map, Dungeon settings of the creator, Check, Preview, New dungeon; a room is edited in the Map editor tab, in room mode: floor, walls, doors, enemies, decoration, unit overrides, neighbors of a door, Play test of one room). The script of a room is edited in the Script tab (room mode), same as the map's
 - [x] Drop a `.json` on the launcher window (0.15.0): a map or a room opens in the Map editor, a formation in Formation, an AI, behavior or package in Enemy AI; Save writes it into the server folder; broken JSON or any other JSON shows an error
 - [x] Help window with a search box in every editor (0.15.0): F1 in the Map editor, Room editor, Enemy AI, Formation and Settings > Units; every word must match, F3 moves through the matches
 - [x] Map editor lists (0.15.1): drag a list taller, Move up / Move down and Sort by name on every list (not where the order counts), Export fields to the clipboard and Import fields from another map (Add or Replace, one undo step); checked in the launcher window
-- [x] Map editor: grids, guides and snapping (0.18.1): grid layers that can stop at the walls, rulers with guide lines, wall guides, snap to guides, objects and walls, Measure, presets; checked in the launcher window
+- [x] Map editor: grids, guides and snapping (0.19.0): grid layers that can stop at the walls, rulers with guide lines, wall guides, snap to guides, objects and walls, Measure, presets; checked in the launcher window
 
 The global open-world map in the editor was **dropped on 24/11**; the open world is edited in the launcher's Open world page.
 
@@ -397,9 +397,9 @@ The global open-world map in the editor was **dropped on 24/11**; the open world
 1. (Done) Multiplayer of the Nexus and the dungeons, and the open world with spawns per region, carriers and the Open world page.
 2. (Done) Stores, social, variants, keys, XP boost, retiring a plane, class abilities, turrets, Mission Transport, the editors and the weapons. A playtest that was never asked for does not keep an item open.
 3. Special dungeon scripts that the engine does not run yet: the Vaults key, Bast altar curses, the thief ambush, conveyors, nurse rails, heat vents, and `nextDungeon`. The Dig drill is done.
-4. What a player hits in a normal run before a new mode: enemies that fly through walls (the active quest, the guide arrow and the carrier follow-up `12002`/`12003` are done; `12007` is the part of the guide still open).
+4. What a player hits in a normal run: enemies that go around a wall (they stop at walls and slide along them, there is no pathfinding). The active quest, the guide arrow and the carrier follow-up `12002`/`12003` are done; `12007` is the part of the guide still open.
 5. (Mostly done) Event bosses and scheduled events. Still missing: the quest set pieces and the superior salvage of the weekday events.
-6. Brains for the Appendix C bosses that still have none, then Combat Sim, then the rest of sections 9 to 12 (squad power levels). (The map editor's Script tab is done, so the scripts of step 3 are not written by hand only.)
+6. Brains for the Appendix C bosses that still have none, then the rest of sections 9 to 12 (squad power levels). (The map editor's Script tab is done, so the scripts of step 3 are not written by hand only.)
 
 ## Appendix A — Classes (15)
 
@@ -412,6 +412,6 @@ Pre-release in the game data: bigbird and angler. The client drops them at load;
 
 ## Appendix C — Bosses of `units_config.txt` (44)
 
-A boss with a file in `Server\ai\brains` already has a hand-made AI and counts as done (arenacube, avatar, berserker, bombboss, dragonsnake01, escortevilorb, iceboss, meowza, meowza2, octopus, smokeboss, sneezy, summonermaster, swarmboss, turbineking, ufo, plus the world set pieces Ambassador, Inquisitor, the train, Sergeant Pup and Five Star). Since 0.13.0 the world bosses clockboss, crawler, gargantua, hypnotist, jester, kaiju, kaiju3B, kraken, notra, pharaoh, phoenix5, raceboss, raijin, raijin3B, solarissun, spiderboss, sprinkles, tank, teslahq, thunderboss and thunderboss3B have one in `Server\ai\brains\world` too: a reconstruction from the names of their gun groups, not the original. `*DEATH` units are wrecks, not a second brain. The ids below have no brain of their own and still run a generic one:
+A boss with a file in `Server\ai\brains` already has a hand-made AI and counts as done: the dungeon bosses, the world set pieces and, in `brains\world`, the world bosses (reconstructions from the names of their gun groups, not the original). `*DEATH` units are wrecks, not a second brain. The ids below have no brain of their own and still run a generic one:
 
 bosstrain01 (a formation), orbitroid, orbitroid_lasergrid and orbitroid_minion (the Urchin's arena, `maps\dungeon_orbitroid_by_yebin.json`: the Urchin runs `generic_chase`).

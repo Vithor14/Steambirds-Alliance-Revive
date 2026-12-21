@@ -37,8 +37,8 @@ public static partial class Program
             return true;
         }
 
-        // /leave always works: it is the exit of the dungeon and of the tutorial.
-        if (command == "/leave") return false;
+        // The player commands always work (/leave is the exit of the dungeon and of the tutorial).
+        if (ServerNetworkSettingsFile.IsPlayerCommand(command)) return false;
 
         string who = ServerNetworkSettingsFile.NormalizedCommands(ServerNetworkSettingsFile.Current.ChatCommands);
         PlayerSession? session = PlayerSessions.Of(connection);
@@ -146,6 +146,16 @@ public static partial class Program
             if (MapTest.Active && role == RoleNexus) MapTest.PrepareAccount(server, connection, Log);
             Log("HELLO", $"[{RoleName(role)}] {name} (account {player.Account.Key}, {howFound}{(player.FromThisPc ? ", this PC" : ", from " + connection.RemoteEndPoint)}), " +
                 $"version={version}, client user={user}");
+
+            // Experimental planes in use: a game without the plugin would break there, so it does not come in (Network\PluginGate.cs).
+            if (PluginGate.Refuses(version, out string needPlugin))
+            {
+                PlayerSessions.Unbind(connection);
+                Log("PLAYER", $"{name} refused: the experimental planes are in use and the game has no Steambirds Quieter " +
+                    $"{SteambirdsShared.PluginHello.NeededForPrototypes} or newer (version={version})");
+                connection.Disconnect(needPlugin);
+                return;
+            }
 
             // Server full: only those who were not online already count (switching servers does not count as joining again).
             int max = Math.Max(1, ServerNetworkSettingsFile.Current.MaxPlayers);
