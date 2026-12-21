@@ -196,6 +196,10 @@ dotnet build GameFiles\SteambirdsGameFiles.csproj -nologo -v q -clp:ErrorsOnly
 - Duplicate `.cs` copies (`Name-1.cs`, `Name (1).cs`, `Name - Copy.cs`, or the same file in two folders, such as
   `LootDrops.cs` in the root and in `Items\`) break the build with CS0101 / CS0111. Never leave copies behind.
 
+**Pushing to GitHub and building the release are always the maintainer's** (rule of 21/12/2026): never push, and never build
+the release zip. The maintainer does both by hand with `Push to GitHub.ps1` and `Build launcher release.ps1`. The compile
+checks above are still yours. *(reviewed 21/12/2026)*
+
 The user's scripts are **interactive** (`Read-Host`). Do not run them yourself unless the user asks, or the session hangs:
 
 - `Build launcher.ps1` — publishes server and launcher (self-contained, ReadyToRun, not compressed) into `Launcher\dist`, copies maps, data,
@@ -252,7 +256,7 @@ In-game testing is done by the user. When they report a test, read `server-repor
 - **Done means done:** a feature counts as working unless the maintainer asked for it to be fixed. Do not ask for a playtest
   before marking it done, and do not mark it partial only because nobody played it. *(reviewed 21/12/2026)*
 - Never commit game files (assets, DLLs, `configBinary`, decompiled code); `.gitignore` covers them.
-  Commit / push only when the user asks. A commit may cover several subjects; its message starts with the version it is for
+  Commit only when the user asks, and never push. A commit may cover several subjects; its message starts with the version it is for
   (`0.19.0: ...`), which changes if a patch grows into a bigger release. *(reviewed 21/12/2026)*
 - Write complete changes in place, then tell the user which files changed and what to test in the game.
 - **Notes:** every change to the game, the server, the launcher or the editors gets a line in the update notes of the version in

@@ -9,6 +9,9 @@ The whole path of a version, from the start of its cycle to the next one, so nob
 description on Discord and pings `@updates` (`.github\workflows\github-releases-to-discord.yml`), and installs start to offer the
 update. **Publish only when the maintainer says to.**
 
+**Who does what:** building the zip and pushing (steps 6 and 7) are always the maintainer's, by hand, with the `.ps1` scripts.
+Someone closing a version for them, an assistant included, stops after the checks and the commit and says what is left.
+
 ## At the start of a cycle
 
 Done as soon as the previous version is out, so the welcome page of a test build lists the changes as they are made.
@@ -98,10 +101,22 @@ dotnet build GameFiles\SteambirdsGameFiles.csproj -nologo -v q -clp:ErrorsOnly
 The launcher's self-tests (each prints `ok` and exits 0), from `Launcher\bin\Debug\net8.0-windows`:
 `SteambirdsLauncher.exe --notes-selftest`, `--controller-selftest`, `--self-update-selftest`, `--quieter-config-selftest`.
 
-### 5. The zip
+### 5. Commit
+
+When the maintainer asks for it, with a message that starts with the version:
 
 ```powershell
-& ".\Build launcher release.ps1" -NoPause
+git add -A
+```
+
+```powershell
+git commit -m "x.y.z: what changed"
+```
+
+### 6. The zip (the maintainer)
+
+```powershell
+.\"Build launcher release.ps1"
 ```
 
 It takes the version from the launcher project, stops on an AI file with no origin or on a game file in the package, and writes
@@ -109,15 +124,16 @@ It takes the version from the launcher project, stops on an AI file with no orig
 the testing copy, or that git has not committed, does not reach anyone. Ask the maintainer before bringing one in (keep only the
 newest version of a unit's AI).
 
-### 6. Commit and push
+### 7. Push (the maintainer)
 
 ```powershell
-.\"Push to GitHub.ps1" "Release x.y.z"
+.\"Push to GitHub.ps1" "x.y.z"
 ```
 
-It builds the testing copy first and stops if that fails. If it had to pull new commits from GitHub, build the zip again.
+It builds the testing copy first and stops if that fails, and commits what is still uncommitted. If it had to pull new
+commits from GitHub, build the zip again.
 
-### 7. Publish (on the maintainer's word)
+### 8. Publish (on the maintainer's word)
 
 ```powershell
 gh release create x.y.z "Release\SteambirdsLauncher-x.y.z-win-x64.zip" --title "Steambirds Alliance Revive x.y.z" --notes-file docs\notes\release-notes-x.y.z.md --target main
@@ -126,7 +142,7 @@ gh release create x.y.z "Release\SteambirdsLauncher-x.y.z-win-x64.zip" --title "
 A wrong text is fixed by editing the release on GitHub; the workflow's manual run (*Releases to Discord* > *Run workflow*, with the
 tag) posts it again.
 
-### 8. After
+### 9. After
 
 - `gh release view x.y.z`: the asset is there and the release is the latest.
 - The Discord post arrived.
