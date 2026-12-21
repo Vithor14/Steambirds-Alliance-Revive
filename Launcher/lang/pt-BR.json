@@ -68,6 +68,7 @@
   "The clipboard has no text.": "A área de transferência não tem texto.",
   "The formation \"{0}\" is not named on this unit type any more: an AI and a named formation are not both set. The unit still comes with its own formation.": "A formação \"{0}\" não está mais nomeada neste tipo de unidade: uma IA e uma formação nomeada não ficam juntas. A unidade continua vindo com a própria formação.",
   "The map editor could not open:\n\n{0}\n\nThe details were saved in {1}.": "O editor de mapas não pôde abrir:\n\n{0}\n\nOs detalhes foram salvos em {1}.",
+  "This page could not open:\n\n{0}\n\nThe details were saved in {1}.": "Esta página não pôde abrir:\n\n{0}\n\nOs detalhes foram salvos em {1}.",
   "the map open in the editor": "o mapa aberto no editor",
   "the map you are editing": "o mapa que você está editando",
   "the open world": "o mundo aberto",

@@ -54,6 +54,9 @@ internal sealed class NavPages : Control, IPageSwitcher, SteambirdsLauncher.Cont
         Invalidate();
     }
 
+    // A page made when it is first shown (LazyPage): `make` runs the first time the page is selected, not now.
+    public void AddPage(string title, Func<Control> make, string icon = "") => AddPage(title, new LazyPage(make), icon);
+
     public int PageCount => entries.Count(e => !e.IsGroup);
 
     // The game controller (Controller\PadFocus): the list on the left is what takes the focus, not the page beside it.

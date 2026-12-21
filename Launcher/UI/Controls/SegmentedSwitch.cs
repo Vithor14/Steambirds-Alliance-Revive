@@ -52,7 +52,7 @@ internal sealed class SegmentedSwitch : Control, IThemeDrawn
     private static readonly ToolTip SharedTip = Ui.StyledTip(new ToolTip { AutoPopDelay = 12000, InitialDelay = 400 });
 
     private int SegmentWidth(int i) =>
-        TextRenderer.MeasureText(segments[i], Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Width + Dpi.Px(this, 26);
+        TextMeasure.Measure(segments[i], Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Width + Dpi.Px(this, 26);
 
     public override Size GetPreferredSize(Size proposedSize)
     {

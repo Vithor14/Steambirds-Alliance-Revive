@@ -232,7 +232,7 @@ internal sealed partial class AiSimView
             foreach (var name in names.OrderBy(n => n.Priority))
             {
                 Font font = name.Bold ? strong : small;
-                Size size = TextRenderer.MeasureText(name.Text, font);
+                Size size = TextMeasure.Measure(name.Text, font);
                 var box = new Rectangle((int)(name.At.X - size.Width / 2f), (int)(name.At.Y - size.Height), size.Width, size.Height);
                 // One that would cover another is left out (a chosen piece shows its name anyway).
                 if (name.Priority > 1 && taken.Any(t => Rectangle.Inflate(t, -3, -3).IntersectsWith(box))) continue;
@@ -458,7 +458,7 @@ internal sealed partial class AiSimView
                 }
                 if (slot.MemberId.Equals(view.SelectedMember, StringComparison.OrdinalIgnoreCase)) SelectionRing(g, p, at, half);
                 string name = slot.Id + "  (" + L.T("summoned") + ")";
-                Size size = TextRenderer.MeasureText(name, small);
+                Size size = TextMeasure.Measure(name, small);
                 TextRenderer.DrawText(g, name, small, new Point((int)(at.X - size.Width / 2f), (int)(at.Y - half - size.Height)), p.Muted);
             }
         }
@@ -505,7 +505,7 @@ internal sealed partial class AiSimView
         {
             if (zoom == defaultZoom && panX == 0f && panY == 0f) return;
             string text = L.F("Zoom {0}%  (Reset view puts it back)", (int)MathF.Round(zoom / defaultZoom * 100f));
-            Size size = TextRenderer.MeasureText(text, Font);
+            Size size = TextMeasure.Measure(text, Font);
             TextRenderer.DrawText(g, text, Font, new Point(Math.Max(4, Width - size.Width - 8), 8), p.Muted);
         }
     }

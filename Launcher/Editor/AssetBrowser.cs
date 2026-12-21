@@ -165,7 +165,7 @@ internal sealed class AssetBrowser : UserControl
     {
         int width = status.ClientSize.Width - status.Padding.Horizontal;
         if (width <= 0) return;
-        Size need = TextRenderer.MeasureText(status.Text, status.Font, new Size(width, int.MaxValue), TextFormatFlags.WordBreak);
+        Size need = TextMeasure.Measure(status.Text, status.Font, new Size(width, int.MaxValue), TextFormatFlags.WordBreak);
         int height = Math.Clamp(need.Height + status.Padding.Vertical + 2, StatusMinHeight, StatusMinHeight * 2);
         if (status.Height != height) status.Height = height;
     }

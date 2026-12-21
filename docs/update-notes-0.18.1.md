@@ -70,3 +70,46 @@ Base: 0.18.0 (20/12/2026). Client **201219.1413**. Steambirds Quieter **1.42.1**
 - **Fixed:** the cards of *Settings > General* that sit side by side were cut off (the controller switch was hidden).
 - **Fixed:** in a narrow window the tabs of the header ran over *Settings*; they now drop their icons and spacing to fit.
 - Portuguese: two texts of the welcome page and two of Settings used the English names of *Settings* and *PLAY*.
+
+## Performance and stability pass (launcher, server)
+
+Measured on the maintainer's PC, runs interleaved and warm. Nothing was removed or redrawn.
+
+| | before | after |
+|---|---|---|
+| Launcher, window on screen | 1.9 s | 0.8 s |
+| Launcher, PLAY built (Client and Server tabs) | 3.0 s | 0.5 s |
+| Launcher, CREATE built (editors) | 4.2 s | 1.1 s |
+| Launcher, all of the above in one run | 9.4 s | 2.5 s |
+| Launcher, idle on the Map editor tab (processor time per 10 s) | 330-450 ms | 30-50 ms |
+| Server, start until it listens | 2.2 s | 1.5 s |
+| Server, idle memory and threads | 219 MB, 40 | 156 MB, 24 |
+
+- **Launcher: pages are made when they are opened.** The fifteen pages of the Server tab, Settings, the Map editor, the Room editor,
+  Enemy AI and Formation were all built when PLAY or CREATE was clicked; each one is now built the first time it is shown
+  (`LazyPage`). A page that fails to open says so in its own place and the rest goes on. What has to keep working while a page is
+  closed (the server's console, the status of the server) stays in `LauncherContext`.
+- **Launcher: the game's data is read in the background** while the welcome page is already on screen.
+- **Launcher: text sizes are measured once** (`TextMeasure`): the same label was measured again on every layout pass.
+- **Launcher: pages that watch a file or the server do it only while they are on screen** (Abuse reports, Accounts, Network,
+  Redeem codes, Social, Store, the server clock) and look again when they are shown. Looking for the running game and Steam is
+  cached for 1.5 s; Play, *Install plugin*, the map test and closing ask again at that moment.
+- **Release build:** the launcher and the server are published ReadyToRun (precompiled) and not compressed. A compressed single file
+  cannot use precompiled code and is unpacked and compiled again at every start. The price is size: the launcher is 167 MB
+  instead of 64 MB and the server 117 MB instead of 46 MB (the zip grows from 59 + 41 MB to 70 + 49 MB). The first publish needs
+  the ReadyToRun compiler package from NuGet, so it needs the internet once.
+- **Server: the garbage collector for a workstation** (`ServerGarbageCollection` off in `SteambirdsServer.csproj`). The web
+  template turns the server collector on, which keeps a heap per core and let the memory grow to about 700 MB before the first
+  collection (an idle server grew 0.25 MB a second and never gave it back). The heap now stays flat at about 70 MB idle.
+  The server starts 0.1 s later.
+- **Server: a failure in one turn of a game server no longer ends the program.** Each turn of the Nexus, tutorial, dungeon, open
+  world and combat-simulator loops is guarded: the error goes to the log (`turn of the server failed`, the first 20 and then every
+  1000th) and the loop goes on. Before, one exception in any update (loot, quests, events, dungeons...) closed the whole server
+  and every connected player.
+- **Fixed:** the welcome page said the 0.18.0 notes were unreleased (and `--notes-selftest` failed) because a sentence about
+  1.42.0 in them contained "not released"; only the *Status* line is read now.
+- **Welcome page:** more room between the title and the update strip.
+- **`SteambirdsLauncher.exe --startup-selftest`** starts the launcher out of sight, builds PLAY and CREATE, writes the times to
+  `logs\startup-timing.txt` and closes. `--idle <seconds>` also reports the processor time every 10 s, `--tab <key>` picks the tab to
+  leave in front, `--language <code>` switches the language as Settings does and `--shots <folder>` saves a picture of every page (what
+  the checks of this pass used).

@@ -40,8 +40,8 @@ internal sealed class ThemedCheckBox : CheckBox
     public override Size GetPreferredSize(Size proposedSize)
     {
         TextFormatFlags flags = TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | (UseMnemonic ? 0 : TextFormatFlags.NoPrefix);
-        Size on = TextRenderer.MeasureText(Text, Font, new Size(int.MaxValue, int.MaxValue), flags);
-        Size off = OffText == null ? on : TextRenderer.MeasureText(OffText, Font, new Size(int.MaxValue, int.MaxValue), flags);
+        Size on = TextMeasure.Measure(Text, Font, new Size(int.MaxValue, int.MaxValue), flags);
+        Size off = OffText == null ? on : TextMeasure.Measure(OffText, Font, new Size(int.MaxValue, int.MaxValue), flags);
         int textWidth = Math.Max(on.Width, off.Width);
         Size glyph = GlyphSize;
         int gap = textWidth == 0 ? 0 : Dpi.Px(this, 8);

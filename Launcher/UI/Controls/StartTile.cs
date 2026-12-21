@@ -48,8 +48,8 @@ internal sealed class StartTile : Control
         if (width < 40) width = Dpi.Px(this, 300);
         int textWidth = Math.Max(40, width - TextLeft() - Dpi.Px(this, 36));
         var flags = TextFormatFlags.WordBreak | TextFormatFlags.NoPadding;
-        int titleH = TextRenderer.MeasureText(Title, TitleFont, new Size(textWidth, int.MaxValue), flags).Height;
-        int detailH = TextRenderer.MeasureText(Detail, Font, new Size(textWidth, int.MaxValue), flags).Height;
+        int titleH = TextMeasure.Measure(Title, TitleFont, new Size(textWidth, int.MaxValue), flags).Height;
+        int detailH = TextMeasure.Measure(Detail, Font, new Size(textWidth, int.MaxValue), flags).Height;
         return Dpi.Px(this, 14) + titleH + Dpi.Px(this, 4) + detailH + Dpi.Px(this, 14);
     }
 
@@ -85,7 +85,7 @@ internal sealed class StartTile : Control
         int textWidth = Math.Max(40, Width - left - Dpi.Px(this, 36));
         var flags = TextFormatFlags.WordBreak | TextFormatFlags.NoPadding;
         int top = Dpi.Px(this, 12);
-        int titleH = TextRenderer.MeasureText(Title, TitleFont, new Size(textWidth, int.MaxValue), flags).Height;
+        int titleH = TextMeasure.Measure(Title, TitleFont, new Size(textWidth, int.MaxValue), flags).Height;
         TextRenderer.DrawText(g, Title, TitleFont, new Rectangle(left, top, textWidth, titleH), primary ? p.AccentText : p.Text, flags);
         TextRenderer.DrawText(g, Detail, Font, new Rectangle(left, top + titleH + Dpi.Px(this, 4), textWidth, Height), p.Muted, flags);
 

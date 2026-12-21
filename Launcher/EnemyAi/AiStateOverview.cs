@@ -111,7 +111,7 @@ internal sealed class AiStateOverview : Control, IThemeDrawn
         int x = pad;
         int badgeWidths = (first ? BadgeWidth(L.T("first state")) + Dpi.Px(this, 6) : 0) + (running ? BadgeWidth(L.T("running")) + Dpi.Px(this, 6) : 0);
         int nameRoom = Math.Max(Dpi.Px(this, 40), right - x - badgeWidths - Dpi.Px(this, 8));
-        int nameWidth = Math.Min(nameRoom, TextRenderer.MeasureText(title, heading, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + 2);
+        int nameWidth = Math.Min(nameRoom, TextMeasure.Measure(title, heading, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + 2);
         if (g != null) TextRenderer.DrawText(g, title, heading, new Rectangle(x, y, nameWidth, titleHeight), p.Text, line);
         x += nameWidth + Dpi.Px(this, 8);
         if (first) x = DrawBadge(g, L.T("first state"), p.AccentText, x, y, titleHeight) + Dpi.Px(this, 6);
@@ -126,8 +126,8 @@ internal sealed class AiStateOverview : Control, IThemeDrawn
         {
             Chip chip = chips[i];
             string label = chip.Title + "  ";
-            int labelWidth = TextRenderer.MeasureText(label, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
-            int textWidth = TextRenderer.MeasureText(chip.Text, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
+            int labelWidth = TextMeasure.Measure(label, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
+            int textWidth = TextMeasure.Measure(chip.Text, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
             int chipWidth = Math.Min(Math.Min(inner, Dpi.Px(this, 360)), Dpi.Px(this, 34) + labelWidth + textWidth + Dpi.Px(this, 4));
             if (cx > pad && cx + chipWidth > width - pad)
             {
@@ -183,7 +183,7 @@ internal sealed class AiStateOverview : Control, IThemeDrawn
             y += Dpi.Px(this, 20);
             int targetWidth = 0;
             foreach (Way way in ways)
-                targetWidth = Math.Max(targetWidth, TextRenderer.MeasureText(way.Target, Ui.BoldFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width);
+                targetWidth = Math.Max(targetWidth, TextMeasure.Measure(way.Target, Ui.BoldFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width);
             targetWidth = Math.Min(targetWidth + Dpi.Px(this, 8), Math.Max(Dpi.Px(this, 60), inner / 3));
             for (int i = 0; i < ways.Count; i++)
             {
@@ -217,7 +217,7 @@ internal sealed class AiStateOverview : Control, IThemeDrawn
     }
 
     private int BadgeWidth(string text) =>
-        TextRenderer.MeasureText(text, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + Dpi.Px(this, 14);
+        TextMeasure.Measure(text, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + Dpi.Px(this, 14);
 
     private int DrawBadge(Graphics? g, string text, Color color, int x, int top, int height)
     {
@@ -240,7 +240,7 @@ internal sealed class AiStateOverview : Control, IThemeDrawn
     // A small command at the right of the title, drawn from `right` leftward. Returns where it starts.
     private int DrawLink(Graphics? g, string text, string glyph, int right, int top, int height, Action click, string help)
     {
-        int width = TextRenderer.MeasureText(text, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + Dpi.Px(this, 30);
+        int width = TextMeasure.Measure(text, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + Dpi.Px(this, 30);
         var bounds = new Rectangle(right - width, top, width, height);
         int index = hits.Count;
         hits.Add(new Hit(bounds, click, help));

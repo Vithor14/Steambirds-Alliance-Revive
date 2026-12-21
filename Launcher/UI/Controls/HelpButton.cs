@@ -108,8 +108,8 @@ internal sealed class HelpButton : Control
             pad = (int)Math.Round(14 * scale);
             int width = (int)Math.Round(400 * scale);
             int textWidth = width - pad * 2;
-            int titleHeight = title.Length == 0 ? 0 : TextRenderer.MeasureText(title, Theme.Heading(10f), new Size(textWidth, 0), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height + (int)(6 * scale);
-            int bodyHeight = TextRenderer.MeasureText(body, Font, new Size(textWidth, 0), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height;
+            int titleHeight = title.Length == 0 ? 0 : TextMeasure.Measure(title, Theme.Heading(10f), new Size(textWidth, 0), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height + (int)(6 * scale);
+            int bodyHeight = TextMeasure.Measure(body, Font, new Size(textWidth, 0), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height;
             Size = new Size(width, pad * 2 + titleHeight + bodyHeight);
             titleBlock = titleHeight;
         }

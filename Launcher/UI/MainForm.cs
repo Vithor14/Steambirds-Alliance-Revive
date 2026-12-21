@@ -15,7 +15,7 @@ namespace SteambirdsLauncher.UI;
 // Dropping a .json anywhere on the window opens the editor that file belongs to (map, room, formation or AI).
 // Changing the launcher language builds the loaded tabs again; the server, the game and the consoles keep running
 // (they live in LauncherContext).
-internal sealed class MainForm : Form
+internal sealed partial class MainForm : Form
 {
     private readonly LauncherContext context;
     private readonly System.Windows.Forms.Timer refreshTimer;
@@ -68,7 +68,8 @@ internal sealed class MainForm : Form
             // Default icon.
         }
 
-        context = new LauncherContext(this, settings);
+        PerfLog.Mark("MainForm: settings read");
+        context = PerfLog.Time("LauncherContext", () => new LauncherContext(this, settings));
         context.UpdateCheckChanged += OnUpdateCheckChanged;
         LayoutMemory.Attach(settings, context.SaveSettings);
         EditorPrefs.Attach(settings, context.SaveSettings);
@@ -81,16 +82,17 @@ internal sealed class MainForm : Form
             // The language can be picked there.
             L.Load(settings.Language, out languageWarning);
         }
-        context.LoadGameDataNow();
+        context.StartGameData();
         context.OpenSettingsTab = () => nav?.Select("settings");
         context.AiCreditsChanged = ApplyAiCredits;
 
-        BuildTabs(null);
+        PerfLog.Time("BuildTabs (welcome and Settings)", () => BuildTabs(null));
         if (settings.PlayOnStart) LoadPlay();
         ResumeLayout(false);
         PerformLayout();
 
         RestoreWindow();
+        if (PerfLog.Enabled) HideSelfTestWindow();
         Theme.AttachWindow(this);
         SetUpController();
 
@@ -111,10 +113,19 @@ internal sealed class MainForm : Form
             if (Directory.Exists(oldAccounts) && !Directory.Exists(AccountStore.AccountsFolder))
                 context.ServerNotice(L.F("Player files from an older install are still in {0} and are not used with a data folder: copy them into {1} (accounts, maps and the settings), or restore a RecompLauncher backup.", LauncherPaths.ServerProgramFolder, LauncherPaths.ServerFolder));
         }
-        if (!context.GameData.Loaded) context.ClientNotice(L.F("game data not read ({0}): the lists of classes, currencies and game languages use the built-in values", context.GameData.Error));
 
         Shown += async (_, _) =>
         {
+            PerfLog.Mark("window shown");
+            context.WhenGameDataRead(() =>
+            {
+                if (!context.GameData.Loaded) context.ClientNotice(L.F("game data not read ({0}): the lists of classes, currencies and game languages use the built-in values", context.GameData.Error));
+            });
+            if (PerfLog.Enabled)
+            {
+                BeginInvoke(new Action(RunStartupSelfTest));
+                return;
+            }
             if (settingsWarning != null) Ui.ShowError(this, settingsWarning);
             if (languageWarning != null) Ui.ShowError(this, languageWarning);
             if (SteambirdsShared.ReleaseContent.TakeNotice(LauncherPaths.ServerFolder) is { } update)
@@ -196,7 +207,7 @@ internal sealed class MainForm : Form
             if (createLoaded) newNav.AddPages(CreatePages(), dividerBefore: true);
             else newNav.AddGroupButton("create", L.T("CREATE"), primary: false, LoadCreate, dividerBefore: true);
 
-            newNav.AddPage("settings", L.T("Settings"), new SettingsTab(context, OnLanguageChanged) { Dock = DockStyle.Fill }, MainNav.Side.Right, icon: Icons.Settings);
+            newNav.AddPage("settings", L.T("Settings"), new LazyPage(() => new SettingsTab(context, OnLanguageChanged)), MainNav.Side.Right, icon: Icons.Settings);
             newNav.Select(selectedKey != null && newNav.Has(selectedKey) ? selectedKey : "welcome");
             newNav.SetStatus(0, "", "", TextRole.Muted);
             newNav.ShowPills = playLoaded;
@@ -269,29 +280,50 @@ internal sealed class MainForm : Form
 
     // ------------------------------------------------------------------ the two groups
 
-    // PLAY: the Client and Server tabs.
+    // PLAY: the Client and Server tabs. The Client tab is the one shown first, so it is made now; the Server tab (the console and fifteen
+    // pages) is made when it is first opened.
     private List<MainNav.NavPage> PlayPages()
     {
-        clientTab = new ClientTab(context) { Dock = DockStyle.Fill };
+        clientTab = PerfLog.Time("Client tab", () => new ClientTab(context) { Dock = DockStyle.Fill });
         return new List<MainNav.NavPage>
         {
             new MainNav.NavPage("client", L.T("Client"), clientTab, Icons.Play),
-            new MainNav.NavPage("server", L.T("Server"), new ServerTab(context) { Dock = DockStyle.Fill }, Icons.Server)
+            new MainNav.NavPage("server", L.T("Server"), new LazyPage(() => new ServerTab(context)), Icons.Server)
         };
     }
 
-    // CREATE: the editors. The AI tab is built before the map editor: the editor asks it for the list of AIs.
+    // CREATE: the editors. Each tab is made when it is first opened (the map editor first, it is the one CREATE opens on), and what the tabs
+    // use from each other is set here: the AI files (PrepareAi) and the calls that open a file in another editor, which make that editor first.
     private List<MainNav.NavPage> CreatePages()
     {
-        Control ai = BuildAiTab();
-        Control editor = BuildEditor();
+        // A tab of an earlier build is gone (the language changed): its place stays empty until the new one is made.
+        editorTab = null;
+        roomEditorTab = null;
+        aiTab = null;
+        formationTab = null;
+        context.OpenAiTab = OpenAi;
+        context.OpenAiState = OpenAiState;
+        context.OpenFormationTab = OpenFormation;
+        context.OpenMapInEditor = OpenMapInEditor;
+        context.OpenRoomInMapEditor = OpenRoomInMapEditor;
+        context.OpenRoomEditor = OpenRoomEditor;
         return new List<MainNav.NavPage>
         {
-            new MainNav.NavPage("map", L.T("Map editor"), editor, Icons.MapEditor),
-            new MainNav.NavPage("room", L.T("Room editor"), BuildRoomEditor(), Icons.RoomEditor),
-            new MainNav.NavPage("ai", L.T("Enemy AI"), ai, Icons.EnemyAi),
-            new MainNav.NavPage("formation", L.T("Formation"), BuildFormationTab(), Icons.Formation)
+            new MainNav.NavPage("map", L.T("Map editor"), new LazyPage(() => PerfLog.Time("Map editor tab", BuildEditor)), Icons.MapEditor),
+            new MainNav.NavPage("room", L.T("Room editor"), new LazyPage(() => PerfLog.Time("Room editor tab", BuildRoomEditor)), Icons.RoomEditor),
+            new MainNav.NavPage("ai", L.T("Enemy AI"), new LazyPage(() => PerfLog.Time("Enemy AI tab", BuildAiTab)), Icons.EnemyAi),
+            new MainNav.NavPage("formation", L.T("Formation"), new LazyPage(() => PerfLog.Time("Formation tab", BuildFormationTab)), Icons.Formation)
         };
+    }
+
+    // The AI files and what the editors ask them: read once, before the first editor that needs them (the map editor asks the AI store for
+    // the list of AIs). A failure shows in the tab that needed it.
+    private void PrepareAi()
+    {
+        if (aiStoreLoaded) return;
+        PerfLog.Time("AI files", aiStore.Reload);
+        aiStoreLoaded = true;
+        EnemyAiEditors.Current = new AiEditorBridge(aiStore, OpenAiForType);
     }
 
     private void LoadPlay()
@@ -299,7 +331,7 @@ internal sealed class MainForm : Form
         if (nav == null || playLoaded) return;
         playLoaded = true;
         // Build first, then swap once: a "LOADING..." paint here only flashed and made the header jump.
-        nav.ReplaceButton("play", PlayPages());
+        nav.ReplaceButton("play", PerfLog.Time("PLAY", PlayPages));
         nav.ShowPills = true;
         RefreshStatus();
     }
@@ -312,7 +344,7 @@ internal sealed class MainForm : Form
         nav.SetButtonBusy("create", true);
         try
         {
-            nav.ReplaceButton("create", CreatePages());
+            nav.ReplaceButton("create", PerfLog.Time("CREATE", CreatePages));
         }
         finally
         {
@@ -326,21 +358,13 @@ internal sealed class MainForm : Form
     {
         try
         {
-            if (!aiStoreLoaded)
-            {
-                aiStore.Reload();
-                aiStoreLoaded = true;
-            }
+            PrepareAi();
             aiTab = new AiTab(context, aiStore) { Dock = DockStyle.Fill };
-            EnemyAiEditors.Current = new AiEditorBridge(aiStore, OpenAiForType);
-            context.OpenAiTab = OpenAi;
-            context.OpenAiState = OpenAiState;
             return aiTab;
         }
         catch (Exception error)
         {
             aiTab = null;
-            EnemyAiEditors.Current = null;
             CrashLog.Report(error, showDialog: false);
             return new Label
             {
@@ -408,19 +432,13 @@ internal sealed class MainForm : Form
     {
         try
         {
-            if (!aiStoreLoaded)
-            {
-                aiStore.Reload();
-                aiStoreLoaded = true;
-            }
+            PrepareAi();
             formationTab = new FormationTab(context, aiStore, formationStore) { Dock = DockStyle.Fill };
-            context.OpenFormationTab = OpenFormation;
             return formationTab;
         }
         catch (Exception error)
         {
             formationTab = null;
-            context.OpenFormationTab = null;
             CrashLog.Report(error, showDialog: false);
             return new Label
             {
@@ -438,17 +456,14 @@ internal sealed class MainForm : Form
     {
         try
         {
+            PrepareAi();
             editorTab = new MapEditorTab(context, editorSession) { Dock = DockStyle.Fill };
             editorSession = editorTab.Session;
-            context.OpenMapInEditor = OpenMapInEditor;
-            context.OpenRoomInMapEditor = OpenRoomInMapEditor;
             return editorTab;
         }
         catch (Exception error)
         {
             editorTab = null;
-            context.OpenMapInEditor = null;
-            context.OpenRoomInMapEditor = null;
             CrashLog.Report(error, showDialog: false);
             return new Label
             {
@@ -466,13 +481,11 @@ internal sealed class MainForm : Form
         try
         {
             roomEditorTab = new RoomEditorTab(context) { Dock = DockStyle.Fill };
-            context.OpenRoomEditor = OpenRoomEditor;
             return roomEditorTab;
         }
         catch (Exception error)
         {
             roomEditorTab = null;
-            context.OpenRoomEditor = null;
             CrashLog.Report(error, showDialog: false);
             return new Label
             {
@@ -487,7 +500,9 @@ internal sealed class MainForm : Form
     // "Open in the Room editor" of the Server tab and of the previews: the Room editor tab on this dungeon.
     private void OpenRoomEditor(string dungeonFolder)
     {
-        if (nav == null || roomEditorTab == null || !nav.Has("room")) return;
+        if (nav == null || !nav.Has("room")) return;
+        nav.EnsureBuilt("room");
+        if (roomEditorTab == null) return;
         roomEditorTab.OpenDungeon(dungeonFolder);
         nav.Select("room");
     }
@@ -495,7 +510,9 @@ internal sealed class MainForm : Form
     // "Edit..." and "New room" of the Room editor: the room opens in the Map editor tab, in room mode (it first asks about the changes the editor has not saved).
     private bool OpenRoomInMapEditor(Editor.MapDocument room)
     {
-        if (nav == null || editorTab == null || !nav.Has("map")) return false;
+        if (nav == null || !nav.Has("map")) return false;
+        nav.EnsureBuilt("map");
+        if (editorTab == null) return false;
         if (!editorTab.OpenRoom(room)) return false;
         nav.Select("map");
         return true;
@@ -505,7 +522,9 @@ internal sealed class MainForm : Form
     // (it first asks about the changes the editor has not saved).
     private void OpenMapInEditor(string mapId)
     {
-        if (nav == null || editorTab == null) return;
+        if (nav == null || !nav.Has("map")) return;
+        nav.EnsureBuilt("map");
+        if (editorTab == null) return;
         string path = Path.Combine(LauncherPaths.MapsFolder, mapId + ".json");
         if (!File.Exists(path))
         {
@@ -526,7 +545,11 @@ internal sealed class MainForm : Form
             if (error != null) Ui.ShowError(this, error);
             // What the fields of the open formation still hold goes into it before its tab is built again.
             formationTab?.TakeFields();
+            // A tab that was made keeps what is not saved in it, so it is made again at once (the others stay unmade until they are opened).
+            string[] madeTabs = new[] { editorTab != null ? "map" : "", roomEditorTab != null ? "room" : "", aiTab != null ? "ai" : "", formationTab != null ? "formation" : "" }
+                .Where(key => key.Length > 0).ToArray();
             BuildTabs(nav?.SelectedKey ?? "settings");
+            foreach (string key in madeTabs) nav?.EnsureBuilt(key);
             padHints?.Rebuild();
             context.ClientNotice(L.F("launcher language: {0}", L.Code));
         }));
@@ -690,21 +713,25 @@ internal sealed class MainForm : Form
         switch (file.Kind)
         {
             case DroppedJsonKind.Map:
+                nav?.EnsureBuilt("map");
                 if (editorTab == null) throw new InvalidOperationException(L.T("The map editor is not available."));
                 if (!editorTab.OpenDroppedMap(file.Path, file.Text)) return null;
                 nav?.Select("map");
                 return null;
             case DroppedJsonKind.Room:
+                nav?.EnsureBuilt("map");
                 if (editorTab == null) throw new InvalidOperationException(L.T("The map editor is not available."));
                 if (!editorTab.OpenDroppedRoom(file.Path, file.Text)) return null;
                 nav?.Select("map");
                 return null;
             case DroppedJsonKind.Ai:
+                nav?.EnsureBuilt("ai");
                 if (aiTab == null) throw new InvalidOperationException(L.T("The Enemy AI tab is not available."));
                 string? aiNote = aiTab.OpenDropped(file.Path, file.Text);
                 nav?.Select("ai");
                 return aiNote;
             case DroppedJsonKind.Formation:
+                nav?.EnsureBuilt("formation");
                 if (formationTab == null) throw new InvalidOperationException(L.T("The Formation tab is not available."));
                 string? formationNote = formationTab.OpenDropped(file.Path, file.Text);
                 nav?.Select("formation");
@@ -740,7 +767,7 @@ internal sealed class MainForm : Form
 
             if (context.Server.IsActive)
             {
-                bool gameOpen = context.Game.IsRunning(context.GameFolder);
+                bool gameOpen = context.Game.IsRunningNow(context.GameFolder);
                 string text = L.T("The server of this PC is running.") +
                               (gameOpen ? " " + L.T("The game is open and will lose the connection.") : "") +
                               "\n\n" + L.T("Stop the server and close the launcher?");

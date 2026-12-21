@@ -318,7 +318,7 @@ internal sealed class ProceduralLayoutView : Control
         {
             using var brush = new SolidBrush(color);
             g.FillRectangle(brush, x, y + 2, 12, 12);
-            Size measured = TextRenderer.MeasureText(text, font);
+            Size measured = TextMeasure.Measure(text, font);
             TextRenderer.DrawText(g, text, font, new Point(x + 16, y), Theme.P.Text);
             x += 16 + measured.Width + 12;
         }

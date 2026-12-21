@@ -356,7 +356,7 @@ internal sealed class AssetGrid : UserControl
         return lines.ToArray();
     }
 
-    private int Measure(string text) => TextRenderer.MeasureText(text, Font, new Size(10000, 100), TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
+    private int Measure(string text) => TextMeasure.Measure(text, Font, new Size(10000, 100), TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
 
     private static int NaturalCompare(string a, string b)
     {

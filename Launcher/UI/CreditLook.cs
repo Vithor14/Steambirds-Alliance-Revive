@@ -79,7 +79,7 @@ internal sealed class CreditBadge : Control, IThemeDrawn
     }
 
     public override Size GetPreferredSize(Size proposedSize) =>
-        new Size(TextRenderer.MeasureText(CreditLook.Label(kind), Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + Dpi.Px(this, 30), Dpi.Px(this, 24));
+        new Size(TextMeasure.Measure(CreditLook.Label(kind), Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + Dpi.Px(this, 30), Dpi.Px(this, 24));
 
     protected override void OnFontChanged(EventArgs e)
     {

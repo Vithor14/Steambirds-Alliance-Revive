@@ -155,7 +155,7 @@ internal sealed class ThemedTabControl : TabControl
             {
                 // The icon and the name, centered together.
                 int slot = Dpi.Px(this, 21);
-                int textWidth = TextRenderer.MeasureText(page.Text, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
+                int textWidth = TextMeasure.Measure(page.Text, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
                 int x = tab.X + (tab.Width - slot - textWidth) / 2;
                 Icons.Draw(g, glyph, new Rectangle(x, area.Y, slot - Dpi.Px(this, 6), area.Height), selected ? p.AccentText : fore, 11f);
                 TextRenderer.DrawText(g, page.Text, Font, new Rectangle(x + slot, area.Y, textWidth + 4, area.Height), fore,

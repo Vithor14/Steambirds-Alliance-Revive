@@ -53,7 +53,14 @@ internal sealed class StorePage : UserControl
 
         context.GameDataChanged += OnGameDataChanged;
         watchTimer = new System.Windows.Forms.Timer { Interval = 2000 };
-        watchTimer.Tick += (_, _) => CheckFile();
+        watchTimer.Tick += (_, _) =>
+        {
+            if (Visible) CheckFile();
+        };
+        VisibleChanged += (_, _) =>
+        {
+            if (Visible) CheckFile();
+        };
         watchTimer.Start();
         Reload();
     }

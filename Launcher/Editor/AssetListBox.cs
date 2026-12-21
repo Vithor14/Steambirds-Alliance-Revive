@@ -61,7 +61,7 @@ internal sealed class AssetListBox : Control
         }
 
         string count = values.Count == 0 ? L.T("(none chosen)") : L.F("{0} chosen", values.Count);
-        int textWidth = TextRenderer.MeasureText(count, Font).Width + Dpi.Px(this, 40);
+        int textWidth = TextMeasure.Measure(count, Font).Width + Dpi.Px(this, 40);
         int pad = Dpi.Px(this, 4);
         int chip = Height - pad * 2 - 2;
         int x = pad + 1;

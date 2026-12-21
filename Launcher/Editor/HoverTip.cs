@@ -57,7 +57,7 @@ internal sealed class HoverTip : Form
         if (newText != text)
         {
             text = newText;
-            Size size = TextRenderer.MeasureText(text, tipFont, new Size(int.MaxValue, int.MaxValue), Flags);
+            Size size = TextMeasure.Measure(text, tipFont, new Size(int.MaxValue, int.MaxValue), Flags);
             ClientSize = new Size(size.Width + 2 * PadX, size.Height + 2 * PadY);
             Invalidate();
         }

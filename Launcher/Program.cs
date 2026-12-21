@@ -77,6 +77,19 @@ internal static class Program
             return;
         }
 
+        // --startup-selftest: opens the window, loads PLAY and CREATE, writes logs\startup-timing.txt and closes (MainForm.RunStartupSelfTest).
+        PerfLog.Enabled = args.Contains("--startup-selftest");
+        int shotsAt = Array.IndexOf(args, "--shots");
+        if (shotsAt >= 0 && shotsAt + 1 < args.Length) PerfLog.ShotsFolder = args[shotsAt + 1];
+        int tabAt = Array.IndexOf(args, "--tab");
+        if (tabAt >= 0 && tabAt + 1 < args.Length) PerfLog.Tab = args[tabAt + 1];
+        int languageAt = Array.IndexOf(args, "--language");
+        if (languageAt >= 0 && languageAt + 1 < args.Length) PerfLog.Language = args[languageAt + 1];
+        int idleAt = Array.IndexOf(args, "--idle");
+        if (idleAt >= 0 && idleAt + 1 < args.Length && double.TryParse(args[idleAt + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double idle))
+            PerfLog.IdleSeconds = idle;
+        PerfLog.Mark("Main");
+
         // Data folder (--data <folder> or RECOMPLAUNCHER_DATA): launcher.json, logs, editor pictures and the server's files live there,
         // the programs stay where the release put them. Without one, everything stays next to the exe.
         string? dataFolder = SteambirdsShared.DataRoot.Resolve(args, out string? dataError);

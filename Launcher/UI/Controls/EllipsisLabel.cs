@@ -30,7 +30,7 @@ internal sealed class EllipsisLabel : Control
 
     public override Size GetPreferredSize(Size proposedSize)
     {
-        Size text = TextRenderer.MeasureText("Ag", Font, Size.Empty, TextFormatFlags.NoPadding);
+        Size text = TextMeasure.Measure("Ag", Font, Size.Empty, TextFormatFlags.NoPadding);
         return new Size(Math.Max(10, proposedSize.Width > 0 ? proposedSize.Width : Width), text.Height + Dpi.Px(this, 10));
     }
 

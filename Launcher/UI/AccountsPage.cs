@@ -81,7 +81,15 @@ internal sealed class AccountsPage : UserControl
         context.ServerStateChanged += UpdateButtons;
 
         watchTimer = new System.Windows.Forms.Timer { Interval = 2000 };
-        watchTimer.Tick += (_, _) => LoadAccounts(force: false);
+        // Only while the page is on screen: reading every account folder every two seconds kept the launcher busy for nothing.
+        watchTimer.Tick += (_, _) =>
+        {
+            if (Visible) LoadAccounts(force: false);
+        };
+        VisibleChanged += (_, _) =>
+        {
+            if (Visible) LoadAccounts(force: false);
+        };
         watchTimer.Start();
         LoadAccounts(force: true);
     }

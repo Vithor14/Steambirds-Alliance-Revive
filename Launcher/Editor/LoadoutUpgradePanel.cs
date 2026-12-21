@@ -33,7 +33,7 @@ internal sealed class LoadoutUpgradePanel : UserControl
         public int Preferred(int width)
         {
             int textWidth = Math.Max(80, width - Level.Width - 24);
-            Size size = TextRenderer.MeasureText(DetailLabel.Text, DetailLabel.Font, new Size(textWidth, 400),
+            Size size = TextMeasure.Measure(DetailLabel.Text, DetailLabel.Font, new Size(textWidth, 400),
                 TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
             int height = 8 + NameLabel.PreferredHeight + 2 + Math.Max(18, size.Height) + 8;
             return Math.Max(height, Level.Height + 16);

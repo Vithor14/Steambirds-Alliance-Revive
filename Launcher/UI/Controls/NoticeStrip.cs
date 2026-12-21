@@ -45,12 +45,12 @@ internal sealed class NoticeStrip : Control, IThemeDrawn
 
     private int TextWidth => Math.Max(40, Width - Dpi.Px(this, 18 + 36) - LinkWidth);
 
-    private int LinkWidth => link.Length == 0 ? 0 : TextRenderer.MeasureText(link, Font, Size.Empty, TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Width + Dpi.Px(this, 16);
+    private int LinkWidth => link.Length == 0 ? 0 : TextMeasure.Measure(link, Font, Size.Empty, TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Width + Dpi.Px(this, 16);
 
     private void UpdateHeight()
     {
         if (Width <= 0) return;
-        int textHeight = TextRenderer.MeasureText(text, Font, new Size(TextWidth, int.MaxValue), Wrap).Height;
+        int textHeight = TextMeasure.Measure(text, Font, new Size(TextWidth, int.MaxValue), Wrap).Height;
         int height = Math.Max(Dpi.Px(this, 30), textHeight + Dpi.Px(this, 12));
         if (Height != height) Height = height;
     }

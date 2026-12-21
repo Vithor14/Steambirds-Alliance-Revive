@@ -333,7 +333,7 @@ internal sealed class SettingsPage : UserControl
             AutoEllipsis = true,
             Dock = DockStyle.Fill,
             Font = Ui.BoldFont,
-            Height = TextRenderer.MeasureText("Ag", Font).Height + 8,
+            Height = TextMeasure.Measure("Ag", Font).Height + 8,
             Margin = new Padding(0, 0, 0, 4),
             TextAlign = ContentAlignment.MiddleLeft
         };

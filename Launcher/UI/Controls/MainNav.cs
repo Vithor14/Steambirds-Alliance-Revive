@@ -178,6 +178,14 @@ internal sealed class MainNav : Control, IPageSwitcher
 
     public bool Has(string key) => items.Any(i => i.Page != null && i.Key == key);
 
+    // Makes a tab that is made when it is first opened (LazyPage) now, without showing it. False when there is no such tab.
+    public bool EnsureBuilt(string key)
+    {
+        Item? item = items.FirstOrDefault(i => i.Page != null && i.Key == key);
+        if (item?.Page is LazyPage lazy) lazy.Build();
+        return item != null;
+    }
+
     public string SelectedKey => current?.Key ?? "";
 
     // The next (1) or previous (-1) main tab, as Ctrl+Tab does. The game controller uses it for LB and RB.
@@ -368,7 +376,7 @@ internal sealed class MainNav : Control, IPageSwitcher
     private int ItemWidth(Item item, int itemPadding, int stage)
     {
         if (item.IsButton) return GroupButtonWidth(stage);
-        return TextRenderer.MeasureText(item.Title, ItemFont, new Size(int.MaxValue, int.MaxValue),
+        return TextMeasure.Measure(item.Title, ItemFont, new Size(int.MaxValue, int.MaxValue),
             TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width + itemPadding + (stage < 4 ? IconSlot(item) : 0);
     }
 
@@ -380,7 +388,7 @@ internal sealed class MainNav : Control, IPageSwitcher
         TextFormatFlags flags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
         var unlimited = new Size(int.MaxValue, int.MaxValue);
         foreach (string key in new[] { "PLAY", "CREATE", "LOADING..." })
-            text = Math.Max(text, TextRenderer.MeasureText(L.T(key), ButtonFont, unlimited, flags).Width);
+            text = Math.Max(text, TextMeasure.Measure(L.T(key), ButtonFont, unlimited, flags).Width);
         return text + pad;
     }
 
@@ -390,7 +398,7 @@ internal sealed class MainNav : Control, IPageSwitcher
 
     private int TabWidth(string title, string icon, int itemPadding)
     {
-        int text = TextRenderer.MeasureText(title, ItemFont, new Size(int.MaxValue, int.MaxValue),
+        int text = TextMeasure.Measure(title, ItemFont, new Size(int.MaxValue, int.MaxValue),
             TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine).Width;
         int iconSlot = Icons.Available && icon.Length > 0 ? Dpi.Px(this, 25) : 0;
         return text + itemPadding + iconSlot;
@@ -403,7 +411,7 @@ internal sealed class MainNav : Control, IPageSwitcher
     private void DrawItemContent(Graphics g, Item item, Rectangle rect, int headerHeight, Color fore, bool icons)
     {
         int slot = icons ? IconSlot(item) : 0;
-        int textWidth = TextRenderer.MeasureText(item.Title, ItemFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
+        int textWidth = TextMeasure.Measure(item.Title, ItemFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
         int x = rect.X + (rect.Width - slot - textWidth) / 2;
         int height = headerHeight - Dpi.Px(this, 3);
         if (slot > 0) Icons.Draw(g, item.Icon, new Rectangle(x, 0, slot - Dpi.Px(this, 7), height), fore, 12f);
@@ -428,7 +436,7 @@ internal sealed class MainNav : Control, IPageSwitcher
 
     private int CharWidth(char c, Font font) => c == ' '
         ? Dpi.Px(this, 6)
-        : TextRenderer.MeasureText(c.ToString(), font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
+        : TextMeasure.Measure(c.ToString(), font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
 
     private int DrawTracked(Graphics g, string text, Font font, Color color, int x, int y, int tracking)
     {

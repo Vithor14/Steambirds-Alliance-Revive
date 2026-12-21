@@ -45,7 +45,7 @@ internal sealed class FilterPills : Control, IThemeDrawn
     private int PillHeight => Dpi.Px(this, 28);
     private int Gap => Dpi.Px(this, 6);
 
-    private int TextWidth(string text) => TextRenderer.MeasureText(text, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
+    private int TextWidth(string text) => TextMeasure.Measure(text, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width;
 
     private Rectangle[] Place(int width)
     {

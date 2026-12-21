@@ -106,9 +106,9 @@ internal sealed class CategoryBar : Control, IThemeDrawn
     private int WidthOf(Category category)
     {
         const TextFormatFlags flags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
-        int width = Dpi.Px(this, 8 + 14 + 6 + 10) + TextRenderer.MeasureText(category.Title, Font, Size.Empty, flags).Width;
+        int width = Dpi.Px(this, 8 + 14 + 6 + 10) + TextMeasure.Measure(category.Title, Font, Size.Empty, flags).Width;
         string number = Number(category);
-        if (number.Length > 0) width += Dpi.Px(this, 6) + TextRenderer.MeasureText(number, Font, Size.Empty, flags).Width;
+        if (number.Length > 0) width += Dpi.Px(this, 6) + TextMeasure.Measure(number, Font, Size.Empty, flags).Width;
         return width;
     }
 
@@ -270,13 +270,13 @@ internal sealed class CategoryBar : Control, IThemeDrawn
                 on || !empty ? tone : Theme.Blend(backdrop, tone, 0.50f));
 
             int x = rect.X + Dpi.Px(this, 8 + 14 + 6);
-            int textWidth = TextRenderer.MeasureText(category.Title, Font, Size.Empty, flags).Width;
+            int textWidth = TextMeasure.Measure(category.Title, Font, Size.Empty, flags).Width;
             TextRenderer.DrawText(g, category.Title, Font, new Rectangle(x, rect.Y, textWidth + 2, rect.Height),
                 on ? p.Text : empty ? p.Muted : p.Text, flags);
             string number = Number(category);
             if (number.Length > 0)
             {
-                int numberWidth = TextRenderer.MeasureText(number, Font, Size.Empty, flags).Width;
+                int numberWidth = TextMeasure.Measure(number, Font, Size.Empty, flags).Width;
                 TextRenderer.DrawText(g, number, Font, new Rectangle(x + textWidth + Dpi.Px(this, 6), rect.Y, numberWidth + 2, rect.Height),
                     on ? p.Text : p.Muted, flags);
             }

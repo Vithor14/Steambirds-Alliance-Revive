@@ -40,7 +40,7 @@ internal class Card : Panel
         }
     }
 
-    private int HeaderHeight => title.Length == 0 ? 0 : TextRenderer.MeasureText("Ag", Theme.Heading(10f), Size.Empty, TextFormatFlags.NoPadding).Height + 10;
+    private int HeaderHeight => title.Length == 0 ? 0 : TextMeasure.Measure("Ag", Theme.Heading(10f), Size.Empty, TextFormatFlags.NoPadding).Height + 10;
 
     private void ApplyPadding()
     {

@@ -22,7 +22,7 @@ internal static class MapTestRunner
 
         ServerProcess test = context.MapTestServer;
         bool sameMap = test.IsActive && string.Equals(context.MapTestPath, mapPath, StringComparison.OrdinalIgnoreCase);
-        if (context.Game.IsRunning(folder))
+        if (context.Game.IsRunningNow(folder))
         {
             if (context.PlayingTarget?.IsMapTest == true && sameMap)
                 Ui.ShowInfo(owner, L.T("The game is already in the test of this map. The map was saved: type /restart in the game's chat to load the new version."));

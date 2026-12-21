@@ -80,6 +80,13 @@ internal sealed class RedeemCodesPage : UserControl
         watchTimer = new System.Windows.Forms.Timer { Interval = 2000 };
         watchTimer.Tick += (_, _) =>
         {
+            if (!Visible) return;
+            CheckFile();
+            RefreshUses();
+        };
+        VisibleChanged += (_, _) =>
+        {
+            if (!Visible) return;
             CheckFile();
             RefreshUses();
         };

@@ -85,7 +85,15 @@ internal sealed class NetworkPage : UserControl
         Controls.Add(joinGroup);
 
         refreshTimer = new System.Windows.Forms.Timer { Interval = 3000 };
-        refreshTimer.Tick += (_, _) => RefreshState();
+        // Only while the page is on screen: listing the network cards is not free.
+        refreshTimer.Tick += (_, _) =>
+        {
+            if (Visible) RefreshState();
+        };
+        VisibleChanged += (_, _) =>
+        {
+            if (Visible) RefreshState();
+        };
         refreshTimer.Start();
         RefreshState();
         _ = CheckFirewallAsync();

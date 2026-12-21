@@ -38,11 +38,26 @@ public sealed class GameProcess
     // Raised on a background thread when the game opened by the launcher closes.
     public event Action<int?>? Exited;
 
+    // The status lines of the launcher ask a few times a second whether the game and Steam are open. Listing the processes of the PC costs
+    // a few milliseconds each time, so an answer is kept for CacheMilliseconds; the places that act on the answer (Play, install the
+    // plugin, close the launcher) ask again (IsRunningNow).
+    private const int CacheMilliseconds = 1500;
+    private static readonly object steamGate = new object();
+    private static long steamCheckedAt = long.MinValue / 2;   // half: a subtraction from it must not overflow
+    private static bool steamOpen;
+
     public static bool IsSteamRunning()
     {
-        Process[] found = Process.GetProcessesByName("steam");
-        foreach (Process p in found) p.Dispose();
-        return found.Length > 0;
+        lock (steamGate)
+        {
+            long now = Environment.TickCount64;
+            if (now - steamCheckedAt < CacheMilliseconds) return steamOpen;
+            Process[] found = Process.GetProcessesByName("steam");
+            foreach (Process p in found) p.Dispose();
+            steamOpen = found.Length > 0;
+            steamCheckedAt = now;
+            return steamOpen;
+        }
     }
 
     public static void OpenSteam()
@@ -50,10 +65,18 @@ public sealed class GameProcess
         Process.Start(new ProcessStartInfo("steam://open/main") { UseShellExecute = true });
     }
 
-    // Is the game running (opened by the launcher or not)? Only processes from the configured folder count.
+    // Is the game running (opened by the launcher or not)? Only processes from the configured folder count. The answer may be up to
+    // CacheMilliseconds old when the game was opened or closed outside the launcher; the game the launcher opened is always exact.
     public bool IsRunning(string? gameFolder) => FindRunningId(gameFolder) != null;
 
-    public int? FindRunningId(string? gameFolder)
+    // The same question, asked of Windows now: for what acts on the answer.
+    public bool IsRunningNow(string? gameFolder) => FindRunningId(gameFolder, fresh: true) != null;
+
+    private string? scannedFolder;
+    private long scannedAt = long.MinValue / 2;
+    private int? scannedId;
+
+    public int? FindRunningId(string? gameFolder, bool fresh = false)
     {
         lock (gate)
         {
@@ -64,8 +87,21 @@ public sealed class GameProcess
             catch
             {
             }
+            if (!fresh && string.Equals(scannedFolder, gameFolder, StringComparison.Ordinal) && Environment.TickCount64 - scannedAt < CacheMilliseconds)
+                return scannedId;
         }
+        int? found = Scan(gameFolder);
+        lock (gate)
+        {
+            scannedFolder = gameFolder;
+            scannedAt = Environment.TickCount64;
+            scannedId = found;
+        }
+        return found;
+    }
 
+    private static int? Scan(string? gameFolder)
+    {
         string expected = string.IsNullOrWhiteSpace(gameFolder) ? "" : Path.GetFullPath(GameInstall.ExePath(gameFolder));
         int? result = null;
         foreach (Process p in Process.GetProcessesByName(GameInstall.ProcessName))

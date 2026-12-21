@@ -914,7 +914,7 @@ internal sealed partial class AiSimView : Panel
                 bool exclamation = string.Equals(u.Emote, "Enemy_Exclamation", StringComparison.OrdinalIgnoreCase);
                 string mark = exclamation ? "!" : u.Emote;
                 using var font = new Font(Font.FontFamily, exclamation ? 16f : 8f, FontStyle.Bold);
-                Size size = TextRenderer.MeasureText(mark, font);
+                Size size = TextMeasure.Measure(mark, font);
                 float top = bar.Y - size.Height - (detailed ? 16f : u.IsMain ? 2f : 14f);
                 var spot = new Point((int)(at.X - size.Width / 2f), (int)top);
                 TextRenderer.DrawText(g, mark, font, new Point(spot.X + 1, spot.Y + 1), Color.FromArgb(60, 10, 10));
@@ -936,7 +936,7 @@ internal sealed partial class AiSimView : Panel
             {
                 string name = u.Role == AiSimUnit.RoleLeader ? L.T("leader") + " " + u.Label : u.Label;
                 using var small = new Font(Font.FontFamily, 7.5f);
-                Size size = TextRenderer.MeasureText(name, small);
+                Size size = TextMeasure.Measure(name, small);
                 TextRenderer.DrawText(g, name, small, new Point((int)(at.X - size.Width / 2f), (int)(bar.Y - size.Height - 1)), p.Muted);
             }
         }

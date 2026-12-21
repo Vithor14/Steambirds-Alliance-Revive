@@ -42,8 +42,8 @@ internal sealed class SetupHeader : Control, IThemeDrawn
             left += size + Dpi.Px(this, 14);
         }
         Font big = Theme.Heading(14f);
-        int bigHeight = TextRenderer.MeasureText("Ag", big).Height;
-        int smallHeight = TextRenderer.MeasureText("Ag", Font).Height;
+        int bigHeight = TextMeasure.Measure("Ag", big).Height;
+        int smallHeight = TextMeasure.Measure("Ag", Font).Height;
         int top = (Height - bigHeight - smallHeight) / 2;
         TextRenderer.DrawText(g, title, big, new Point(left, top), p.NavText, TextFormatFlags.NoPrefix);
         TextRenderer.DrawText(g, subtitle, Font, new Point(left + Dpi.Px(this, 2), top + bigHeight), p.NavMuted, TextFormatFlags.NoPrefix);

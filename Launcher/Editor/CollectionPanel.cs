@@ -301,7 +301,7 @@ internal sealed class CollectionPanel : Panel
             if (rows == null)
             {
                 int widest = 0;
-                foreach (ListItem item in list.Items) widest = Math.Max(widest, TextRenderer.MeasureText(item.Text, list.Font).Width);
+                foreach (ListItem item in list.Items) widest = Math.Max(widest, TextMeasure.Measure(item.Text, list.Font).Width);
                 list.HorizontalExtent = widest + list.LogicalToDeviceUnits(picture != null ? 40 : 12);
             }
 

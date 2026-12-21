@@ -474,7 +474,7 @@ internal sealed partial class ClientTab : UserControl
             if (Ui.Confirm(FindForm(), L.F("Steambirds.exe was not found in:\n{0}\n\nDownload the game with Steam now?", folder))) OpenDownload();
             return;
         }
-        if (context.Game.IsRunning(folder))
+        if (context.Game.IsRunningNow(folder))
         {
             Ui.ShowInfo(FindForm(), L.T("The game is already open."));
             return;
@@ -647,7 +647,7 @@ internal sealed partial class ClientTab : UserControl
     private void InstallPlugin()
     {
         string folder = context.GameFolder;
-        if (context.Game.IsRunning(folder))
+        if (context.Game.IsRunningNow(folder))
         {
             Ui.ShowError(FindForm(), L.T("Close the game before installing the plugin (the file is in use while the game runs)."));
             return;

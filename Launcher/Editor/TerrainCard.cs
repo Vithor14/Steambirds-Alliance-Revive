@@ -82,7 +82,7 @@ internal sealed class TerrainCard : Control
 
         // "Change terrain" on the right, like a button.
         string change = L.T("Change terrain...");
-        Size changeSize = TextRenderer.MeasureText(change, Font);
+        Size changeSize = TextMeasure.Measure(change, Font);
         var button = new Rectangle(Width - pad - changeSize.Width - Dpi.Px(this, 18), top, changeSize.Width + Dpi.Px(this, 18), Dpi.Px(this, 26));
         using (GraphicsPath path = Dpi.Rounded(button, Dpi.Px(this, 5)))
         using (var fill = new SolidBrush(hover && Enabled ? p.AccentHover : p.Accent))

@@ -82,7 +82,7 @@ internal sealed class ChipList : Control
         int x = 0, y = 0;
         for (int i = 0; i < chips.Count; i++)
         {
-            int w = TextRenderer.MeasureText(chips[i].Text, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + Dpi.Px(this, 40);
+            int w = TextMeasure.Measure(chips[i].Text, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix).Width + Dpi.Px(this, 40);
             if (x > 0 && x + w > width)
             {
                 x = 0;

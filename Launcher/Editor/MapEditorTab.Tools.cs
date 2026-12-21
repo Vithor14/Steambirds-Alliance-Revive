@@ -396,7 +396,7 @@ internal sealed partial class MapEditorTab
         bool counts = true;
         if (pages.IsHandleCreated && pages.TabCount > 0)
         {
-            int Measure(string text) => TextRenderer.MeasureText(text, pages.Font, Size.Empty, TextFormatFlags.NoPrefix).Width;
+            int Measure(string text) => TextMeasure.Measure(text, pages.Font, Size.Empty, TextFormatFlags.NoPrefix).Width;
             // What a tab takes besides its text, as the control lays it out now.
             int extra = pages.GetTabRect(0).Width - Measure(pages.TabPages[0].Text);
             counts = titles.Sum(t => Measure(With(t.Name, t.Count)) + extra) <= pages.Width - 4;
@@ -453,7 +453,7 @@ internal sealed class ToolBadge : Control, IThemeDrawn
     {
         tool = next;
         Text = name;
-        int width = TextRenderer.MeasureText(name, Ui.BoldFont).Width + Dpi.Px(this, 40);
+        int width = TextMeasure.Measure(name, Ui.BoldFont).Width + Dpi.Px(this, 40);
         if (Width != width) Width = width;
         Invalidate();
     }

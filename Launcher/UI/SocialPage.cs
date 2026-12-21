@@ -71,7 +71,14 @@ internal sealed class SocialPage : UserControl
         Controls.Add(tabs);
 
         clock = new System.Windows.Forms.Timer { Interval = 3000 };
-        clock.Tick += (_, _) => Reload(false);
+        clock.Tick += (_, _) =>
+        {
+            if (Visible) Reload(false);
+        };
+        VisibleChanged += (_, _) =>
+        {
+            if (Visible) Reload(false);
+        };
         clock.Start();
         Reload(true);
     }

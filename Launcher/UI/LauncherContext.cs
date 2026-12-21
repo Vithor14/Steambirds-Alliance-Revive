@@ -196,7 +196,23 @@ internal sealed class LauncherContext : IDisposable
     public ChatLog ServerChat { get; } = new ChatLog(5000);
 
     // Lists and tables read from the game's configBinary (fallback lists when the game is not found).
-    public GameConfig GameData { get; private set; } = GameConfig.Empty();
+    // The game's config. The first read starts before the window opens (StartGameData) and is waited for here, by whatever needs it first.
+    // A worker thread asking before that gets the result without publishing it: the pictures and lists of the editors are set on the UI thread.
+    public GameConfig GameData
+    {
+        get
+        {
+            Task<GameConfig>? pending = firstGameData;
+            if (pending == null) return gameData;
+            if (Owner.InvokeRequired) return pending.Result;
+            FinishFirstGameData();
+            return gameData;
+        }
+        private set => gameData = value;
+    }
+
+    private GameConfig gameData = GameConfig.Empty();
+    private Task<GameConfig>? firstGameData;
 
     // True once CREATE has been clicked and the editors are built. The pages that link to an editor (Open in the editor...) only show their
     // links then; Settings shows its Units tab then.
@@ -301,11 +317,37 @@ internal sealed class LauncherContext : IDisposable
         ReloadGameData();
     }
 
-    // First load, before the screens are built (about half a second with the game installed).
-    public void LoadGameDataNow()
+    // First read of the game's config (about half a second with the game installed): it runs while the window is made, and the first page
+    // that needs it waits for what is left. Nothing on the welcome page does.
+    public void StartGameData()
     {
-        GameData = GameConfig.Load(Settings.GameFolder);
-        Editor.EditorAssets.UseGameData(GameData);
+        string folder = Settings.GameFolder;
+        firstGameData = Task.Run(() => GameConfig.Load(folder));
+    }
+
+    // Runs `then` on the UI thread once the first read is over (at once when it already is).
+    public void WhenGameDataRead(Action then)
+    {
+        Task<GameConfig>? pending = firstGameData;
+        if (pending == null)
+        {
+            then();
+            return;
+        }
+        pending.ContinueWith(_ => RunOnUi(() =>
+        {
+            FinishFirstGameData();
+            then();
+        }), TaskScheduler.Default);
+    }
+
+    private void FinishFirstGameData()
+    {
+        Task<GameConfig>? pending = firstGameData;
+        if (pending == null) return;
+        firstGameData = null;
+        gameData = pending.Result;
+        Editor.EditorAssets.UseGameData(gameData);
     }
 
     // Reads the game data again in the background (after the game folder changed).
@@ -313,6 +355,7 @@ internal sealed class LauncherContext : IDisposable
     {
         int version = Interlocked.Increment(ref gameDataVersion);
         string folder = Settings.GameFolder;
+        firstGameData = null;       // a first read of the old folder, if it is still running, no longer counts
         Task.Run(() =>
         {
             GameConfig loaded = GameConfig.Load(folder);

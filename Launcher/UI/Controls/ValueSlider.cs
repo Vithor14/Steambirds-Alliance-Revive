@@ -54,7 +54,7 @@ internal sealed class ValueSlider : Control
         }
     }
 
-    private int TextWidth => TextRenderer.MeasureText(WidestText, Font).Width + Dpi.Px(this, 6);
+    private int TextWidth => TextMeasure.Measure(WidestText, Font).Width + Dpi.Px(this, 6);
     private int TrackLeft => Dpi.Px(this, 8);
     private int TrackRight => Math.Max(TrackLeft + 10, Width - TextWidth - Dpi.Px(this, 12));
 

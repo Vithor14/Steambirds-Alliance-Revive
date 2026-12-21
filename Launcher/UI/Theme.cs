@@ -419,7 +419,7 @@ internal static class Theme
         tip.Popup += (_, e) =>
         {
             string text = e.AssociatedControl == null ? "" : tip.GetToolTip(e.AssociatedControl) ?? "";
-            Size size = TextRenderer.MeasureText(text, Control.DefaultFont, new Size(420, 0), flags);
+            Size size = TextMeasure.Measure(text, Control.DefaultFont, new Size(420, 0), flags);
             e.ToolTipSize = new Size(size.Width + 20, size.Height + 14);
         };
         tip.Draw += (_, e) =>

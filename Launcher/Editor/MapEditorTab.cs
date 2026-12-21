@@ -131,7 +131,7 @@ internal sealed partial class MapEditorTab : UserControl
         statusStrip = new StatusStrip { Font = statusFont };
         // The position has a fixed width (sized for the widest numbers), so the text beside it does not shake while the cursor moves.
         positionLabel = new ToolStripStatusLabel { AutoSize = false, TextAlign = ContentAlignment.MiddleLeft };
-        positionLabel.Width = TextRenderer.MeasureText(string.Join("   ", MapCanvas.PositionLines(-999.9, -999.9)), statusFont).Width + 12;
+        positionLabel.Width = TextMeasure.Measure(string.Join("   ", MapCanvas.PositionLines(-999.9, -999.9)), statusFont).Width + 12;
         statusLabel = new ToolStripStatusLabel { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
         issuesLabel = new ToolStripStatusLabel { Tag = TextRole.Muted };
         fileLabel = new ToolStripStatusLabel();

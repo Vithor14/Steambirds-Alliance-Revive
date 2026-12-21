@@ -197,6 +197,7 @@
   "The launcher asks to save before closing when any file has changes that are not saved.": "",
   "The list is made from the guns of the unit in the simulator. Checked guns shoot in this state; all checked means every gun the unit has. Each gun is a section: click its name (or the arrow) to open its data under it: pattern, position, fire rate, burst, damage, speed, reach and bullet steering. Several can be open at once. At least one gun stays checked: turn Shoots off to have none.": "",
   "The map editor could not open:\n\n{0}\n\nThe details were saved in {1}.": "",
+  "This page could not open:\n\n{0}\n\nThe details were saved in {1}.": "",
   "the map open in the editor": "",
   "the map you are editing": "",
   "The movement tells the enemy where to fly, the weapons tell which guns may shoot, and a state change is what makes an enemy look alive: for example sleeping until the player is close, attacking, and running away when it is hurt.": "",

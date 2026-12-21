@@ -43,13 +43,13 @@ internal sealed class SectionHeader : Control
         Graphics g = e.Graphics;
         g.Clear(Dpi.BackdropOf(this));
         Font font = Theme.Heading(11f);
-        Size titleSize = TextRenderer.MeasureText(title, font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+        Size titleSize = TextMeasure.Measure(title, font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
         TextRenderer.DrawText(g, title, font, new Rectangle(0, 0, titleSize.Width + 2, Height), p.Text,
             TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
         int x = titleSize.Width + Dpi.Px(this, 10);
         if (detail.Length > 0)
         {
-            Size detailSize = TextRenderer.MeasureText(detail, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+            Size detailSize = TextMeasure.Measure(detail, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
             TextRenderer.DrawText(g, detail, Font, new Rectangle(x, 0, detailSize.Width + 2, Height), p.Muted,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine);
             x += detailSize.Width + Dpi.Px(this, 12);

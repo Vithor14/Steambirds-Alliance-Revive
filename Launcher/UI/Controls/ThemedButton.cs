@@ -139,7 +139,7 @@ internal sealed class ThemedButton : Button
 
     public override Size GetPreferredSize(Size proposedSize)
     {
-        Size text = TextRenderer.MeasureText(Text, TextFont, new Size(int.MaxValue, int.MaxValue),
+        Size text = TextMeasure.Measure(Text, TextFont, new Size(int.MaxValue, int.MaxValue),
             TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | (UseMnemonic ? 0 : TextFormatFlags.NoPrefix));
         int height = Math.Max(Dpi.Px(this, compact ? 26 : 30), text.Height + Dpi.Px(this, compact ? 10 : 14));
         int iconWidth = !HasPicture ? 0 : IconSize + (Text.Length == 0 ? 0 : IconGap);

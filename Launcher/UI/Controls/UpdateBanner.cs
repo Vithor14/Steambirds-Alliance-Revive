@@ -118,10 +118,10 @@ internal sealed class UpdateBanner : Panel
         if (stack) textWidth = Math.Max(Dpi.Px(this, 160), width - padL - padR);
 
         var flags = TextFormatFlags.WordBreak | TextFormatFlags.NoPadding | TextFormatFlags.TextBoxControl;
-        Size titleSize = TextRenderer.MeasureText(title.Length == 0 ? " " : title, TitleFont, new Size(textWidth, int.MaxValue), flags);
+        Size titleSize = TextMeasure.Measure(title.Length == 0 ? " " : title, TitleFont, new Size(textWidth, int.MaxValue), flags);
         Size detailSize = detail.Length == 0
             ? Size.Empty
-            : TextRenderer.MeasureText(detail, Font, new Size(textWidth, int.MaxValue), flags);
+            : TextMeasure.Measure(detail, Font, new Size(textWidth, int.MaxValue), flags);
         int textHeight = titleSize.Height + (detailSize.Height > 0 ? Dpi.Px(this, 4) + detailSize.Height : 0);
         int block = stack ? textHeight + (buttonsHeight > 0 ? Dpi.Px(this, 8) + buttonsHeight : 0) : Math.Max(textHeight, buttonsHeight);
         int height = padV * 2 + block;
@@ -163,7 +163,7 @@ internal sealed class UpdateBanner : Panel
         }
 
         var flags = TextFormatFlags.WordBreak | TextFormatFlags.NoPadding | TextFormatFlags.TextBoxControl;
-        int titleHeight = TextRenderer.MeasureText(title.Length == 0 ? " " : title, TitleFont, new Size(textBounds.Width, int.MaxValue), flags).Height;
+        int titleHeight = TextMeasure.Measure(title.Length == 0 ? " " : title, TitleFont, new Size(textBounds.Width, int.MaxValue), flags).Height;
         TextRenderer.DrawText(g, title, TitleFont, new Rectangle(textBounds.X, textBounds.Y, textBounds.Width, titleHeight), p.Text, flags);
         if (detail.Length == 0) return;
         var rest = new Rectangle(textBounds.X, textBounds.Y + titleHeight + Dpi.Px(this, 4), textBounds.Width, Math.Max(0, textBounds.Bottom - textBounds.Y - titleHeight));

@@ -276,7 +276,7 @@ internal static class AiSimOverlay
             using var pen = new Pen(Color.FromArgb(255, e.Color), e.IsTrue ? 3f : 2f);
             g.DrawLine(pen, x, bar.Y - 4f, x, bar.Bottom + 4f);
             string text = (e.Type == "healthBelow" ? "<" : ">") + (e.Value * 100f).ToString("0") + "%";
-            Size size = TextRenderer.MeasureText(text, font);
+            Size size = TextMeasure.Measure(text, font);
             TextRenderer.DrawText(g, text, font, new Point((int)(x - size.Width / 2f), (int)(bar.Y - 4f - size.Height)), TextColor(e.Color));
         }
     }
@@ -306,7 +306,7 @@ internal static class AiSimOverlay
 
     private static void DrawLabel(Graphics g, string text, Font font, PointF center, Color color, Size canvas)
     {
-        Size size = TextRenderer.MeasureText(text, font);
+        Size size = TextMeasure.Measure(text, font);
         float x = Math.Clamp(center.X - size.Width / 2f, 2f, Math.Max(2f, canvas.Width - size.Width - 2f));
         float y = Math.Clamp(center.Y - size.Height / 2f, 2f, Math.Max(2f, canvas.Height - size.Height - 2f));
         TextRenderer.DrawText(g, text, font, new Point((int)x, (int)y), color);
@@ -344,7 +344,7 @@ internal static class AiSimOverlay
     {
         int lineHeight = font.Height + 2;
         int width = 0;
-        foreach (var line in lines) width = Math.Max(width, TextRenderer.MeasureText(line.Text, font).Width);
+        foreach (var line in lines) width = Math.Max(width, TextMeasure.Measure(line.Text, font).Width);
         width = Math.Min(width + 12, Math.Max(60, canvas.Width - 12));
         int top = bottom - lines.Count * lineHeight - 4;
         using (var back = new SolidBrush(Color.FromArgb(185, p.Input))) g.FillRectangle(back, 6, top, width, lines.Count * lineHeight + 4);

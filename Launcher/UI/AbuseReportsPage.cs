@@ -76,7 +76,15 @@ internal sealed class AbuseReportsPage : UserControl
         Controls.Add(toolbar);
 
         watchTimer = new System.Windows.Forms.Timer { Interval = 2000 };
-        watchTimer.Tick += (_, _) => Reload(false);
+        // Only while the page is on screen: a closed page has nothing to refresh (and it reads the files when it is shown again).
+        watchTimer.Tick += (_, _) =>
+        {
+            if (Visible) Reload(false);
+        };
+        VisibleChanged += (_, _) =>
+        {
+            if (Visible) Reload(false);
+        };
         watchTimer.Start();
         Reload(true);
     }

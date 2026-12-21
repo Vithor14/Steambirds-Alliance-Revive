@@ -581,7 +581,7 @@ internal sealed class WorldMapPage : UserControl
             DoubleBuffered = true;
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
             Margin = new Padding(3, 2, 8, 2);
-            Size textSize = TextRenderer.MeasureText(text, Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding);
+            Size textSize = TextMeasure.Measure(text, Font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPadding);
             Size = new Size(Swatch + Gap + textSize.Width + 2, Math.Max(Swatch, textSize.Height) + 2);
         }
 

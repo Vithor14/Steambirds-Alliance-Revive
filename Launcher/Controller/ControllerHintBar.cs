@@ -56,7 +56,7 @@ internal sealed class ControllerHintBar : Control
         TextFormatFlags flags = TextFormatFlags.NoPadding | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine;
         foreach ((string key, string text) in hints)
         {
-            Size keySize = TextRenderer.MeasureText(key, Font, Size.Empty, flags);
+            Size keySize = TextMeasure.Measure(key, Font, Size.Empty, flags);
             var cap = new Rectangle(x, (Height - keySize.Height - pad) / 2, keySize.Width + pad * 2, keySize.Height + pad);
             using (GraphicsPath path = Dpi.Rounded(cap, Dpi.Px(this, 5)))
             using (var fill = new SolidBrush(p.SurfaceAlt))
@@ -68,7 +68,7 @@ internal sealed class ControllerHintBar : Control
             TextRenderer.DrawText(g, key, Font, cap, p.Text, flags | TextFormatFlags.HorizontalCenter);
             x = cap.Right + pad;
 
-            Size textSize = TextRenderer.MeasureText(text, Font, Size.Empty, flags);
+            Size textSize = TextMeasure.Measure(text, Font, Size.Empty, flags);
             TextRenderer.DrawText(g, text, Font, new Rectangle(x, 0, textSize.Width, Height), p.Muted, flags);
             x += textSize.Width + gap;
             if (x > Width) break;

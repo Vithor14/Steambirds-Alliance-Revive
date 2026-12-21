@@ -45,7 +45,7 @@ internal sealed class StatusPill : Control
 
     public static Size Measure(Control scale, string text, Font font)
     {
-        Size t = TextRenderer.MeasureText(text, font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
+        Size t = TextMeasure.Measure(text, font, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.SingleLine | TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix);
         return new Size(t.Width + Dpi.Px(scale, 34), Math.Max(Dpi.Px(scale, 24), t.Height + Dpi.Px(scale, 8)));
     }
 
