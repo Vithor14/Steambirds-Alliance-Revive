@@ -105,13 +105,19 @@ function RunDotnet($title, [string[]]$arguments) {
 }
 
 # Self-contained single-file publish of a project into a folder. Returns the exe path (stops the script on failure).
-function PublishExe($title, $project, $exeName, $output) {
+# $fast = the server and the launcher, which people open all the time: published ready-to-run (compiled ahead of time, so nothing is
+# compiled while the program starts) and not compressed (a compressed single file is unpacked in memory at every start, and the
+# runtime cannot use the ready-to-run code of what it unpacked). The launcher opens about three times faster and the server about
+# a third faster, for about 100 MB more on the disk and about 10 MB more in the zip (which compresses them itself). The game files tool
+# runs once, so it stays small. Ready-to-run needs the crossgen2 package, which dotnet downloads from NuGet the first time.
+function PublishExe($title, $project, $exeName, $output, [bool]$fast = $false) {
     if (Test-Path -LiteralPath $output) { Remove-Item -LiteralPath $output -Recurse -Force }
-    $exitCode = RunDotnet $title @(
+    $speed = if ($fast) { @("-p:PublishReadyToRun=true") } else { @("-p:EnableCompressionInSingleFile=true") }
+    $exitCode = RunDotnet $title (@(
         "publish", $project,
         "-c", "Release", "-r", "win-x64", "--self-contained", "true",
-        "-p:PublishSingleFile=true", "-p:IncludeNativeLibrariesForSelfExtract=true", "-p:EnableCompressionInSingleFile=true",
-        "-p:DebugType=none", "-o", $output)
+        "-p:PublishSingleFile=true", "-p:IncludeNativeLibrariesForSelfExtract=true") + $speed + @(
+        "-p:DebugType=none", "-o", $output))
     if ($exitCode -ne 0) { Fail "the build of $exeName failed (look for the lines with 'error' above)." }
     $exe = Join-Path $output $exeName
     if (-not (Test-Path -LiteralPath $exe)) { Fail "the publish did not create $exe" }
@@ -454,8 +460,8 @@ if ($noOrigin.Count -gt 0) {
 ShowDistAgainstServer
 
 # ---------------------------------------------------------------- builds
-$serverExe     = PublishExe "Server (SteambirdsServer)" $serverProject "SteambirdsServer.exe" (Join-Path $buildFolder "server")
-$launcherExe   = PublishExe "Launcher (SteambirdsLauncher)" $launcherProject "SteambirdsLauncher.exe" (Join-Path $buildFolder "launcher")
+$serverExe     = PublishExe "Server (SteambirdsServer)" $serverProject "SteambirdsServer.exe" (Join-Path $buildFolder "server") $true
+$launcherExe   = PublishExe "Launcher (SteambirdsLauncher)" $launcherProject "SteambirdsLauncher.exe" (Join-Path $buildFolder "launcher") $true
 $gameFilesExe  = PublishExe "Game files tool (SteambirdsGameFiles)" $gameFilesProject "SteambirdsGameFiles.exe" (Join-Path $buildFolder "gamefiles")
 
 # The plugin must be built now: the game files tool depends on its export mode (GameFilesExport.cs).

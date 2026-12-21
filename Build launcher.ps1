@@ -1011,12 +1011,14 @@ ResolveSameFileInTwoFolders @($launcherFolder, $sharedFolder)
 CloseDistPrograms
 
 # ---------------------------------------------------------------- server
+# The server and the launcher are published ready-to-run and not compressed (see PublishExe in "Build launcher release.ps1"): they start
+# much faster that way, for more room on the disk. Ready-to-run needs the crossgen2 package, which dotnet gets from NuGet the first time.
 $serverOutput = Join-Path $buildFolder "server"
 if (Test-Path -LiteralPath $serverOutput) { Remove-Item -LiteralPath $serverOutput -Recurse -Force }
 $exitCode = RunDotnet "Server (SteambirdsServer)" @(
     "publish", (Join-Path $serverFolder "SteambirdsServer.csproj"),
     "-c", "Release", "-r", "win-x64", "--self-contained", "true",
-    "-p:PublishSingleFile=true", "-p:IncludeNativeLibrariesForSelfExtract=true", "-p:EnableCompressionInSingleFile=true",
+    "-p:PublishSingleFile=true", "-p:IncludeNativeLibrariesForSelfExtract=true", "-p:PublishReadyToRun=true",
     "-p:DebugType=none", "-o", $serverOutput)
 if ($exitCode -ne 0) { Fail "the server build failed (look for the lines with 'error' above)." }
 $serverExe = Join-Path $serverOutput "SteambirdsServer.exe"
@@ -1035,7 +1037,7 @@ if (Test-Path -LiteralPath $launcherOutput) { Remove-Item -LiteralPath $launcher
 $exitCode = RunDotnet "Launcher (SteambirdsLauncher)" @(
     "publish", (Join-Path $launcherFolder "SteambirdsLauncher.csproj"),
     "-c", "Release", "-r", "win-x64", "--self-contained", "true",
-    "-p:PublishSingleFile=true", "-p:IncludeNativeLibrariesForSelfExtract=true", "-p:EnableCompressionInSingleFile=true",
+    "-p:PublishSingleFile=true", "-p:IncludeNativeLibrariesForSelfExtract=true", "-p:PublishReadyToRun=true",
     "-p:DebugType=none", "-o", $launcherOutput)
 if ($exitCode -ne 0) { Fail "the launcher build failed (look for the lines with 'error' above)." }
 $launcherExe = Join-Path $launcherOutput "SteambirdsLauncher.exe"
