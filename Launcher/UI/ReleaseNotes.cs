@@ -107,10 +107,18 @@ internal static class ReleaseNotes
         return reader.ReadToEnd();
     }
 
+    // A notes file of a version still in progress says so in its status line ("**Status: not released.**"). Only that line counts: a
+    // sentence further down may mention something that "was not released" (the 0.18.0 notes do, about a plugin version).
     private static bool Unreleased(string text)
     {
         int n = Math.Min(text.Length, 500);
-        return text.AsSpan(0, n).Contains("not released", StringComparison.OrdinalIgnoreCase);
+        ReadOnlySpan<char> head = text.AsSpan(0, n);
+        int status = head.IndexOf("Status:", StringComparison.OrdinalIgnoreCase);
+        if (status < 0) return head.Contains("not released", StringComparison.OrdinalIgnoreCase);
+        ReadOnlySpan<char> line = head[status..];
+        int end = line.IndexOf('\n');
+        if (end >= 0) line = line[..end];
+        return line.Contains("not released", StringComparison.OrdinalIgnoreCase);
     }
 
     internal static Document Parse(string versionText, string markdown, string? fullLog)

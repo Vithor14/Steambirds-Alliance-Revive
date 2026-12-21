@@ -40,7 +40,8 @@ internal sealed class WelcomePage : UserControl
             Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            Margin = new Padding(0, 0, 0, 12)
+            // A docked panel ignores its Margin, so the space under the sentence is padding.
+            Padding = new Padding(0, 0, 0, 12)
         };
         masthead.Controls.Add(subtitle);
         masthead.Controls.Add(heading);
