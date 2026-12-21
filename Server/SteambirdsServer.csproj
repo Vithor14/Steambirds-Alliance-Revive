@@ -5,6 +5,11 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
 	<NoWarn>$(NoWarn);NU1701</NoWarn>
+    <!-- The web SDK turns the server garbage collector on. On a player's PC it keeps a heap per core and lets young garbage grow to about
+         700 MB before the first collection (measured idle: 219 MB and 40 threads, against 156 MB and 24 threads with the workstation collector,
+         which also keeps the heap flat). The server does not allocate enough per tick to need the throughput of the server collector. -->
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
   </PropertyGroup>
 
   <ItemGroup>
