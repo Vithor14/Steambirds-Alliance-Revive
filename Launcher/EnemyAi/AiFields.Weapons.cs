@@ -61,6 +61,7 @@ internal static partial class AiFields
         yield return new FieldSpec("fire.burstGuns", "Guns with that burst", FieldKind.GunMounts)
         {
             Guns = () => AiUnits.CurrentGuns,
+            Compact = true,
             Help = "The gun mounts that fire that many shots. All checked = every gun the state fires. Gray while that number is 0.",
             EnabledWhen = BurstUsed
         };
@@ -69,6 +70,7 @@ internal static partial class AiFields
         {
             Guns = () => AiUnits.CurrentGuns,
             EmptyMeansNone = true,
+            Compact = true,
             Help = "Harmless mounts (damage 0 in the game data, which never shoot otherwise) this state fires as ordinary shots, whatever is checked in Weapons: warnings and markers the game draws, such as the seven red circles of Kai's kaijuricochet. They follow Always shoots and Shooting range like any gun and hurt no one. None checked = none. Gray while Shoots is off.",
             EnabledWhen = FireOn
         };
@@ -76,6 +78,7 @@ internal static partial class AiFields
         {
             Guns = () => AiUnits.CurrentGuns,
             EmptyMeansNone = true,
+            Compact = true,
             Help = "Harmless mounts (damage 0 in the game data, which never shoot otherwise) this state fires too, whatever is checked in Weapons: a line of dots from the unit to the player it looks at. Each dot follows that player, so it cannot be dodged, and goes away when it reaches them. It fires only at a player inside Shooting range and the gun's arc, even with Always shoots on. None checked = none. The green dots of Kai's Timed Bomb. Gray while Shoots is off.",
             EnabledWhen = FireOn
         };

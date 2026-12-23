@@ -214,10 +214,12 @@ public sealed partial class AiSim
             b.Age += dt;
             bool remove = b.Life <= 0f;
             if (remove) AddEffect(AiSimFxKind.Expired, b);
-            else if (PlayerAlive && AiMath.Distance(b.X, b.Y, PlayerX, PlayerY) < 1.2f)
+            else if (PlayerAlive && !b.Struck && AiMath.Distance(b.X, b.Y, PlayerX, PlayerY) < 1.2f)
             {
                 if (!b.Harmless) PlayerHits++;
-                remove = true;
+                // A piercing bullet (the game's isPiercing) flies on through the pilot and hurts it once.
+                if (b.Source?.Pattern?.Bullet is { Piercing: true } && !b.Harmless) b.Struck = true;
+                else remove = true;
                 AddEffect(AiSimFxKind.Hit, b);
             }
             if (remove) Bullets.RemoveAt(i);

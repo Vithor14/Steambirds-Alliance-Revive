@@ -84,7 +84,7 @@ AI it would run is one made for units and ready, or, with a generic AI, when a f
 
 | mode | what the unit does | fields it uses |
 |---|---|---|
-| `orbit` | goes to a circle around the player (or around `around`: `summoner`, `leader` or `home`) and goes around it; far away it approaches in a straight line | `distance`, `deviation`, `speed`, `farSpeed`, `farFactor`, `spin`, `around`, `lock`, `faceForward` |
+| `orbit` | goes to a circle around the player (or around `around`: `summoner`, `leader` or `home`) and goes around it; far away it approaches in a straight line | `distance`, `deviation`, `speed`, `farSpeed`, `farFactor`, `spin`, `around`, `lock`, `faceForward`, `faceOffset` |
 | `orbitLeader` | goes to a circle around the leader of its group (open world groups: the unit the site created first as leader) and goes around it; without a leader it circles the player on a wider circle. Server only: the simulator has no leader, so it shows the player circle | `distance`, `deviation`, `speed`, `farSpeed`, `farFactor`, `spin` |
 | `approach` | flies at the player, aiming a little ahead of where the plane is going | `speed`, `lead` |
 | `straight` | keeps flying where it points (a pass through the player) | `speed` |

@@ -25,6 +25,9 @@ internal enum FieldKind
     Steps,
     IntList,
     StringList,
+
+    // One text per line, stored as a list of texts (the death sequence of a unit: "0.3 epicDeath1").
+    LineList,
     Positions,
 
     // The gun mounts of a unit as a checklist (needs FieldSpec.Guns); stored as a list of indexes, empty = all of them.
@@ -104,6 +107,8 @@ internal sealed class FieldSpec
     public Func<IReadOnlyList<SteambirdsAi.AiGunStats>>? Guns { get; init; }
     // GunMounts: an empty list means no mount, not every mount.
     public bool EmptyMeansNone { get; init; }
+    // GunMounts: a chip for each mount instead of a card (the lists that only pick a few of the mounts the main list shows).
+    public bool Compact { get; init; }
 
     // Positions: write only "u" and "v" (routes have no rotation).
     public bool NoRotation { get; init; }

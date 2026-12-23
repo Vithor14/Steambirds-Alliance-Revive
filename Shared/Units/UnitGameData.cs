@@ -67,6 +67,14 @@ public sealed class UnitGameData
     // never or activateOnSpawn: it keeps running when no player is near.
     public bool StaysActive => ActivateOnSpawn || Deactivation.Equals("never", StringComparison.OrdinalIgnoreCase);
 
+    // A copy to put a unit type's own values on (UnitRuleOverrides.Apply): the entry of the table is shared and never changed.
+    public UnitGameData Copy()
+    {
+        var copy = (UnitGameData)MemberwiseClone();
+        copy.EffectImmunities = new List<string>(EffectImmunities);
+        return copy;
+    }
+
     public static UnitGameData Read(string name, IUnitFields f, float healthMultiplier)
     {
         var d = new UnitGameData

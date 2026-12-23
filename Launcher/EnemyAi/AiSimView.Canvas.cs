@@ -267,18 +267,8 @@ internal sealed partial class AiSimView
             }
         }
 
-        private static readonly Color[] GunColors =
-        {
-            Color.FromArgb(230, 70, 50), Color.FromArgb(240, 160, 30), Color.FromArgb(170, 70, 220), Color.FromArgb(30, 190, 190),
-            Color.FromArgb(230, 60, 160), Color.FromArgb(120, 190, 40)
-        };
-
-        // Each gun of the unit has its own color: the shots and the gun list of the HUD use it.
-        private static Color GunColor(int gun, int alpha)
-        {
-            Color c = GunColors[Math.Abs(gun) % GunColors.Length];
-            return Color.FromArgb(alpha, c);
-        }
+        // Each gun of the unit has its own color: the shots and the gun list of the HUD use it (the same one the weapon list shows).
+        private static Color GunColor(int gun, int alpha) => SteambirdsLauncher.Editor.GunPalette.Of(gun, alpha);
 
         private void DrawBullets(Graphics g)
         {

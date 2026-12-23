@@ -17,6 +17,8 @@ On top of 0.19.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.44.0**: 
 ## Editors
 
 - **Enemy AI:** a long list of new things an AI can do, taken from the game's own scripts (damage taken per state, health changes, markers, variables, words between units that a map script can hear, which pilot to go for, random ways out, bullet speed and reach, the look of a state), and a strip with the game's rules for the unit you edit.
+- **Unit types:** the fields the server already read now have a place in the editors, in the map editor's Unit types page and in a *More settings* part of the Enemy types list: passes through walls, boss minion, aim lead, how close it comes and when it starts attacking, the status paint, the wreck of a death with its effects, and the game's own rules for the unit (regeneration, seen by the AI, never freezes, counts as a kill, immune to effects), each with the game's value beside it.
+- **Weapons:** the weapon list is now a card for each mount, with its color in the simulator, its element (Burn, Slow, Lightning...) and, when you open it, its strength, scatter, turn, piercing and the rest of what the game does with the bullets; buttons pick all, none, the inverse or one element, and a wide view gives the editor the whole window. The simulator scatters, turns and pierces its shots the same way.
 - **Map editor:** a *Hints* tab to add the game's own hints, bubbles, conversations and fireworks to a map, and a script action to start the auto-teleport.
 
 ## Launcher and server

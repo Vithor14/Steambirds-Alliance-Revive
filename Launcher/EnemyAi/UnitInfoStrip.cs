@@ -1,5 +1,6 @@
 using System.Globalization;
 using SteambirdsLauncher.Core;
+using SteambirdsLauncher.Editor;
 using SteambirdsLauncher.UI;
 using SteambirdsShared;
 
@@ -23,12 +24,15 @@ internal sealed class UnitInfoStrip
     // The control to dock in the tab.
     public ContextBar Bar { get; }
 
-    // Shows the data of the game unit with this template name (empty = no unit: the strip hides itself).
-    public void SetUnit(string? templateName)
+    // Shows the data of the game unit with this template name (empty = no unit: the strip hides itself). A unit type may say other values
+    // for some of the rules (rules) and for the spawn protection (spawnProtect): the strip shows what the unit will really do.
+    public void SetUnit(string? templateName, UnitRuleOverrides? rules = null, float? spawnProtect = null)
     {
-        string key = templateName ?? "";
+        string name = templateName ?? "";
+        string key = name + "|" + (rules == null ? "" : RuleKey(rules)) + "|" + (spawnProtect?.ToString("R", CultureInfo.InvariantCulture) ?? "");
         if (key == shownFor) return;
         shownFor = key;
+        bool changed = rules != null || spawnProtect.HasValue;
 
         Bar.Start.SuspendLayout();
         foreach (Control old in Bar.Start.Controls.Cast<Control>().ToList())
@@ -38,12 +42,19 @@ internal sealed class UnitInfoStrip
             old.Dispose();
         }
 
-        Bar.Visible = key.Length > 0;
-        if (key.Length > 0)
+        Bar.Visible = name.Length > 0;
+        if (name.Length > 0)
         {
-            Bar.Start.Controls.Add(ContextBar.Item(L.T("The game's data for this unit"), true));
-            UnitGameData? data = UnitGameCatalog.Find(key);
-            List<(string Text, string Help)> rows = data == null ? new List<(string, string)>() : RowsOf(data);
+            Bar.Start.Controls.Add(ContextBar.Item(changed ? L.T("The game's data for this unit, with this type's own values") : L.T("The game's data for this unit"), true));
+            UnitGameData? data = UnitGameCatalog.Find(name);
+            if (data != null && rules != null) data = rules.Apply(data);
+            List<(string Text, string Help)> rows = data == null ? new List<(string, string)>() : RowsOf(data, spawnProtect);
+            // The element of its shots (Burn, Slow...): a unit's guns can carry different ones, so the strip names them.
+            if (EditorAssets.Current.Units.TryGetValue(name, out GameUnit? shooter))
+            {
+                string effects = GunBulletText.EffectsOf(shooter.Guns);
+                if (effects.Length > 0) rows.Add((L.F("Shots carry: {0}", effects), GunBulletText.EffectsHelp(shooter.Guns)));
+            }
             if (data == null)
                 Bar.Start.Controls.Add(ContextBar.Item(UnitGameCatalog.Count == 0
                     ? L.T("not loaded (set the game folder in Settings)")
@@ -64,12 +75,23 @@ internal sealed class UnitInfoStrip
     private static string Num(float value) =>
         value >= 1000f ? value.ToString("N0", CultureInfo.CurrentCulture) : value.ToString("0.##", CultureInfo.CurrentCulture);
 
-    // What a unit's data changes in a fight, in plain words with units. Only what the unit has.
-    internal static List<(string Text, string Help)> RowsOf(UnitGameData d)
+    private static string RuleKey(UnitRuleOverrides r) =>
+        string.Join(",", r.HealthRegenRate?.ToString("R", CultureInfo.InvariantCulture), r.VisibleToAi, r.StaysActive, r.CountsAsKill,
+            r.EffectImmunities == null ? null : string.Join("+", r.EffectImmunities));
+
+    // What a unit's data changes in a fight, in plain words with units. Only what the unit has. spawnProtect: the seconds the unit type
+    // says instead of the game's (any value, 0 = none).
+    internal static List<(string Text, string Help)> RowsOf(UnitGameData d, float? spawnProtect = null)
     {
         var rows = new List<(string, string)>();
 
-        if (d.SpawnInvulnerabilitySeconds > 0f)
+        if (spawnProtect.HasValue)
+        {
+            if (spawnProtect.Value > 0f)
+                rows.Add((L.F("Spawn protection: {0} s", Num(spawnProtect.Value)),
+                    L.T("The unit type sets how many seconds the unit takes no damage after it appears (it is painted shielded). The server and the simulator apply it.")));
+        }
+        else if (d.SpawnInvulnerabilitySeconds > 0f)
         {
             if (SpawnProtection.IsCapped(d.SpawnInvulnerabilitySeconds))
                 rows.Add((L.F("Spawn protection: {0} s", Num(SpawnProtection.CappedSeconds)),

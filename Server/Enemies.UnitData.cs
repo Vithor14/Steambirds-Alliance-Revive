@@ -18,6 +18,41 @@ public static partial class Enemies
         // which only the Combat Sim master has (60); every other unit is not limited.
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? MinionCap { get; set; }
+
+        // What this type says instead of the game's own rules for its game unit (Shared\Units\UnitRuleOverrides.cs). Each one is absent =
+        // the game's value, so a type written before they existed plays as it always did.
+        // Health per second at the unit's tier-1 health, as the game's healthRegenRate (0 = no regeneration).
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public float? HealthRegenRate { get; set; }
+        // false: the enemy AI's sensors, the player's turrets and mines never pick the unit.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? VisibleToAi { get; set; }
+        // true: the unit keeps running when no pilot is near; false: it freezes like any unit (Enemies.Freeze.cs).
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? StaysActive { get; set; }
+        // false: the unit is not a kill and not one of its summoner's minions (a chest, a marker, a prop).
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? CountsAsKill { get; set; }
+        // The names of the effects the unit shrugs off (Slow, Burn, Confuse...). An empty list = none. Replaces the game's list.
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string[]? EffectImmunities { get; set; }
+        // The bits of that list, worked out once (Enemies.ImmunityMaskOf).
+        [JsonIgnore]
+        public uint? OwnImmunityMask { get; set; }
+
+        // The values above that are set (null when none is: the game's data is used as it is).
+        public UnitRuleOverrides? RuleOverrides()
+        {
+            var rules = new UnitRuleOverrides
+            {
+                HealthRegenRate = HealthRegenRate,
+                VisibleToAi = VisibleToAi,
+                StaysActive = StaysActive,
+                CountsAsKill = CountsAsKill,
+                EffectImmunities = EffectImmunities
+            };
+            return rules.Any ? rules : null;
+        }
     }
 
     private sealed partial class Enemy
@@ -39,6 +74,9 @@ public static partial class Enemies
     private static void ApplyUnitData(Enemy enemy, double now, double bornAt)
     {
         UnitGameData? data = UnitData.Of(enemy.Model.Name);
+        // What the unit's type says instead of the game's rules (regeneration, who sees it, whether it freezes or counts, what it shrugs off).
+        UnitRuleOverrides? own = enemy.Type.RuleOverrides();
+        if (own != null) data = own.Apply(data ?? new UnitGameData { Name = enemy.Model.Name });
         enemy.Data = data;
 
         float seconds = SpawnProtection.Seconds(data, enemy.Type.SpawnInvulnerabilitySeconds);
@@ -84,4 +122,25 @@ public static partial class Enemies
 
     // True when the game's data counts a unit with this template as a kill (chests, markers, hazards and props are not).
     public static bool CountsAsKill(string? template) => UnitData.Of(template)?.IsCountable ?? true;
+
+    // The same for a unit type: what the type says wins over the game's data of its template.
+    public static bool CountsAsKill(EnemyType type) => type.CountsAsKill ?? CountsAsKill(type.Template);
+
+    // The effects the unit shrugs off, as bits of the effect numbers: its type's own list when the type names one, else the game's.
+    private static uint ImmunityMaskOf(Enemy enemy)
+    {
+        string[]? own = enemy.Type.EffectImmunities;
+        if (own == null) return EffectImmunities.MaskOf(enemy.Model.Name);
+        if (enemy.Type.OwnImmunityMask is uint known) return known;
+        uint mask = 0;
+        foreach (string name in own)
+        {
+            int effect = NamedEffects.NumberOf(name);
+            if (effect > 0 && effect < 32) mask |= 1u << effect;
+        }
+        enemy.Type.OwnImmunityMask = mask;
+        return mask;
+    }
+
+    private static bool ImmuneTo(Enemy enemy, int effect) => (uint)effect < 32 && (ImmunityMaskOf(enemy) & (1u << effect)) != 0;
 }

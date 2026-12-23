@@ -52,6 +52,8 @@ internal sealed partial class AiSimView : Panel
     private AiBrain? brain;
     private string title = "";
     private string unitName = "";
+    // The unit type's own rules (regeneration, spawn protection) that go over the game's for the unit (AiUnitChoice.WithRules).
+    private AiUnitChoice? ruleChoice;
     private string builtinFlight = "chase";
     private AssetPicture? picture;
 
@@ -290,6 +292,7 @@ internal sealed partial class AiSimView : Panel
         if (leaderBox.SelectedIndex != 0) leaderBox.SelectedIndex = 0;
         sim.SetLeaderEnabled(true);
         unitName = choice?.UnitName ?? "";
+        ruleChoice = choice;
         builtinFlight = string.IsNullOrWhiteSpace(choice?.BuiltInBehavior) ? "chase" : choice!.BuiltInBehavior.Trim().ToLowerInvariant();
         speedMult.Value = Clamp(speedMult, choice?.SpeedMult ?? 1f);
         turnMult.Value = Clamp(turnMult, choice?.TurnMult ?? 1f);
@@ -382,7 +385,7 @@ internal sealed partial class AiSimView : Panel
     {
         if (unitName.Length > 0 && EditorAssets.Current.Units.TryGetValue(unitName, out GameUnit? unit))
         {
-            sim.Unit = unit.ToStats();
+            sim.Unit = ruleChoice != null ? ruleChoice.WithRules(unit.ToStats()) : unit.ToStats();
             picture = EditorAssets.Current.UnitPicture(unit.Art);
         }
         else

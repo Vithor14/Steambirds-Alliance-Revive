@@ -49,13 +49,24 @@ public sealed partial class AiSimUnit
         }
     }
 
+    // The numbers the jitter of a gun draws: a generator of its own, with a fixed seed, so a run shows the same scatter every time and the
+    // rest of the simulation (which draws from the world's) does not change when a gun scatters. Seeded again when the guns are reset.
+    private Random? strayNumbers;
+    private const int StraySeed = 20190510;
+
     // The bullets of one shot are centered on the mount direction and GunPattern.MultiSpread degrees apart (a 360 degree
     // mount with several bullets throws a ring). A speed of 0 stays put: the trail the Worker Bee leaves behind.
+    // The rest is the client's GunWielder.CreateBullets, with the rules of the game's config (GunBulletRules, when it was read): each bullet
+    // strays by Jitter x (a - b); the speed and the life grow by MultiSpeed and MultiLifetime for each bullet after the first (not
+    // centered); Turn is added to the way the bullet flies, but not to where it leaves the barrel; a bullet that a negative MultiLifetime
+    // leaves with no more than 0.025 s of life is not made.
     private void Shoot(AiGunStats m, float rotation, bool tracer = false)
     {
         int bullets = Math.Max(1, m.Multi);
         float bulletGap = GunPattern.Spread(m.Pattern, bullets, m.Arc);
-        float shotSpeed = m.Speed <= 0.05f ? 0f : m.Speed * Look.ShotSpeed;
+        GunBulletRules? rules = m.Pattern?.Bullet;
+        bool marker = m.Speed <= 0.05f;
+        float baseLife = m.Duration > 0.05f ? m.Duration : 1.5f;
         // Where the client makes each bullet (GunWielder.CreateBullets): the mount's place on the unit and the side by side
         // step of a shot, both turned with the unit, then the length of the barrel along the bullet's own way.
         float facing = Rot * AiMath.Rad;
@@ -65,18 +76,29 @@ public sealed partial class AiSimUnit
         {
             float place = i - (bullets - 1) * 0.5f;
             float spread = place * bulletGap;
-            float degrees = Rot + rotation + spread;
+            float stray = 0f;
+            if (rules != null && rules.Jitter != 0f)
+            {
+                strayNumbers ??= new Random(StraySeed);
+                stray = rules.Jitter * (strayNumbers.NextSingle() - strayNumbers.NextSingle());
+            }
+            float aimed = Rot + rotation + spread + stray;
+            float degrees = aimed + (rules?.Turn ?? 0f);
             float heading = degrees * AiMath.Rad;
+            float aimHeading = aimed * AiMath.Rad;
+            float shotSpeed = marker ? 0f : Math.Max(0f, m.Speed + i * (rules?.MultiSpeed ?? 0f)) * Look.ShotSpeed;
+            float life = (baseLife + i * (rules?.MultiLifetime ?? 0f)) * Look.ShotReach;
+            if (life <= 0.025f && rules != null && rules.MultiLifetime < 0f) continue;
             float right = m.OffsetX + place * (m.Pattern?.MultiOffsetX ?? 0f);
             float ahead = m.OffsetY + place * (m.Pattern?.MultiOffsetY ?? 0f);
-            float x = X + right * cos + ahead * sin + MathF.Sin(heading) * barrel;
-            float y = Y - right * sin + ahead * cos + MathF.Cos(heading) * barrel;
+            float x = X + right * cos + ahead * sin + MathF.Sin(aimHeading) * barrel;
+            float y = Y - right * sin + ahead * cos + MathF.Cos(aimHeading) * barrel;
             var shot = new AiSimBullet
             {
                 X = x, Y = y,
                 VX = MathF.Sin(heading) * shotSpeed,
                 VY = MathF.Cos(heading) * shotSpeed,
-                Life = (m.Duration > 0.05f ? m.Duration : 1.5f) * Look.ShotReach,
+                Life = life,
                 Gun = m.Index,
                 Source = m,
                 Heading = degrees,

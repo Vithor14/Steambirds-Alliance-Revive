@@ -135,7 +135,7 @@ internal sealed partial class AiTab
         SetText(smokeLabel, smoke);
         smokeLabel.Visible = smoke.Length > 0;
 
-        unitInfo.SetUnit(choice?.UnitName);
+        unitInfo.SetUnit(choice?.UnitName, choice?.Rules, choice?.SpawnProtectSeconds);
         aiPicker.Enabled = choice != null;
         SetText(aiPicker, (current != null ? current.Id : L.T("(none)")) + "  ▾");
         (string status, TextRole role, string sentence) = UnitStatus(own);

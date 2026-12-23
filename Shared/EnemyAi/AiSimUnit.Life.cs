@@ -62,6 +62,7 @@ public sealed partial class AiSimUnit
     private void ResetGuns()
     {
         guns.Clear();
+        strayNumbers = null;
         foreach (AiGunStats g in Unit.Guns) guns.Add(new SimGun { Model = g, Ammo = Math.Max(1, g.Burst) });
         // The mounts that follow another one (the game's syncTo): their clocks start when the unit wakes (TickMounts).
         mountsSynced = false;

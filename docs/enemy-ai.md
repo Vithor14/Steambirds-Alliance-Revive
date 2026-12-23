@@ -261,6 +261,9 @@ without them runs as before). What each field does in the **stock client** (buil
   of `closeSeconds` gone, so the speed is one; the place is aimed one tick ahead, `AiRuntime.SteadyLead`, so the unit does not brake
   before the end and goes into the next move without a stop). `move.accel` and `topSpeed` set how fast it gains and loses speed;
   `AiMotion.BirthSpeed` gives a unit the speed of its first state at birth. `spinBelow` turns `spinRate` off while the health fraction is above it.
+  `faceOffset` (degrees clockwise from the line that goes out of the center through the unit; 0 means the default 90, across the line;
+  180 faces the center, 360 straight out) turns where a locked orbit points; `faceForward` wins over it. The AI editor has it as
+  *Facing offset (degrees)* next to *Face the way it circles*. *(reviewed 22/12/2026)*
 - `toss`: `AiRuntime` flies once from where the unit is to a spot in `duration` seconds, easing out; the runtime gives the exact
   position (`AiOutput.Thrown`) and the caller applies it with `AiMotion.Thrown`: no steering, separation or walls, and the client gets the
   flight's own heading (`Enemy.Course`). The spot is the summon line's `to` (a formation point measured from the summoner at the moment
@@ -387,6 +390,27 @@ The part of the original scripts that looks at the world around a unit (`Conditi
   A gun the game names `anydir` in shoot-where-it-points mode with a 360 degree arc turns between shots and fires all around.
 - The original units picked gun patterns with a state machine we do not have; an AI picks `guns` per state, which is the closest the
   data allows.
+- **What each bullet is and does** (`Shared\EnemyAi\AiGunBullets.cs`, `GunBulletRules`, in `GunPattern.Bullet`; read by the same catalog,
+  the mount's own override over its gun type as the client's `GunMountInfo` resolves them, an effect a gun type names with `effectId`
+  looked up in `namedEffects`): scatter (`spread`), `multiSpeed`, `multiLifetime`, `turn`, `isPiercing`, `isIgnoringWalls`,
+  `isRicocheting`, the guaranteed hit (`None`, `PerShot`, `Lock`, with its ranges and arc), `damageHealFactor`, `damageInfuseFactor`,
+  `damageInfuseRadius` and the effect (`effect`, `effectAmount`, `effectTime`, `effectDamage`). The client builds every bullet from them
+  (`GunWielder.CreateBullets`, `localFireBulletSingle`): the heading of a bullet is the mount's angle, plus the step between the bullets
+  of the shot, plus the scatter `spread x (a - b)` with `a` and `b` drawn from the seed the server sends in `GunFire` (0 to 31), and the
+  bullet then flies `turn` degrees off that heading (the barrel's length is added along the heading without `turn`); `multiSpeed` and
+  `multiLifetime` are added once more for each bullet after the first (not centered like the angle); a bullet left with 0.025 s of life or
+  less is not made. **`turn` is a fixed angle, not a steering rate** (the weapon panel used to say the bullets steer). The server sends no
+  bullets and sees none, so none of this changes what it does: only the weapon list and the simulator use it. The guaranteed hit is never
+  done for a unit the AI flies (the client returns no target for them), heal and infusion are the vampire plane's weapons (no enemy mount
+  has them), and no mount of build 201219 ricochets. The simulator (`AiSimUnit.Shoot`, `AiSim.StepBullets`) scatters with a generator of
+  its own and a fixed seed (the same every run; units that do not scatter never touch it, so every other result is unchanged), grows speed
+  and life per bullet, adds `turn` to the way the bullet flies and lets a piercing bullet hurt the test pilot once and fly on. Against an
+  independent survey of the same config (build 201219: 2342 mounts) the catalog counts scatter on 281, `multiSpeed` on 64, `multiLifetime`
+  on 35, `turn` on 87, piercing on 444, through walls on 97, guaranteed hit on 3, an effect on 627 and heal or infusion on none.
+- **The element of a mount** is its effect: Burn 204, Lightning 135, Slow 129, Water 91, Poison 67, Weaken 1 mounts of 282 units. The
+  weapon list tags each mount with it and lists its strength, time and extra damage; the unit strip says which ones the unit's shots
+  carry. Picking an element for a state is picking the mounts (`fire.guns`) or another unit; no setting changes what a mount's bullets
+  carry. *(reviewed 22/12/2026)*
 - **Mount sync:** a mount with `syncTo` starts its burst `syncOffset` seconds after the mount it follows reloads (`MountSyncPlan`;
   `Enemies.TickMounts`, `AiSimUnit.TickMounts`; the host switch is `mountSync` in `enemies.json`). A master mount with no damage is not
   simulated as a hidden cycle, allies are not synced, and spare mounts parked at an offset of 10000 or more never fire.
@@ -504,8 +528,18 @@ What the screens look like is in `Launcher\README.md` and `docs/enemy-ai-ux-rede
   The dropped file is never deleted or overwritten; an id that already exists gets another id and the launcher says so.
 - Movement fields a choice does not read are hidden or gray (`EnabledWhen = UsedBy(...)`, the "Uses:" list of each mode in
   `AiCatalog.MoveModes`; an empty mode counts as `orbit`); the speed and spin fields carry a gray note with the unit's own numbers
-  (`AiUnitBase`, `FieldSpec.Note`). The *Weapons* field (`fire.guns`) is a checklist of the unit's mounts (`GunMountList.cs`), and each
-  mount opens its data (pattern, arc, rate, bullets, steering, the shot type).
+  (`AiUnitBase`, `FieldSpec.Note`).
+- **The weapon list** (`Launcher\Editor\GunMountList.cs`; the text of a mount is in `GunMountDetails.cs`, the colors in `GunPalette.cs`) is
+  one owner-drawn control that `JsonForm` gives the whole width of the form, with its title above it (a `FieldKind.GunMounts` field is always
+  stacked, because the right column of a state form is about 230 px). *Weapons (mounts)* (`fire.guns`) is a card per mount: check box,
+  the simulator's color for that mount (`GunPalette.Of`, shared with `AiSimView`), number, name, the element as a tag and a line with
+  pattern, shots per second, damage and reach; a click opens the data as a key/value table (pattern, aim and arc, position, fire rate and
+  burst, per shot, output, spread, shot type, which mount it follows, and the bullet rules of `GunBulletText`). Over the cards: how many
+  mounts shoot, *All*, *None* (only where an empty list means none), *Invert*, *Details* and *Wide view*, and a *Pick by element* row
+  (a click picks the mounts of that element, Ctrl adds). The other lists (`Compact = true` in their `FieldSpec`: burst, harmless, tracer,
+  `fireNow`, `deathGuns`) are wrapping chips with the same colors, the data in a tip. Arrow keys, Space and Enter work on the cards.
+  *Wide view* (`WideEditor.cs`) hides the simulator panel and shrinks the list of states over the form; it is not remembered, and
+  *Show simulator* (or hiding the list) undoes it. *(reviewed 22/12/2026)*
 - Not done: an undo history in the AI editor (use *Revert*), and per-state changes of health or damage.
 - Problems are a clickable list (`IssueList`); `AiProblemLocator` maps `AiProblem.Where` / `Text` to a state and a section. The graph
   (`AiGraphView`) saves `graphX` / `graphY` in the file; *Routes* says what it takes to go from a state to every other.

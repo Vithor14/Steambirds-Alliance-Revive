@@ -46,6 +46,19 @@ played in the game yet: each part was checked with headless harnesses, round tri
 - **Editors:** the Enemy AI tab has a unit info strip with the game's own rules for the unit (spawn protection, regeneration, hidden from
   AI, deactivation, home distance, immunities; read only), the simulator applies spawn protection and regeneration, and the Unit types page
   has *Spawn protection (s)* and *Summon limit* with the game's value beside them.
+- **A unit type can change those rules** (`Shared\Units\UnitRuleOverrides.cs`, applied in `Server\Enemies.UnitData.cs`): `healthRegenRate`
+  (0 = none), `visibleToAi`, `staysActive` (true = never freezes far from the pilots, false = freezes like any unit), `countsAsKill` and
+  `effectImmunities` (the list replaces the game's; `none` = immune to nothing). A field left out keeps the game's value, so every older type
+  plays as before. Decided on 22/12/2026: the home leash (`maxHomeDistance`) stays the global setting of the open world and is not a field of a
+  unit type; regeneration may be changed, always with the game's value shown beside the box; the spawn effect and pod, the loot-worthy kill
+  count and the tutorial's encounter distance are not offered per type. The AI tab strip and the simulator show and apply the type's values
+  (regeneration and spawn protection) over the game's.
+- **Unit type fields that had no editor** are now in the map editor's Unit types page and in the new *More settings* section of the Enemy
+  types list (Enemy AI tab), written to `enemies.json` without touching its comments or the fields the form does not show: *Passes through
+  walls* (`passesWalls`), *Counts as a boss minion* (`bossMinion`), *Aim lead* (`aimLead`), *Preferred distance* and *Starts attacking
+  within* (`preferredDistance`, `aggroRadius`: only for a unit with no AI or a state that flies a built-in flight), *Status paint*
+  (`statusEffect`) and the wreck of a death (`deathUnit`, `deathSeconds`, `deathSequence` one `seconds effect` line each, `deathEffect`,
+  `deathState`). The Enemy AI editor has `move.faceOffset` for the locked orbit.
 
 ## Enemy AI: the combat vocabulary of the original scripts
 
@@ -150,6 +163,40 @@ played in the game yet: each part was checked with headless harnesses, round tri
 - **Editor:** a *Look* section in the state form, *Bullet speed* and *Bullet reach* in Weapons, a help topic, and the simulator draws size,
   opacity, tint and name.
 
+## Weapons: what each bullet does
+
+- **The game's config says what each bullet of a mount is and does** (`Shared\EnemyAi\AiGunBullets.cs`, read with the gun pattern by
+  `GunConfigCatalog` in the server and the launcher; the mount's own overrides over the gun type, as the client's `GunMountInfo` does):
+  scatter (`spread`), `multiSpeed`, `multiLifetime`, `turn`, piercing, passes through walls, ricochet, guaranteed hit, health from damage
+  and infusion, and the effect of a hit with its strength, time and extra elemental damage (a gun type may name it with `effectId`). Counted
+  on build 201219 against an independent survey of the same config: 2342 mounts, scatter on 281, `multiSpeed` on 64, `multiLifetime` on 35,
+  `turn` on 87, piercing on 444, through walls on 97, no ricochet at all, guaranteed hit on 3 (all `PerShot`), an effect on 627 (Burn 204,
+  Lightning 135, Slow 129, Water 91, Poison 67, Weaken 1) and heal or infusion on none.
+- **The server does not act on them,** and nothing it sends changes: the client makes every bullet from its own config, and the server only
+  says which mount fired, at what angle and with which seed (`GunFire`). Guaranteed hit never applies to a unit the AI flies (the client
+  returns no target for it), heal and infusion belong to the vampire plane's own weapons, and no mount of an enemy has them.
+- **The simulator draws the shots as the client does** (`AiSimUnit.Shoot`): each bullet strays by the scatter times the difference of two
+  numbers drawn with a fixed seed (the same every run, and it does not disturb the other random numbers of a run), speed and life grow by
+  `multiSpeed` and `multiLifetime` for each bullet after the first (not centered like the angle), `turn` is added to the way the bullet
+  flies but not to where it leaves the barrel, a bullet a negative `multiLifetime` leaves with no life is not made, and a piercing bullet
+  flies on after it hits the test pilot and hurts it once.
+- **The weapon list** (Weapons of a state, and its checklists) shows the effect of each mount as a colored tag (Burn, Slow, Lightning...), so
+  a state can pick the mounts of one element, and its data lists the effect with its numbers, the scatter, the per bullet changes, the turn,
+  piercing, walls, ricochet, guaranteed hit and heal or infusion. Choosing an element means choosing another mount (`fire.guns`) or another
+  unit; the plugin does not change. The unit strip of the Enemy AI tab says which effects the shots of the unit carry ("Shots carry: Slow x3").
+- **The weapon list has a new look** (`Launcher\Editor\GunMountList.cs`, `GunMountDetails.cs`, `GunPalette.cs`, `WideEditor.cs`). It lived in the
+  right column of the state form (about 230 px of a window that was mostly empty), so names wrapped and a mount's data was a wall of text.
+  Now the title sits above the list and the list takes the whole width of the form. *Weapons (mounts)* is one card per mount: the check box
+  (shoots in this state), the color the simulator draws that mount with, its number and name, the element as a tag, and one line with the
+  pattern, shots per second, damage and reach; a click on a card opens its data as a small table (pattern, aim, firing arc, position, fire
+  rate and burst, bullets per shot, damage per second, spread, shot type, which mount it follows, and what the bullets do). A bar over the
+  cards says how many mounts shoot and has *All*, *None*, *Invert*, *Details* (opens or closes every card) and *Wide view*; the row *Pick by
+  element* picks the mounts of one element in a click (Ctrl adds them to the ones that are on). The keyboard works too: arrows move, Space
+  picks, Enter opens. The other lists (burst, harmless, tracer, fire now, guns fired on death) are chips with the mount's color and its
+  data in a tip. *Wide view* hides the simulator and shrinks the list of states so the editor gets the whole window, until *Show simulator*
+  (nothing is remembered). The colors are the simulator's own, so a mount has the same color in both.
+- **Fix:** the weapon list said the bullets "steer by themselves" for a `turn`; it is a fixed angle added to the way each bullet leaves.
+
 ## Maps: hints and events of the game's client
 
 - **Maps and `world.json` can carry a `clientInfo` section:** the hints, speech bubbles, conversations, fireworks and teleport locks that the
@@ -251,6 +298,11 @@ played in the game yet: each part was checked with headless harnesses, round tri
 - **Polish checked in the real window** (dark and light, English and Portuguese): units on the Open world *Enemies* rows (spawn pacing, home
   leash), the *Hints* editor layout, long setting titles shortened so they fit in Portuguese, the *Joining* grid header, the crowd
   resistance box of *Whole AI* showing every step, and the *heard* term of the map script editor.
+- **Fix:** the map editor's view aids (grid size, heavy line step) no longer try to translate the numbers of their drop-downs; the Portuguese
+  launcher listed them as missing texts (`ViewAidsPanel`).
+- **Narrow forms stack:** a form can put its labels above its boxes and wrap the note beside a box under it (`JsonForm`, `stacked`), which
+  the *More settings* of the Enemy types list use in the left column; a form may also list a text one line per row (`LineList`, the wreck's
+  sequence). The Save row of the Enemy types list stays in view while the form scrolls.
 - **Plugin 1.44.0:** draws the look of an AI state (size, opacity, tint; `QuieterPlugin\EntityLook.cs`). The server's plugin gate for the
   experimental planes stays at 1.43.0, so a 1.43.x client still joins.
 
@@ -258,7 +310,7 @@ played in the game yet: each part was checked with headless harnesses, round tri
 
 - **The biggest source files were split by topic** into `partial` files (`AiRuntime`, `AiModels`, `AiLibrary`, `AiSim`, `AiSimUnit`, `AiFields`,
   `AiHelp`, `AiSimView`, `MapEditorTab`, `SettingLabels`, `Enemies`, `Enemies.Ai`, `Enemies.Brains`, `Maps`, `WorldServer.Sites`,
-  `WorldSettings` and `PilotProgression`); the code only moved. The two rule panels and the two rule classes share their number helpers.
+  `WorldSettings`, `PilotProgression` and `JsonForm`, whose commits went to `JsonForm.Commits.cs`); the code only moved. The two rule panels and the two rule classes share their number helpers.
   The docs name the new files (`docs/enemy-ai.md`, "Pieces").
 - **Lighter enemy ticks:** the unit update, spawn and kill batches are sized before they are written (Lidgren used to grow each message a few
   bytes at a time: a 15 KB batch cost 2.3 ms and 22 MB). A busy open world of about 750 units allocates 0.45 MB per tick instead of 9 MB and

@@ -43,7 +43,7 @@ internal static partial class AiHelp
             "## Units in another color",
             "A unit written in a different color has no AI file. Click any unit to fly it. Its own AI opens in the editor.",
             "## Enemy types",
-            "The Enemy types tab is the list of the types of enemies.json (the enemies of the Nexus, of the tutorial and of /enemy): Id, Name, Template, AI, Death unit and Boss, with New, Save and Delete. Picking a type puts it in the simulator, like its entry in the Generic folder of Units."),
+            "The Enemy types tab is the list of the types of enemies.json (the enemies of the Nexus, of the tutorial and of /enemy): Id, Name, Template, AI, Death unit and Boss, with New, Save and Delete. More settings has the other fields of a type: passes through walls, boss minion, aim lead, how close it comes and when it starts attacking, the status paint, the game's rules for the unit (spawn protection, summon limit, regeneration, seen by the AI, never freezes, counts as a kill, immune to effects; the game's value is shown beside each box) and the wreck of a death. They are the fields the map editor's Unit types page has. Picking a type puts it in the simulator, like its entry in the Generic folder of Units."),
 
         new HelpTopic("The AI picker",
             "The AI picker in the bar at the top shows the AI on the unit selected on the left. Its list has the AIs that fit the unit: the ones made for it first, then the generic ones, with the unit's own AI marked. Then Other AIs (every other AI, by folder), Behavior files and A file on this computer.... Picking one loads it on the unit, to edit and test. It does not change which AI that unit uses in a map or in enemies.json.",

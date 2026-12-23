@@ -115,6 +115,9 @@ internal static partial class AiFields
             Help = "orbit with lock: face along the circle, the way the center turns.",
             EnabledWhen = UsedBy("orbit")
         };
+        yield return Number("move.faceOffset", "Facing offset (degrees)", 0, -360, 360, 5,
+            "orbit with lock: where the unit points, in degrees clockwise from the line that goes from the center out through the unit. 0 is the default, 90: across the line, the way a clockwise circle goes. 180 points at the center, -90 across the other way and 360 straight out. With Goes around, the angle is counted from where the unit is at that moment, so it keeps the same side to the center as it circles. Gray while Lock to the circle is off or Face the way it circles is on (that one wins).",
+            data => OrbitLocked(data) && !Json.Bool(Json.ObjOrNull(data, "move"), "faceForward"));
         yield return Number("move.spinRate", "Spin (degrees/s)", 0, -1440, 1440, 1,
             "How fast the body turns by itself, up to 1440. On hold, the unit stays put and spins. On a path, the body spins while it slides. On toss, it tumbles in the air. A piece of a formation spins in place on top of its place. The Turn multiplier of this state and of the unit type scale it.",
             UsedBy("hold", "path", "orbit", "toss"), _ => AiUnitBase.UnitTurn());

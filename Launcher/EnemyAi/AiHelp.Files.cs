@@ -70,7 +70,7 @@ internal static partial class AiHelp
         new HelpTopic("Limits",
             "- This is a reconstruction. The original server AI is not in any file of the game, so nothing here claims to be what the original did.",
             "- The simulator has no walls, rooms or other enemies. In the game the server also keeps enemies inside their room and apart from each other.",
-            "- Shots leave from the gun mounts as in the game, but the simulator has no homing bullets, no random scatter (some guns shake their aim a little) and the bullets of one shot all fly at the same speed.",
+            "- Shots leave from the gun mounts as in the game: with the scatter of the guns that shake their aim (the same every run), the speed and the life that change from one bullet of a shot to the next, the turn of each bullet and the piercing ones. The simulator has no homing bullets and no guaranteed hits.",
             "- The built-in flights are approximated in the simulator (the server runs the real ones).",
             "- Not done yet: per-state changes of the unit's health or damage.",
             "- There is no undo in this editor: use Revert to go back to the saved file."),

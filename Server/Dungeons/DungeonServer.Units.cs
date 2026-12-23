@@ -199,7 +199,7 @@ public static partial class DungeonServer
         DungeonMapData.UnitExtras extras = data.ExtrasOf(t.Type);
         Enemies.EnemyType? type = Enemies.GetEnemyType(data.Key(t.Type));
         s.DeadTypes.Add(t.Type);
-        if (type != null && type.Team == 2 && !type.Invulnerable && Enemies.CountsAsKill(type.Template)) s.Kills++;
+        if (type != null && type.Team == 2 && !type.Invulnerable && Enemies.CountsAsKill(type)) s.Kills++;
         if (extras.ChainReaction != null) TriggerChainReaction(s, t, extras.ChainReaction, now, log);
 
         // DPS chest broken in time: the reward appears.

@@ -67,6 +67,7 @@ internal static partial class AiFields
         {
             Guns = () => AiUnits.CurrentGuns,
             EmptyMeansNone = true,
+            Compact = true,
             Help = "Checked mounts fire one shot, at once, when the state starts, whatever their cooldown and the guns the state shoots (the original FireGunNow). Each shot aims the way a death gun does: at the player when the arc of the mount lets it. None checked = nothing is fired."
         };
         yield return new FieldSpec("sound", "Sound for the players", FieldKind.EditableChoice)

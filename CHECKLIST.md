@@ -17,7 +17,7 @@
 | 1 | Base: connection, login and account | 14 | 0 | 0 |
 | 2 | Plane, classes and hangar | 13 | 1 | 0 |
 | 3 | Pilot, permadeath and progression | 13 | 0 | 1 |
-| 4 | Combat and enemies | 22 | 1 | 0 |
+| 4 | Combat and enemies | 23 | 1 | 0 |
 | 5 | Items, inventory and loot | 17 | 0 | 0 |
 | 6 | Rebel City (Nexus) and buildings | 11 | 0 | 1 |
 | 7 | Open world (islands) | 23 | 1 | 1 |
@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
 | 16 | Launcher — Server tab | 18 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 10 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 56 | 0 | 0 |
-| | **Total** | **285** | **7** | **6** |
+| 18 | Editors: maps, AI and formations | 58 | 0 | 0 |
+| | **Total** | **288** | **7** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -125,6 +125,7 @@ Code in `Server\Progression`, doc in `docs/progression.md`.
 - [x] Mine blasts slow the enemies by the level of the mine (0.20.0; `docs/enemies.md`)
 - [x] Enemies far from every pilot freeze, whole families together: world 20 units, dungeons off, each a setting (0.20.0; `docs/enemies.md`)
 - [x] Which pilot a unit goes for (`targetPriority`): the Meowza fights go for the best equipped pilot; a host switch for the world and each dungeon (0.20.0)
+- [x] Weapons: what each bullet does (scatter, per bullet speed and life, turn, piercing, through walls, guaranteed hit, effect with its numbers) read from the `configBinary`; the weapon list and the simulator use it, the server does not act on it (0.20.0; `docs/enemy-ai.md`, *Guns*)
 
 ## 5. Items, inventory and loot
 
@@ -412,6 +413,8 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Enemy AI editor: unit info strip with the game's own rules for the unit; the Unit types page shows and overrides spawn protection and summon limit (0.20.0)
 - [x] Settings > Units: crowd resistance per unit (roles, the game's ladder or a formula of the pilots near, a chart) with filters by role (0.20.0; `docs/enemies.md`)
 - [x] Map editor Hints tab and Server > Open world > Hints and events: the events, flags and conditions of the game's own client (`clientInfo`, 0.20.0; `docs/map-format.md`)
+- [x] Unit type fields with an editor: passes through walls, boss minion, aim lead, preferred distance, aggro radius, status paint, the wreck of a death and the game's rules per unit (regeneration, seen by the AI, never freezes, counts as a kill, immunities), in the Unit types page and the Enemy types list (0.20.0; `docs/enemies.md`)
+- [x] Weapon list: a card per mount (color, element, what its bullets do), pick all, none, inverse or one element, a wide view of the editor, and the effects a unit's shots carry in the Enemy AI strip (0.20.0)
 
 The global open-world map in the editor was **dropped on 24/11**; the open world is edited in the launcher's Open world page.
 

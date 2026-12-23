@@ -65,7 +65,7 @@ public static partial class Enemies
         amount = Math.Min(amount, MaxEffectAmount);
 
         EnemyStatus status = enemy.Status ??= new EnemyStatus();
-        status.Immunities = EffectImmunities.MaskOf(enemy.Model.Name);
+        status.Immunities = ImmunityMaskOf(enemy);
         if (effect == EnemyStatus.Burn) status.BurnSusceptibility = config.ElementalSusceptibility ? ElementSusceptibility.Of(enemy.Model.Name, effect) : 1f;
 
         bool wasOn = status.IsOn(effect, now);

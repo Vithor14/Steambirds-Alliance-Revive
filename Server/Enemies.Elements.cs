@@ -18,7 +18,7 @@ public static partial class Enemies
         {
             if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return 1f;
             if (!inst.Enemies.TryGetValue(target, out Enemy? enemy)) return 1f;
-            if (effect == EnemyStatus.Confuse && EffectImmunities.Has(enemy.Model.Name, effect)) return EffectImmunities.StunImmunityMultiplier;
+            if (effect == EnemyStatus.Confuse && ImmuneTo(enemy, effect)) return EffectImmunities.StunImmunityMultiplier;
             return ElementSusceptibility.Of(enemy.Model.Name, effect) * StatusElementFactor(enemy, effect, inst.LastTick);
         }
     }

@@ -111,6 +111,8 @@ public sealed class AiSimBullet
     public float Heading;
     public float Age;
     public int Multiple = 1;
+    // A piercing bullet (GunBulletRules.Piercing) goes on after it hits the player; it hurts once.
+    public bool Struck;
 }
 
 // Something that happens to a bullet and is only seen: the flash of the gun, the hit, the end of its life.

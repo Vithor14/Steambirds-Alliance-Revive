@@ -411,6 +411,7 @@ internal sealed partial class UnitTypesPage : EditorPage
             Paired = true,
             Help = "The unit is never needed to clear the room, even when it has weapons."
         };
+        foreach (FieldSpec flag in UnitTypeFields.RoleFlags()) yield return flag;
 
         yield return FieldSpec.Header("Health and speed");
         yield return Number("health", "Health", "Starting health. Empty = the health of the game unit.");
@@ -421,7 +422,7 @@ internal sealed partial class UnitTypesPage : EditorPage
         yield return Number("fireRateMultiplier", "Fire rate multiplier", "Multiplies how often the unit shoots (2 = twice as often).");
         yield return Number("damageMultiple", "Damage multiplier", "Multiplies the damage of its bullets.");
 
-        foreach (FieldSpec rule in GameRuleFields()) yield return rule;
+        foreach (FieldSpec rule in UnitTypeFields.GameRules()) yield return rule;
 
         yield return FieldSpec.Header("Flying in");
         yield return new FieldSpec("arrive", "Flies in from", FieldKind.Choice)
@@ -451,6 +452,7 @@ internal sealed partial class UnitTypesPage : EditorPage
                 Json.Has(data, "maxBulletsPerSecond") ? Json.Num(data, "maxBulletsPerSecond") : null, false)
         };
         yield return Number("shotRange", "Shot range", "How far the unit shoots. Empty = the range of each gun. A state of its AI file may set another.");
+        yield return UnitTypeFields.AimLead();
         yield return Number("contactRadius", "Contact radius", "How close a bomb of the built-in flights (kamikaze, mine) gets before it blows up. An AI file has its own (contact of a state).");
 
         yield return FieldSpec.Header("Attacks another unit");
@@ -470,7 +472,8 @@ internal sealed partial class UnitTypesPage : EditorPage
 
         yield return FieldSpec.Fold("Escort missions");
         yield return Number("drillFollowDistance", "Drill follows at", "A boss that backs down the tunnel on its route: the drill does not stop for its fight, it follows and only waits when it gets this close behind; the unit moves only while the drill is about that close. Empty = the drill stops for it as usual.");
-        yield return FieldSpec.Fold("Built-in behaviors (escort and patrol)");
+        yield return FieldSpec.Fold("Built-in behaviors (chase, escort and patrol)");
+        foreach (FieldSpec range in UnitTypeFields.BuiltinRanges()) yield return range;
         yield return new FieldSpec("route", "Route", FieldKind.EditableChoice) { Choices = Context.RouteNames, Help = "Route (Objects tab) a unit with the route flight follows: its behavior, or the built-in route flight of its AI." };
         yield return new FieldSpec("routeStops", "Stops at the route's end", FieldKind.Bool) { Help = "On: the route is flown once, from its first point to its last one, where the unit stays, turned the way it arrived. Off: round and round." };
         yield return new FieldSpec("target", "Target of the behavior", FieldKind.Text) { Help = "Name of a point, group or unit type the unit goes for (the built-in escort and patrol behaviors of the map; an AI has no escort or patrol mode). A unit whose target is the drill of The Dig is a repair drone: it shoots the drill to heal it, and when the drill is full it flies to the start of the route and leaves." };
@@ -545,6 +548,8 @@ internal sealed partial class UnitTypesPage : EditorPage
         {
             Help = "Effect of the client the unit shows from the start (a shield, a detection ring around a mine...). Click it to see a picture of each one. Empty = none."
         };
+        yield return UnitTypeFields.StatusPaint();
+        foreach (FieldSpec wreck in UnitTypeFields.DeathWreck()) yield return wreck;
 
         yield return FieldSpec.Header("Summons");
         yield return new FieldSpec("periodicSummon.type", "Summons", FieldKind.Asset) { Catalog = Context.TypeCatalog, Help = "Unit type this unit keeps summoning while it is alive. Click to pick it from pictures." };

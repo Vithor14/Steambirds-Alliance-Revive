@@ -219,6 +219,7 @@ internal static partial class AiFields
         {
             Guns = () => AiUnits.CurrentGuns,
             EmptyMeansNone = true,
+            Compact = true,
             Help = "The gun mounts the unit fires as it dies (shot down, blown up, out of time or killed with its leader), one shot each, wherever it is. The unit stays a fraction of a second with no health left, fires them and goes; a gun that follows another one (syncTo) waits its sync offset. Uncheck them in the states' Weapons if they should only fire then. None checked = it fires nothing when it dies. Kai's Timed Bombs explode this way."
         };
         yield return new FieldSpec("deathBark", "Speech on death (bark key)", FieldKind.Text)
