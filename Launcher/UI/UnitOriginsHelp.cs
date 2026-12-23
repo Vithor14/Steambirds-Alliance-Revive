@@ -57,6 +57,29 @@ internal static class UnitOriginsHelp
             "- The open world has its own place to pick an AI: Server > Open world > Enemies of each biome. When nothing is picked there, the unit still uses the formation bound to it, else the AI made for it, and only then the AI of Settings > Units.",
             "Changing it saves at once. The server reads the file again by itself."),
 
+        new HelpTopic("Crowd resistance",
+            "The more pilots fly near a unit, the less of each hit it takes, so a crowd cannot melt a boss that a few pilots are meant to fight. The setting is per unit and holds wherever the unit appears: the open world, the dungeons and the Combat Sim. A hit counts the pilots within the unit's radius (30 units, the original game's distance, unless the unit says otherwise); the pilot who shoots counts.",
+            "## What a unit has by default",
+            "- Bosses, minibosses and boss parts: the game's ladder. With 3 pilots near it the unit takes 90% of each hit, with 5 it takes 80%, with 9 60%, with 13 40%, with 17 20%, and with 36 or more 10%.",
+            "- Everything else (spawns, common units, walls, gear and so on): nothing. It takes every hit in full, whatever the crowd.",
+            "- A unit whose own AI file carries a ladder (the original bosses have one) keeps it until you set something here.",
+            "The Role column and the roles filter say which is which. The roles are a reconstruction: the game only marks its bosses, so the miniboss, boss part and spawn lists were made from the original boss scripts, the maps and the AI files. Any unit can be set by hand, whatever its role.",
+            "## Setting it",
+            "Select one or more units. In the panel, pick a ready-made setting or write a formula, then press Apply. Right click > Crowd resistance does the same for the selected lines. Not set takes your setting away.",
+            "- No resistance: always 100%. It takes the ladder off a boss.",
+            "- The game's ladder.",
+            "- A few formulas: 10% less for each pilot, down to 10%, and the like.",
+            "## Formulas",
+            "x is the number of pilots near the unit. The formula gives the percent of each hit the unit takes: 100 is all of it, 50 is half, 0 is none. The result is kept between 0 and 500.",
+            "- lower(110-(x*10),10): 10 points off for each pilot, and never below 10. lower(a, b) is a, but never below b.",
+            "- upper(100,lower(130-(x*10),10)): the same, from the 4th pilot on. upper(a, b) is a, but never above b.",
+            "- Also min, max, clamp(value, low, high), round, floor, ceil, abs, sqrt and pow, the signs + - * / % ^ and parentheses. Decimals use a dot.",
+            "The chart under the formula shows the percent for 1 to 40 pilots, and a hover on a bar says its number. It follows what you type.",
+            "## How far a pilot counts",
+            "The box Pilots count within sets the distance for the selected units. 0 counts every pilot of the room. A unit with no setting of its own uses 30; the file can change that default (options > resistanceRadius in unit-origins.json).",
+            "## One ladder at a time",
+            "What you set wins over the unit's AI file, which wins over the default of its role. They are never added up. A change saves at once, and the server reads the file again by itself."),
+
         new HelpTopic("What the pickers show",
             "Three switches under Options (Folders shown in the unit pickers), saved at once in the same file:",
             "- All game units: every unit of the game, once, whatever else it is assigned to. Useful for trying an AI on a unit that has no place of its own.",
@@ -65,6 +88,6 @@ internal static class UnitOriginsHelp
             "Under those, the pickers group the assigned units as Dungeons, then the name of the dungeon, and World, then the name of the biome. A unit in several places is listed in each. Enemy AI flies the AI that place gives it.",
             "## What this page does not do",
             "It does not choose the formation, the health or the guns. Those are the map, the Formation tab and the open-world list. The AI of one unit in one dungeon or one biome is still set on that map or that biome, and that pick wins over the AI of this page.",
-            "The origins in unit-origins.json are not read by the server. Two launchers can disagree about what the pickers list, and the game they host still spawns the units their maps name. The default AI in the same file is read by the server.")
+            "The origins in unit-origins.json are not read by the server. Two launchers can disagree about what the pickers list, and the game they host still spawns the units their maps name. The default AI and the crowd resistance in the same file are read by the server.")
     };
 }

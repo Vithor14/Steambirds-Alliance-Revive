@@ -26,6 +26,7 @@ internal sealed partial class UnitOriginsPage : UserControl
     private readonly SegmentedSwitch viewSwitch;
     private readonly ThemedTextBox searchBox;
     private readonly ThemedComboBox placeBox;
+    private readonly ThemedComboBox roleBox;
     private readonly ThemedComboBox typeBox;
     private readonly ThemedCheckBox armedOnly;
     private readonly ThemedCheckBox unfinishedOnly;
@@ -80,6 +81,9 @@ internal sealed partial class UnitOriginsPage : UserControl
         };
         placeBox = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = LogicalToDeviceUnits(230), Margin = new Padding(3, 4, 8, 3) };
         placeBox.SelectedIndexChanged += (_, _) => ApplyFilters();
+        roleBox = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = LogicalToDeviceUnits(130), Margin = new Padding(3, 4, 8, 3) };
+        FillRoleBox();
+        roleBox.SelectedIndexChanged += (_, _) => ApplyFilters();
         typeBox = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = LogicalToDeviceUnits(160), Margin = new Padding(3, 4, 8, 3) };
         typeBox.Items.AddRange(new object[] { L.T("All types"), L.T("AIs"), L.T("Formations"), L.T("Behaviors") });
         typeBox.SelectedIndex = 0;
@@ -101,7 +105,7 @@ internal sealed partial class UnitOriginsPage : UserControl
         help.Tip = L.T("Opens the help of this page (F1).");
 
         Label searchLabel = Ui.Note(L.T("Find:"));
-        headerLeft = Ui.WrapFlow(viewSwitch, searchLabel, searchBox, placeBox, typeBox, armedOnly, unfinishedOnly);
+        headerLeft = Ui.WrapFlow(viewSwitch, searchLabel, searchBox, placeBox, roleBox, typeBox, armedOnly, unfinishedOnly);
         headerLeft.AutoSize = false;
         headerLeft.Dock = DockStyle.Fill;
         headerRight = Ui.Flow(defaultAiRow, options, help);
@@ -212,6 +216,7 @@ internal sealed partial class UnitOriginsPage : UserControl
             dungeons = UnitOriginsFile.DungeonPlaces();
             biomes = UnitOriginsFile.BiomePlaces();
             credits = AiCreditIndex.Load(LauncherPaths.AiFolder);
+            ReadAiLadders();
             FillPlaceBox();
             FillDefaultAiBox();
             if (fileError.Length > 0)
@@ -266,7 +271,7 @@ internal sealed partial class UnitOriginsPage : UserControl
     {
         if (loading) return;
         bool unitsView = UnitsView;
-        placeBox.Visible = armedOnly.Visible = defaultAiRow.Visible = unitsView;
+        placeBox.Visible = roleBox.Visible = armedOnly.Visible = defaultAiRow.Visible = unitsView;
         typeBox.Visible = !unitsView;
         unitFrame.Visible = unitsView;
         fileFrame.Visible = !unitsView;

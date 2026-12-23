@@ -192,6 +192,14 @@ public static class MissionTransport
         b.WriteVariableInt32(missions.Count);
         foreach (MissionRef m in missions)
         {
+            // The pilots of the run a newcomer would join, and when its join window closes (dungeons.json joinWindowSeconds; no window = far away).
+            int joined = 0;
+            long joinEnd = end;
+            if (m.Campaign == null)
+            {
+                DungeonServer.JoinInfo(m.Type, out joined, out double windowLeft);
+                if (windowLeft > 0) joinEnd = DateTime.UtcNow.AddSeconds(windowLeft).Ticks;
+            }
             b.Write(MissionHigh);                  // Id
             b.Write(m.Low);
             b.Write(SquadHigh);                    // SquadId
@@ -201,8 +209,8 @@ public static class MissionTransport
             b.WriteVariableInt32(1);               // QuestInstanceSeed
             b.Write(end);                          // QuestEndTime
             b.Write(end);                          // MissionEndTime
-            b.Write(end);                          // SquadJoinEndTime
-            b.WriteVariableInt32(0);               // PeopleJoined
+            b.Write(joinEnd);                      // SquadJoinEndTime
+            b.WriteVariableInt32(joined);          // PeopleJoined
             b.WriteVariableInt32(0);               // PeopleFromFlockJoined
             b.WriteVariableInt32(0);               // FriendsJoined
             b.Write(m.Campaign != null);           // IsHighlighted
@@ -219,7 +227,7 @@ public static class MissionTransport
     }
 
     // dungeon terrain -> id of its mission in the "missions" file of the game's configBinary (the first one of the terrain).
-    private static Dictionary<string, string> ConfigIds()
+    public static Dictionary<string, string> ConfigIds()
     {
         if (configIds != null) return configIds;
         var found = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

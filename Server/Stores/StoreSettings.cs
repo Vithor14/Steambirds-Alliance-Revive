@@ -63,6 +63,11 @@ public sealed class StoreSettings
     // Products the game marks as pre-release (some trails and emotes) are shown when this is on.
     public bool ShowPreRelease { get; set; }
 
+    // The "Buy currency" window (CurrencyPackages.cs, a reconstruction: the original sold gold with real money on Steam).
+    // false = the window opens empty, like the game without payments.
+    public bool CurrencyPackagesEnabled { get; set; }
+    public List<CurrencyPackageRules> CurrencyPackages { get; set; } = new List<CurrencyPackageRules>();
+
     public Dictionary<string, StoreShopRules> Stores { get; set; } = new Dictionary<string, StoreShopRules>(StringComparer.Ordinal);
     public Dictionary<string, StoreProductRules> Products { get; set; } = new Dictionary<string, StoreProductRules>(StringComparer.Ordinal);
 
@@ -155,6 +160,19 @@ public static class StoreSettingsFile
             read.DiscountPercent = Math.Clamp(read.DiscountPercent, 0, 100);
             read.Stores ??= new Dictionary<string, StoreShopRules>(StringComparer.Ordinal);
             read.Products ??= new Dictionary<string, StoreProductRules>(StringComparer.Ordinal);
+            read.CurrencyPackages ??= new List<CurrencyPackageRules>();
+            read.CurrencyPackages.RemoveAll(p => p == null);
+            foreach (CurrencyPackageRules package in read.CurrencyPackages)
+            {
+                package.Id = (package.Id ?? "").Trim();
+                package.Currency = (package.Currency ?? "gold").Trim().ToLowerInvariant();
+                package.Label ??= "";
+                package.PayCurrency = (package.PayCurrency ?? "").Trim().ToLowerInvariant();
+                package.Amount = Math.Clamp(package.Amount, 0, 100_000_000);
+                package.PayAmount = Math.Clamp(package.PayAmount, 0, 100_000_000);
+                package.MaxPerAccount = Math.Max(0, package.MaxPerAccount);
+                package.Price = Math.Max(0f, package.Price);
+            }
             foreach (StoreShopRules shop in read.Stores.Values)
             {
                 shop.Sections ??= new Dictionary<string, StoreSectionRules>(StringComparer.Ordinal);
@@ -212,6 +230,22 @@ public static class StoreSettingsFile
 
   // The game marks a few trails and emotes as pre-release. true = they are sold too.
   ""showPreRelease"": false,
+
+  // The ""Buy currency"" window of the stores. The original sold gold with real money on Steam; that backend is gone, so this is a
+  // reconstruction: false (default) = the window opens empty. true = it lists ""currencyPackages"" and a pick books the currency at once.
+  ""currencyPackagesEnabled"": false,
+
+  // The packages of that window. ""id"": any unique name. ""currency"": gold, iron or newscrap. ""amount"": what the account gets.
+  // ""price"": the number the window shows after ""$"" (only a label: no real money is charged; 0 = free). ""label"": the ribbon
+  // text (""Most Popular""). ""payCurrency"" + ""payAmount"": an in-game currency the account pays (empty = free), so a host can sell
+  // gold for iron. ""maxPerAccount"": times one account can take it (0 = no limit). These are the game's own five packages, free.
+  ""currencyPackages"": [
+    { ""id"": ""package_gold_1"", ""currency"": ""gold"", ""amount"": 4800, ""price"": 0, ""label"": """", ""payCurrency"": """", ""payAmount"": 0, ""maxPerAccount"": 0 },
+    { ""id"": ""package_gold_2"", ""currency"": ""gold"", ""amount"": 10000, ""price"": 0, ""label"": """", ""payCurrency"": """", ""payAmount"": 0, ""maxPerAccount"": 0 },
+    { ""id"": ""package_gold_3"", ""currency"": ""gold"", ""amount"": 15500, ""price"": 0, ""label"": """", ""payCurrency"": """", ""payAmount"": 0, ""maxPerAccount"": 0 },
+    { ""id"": ""package_gold_4"", ""currency"": ""gold"", ""amount"": 21000, ""price"": 0, ""label"": ""Most Popular"", ""payCurrency"": """", ""payAmount"": 0, ""maxPerAccount"": 0 },
+    { ""id"": ""package_gold_5"", ""currency"": ""gold"", ""amount"": 54000, ""price"": 0, ""label"": ""Best Value"", ""payCurrency"": """", ""payAmount"": 0, ""maxPerAccount"": 0 }
+  ],
 
   // Rules per store. Keys: store_general, store_hangar, store_storage, store_skill_loadouts. Each store has ""enabled""
   // and ""sections"" (the section id, for example general_account, general_keys, general_sales) with ""enabled"",

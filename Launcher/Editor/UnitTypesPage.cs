@@ -9,7 +9,7 @@ namespace SteambirdsLauncher.Editor;
 // "Unit types" page: the enemies of the map ("types"). A type is a game unit (template) plus the changes this map makes:
 // behavior, health, weapons, AI, what it summons, what it leaves when it dies... (Boss phases, shields and summons by
 // health are states of an AI file now: the Enemy AI tab.)
-internal sealed class UnitTypesPage : EditorPage
+internal sealed partial class UnitTypesPage : EditorPage
 {
     private readonly CollectionPanel types;
     private readonly JsonForm combatForm;
@@ -132,12 +132,14 @@ internal sealed class UnitTypesPage : EditorPage
         // Formation first. A formation named by id and an AI are not both set: the leader runs the formation's AI.
         yield return new FieldSpec("formation", "Formation", FieldKind.EditableChoice)
         {
+            Placeholder = "(the unit's own formation)",
             Choices = FormationChoices,
             OnChanged = FormationChosen,
             Help = "Empty = the formation of the unit, when it has one: the unit is born with every piece of it, whatever its AI is. \"none\" = the unit comes alone. The id of a file in server\\ai\\formations = that formation, and the leader runs the AI saved on it."
         };
         yield return new FieldSpec(EnemyAiEditors.AiField, "AI (file)", FieldKind.EditableChoice)
         {
+            Placeholder = "(the generic chase AI)",
             Choices = () => EnemyAiEditors.Current?.ApplicableBrainIds(EnemyAiEditors.UnitNamesOf(CurrentType)) ?? Enumerable.Empty<string>(),
             ChoiceLabel = id => UnitLists.AiText(string.Join("|", EnemyAiEditors.UnitNamesOf(CurrentType)), id),
             EnabledWhen = type => NamedFormation(type).Length == 0,
@@ -419,9 +421,12 @@ internal sealed class UnitTypesPage : EditorPage
         yield return Number("fireRateMultiplier", "Fire rate multiplier", "Multiplies how often the unit shoots (2 = twice as often).");
         yield return Number("damageMultiple", "Damage multiplier", "Multiplies the damage of its bullets.");
 
+        foreach (FieldSpec rule in GameRuleFields()) yield return rule;
+
         yield return FieldSpec.Header("Flying in");
         yield return new FieldSpec("arrive", "Flies in from", FieldKind.Choice)
         {
+            Placeholder = "(appears at its point)",
             Choices = () => SteambirdsShared.ArriveDirections.All,
             AllowEmpty = true,
             PlainIds = true,
@@ -451,7 +456,7 @@ internal sealed class UnitTypesPage : EditorPage
         yield return FieldSpec.Header("Attacks another unit");
         yield return new FieldSpec("attacks", "Instead of the players", FieldKind.Asset)
         {
-            Catalog = Context.MapTypeCatalogOnly, AllowEmpty = true,
+            Catalog = Context.MapTypeCatalogOnly, AllowEmpty = true, EmptyText = "(the players)",
             Help = "A unit type of this map this unit goes for. While one is alive it takes the players' place for everything the unit does: its AI chases it, aims at it and blows up on it. Empty = the players."
         };
         yield return new FieldSpec("targetDamage", "Damage to it", FieldKind.Custom)

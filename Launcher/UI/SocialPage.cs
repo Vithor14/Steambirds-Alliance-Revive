@@ -53,17 +53,22 @@ internal sealed class SocialPage : UserControl
         listPage.Controls.Add(top);
 
         string[] friends = { "friendsEnabled", "maxFriends" };
-        string[] flocksPart = { "flocksEnabled", "requireFounderToken", "maxMembers", "maxFlocksPerPlayer", "rejoinSeconds", "rejoinAfterJoins", "autoBanMutes", "inactiveSeconds" };
-        string[] trading = { "tradeEnabled", "tradeTaxes", "stallsEnabled", "stallRadius", "stallAutoTrade" };
+        string[] flocksPart = { "flocksEnabled", "requireFounderToken", "maxMembers", "maxFlocksPerPlayer", "rejoinSeconds", "rejoinAfterJoins", "autoBanMutes", "inactiveSeconds",
+            "nearbyMateXpBonus", "nearbyMateRadius", "nearbyMateXpCap", "mateKillXpShare", "mateKillXpRadius", "zombieFlockMode" };
+        string[] trading = { "tradeEnabled", "tradeTaxes", "tradeTokens", "tradeTokensAtStart", "tradeTokenSeconds", "stallsEnabled", "stallRadius", "stallAutoTrade" };
         string[] teleport = { "toPlayersInWorld", "joinPlayerServers", "spawnNearTarget", "arrivalDistance" };
+        string[] chat = { "chatRateLimit", "chatRateFactor", "chatRateWarn" };
+        // The keys an older social.json lacks are written into it (with their comments), so they show up here.
+        SteambirdsShared.SocialFileKeys.Apply(LauncherPaths.ServerFile("social.json"), null);
         var settings = new SettingsPage(tip,
-            L.T("Friends, flocks, trading, sale stalls and teleport to players (social.json). The server reads the file again by itself, also while it is running. " +
+            L.T("Friends, flocks, trading, sale stalls, chat and teleport to players (social.json). The server reads the file again by itself, also while it is running. " +
                 "A number at 0 or -1 uses the game's own value."),
             SettingsSection.Part(L.T("Friends"), "social.json", friends),
             SettingsSection.Part(L.T("Flocks"), "social.json", flocksPart),
             SettingsSection.Part(L.T("Trading and sale stalls"), "social.json", trading),
+            SettingsSection.Part(L.T("Chat"), "social.json", chat),
             SettingsSection.Part(L.T("Teleport and Join Server"), "social.json", teleport),
-            SettingsSection.Rest(L.T("Other"), "social.json", friends.Concat(flocksPart).Concat(trading).Concat(teleport)));
+            SettingsSection.Rest(L.T("Other"), "social.json", friends.Concat(flocksPart).Concat(trading).Concat(chat).Concat(teleport)));
 
         var tabs = new ThemedTabControl { Dock = DockStyle.Fill };
         tabs.TabPages.Add(TabOf(L.T("Flocks"), listPage));

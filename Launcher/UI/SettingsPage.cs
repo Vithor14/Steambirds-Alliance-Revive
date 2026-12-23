@@ -592,7 +592,7 @@ internal sealed class SettingEditor
                     Anchor = AnchorStyles.Left
                 };
                 number.Value = Math.Clamp(original, number.Minimum, number.Maximum);
-                var editor = new SettingEditor(section, property, number,
+                var editor = new SettingEditor(section, property, SettingValueNote.Wrap(number, property.Key),
                     _ => JsoncFile.FormatNumber(number.Value, asDecimal),
                     () => number.Value != original,
                     () => null);
@@ -604,10 +604,26 @@ internal sealed class SettingEditor
             {
                 string original = JsoncFile.ReadStringValue(property.RawValue) ?? "";
                 string[]? choices = SettingLabels.For(property.Key).Choices;
+                if (choices != null && SettingChoiceLabels.Has(property.Key, choices))
+                {
+                    // A short text for each word of the file. A value typed into the file by hand that the list does not know stays as the last line.
+                    var pick = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
+                    var lines = choices.Select(c => new SettingChoiceLabels.Item(c, SettingChoiceLabels.Label(property.Key, c) ?? c)).ToList();
+                    if (!lines.Any(i => i.Value == original)) lines.Add(new SettingChoiceLabels.Item(original, original));
+                    pick.Items.AddRange(lines.Cast<object>().ToArray());
+                    pick.SelectedItem = lines.First(i => i.Value == original);
+                    string Chosen() => (pick.SelectedItem as SettingChoiceLabels.Item)?.Value ?? original;
+                    var picked = new SettingEditor(section, property, pick,
+                        _ => JsoncFile.FormatString(Chosen()),
+                        () => Chosen() != original,
+                        () => null);
+                    pick.SelectedIndexChanged += (_, _) => picked.NotifyChanged();
+                    return picked;
+                }
                 Control input;
                 if (choices != null)
                 {
-                    var combo = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDown, Dock = DockStyle.Fill };
+                    var combo = new ThemedComboBox { DropDownStyle = ComboBoxStyle.DropDown, Dock = DockStyle.Fill, Placeholder = L.T("(type or pick)") };
                     combo.Items.AddRange(choices.Cast<object>().ToArray());
                     combo.Text = original;
                     input = combo;

@@ -160,6 +160,7 @@ internal sealed class MapSettingsPage : EditorPage
     {
         yield return new FieldSpec("exit.point", "Exit point", FieldKind.EditableChoice)
         {
+            Placeholder = "(the point named portal)",
             Choices = Context.PointNames,
             Help = "Point where the exit carrier appears. Default: the point named \"portal\"."
         };

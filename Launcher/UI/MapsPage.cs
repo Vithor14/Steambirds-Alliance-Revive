@@ -23,7 +23,6 @@ internal sealed partial class MapsPage : UserControl
     private readonly TabPage carriersTab;
     private readonly CarrierSettingsPanel carrierPanel;
     private readonly ProceduralHostPanel proceduralPanel;
-    private readonly NumberBox maxPlayers;
     private readonly NumberBox autoExit;
     private readonly CheckBox portalsOn;
     private readonly ComboBox entryMode;
@@ -33,6 +32,8 @@ internal sealed partial class MapsPage : UserControl
     private readonly CheckBox modifiers;
     private readonly NumberBox fireRateScale;
     private readonly NumberBox maxBullets;
+    private readonly ThemedCheckBox aiTargetPriority;
+    private readonly NumberBox freezeDistance;
     private readonly Button saveButton;
     private readonly Button undoButton;
     private readonly Label statusLabel;
@@ -112,10 +113,8 @@ internal sealed partial class MapsPage : UserControl
         toolbar.Dock = DockStyle.Top;
         toolbar.Padding = new Padding(0, 0, 0, 8);
 
-        maxPlayers = new NumberBox { Minimum = 1, Maximum = 100, Width = 90, TextAlign = HorizontalAlignment.Right };
         autoExit = new NumberBox { Minimum = 0, Maximum = 3600, Width = 90, TextAlign = HorizontalAlignment.Right };
         portalsOn = new ThemedCheckBox { Text = L.T("Dungeon carriers in the Nexus"), OffText = L.T("Dungeon carriers in the Nexus"), Switch = true };
-        maxPlayers.ValueChanged += (_, _) => MarkDirty();
         autoExit.ValueChanged += (_, _) => MarkDirty();
         portalsOn.CheckedChanged += (_, _) => MarkDirty();
 
@@ -126,6 +125,15 @@ internal sealed partial class MapsPage : UserControl
         lockBossRooms = new ThemedCheckBox { Text = L.T("Lock the doors of a boss room behind the player"), OffText = L.T("Lock the doors of a boss room behind the player"), Switch = true };
         fireRateScale = new NumberBox { Minimum = 0.1m, Maximum = 5m, DecimalPlaces = 2, Increment = 0.1m, Value = 1m, Width = 90, TextAlign = HorizontalAlignment.Right };
         maxBullets = new NumberBox { Minimum = 0, Maximum = 200, Width = 90, Value = 10, TextAlign = HorizontalAlignment.Right };
+        aiTargetPriority = new ThemedCheckBox { Text = L.T("Units that choose their target do it"), OffText = L.T("Units that choose their target do it"), Switch = true };
+        tip.SetToolTip(aiTargetPriority, L.T("On: a unit whose AI file says which pilot to go for does it when several pilots are near: the Meowza fights go for the pilot with the most supercharged items equipped, then the highest tiers. Off: every unit goes for the nearest pilot."));
+        freezeDistance = new NumberBox { Minimum = 0, Maximum = (decimal)SteambirdsShared.AiRoomRules.FreezeMax, Width = 90, Value = (decimal)SteambirdsShared.AiRoomRules.DungeonFreezeDefault, TextAlign = HorizontalAlignment.Right };
+        tip.SetToolTip(freezeDistance, L.T("Units far from every pilot freeze: when no unit of a unit's family (what it summoned, what summoned it, its formation, its group) is within this many units of a pilot of the run, the whole family stands still and thinks and shoots nothing until a pilot comes within it of any of them or something hits it (awake 10 seconds after a hit). The game's own distance is 20; it keeps its units running far from every player only in the dungeons it never deactivates. 0 = never freeze (the default here). A dungeon can have its own number in the table. The open world has the same rule in Server > Open world."));
+        freezeDistance.ValueChanged += (_, _) =>
+        {
+            MarkDirty();
+            grid?.Invalidate();      // the gray numbers of the empty cells of the table follow it
+        };
         enemyViewByRoom = new ThemedCheckBox { Text = L.T("Enemy arrows only for the room you are in"), OffText = L.T("Enemy arrows only for the room you are in"), Switch = true };
         tip.SetToolTip(enemyViewByRoom, L.T("The game draws an arrow at the edge of the screen for every enemy it knows. On: a player's game only knows the enemies of the room the plane is in (and the one it is about to enter), so the arrows do not give the way away. Off: it knows every enemy of the dungeon, in every room."));
         fogOfWar = new ThemedCheckBox { Text = L.T("Fog of war in the dungeons"), OffText = L.T("Fog of war in the dungeons"), Switch = true };
@@ -138,6 +146,7 @@ internal sealed partial class MapsPage : UserControl
         fogOfWar.CheckedChanged += (_, _) => MarkDirty();
         modifiers.CheckedChanged += (_, _) => MarkDirty();
         fireRateScale.ValueChanged += (_, _) => MarkDirty();
+        aiTargetPriority.CheckedChanged += (_, _) => MarkDirty();
         maxBullets.ValueChanged += (_, _) => MarkDirty();
         tip.SetToolTip(entryMode, L.T("both: the carriers outside the city and the Mission Transport (the mega carrier at the end of the main ramp, which lists the dungeons as missions). portals: only the carriers. missionTransport: only the mission list."));
         tip.SetToolTip(maxBullets, L.T("The most bullets per second one dungeon enemy may put out (its guns slow down together until it fits). 0 = no limit. Lower = easier to dodge. A map that sets its own limit (maxBulletsPerSecond) uses that one instead; the maps of the release do."));
@@ -147,15 +156,16 @@ internal sealed partial class MapsPage : UserControl
         // how players get in, what happens during a run, how hard the enemies shoot and what the players get to see.
         Card entryCard = SettingsGroup(L.T("Entering a dungeon"),
             Field(L.T("How players enter dungeons:"), entryMode),
-            Field("", portalsOn),
-            Field(L.T("Max players per dungeon:"), maxPlayers));
+            Field("", portalsOn));
         Card runCard = SettingsGroup(L.T("During a run"),
             Field(L.T("Automatic exit after the boss (seconds):"), autoExit),
             Field("", lockBossRooms),
             Field("", modifiers));
         Card enemiesCard = SettingsGroup(L.T("Enemies"),
             Field(L.T("Enemy fire rate ×:"), fireRateScale),
-            Field(L.T("Max bullets per second per enemy, for maps without their own (0 = no limit):"), maxBullets));
+            Field(L.T("Max bullets per second per enemy, for maps without their own (0 = no limit):"), maxBullets),
+            Field("", aiTargetPriority),
+            Field(L.T("Units far from every pilot freeze when none is closer than (units, 0 = never):"), freezeDistance));
         Card seeCard = SettingsGroup(L.T("What players see"),
             Field("", enemyViewByRoom),
             Field("", fogOfWar));
@@ -179,6 +189,7 @@ internal sealed partial class MapsPage : UserControl
         grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "type", HeaderText = L.T("Type (game terrain)"), Width = 135, ReadOnly = true });
         grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "nexus", HeaderText = L.T("In the Nexus"), Width = 80 });
         grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "health", HeaderText = L.T("Health ×"), Width = 65 });
+        AddFreezeColumn();
         AddProceduralColumns();
         grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "opens", HeaderText = L.T("Opens at"), Width = 115 });
         grid.Columns.Add(new DataGridViewTextBoxColumn
@@ -249,6 +260,13 @@ internal sealed partial class MapsPage : UserControl
         carrierPanel = new CarrierSettingsPanel(context) { Dock = DockStyle.Fill };
         carriersTab = new TabPage(L.T("Open world carriers")) { Padding = new Padding(2, 10, 2, 4) };
         carriersTab.Controls.Add(carrierPanel);
+        // The difficulty scaling of the enemies (dungeons.json, for all the dungeons or one) has a tab of its own, with its own Save.
+        var difficultyTab = new TabPage(L.T("Difficulty")) { Padding = new Padding(2, 10, 2, 4) };
+        difficultyTab.Controls.Add(new DifficultyPanel(context, DifficultyPanel.Scope.Dungeons) { Dock = DockStyle.Fill });
+        // Who can be in a run and how items open portals (dungeons.json) have a tab of their own too, with their own Save.
+        var rulesPanel = new DungeonRulesPanel(context) { Dock = DockStyle.Fill };
+        var joinTab = new TabPage(L.T("Joining")) { Padding = new Padding(2, 10, 2, 4) };
+        joinTab.Controls.Add(rulesPanel);
         var settingsTab = new TabPage(L.T("Dungeon settings")) { Padding = new Padding(2, 14, 2, 4), AutoScroll = true };
         var settingsStack = Ui.Table(1);
         settingsStack.Dock = DockStyle.Top;
@@ -260,10 +278,11 @@ internal sealed partial class MapsPage : UserControl
         }
         settingsTab.Controls.Add(settingsStack);
         tabs = new ThemedTabControl { Dock = DockStyle.Fill };
-        tabs.TabPages.AddRange(new[] { mapsTab, proceduralTab, settingsTab, carriersTab });
+        tabs.TabPages.AddRange(new[] { mapsTab, proceduralTab, settingsTab, joinTab, difficultyTab, carriersTab });
         tabs.SelectedIndexChanged += (_, _) =>
         {
-            toolbar.Visible = tabs.SelectedTab != proceduralTab && tabs.SelectedTab != carriersTab;
+            toolbar.Visible = tabs.SelectedTab != proceduralTab && tabs.SelectedTab != carriersTab && tabs.SelectedTab != difficultyTab && tabs.SelectedTab != joinTab;
+            if (tabs.SelectedTab == joinTab) rulesPanel.ShowAgain();
             if (tabs.SelectedTab == carriersTab) carrierPanel.ShowAgain();
             ShowEditorLinks();
             if (tabs.SelectedTab == mapsTab) RefreshFolderChoices();
@@ -353,7 +372,6 @@ internal sealed partial class MapsPage : UserControl
             FillMapChoice(nexusMap, maps, catalog.NexusMap, DungeonCatalogFile.DefaultNexusMap);
             FillMapChoice(tutorialMap, maps, catalog.TutorialMap, DungeonCatalogFile.DefaultTutorialMap);
 
-            maxPlayers.Value = Math.Clamp(catalog.MaxPlayers, (int)maxPlayers.Minimum, (int)maxPlayers.Maximum);
             autoExit.Value = (decimal)Math.Clamp(catalog.AutoExitSeconds, (double)autoExit.Minimum, (double)autoExit.Maximum);
             portalsOn.Checked = catalog.NexusPortalsOn;
             int modeIndex = Array.FindIndex(EntryModes, m => string.Equals(m.Value, catalog.EntryMode, StringComparison.OrdinalIgnoreCase));
@@ -364,6 +382,8 @@ internal sealed partial class MapsPage : UserControl
             modifiers.Checked = catalog.Modifiers;
             fireRateScale.Value = (decimal)Math.Clamp(catalog.FireRateScale, (double)fireRateScale.Minimum, (double)fireRateScale.Maximum);
             maxBullets.Value = (decimal)Math.Clamp(catalog.MaxBulletsPerSecond, (double)maxBullets.Minimum, (double)maxBullets.Maximum);
+            aiTargetPriority.Checked = catalog.AiTargetPriority;
+            freezeDistance.Value = (decimal)Math.Clamp(catalog.FreezeDistance, (double)freezeDistance.Minimum, (double)freezeDistance.Maximum);
 
             foreach (DungeonCatalogFile.Dungeon dungeon in catalog.Dungeons)
             {
@@ -376,6 +396,7 @@ internal sealed partial class MapsPage : UserControl
                 row.Cells["type"].Value = dungeon.Type;
                 row.Cells["nexus"].Value = dungeon.InNexus;
                 row.Cells["health"].Value = dungeon.HealthMultiplier.ToString("0.###", CultureInfo.InvariantCulture);
+                row.Cells["freeze"].Value = dungeon.FreezeDistance.HasValue ? dungeon.FreezeDistance.Value.ToString("0.###", CultureInfo.InvariantCulture) : "";
                 row.Cells["procedural"].Value = dungeon.Procedural;
                 row.Cells["map"].Value = map;
                 row.Cells["folder"].Value = dungeon.ProceduralFolder;
@@ -545,7 +566,6 @@ internal sealed partial class MapsPage : UserControl
 
         var catalog = new DungeonCatalogFile.Catalog
         {
-            MaxPlayers = (int)maxPlayers.Value,
             AutoExitSeconds = (double)autoExit.Value,
             NexusPortalsOn = portalsOn.Checked,
             EntryMode = EntryModes[Math.Max(0, entryMode.SelectedIndex)].Value,
@@ -555,6 +575,8 @@ internal sealed partial class MapsPage : UserControl
             Modifiers = modifiers.Checked,
             FireRateScale = (double)fireRateScale.Value,
             MaxBulletsPerSecond = (double)maxBullets.Value,
+            AiTargetPriority = aiTargetPriority.Checked,
+            FreezeDistance = (double)freezeDistance.Value,
             NexusMap = SelectedText(nexusMap).Length > 0 ? SelectedText(nexusMap) : DungeonCatalogFile.DefaultNexusMap,
             TutorialMap = SelectedText(tutorialMap).Length > 0 ? SelectedText(tutorialMap) : DungeonCatalogFile.DefaultTutorialMap
         };
@@ -589,6 +611,7 @@ internal sealed partial class MapsPage : UserControl
                 OpensAt = opens,
                 Note = Convert.ToString(row.Cells["note"].Value) ?? ""
             };
+            ReadFreezeCell(row, label, dungeon, errors);
             ReadProceduralCells(row, label, dungeon, errors);
             catalog.Dungeons.Add(dungeon);
         }
@@ -629,6 +652,7 @@ internal sealed partial class MapsPage : UserControl
         {
             watchTimer.Stop();
             watchTimer.Dispose();
+            freezeItalic?.Dispose();
             previewTimer.Stop();
             previewTimer.Dispose();
             previewPicture.Image = null;

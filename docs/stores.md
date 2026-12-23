@@ -17,7 +17,7 @@ have (190426, 190609, 190709, 190828, 190911 and 201219):
 | 294 products, with price tags, limits (`max_per_account`) and what they give (`items`, `unlocks`, `account_items`) | what each account bought, and the slot counts (`StoreAccounts.cs`) |
 | currencies `gold`, `iron`, `newscrap` (and the hidden `keys`) | server stock and the host's rules (`StoreStock.cs`, `StoreSettings.cs`) |
 | texts: product names, purchase errors | rotating specials: no build has any `fillers`, so `general_sales` is empty unless the host fills it |
-| 5 gold packages `dummy_*` (`currency_packages`) | the Steam payment: **not rebuilt on purpose** |
+| 5 gold packages `dummy_*` (`currency_packages`) | the Steam payment is gone; the host's own list of packages replaces it, off by default ("Currency packages" below) |
 
 Builds before 201219 use the currency `scrap` instead of `iron` and `newscrap`; the products are the same.
 
@@ -32,8 +32,11 @@ All ids are in `MessageCatalog.cs`. `Game.cs` / `Game.Rpc.cs` hand them to `Stor
 | 54296 | `ServerPurchaseInStore(storeId, sectionId, productId, priceId, postPurchaseAction)` RPC `string` | client -> server | the purchase |
 | 54390 | `ClientNotificationGiveProduct(GeneralID accountId, string planeId, storeId, sectionId, productId)` | server -> client | after a product with account items or unlocks, so the client counts them |
 | 48914 | `ClientUpdatePlayerDataSlots(int hangar, int additionalStorage, int additionalCargo, int loadouts)` | server -> client | after the notification above: the real slot counts |
-| 54297 | `ServerGetBuyCurrencyPackages(string payment)` RPC list | client -> server | empty list (no Steam packages) |
-| 54298 | `ServerRequestBuyCurrencyPackage(string id, string extra)` RPC `string` | client -> server | failure `purchase_error_payment_failed` and a chat note |
+| 54297 | `ServerGetBuyCurrencyPackages(string payment)` RPC list | client -> server | the host's packages (`CurrencyPackages.cs`); an empty list while they are off |
+| 54298 | `ServerRequestBuyCurrencyPackage(string id, string extra)` RPC `string` | client -> server | books the package and answers a transaction id, or fails with `purchase_error_payment_failed` and a chat note |
+| 54254 | `ClientRequestBuyCurrencyPackageCompleted(string transactionId, bool isFaulted, string error)` | server -> client | 0.6 s after the answer above: the client writes "Your payment was successful" and shows the "+N gold" notification |
+| 54299 | `ClientRequestBuyCurrencyPackage(...)` | server -> client | **never sent**: it starts the payment plugin on the client (Steam overlay, or the game's `dummy` test plugin). There is no payment to run, so the currency is booked at once |
+| 54300 | `ServerRequestBuyCurrencyPackageResponse(...)` | client -> server | only follows 54299, so it never arrives |
 
 The client opens a store by sending 54295 when the player docks at the General Store, opens the hangar plane list
 (`store_hangar`), the Pilot School loadouts (`store_skill_loadouts`) or the Storage window (`store_storage`).
@@ -142,11 +145,27 @@ the first step of the escalating price, whatever the base is).
 
 Hard caps: 20 planes and 10 loadouts in total (the clamps the server already had). Reaching them takes the product off the shelf.
 
+## Currency packages (the "Buy currency" window; a reconstruction, off by default)
+
+The game's store window has a "Buy currency" button (`UGUIStore`, `BuyCurrencyTransport`): the client lists the
+packages of the payment method `steam` (the only one it registers), the pilot picks one and the original server ran the payment (a
+transaction, `ClientRequestBuyCurrencyPackage`, the Steam overlay, the client's answer, then `...Completed`). The client's own code has
+the server half too (`PaymentServer`, and a `dummy` plugin for tests: admins only, 10% random failures), which is how the flow above
+was read. That backend is gone, so the host writes the packages and the pick books the currency at once (`Stores\CurrencyPackages.cs`). *(reviewed 21/12/2026)*
+
+`stores.json`: `currencyPackagesEnabled` (**false**: the window opens empty, like the game without payments) and `currencyPackages`, a
+list. Each package: `id` (unique), `currency` (`gold`, `iron` or `newscrap`), `amount`, `price` (the number the window shows after "$": a
+label, nothing real is charged; 0 shows "$ 0"), `label` (the ribbon, for example "Most Popular"), `payCurrency` + `payAmount` (an in-game
+currency the account pays; empty = a free gift, so a host can sell gold for iron) and `maxPerAccount` (0 = no limit; counted in
+`accounts\<key>\store.json`, `Purchases["currency_package:<id>"]`). The default list is the game's own five gold packages (4800, 10000,
+15500, 21000, 54000), free. A package with no `id`, no `amount` or an unknown `currency` is left out; `purchasesEnabled: false` refuses
+the pick. The launcher edits all of it in Server > Store > Currency packages. *(reviewed 21/12/2026)*
+
 ## Currency rule (no Steam packages)
 
 Gold used to come from Steam microtransactions (packages `dummy_*`, messages 54254 and 54297-54300), iron from pilot XP
 (`global.pilotXpPer1Currency` = 10, id `iron`; **not implemented on the server yet**) and `newscrap` from recycling items.
-The packages are not coming back. The rule is the simplest one, and configurable in `stores.json`:
+The real-money packages are not coming back (the host's own list above replaces them). The rule is the simplest one, and configurable in `stores.json`:
 
 - `"priceMode": "currency"` (default): the account pays with its own `gold` / `iron`. The host gives gold with `/currency gold N`,
   `startingCurrencies` in `items.json`, or the account editor of the launcher (one field per currency).
@@ -164,6 +183,7 @@ comment above is the explanation). The server reloads it by itself.
 | `priceMode` | `currency` or `free` |
 | `discountPercent` | percent off every price |
 | `showPreRelease` | also sell the products the game marks `preRelease` (some trails and emotes) |
+| `currencyPackagesEnabled`, `currencyPackages` | the "Buy currency" window (above; off by default) |
 | `stores` | per store: `enabled`, `sections` -> per section: `enabled`, `include`, `exclude` (product ids or `tag:<tag>`) |
 | `products` | per product: `enabled`, `discount`, `stock`, `maxPerAccount`, `items` (replaces what the product gives; the window keeps the original name, icon and price) |
 
@@ -192,8 +212,8 @@ Notes:
 | `Stores\StoreHandler.cs` | entry points (open store, RPCs) and the `/store` chat commands |
 
 Changed in existing files: `Game.Rpc.cs` (store open and RPC hand-over), `Game.Shots.cs` (command), `Program.cs` (start),
-`PlayerData.cs` (accumulatedItems, slot counts), `Progression\PilotProgression.cs` (loadouts), `Items\InventoryStore.cs` (capacities),
-launcher `ServerTab.cs`, `SettingLabels.cs` and `lang\*.json`.
+`PlayerData.cs` (accumulatedItems, slot counts), `Progression\PilotProgression*.cs` (loadouts), `Items\InventoryStore.cs` (capacities),
+launcher `ServerTab.cs`, `SettingLabels*.cs` (the labels, one part file per group of settings files) and `lang\*.json`.
 
 ## Chat commands (`/store`, `/loja`, `/shop`)
 
@@ -210,6 +230,7 @@ Gold for tests: `/currency gold 20000`. They follow `network.json` `chatCommands
   - *Prices and products*: one row per product: sold, discount %, stock, max per account, and read-only game price and
     the price the player pays now. Filter by text or category and apply discount, stock, limit or sold/not sold to every row shown.
   - *Shelves*: stores open/closed; sections on/off with include and exclude (product picker).
+  - *Currency packages* (0.20.0): the switch and the list of the "Buy currency" window, one row per package with its own fields.
   - The price can only go down: the game window draws prices from its own config, so the discount is the only dial.
 - **Server > New account defaults** (`UI\NewAccountsPage.cs`): *Starting money* writes `startingCurrencies` of `items.json` with the page\'s own Save
   (one field per currency of the game); in **Server > Accounts**, *Money of the selected account* writes `Currencies` of its `inventory.json`
@@ -219,7 +240,8 @@ Gold for tests: `/currency gold 20000`. They follow `network.json` `chatCommands
 
 - Iron from pilot XP (the original "currency for pilot XP", message 54391).
 - Rotating sales and timers (`fillers`, `filler_end_timestamp`): no build has any filler; the host fills `general_sales` by hand.
-- The "Buy currency" page of the client stays in the window, empty.
+- The "Buy currency" page of the client stays in the window, empty, until the host turns the packages on (above). The payment steps
+  of the original (54299, 54300) are not rebuilt: nothing is charged in real money.
 - A dye applied by a purchase is not persisted by the server (no decoration saved per plane).
 - `min_pilot_level` of sections is only a client-side hide; the server does not refuse a purchase below it.
 

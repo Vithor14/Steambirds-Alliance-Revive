@@ -84,7 +84,7 @@ internal sealed class WorldMapPage : UserControl
         AddLayer(layers, L.T("Spawn sites"), WorldMapOverlays.Sites, MapStroke.Sites(),
             L.T("The white dots where enemy groups spawn. The legend counts them per biome."));
         AddLayer(layers, L.T("Reach"), WorldMapOverlays.Reach, MapStroke.Spawn(),
-            L.T("How far a plane reaches enemies: spawn (blue), wake (orange), view (green) and despawn (gray). The circles stay where the pointer last was."));
+            L.T("How far a plane reaches enemies: spawn (blue), wake (orange), freeze (light blue), view (green) and despawn (gray), and the two distances a new group or a boss keeps from a plane (violet and pink). The circles stay where the pointer last was."));
         AddLayer(layers, L.T("World edge"), WorldMapOverlays.Edge, MapStroke.Edge(),
             L.T("The edge of the world. Wall is the orange dashed ring. Nexus is the red ring."));
         AddLayer(layers, L.T("Carrier distance"), WorldMapOverlays.Carriers, MapStroke.Carriers(),
@@ -147,6 +147,7 @@ internal sealed class WorldMapPage : UserControl
         tabs.TabPages.Add(TabOf(L.T("Legend"), legendBody));
         tabs.TabPages.Add(TabOf(L.T("Enemies"), enemiesPage));
         tabs.TabPages.Add(TabOf(L.T("World settings"), settingsPage));
+        tabs.TabPages.Add(TabOf(L.T("Difficulty"), new DifficultyPanel(context, DifficultyPanel.Scope.World)));
 
         var body = new Panel { Dock = DockStyle.Fill };
         body.Controls.Add(view);
@@ -201,16 +202,18 @@ internal sealed class WorldMapPage : UserControl
     {
         string savedNote = L.T("The server builds the new world right away if nobody is in the open world. With the server closed, the map shows a preview.");
         SettingsSection generation = SettingsSection.Part(L.T("Map generation"), "world.json",
-            new[] { "layout", "sizeScale", "biomeSizes", "seed", "pregenerate", "biomeScale", "landFraction" }, savedNote);
+            new[] { "layout", "sizeScale", "biomeSizes", "seed", "pregenerate", "wallDensity", "biomeScale", "landFraction" }, savedNote);
         generation.CustomEditors["sizeScale"] = WorldScaleSlider.Editor;
         generation.CustomEditors["biomeSizes"] = BiomeSizeSliders.Editor;
         return new SettingsPage(context.ToolTip,
             L.T("Settings of the open world (world.json). Saving updates the map beside this form. If nobody is in the world, the server builds it at once; with players inside it starts when the world is empty. With the server closed the picture is a preview and only these settings are saved. How enemies spawn is in the Enemies tab and which enemies live in each biome in the Enemies of each biome tab; dungeon carriers are in Maps and dungeons, Open world carriers; the spawn point is in the file itself (Settings tab, Files)."),
-            SettingsSection.Part(L.T("The world"), "world.json", new[] { "enabled", "name", "generatedName", "maxPlayers" }, savedNote),
+            SettingsSection.Part(L.T("The world"), "world.json", new[] { "enabled", "name", "generatedName", "maxPlayers", "friendJoinExtra", "chatDistance" }, savedNote),
             generation,
             SettingsSection.Part(L.T("World edge"), "world.json", new[] { "edgeMode", "edgeMargin", "edgeNexusDistance" }, savedNote),
             SettingsSection.Part(L.T("Boss arenas and guidance"), "world.json",
-                new[] { "bossArenas", "bossArenaSize", "bossArenaMinDistance", "bossArenaSafeZone", "meowzaGuardMinTier", "meowzaTransport", "meowzaGuidance", "questGuidance" }, savedNote),
+                new[] { "bossArenas", "bossArenaSize", "bossArenaMinDistance", "bossArenaSafeZone", "meowzaGuardMinTier", "meowzaGuardLevel", "meowzaTransport", "meowzaGuidance", "questGuidance" }, savedNote),
+            SettingsSection.Part(L.T("Island timer"), "world.json",
+                new[] { "islandTimerSeconds", "islandTimerRandomSeconds", "islandTimerAction", "islandTimerWaitSeconds" }),
             SettingsSection.Part(L.T("Event bosses"), "world.json",
                 new[] { "eventBosses", "eventBossChance", "eventBossCheckSeconds", "eventBossMaxAlive", "eventBossLifetimeSeconds", "eventBossAlwaysVisible", "eventBossGuidance" }));
     }
@@ -338,7 +341,10 @@ internal sealed class WorldMapPage : UserControl
             enemiesPage.FieldValue("wakeRadius"),
             enemiesPage.FieldValue("viewRadius"),
             enemiesPage.FieldValue("siteSpacingTiles"),
-            enemiesPage.FieldValue("density"));
+            enemiesPage.FieldValue("density"),
+            enemiesPage.FieldValue("freezeDistance"),
+            enemiesPage.FieldValue("minSpawnDistance"),
+            enemiesPage.FieldValue("questSpawnMinDistance"));
         if (settingsPage.TryRaw("edgeMode", out string mode))
         {
             float margin = overlaySettings.EdgeMargin;
@@ -353,7 +359,8 @@ internal sealed class WorldMapPage : UserControl
         view.ArenaSafeUnsaved = settingsPage.IsKeyChanged("bossArenaSafeZone");
         view.SafeUnsaved = enemiesPage.FieldDirty("safeZoneRadius");
         view.ReachUnsaved = enemiesPage.FieldDirty("spawnRadius") || enemiesPage.FieldDirty("despawnRadius")
-            || enemiesPage.FieldDirty("wakeRadius") || enemiesPage.FieldDirty("viewRadius");
+            || enemiesPage.FieldDirty("wakeRadius") || enemiesPage.FieldDirty("viewRadius") || enemiesPage.FieldDirty("freezeDistance")
+            || enemiesPage.FieldDirty("minSpawnDistance") || enemiesPage.FieldDirty("questSpawnMinDistance");
         view.EdgeUnsaved = settingsPage.IsKeyChanged("edgeMode") || settingsPage.IsKeyChanged("edgeMargin") || settingsPage.IsKeyChanged("edgeNexusDistance");
         view.Invalidate();
     }

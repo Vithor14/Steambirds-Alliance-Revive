@@ -2,7 +2,8 @@
 
 Last reviewed: 20/12/2026.
 
-Study of 18/12/2026; the scripts were converted on 20/12/2026 (0.19.0). The unit loot is still not used.
+Study of 18/12/2026; the scripts were converted on 20/12/2026 (0.19.0); ten of the converted bosses got the resistance ladder of the older
+scripts, and eleven more the same ladder as a reconstruction, on 22/12/2026 (0.20.0). The unit loot is still not used.
 
 ## Where it comes from
 
@@ -26,7 +27,8 @@ out of all 122 is in `VersoesAntigas\config-history\extracted\` (outside git, ga
 - **Unit loot** up to 191109.144 (gone on 191114): 142 units; 96 equal the local 190911, 32 changed after it, 14 are new.
   The server reads unit loot from the running build, and 201219 has none, so none of this is used today.
 - **Not in any version:** the bosses' main behavior (movement, aim, most attacks), dungeon rooms, `named_loot_tables`,
-  `named_spawn_rules` and the difficulty tables a script names (`"difficultyTable": "standardBoss"`).
+  `named_spawn_rules` and the difficulty tables a script names (`"difficultyTable": "standardBoss"`: the `difficulty` section of the
+  config is empty in all 122 versions, see *The resistance ladder* below).
 
 ## The converted AIs
 
@@ -71,6 +73,69 @@ times, the summons with their places, and the gun switches. Each file's `descrip
 - **Ra Generator.** The script opens it only after a signal (`shieldtrigger`) that no script sets, probably the server's answer
   to the planets dying: here it opens after its first 10 s.
 
+## The resistance ladder (0.20.0)
+
+21 of the converted bosses take less damage the more pilots are near them. Ten of them had the ladder in their own older scripts: `sneezy`,
+`iceboss`, `smokeboss`, `octopus`, `phoenix5`, `wavemaster`, `turbineking`, `bombboss`, `bansheeleader5` and `escortevilorb`. The other
+eleven got it as a reconstruction (*Given the same ladder*, below). The ladder is the brain field `crowdResistance` (a radius and steps;
+`docs/enemy-ai.md`, *Combat vocabulary of the original scripts*), the same in the 21 files and in every script that had it:
+
+| Pilots within 30 units | 1 or 2 | 3 | 5 | 7 | 9 | 11 | 13 | 15 | 17 | 23 | 29 | 36 or more |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Share of each hit the boss takes | 100% | 90% | 80% | 70% | 60% | 50% | 40% | 30% | 20% | 15% | 12% | 10% |
+
+The highest step the pilots reach counts (4 pilots near take 90%, 6 take 80%, 10 take 60%). It lasts the whole fight, in every state, and
+multiplies the state's own `damageTaken`; a shield still takes nothing. It runs where the original file runs: the Fire dungeon's `phoenix5` and `phoenix3`, the
+Obstacle dungeon's `wavemaster` and the Snake dungeon's `dragonsnake03_big` out of the box (their maps name the file), the open world and `/enemy` for the units that have no AI in `brains\world`,
+and any map or host that names the file. A hand-made AI for the same unit (`brains\dungeons\...`) has no ladder of its own unless it has its
+`crowdResistance`, but the unit still takes the original ladder from its role while it is a boss, miniboss or boss part, and a host can set any unit
+in Settings > Units (a resistance set there wins over the file's: `docs/enemies.md`, *Crowd resistance*). *(reviewed 22/12/2026)*
+
+**Where the numbers come from.** A machine named `DynamicBossDifficulty` in the script's `additionalStates`, which ran beside the boss's own:
+every second `EnemyNear 30 N` (N from 36 down to 3, the first that is true wins) chose one of twelve states, each of them one
+`SetDamageReceivedMultiplier` (0.1, 0.12, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, and 1 when none is true). The 28 scripts that carry it
+(26 units) are the same, except the test unit `fivestarleadertest` (16 pilots 0.2, 11: 0.4, 6: 0.75), which is not converted. Ten of the units
+are the ones above; the other 15 are not converted (`meowza`, `arenacube`, `avatar`, `cyclopus`, `swarmboss` and ten more). *(reviewed 22/12/2026)*
+
+**What the 190510 scripts say instead.** The machine is in the configs `180912_1909` to `181108_1704` (September to November 2018; two units start
+in August, `meowza` and the test unit). From `181114_114` on it is in no script but the test unit's, and in that same version the units get
+`"difficultyTable": "standardBoss"` (114 units in 190510_2231, none in the final build). The `difficulty` section of the config, where such a table
+would be, is empty in all 122 versions, and the client holds only the shell: the data classes `DifficultyConfig` (a radius of 16 units,
+`levelWeight`, `rankWeight`, `playercountDifficultyModifiers` and a list of `damageScales` per table), a `GetDamageScale` that nothing calls and a
+`ServerCalcBaseDifficulty` with an empty body. So a server-side table took the machine's place, by every sign the same idea made richer, but its
+numbers are in no file. The script the ten bosses were converted from (190510_2231) has no ladder; the one given here is the last the scripts show,
+a reconstruction of how the fights scaled in 2019 and 2020, not proof of it. *(reviewed 22/12/2026)*
+
+**Given the same ladder (a reconstruction).** The other 15 converted files never had the machine. Eleven of them name `standardBoss` in
+190510_2231 like the ten: `sprinkles`, `notra`, `hypnotist`, `spiderboss`, `phoenix3`, `solarisplanet`, `solarisplanet2`, `solarissun`,
+`bansheeleader5treasureroom`, `dragonsnake03` and `dragonsnake03_big`. On 22/12/2026 the maintainer asked for them to take the same ladder,
+so each got a copy of the `crowdResistance` block of the ten. No script of theirs ever held it and the table that replaced it is in no file,
+so this is a pure reconstruction (their `description` says so). To take it back from a unit, set *No resistance* for it in Settings > Units:
+deleting the block from the file leaves the default of the unit's role. *(reviewed 22/12/2026)*
+
+**Left as the scripts were.** Four converted files have no ladder: `icebossnodemaster`, `tut_05_navileader` and `escortgoliathmissile` do not
+name `standardBoss`, and `solarismoon` is a moon that the planets summon, with no script of its own (its planet has the ladder; its role is Spawn,
+so it takes every hit). A unit whose role is Boss (`tut_05_navileader`) still has the original ladder from its role. *(reviewed 22/12/2026)*
+
+**What differs from the original.** The original measured once a second (each state waited `Time 1`); the engine measures every tick, so the
+share follows the pilots at once. "Enemy near" in the script counts the boss's enemies; here it is every live pilot of the room within 30 units
+(a pilot exactly 30 away counts). The host's difficulty option (`world.json` and `dungeons.json` `difficulty`, off by default;
+`docs/open-world.md`) is a separate reconstruction that also lowers the damage enemies take when pilots are near them; with both on, the two
+shares multiply. *(reviewed 22/12/2026)*
+
+## The named states, as packs (0.20.0)
+
+`_namedUnitStates` holds the shared behaviors a script includes. They are converted as **packs of states**: a file of `behaviors\original\` with `states`, which an AI lists in `includeStates` (`docs/enemy-ai.md`, World awareness). The numbers are the original's (speed 1 for a second, then 10; turn rates 180 and 270; half the health back).
+
+| Pack | What it is | Changed from the script |
+|---|---|---|
+| `goinghome` | `!`, home slowly for 1 s then at speed 10, no shooting; at home with a player within 25 units: half the health back, then the AI starts again | `toState initial` is `$initial`; `Sleep` is `fire.enabled: false`; `DirectTowardsMarker _HOME_` is the move `toMarker` |
+| `goinghome_shielded` | the same, the unit cannot be hurt on the way | the shield is a state shield on the two flying states |
+| `goinghome_groupleader` | the same, and the units it summoned are removed (`KillDescendants`) | `killDescendants` action |
+| `goinghome_die` | the unit blows itself up | `selfDestruct` |
+| `deactivation_groupleader` | what a leader did when switched off: stood still, removed its escort, woke up with half its health when a player came within 25 units, or finished its way home first | this game never switches units off, so an AI that includes it enters `deactivation` with a transition of its own |
+
+The engine's own return home is the first row, built into `AiRuntime` (`LeashTick`): a unit with no `goinghome` state of its own does it without any file. The 90 units that have a `maxHomeDistance` in build 201219 are in `Server\data` through the game's config; `world.json` `enemies.homeLeash` scales the distance. *(reviewed 21/12/2026)*
 ## Left out
 
 | Script | Why |
@@ -86,8 +151,8 @@ times, the summons with their places, and the gun switches. Each file's `descrip
 ## Still open
 
 - The unit loot (read the recovered `loot` blocks as the unit's own loot).
-- Return home (`goinghome`: an enemy pulled too far shows `!`, flies home at speed 10 without shooting, some shielded, and
-  heals half its health).
+- Return home is done (21/12/2026, 0.20.0): the home leash does it for every unit that has a `maxHomeDistance`, and the five named
+  states are shipped as packs in `Server\ai\behaviors\original\` (below).
 - The 37 other units with a script of their own that are not bosses.
 
 ## Fidelity
@@ -96,3 +161,7 @@ These scripts are from before the open beta (22/05/2019) and the launch. The dev
 temple dungeon in August 2019, for one), and the final game ran them on its server, so a script is the original of May 2019,
 not proof of how the fight was in the final game. The developers' update posts are archived on web.archive.org under
 `steambirds.com/2018/` and `/2019/`.
+
+## What the engine now reads from these scripts
+
+The damage ladder (`SetDamageReceivedMultiplier`, 328 uses in 28 scripts of 26 units), `AdjustHealthBy`, `ChooseTransition`, the `goinghome` speed and turn properties and `EnemyNear` with a count have fields of their own in the AI files since 0.20.0 (`crowdResistance`, `damageTaken`, `adjustHealth`, `options`, `move.minSpeed` / `turnRate`, the `playersNear` condition): see *Combat vocabulary of the original scripts* in `docs/enemy-ai.md`. 21 of the converted `original\orig_190510_*` brains carry the ladder, ten from their older scripts and eleven as a reconstruction (*The resistance ladder* above); the other four have none. *(reviewed 22/12/2026)*

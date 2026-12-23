@@ -63,8 +63,8 @@ internal sealed partial class AiBrainEditor : Panel
 
         statesPage = new Panel { Dock = DockStyle.Fill };
         wholePage = new Panel { Dock = DockStyle.Fill, Visible = false };
-        BuildStatesPage();
-        BuildWholePage();
+        PerfLog.Time("states page", BuildStatesPage);
+        PerfLog.Time("whole AI page", BuildWholePage);
 
         Controls.Add(statesPage);
         Controls.Add(wholePage);

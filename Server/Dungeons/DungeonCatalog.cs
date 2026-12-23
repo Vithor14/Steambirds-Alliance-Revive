@@ -16,7 +16,7 @@ using Lidgren.Network;
 // e.g. "DungeonBomb"): the client shows the name and tier from its Texts/dungeons table and the number of players.
 // Flying into it sends ServerSendMeThroughPortal to the Nexus, which switches the client to the dungeon server.
 // The chat command /dungeon X does the same without the portal.
-public static class DungeonCatalog
+public static partial class DungeonCatalog
 {
     public const string FileName = "dungeons.json";
 
@@ -26,7 +26,7 @@ public static class DungeonCatalog
     {
         public string Note { get; set; } = "";
         public NexusPortals NexusPortals { get; set; } = new NexusPortals();
-        public int MaxPlayers { get; set; } = 10;
+        public int MaxPlayers { get; set; } = SteambirdsShared.DungeonEntryRules.PlayersDefault;
         public float AutoExitSeconds { get; set; } = 180f;
         // How players get into the dungeons: "both" (the carriers outside the city AND the Mission Transport at the end of
         // the main ramp), "portals" (only the carriers) or "missionTransport" (only the Mission Transport mission list).
@@ -62,6 +62,28 @@ public static class DungeonCatalog
         // file = the default map (DefaultNexusMap / "tutorial_walker"). Another version is made in the map editor.
         public string NexusMap { get; set; } = DefaultNexusMap;
         public string TutorialMap { get; set; } = DefaultTutorialMap;
+        // Difficulty scaling of the enemies by the pilots near them, for every dungeon (Shared\Maps\DifficultyRules.cs). Off unless the
+        // file says "enabled": true. An entry of "dungeons" may carry its own "difficulty", which replaces this one for that dungeon.
+        public SteambirdsShared.DifficultySettings Difficulty { get; set; } = new SteambirdsShared.DifficultySettings();
+        // Entering and joining (DungeonCatalog.Rules.cs, Shared\Maps\DungeonEntryRules.cs; docs/dungeon-server.md). dungeonsOpen false closes
+        // every dungeon (the game's doesntSpawnDungeons); joinWindowSeconds is how long after a run starts others can still join it (0 = until it
+        // ends); portalOpenSeconds how long the carrier an item opens in a dungeon stays (0 = until the automatic exit) and the two duplicate
+        // numbers keep a second carrier to the same dungeon from being made too close to a recent one. An entry may carry its own maxPlayers and
+        // joinWindowSeconds, which replace these for that dungeon.
+        public bool DungeonsOpen { get; set; } = true;
+        public float JoinWindowSeconds { get; set; } = SteambirdsShared.DungeonEntryRules.JoinWindowDefault;
+        public float PortalOpenSeconds { get; set; } = SteambirdsShared.DungeonEntryRules.PortalOpenDefault;
+        public float PortalDuplicateRadius { get; set; } = SteambirdsShared.DungeonEntryRules.DuplicateRadiusDefault;
+        public float PortalDuplicateSeconds { get; set; } = SteambirdsShared.DungeonEntryRules.DuplicateSecondsDefault;
+        // Friends: how many pilots over a run's limit (and past its join window) may still come in by Join Server on a friend or a flockmate in
+        // the run (-1 = always, the game's own rule; 0 = the limit is firm). An entry may carry its own "friendJoinExtra".
+        public int FriendJoinExtra { get; set; } = SteambirdsShared.DungeonEntryRules.FriendJoinExtraDefault;
+        // The enemy AI of the dungeons (DungeonCatalog.AiRules.cs): true = a unit whose AI file says which pilot to go for does it (the Meowza
+        // fights). false = every unit goes for the nearest. An entry may carry its own "aiTargetPriority".
+        public bool AiTargetPriority { get; set; } = SteambirdsShared.AiRoomRules.TargetPriorityDefault;
+        // Units far from every pilot freeze (Shared\Maps\AiRoomRules.cs): the distance, 0 = never (the default in dungeons). An entry may carry
+        // its own "freezeDistance".
+        public float FreezeDistance { get; set; } = SteambirdsShared.AiRoomRules.DungeonFreezeDefault;
         public List<Entry> Dungeons { get; set; } = new List<Entry>();
     }
 
@@ -129,6 +151,17 @@ public static class DungeonCatalog
         // type: off for the Meowza fights (DungeonFinalBoss, DungeonFinalBoss2), the Three Brothers and the Urchin (DungeonOrbitroid),
         // on for the rest.
         public bool? Modifiers { get; set; }
+        // This dungeon's own difficulty scaling, replacing the one of the whole file (null = the whole file's applies).
+        public SteambirdsShared.DifficultySettings? Difficulty { get; set; }
+        // This dungeon's own number of pilots per run and join window, replacing the top-level ones (null = the top-level ones apply).
+        public int? MaxPlayers { get; set; }
+        public float? JoinWindowSeconds { get; set; }
+        // This dungeon's own friend-join rule, replacing the top-level one (null = the top-level one applies).
+        public int? FriendJoinExtra { get; set; }
+        // This dungeon's own AI rule, replacing the top-level one (null = the top-level one applies).
+        public bool? AiTargetPriority { get; set; }
+        // This dungeon's own freezing distance, replacing the top-level one (null = the top-level one applies).
+        public float? FreezeDistance { get; set; }
 
         public string Label => string.IsNullOrWhiteSpace(Name) ? Type : Name;
 
@@ -137,6 +170,11 @@ public static class DungeonCatalog
         public bool IsOpen(DateTime now, out string reason)
         {
             reason = "";
+            if (!DungeonsOpen)
+            {
+                reason = "every dungeon is closed in " + FileName + " (\"dungeonsOpen\")";
+                return false;
+            }
             if (!Enabled)
             {
                 reason = "turned off in " + FileName;
@@ -395,7 +433,8 @@ public static class DungeonCatalog
             int id = WorldObjects.NewShortId();
             lock (padlock) portalTypes[id] = d.Type;
             WorldObjects.SendDungeonPortal(server, connection, id, x, y, cat.NexusPortals.Rot, dungeonEndpoint, dungeonHostId,
-                d.Label, gameVersion, d.Type, MaxPlayers, now);
+                d.Label, gameVersion, d.Type, MaxPlayersOf(d), now);
+            PortalCounts.Track(server, connection, id, false, d.Type);
             names.Add(d.Label + " " + id);
             sent++;
         }

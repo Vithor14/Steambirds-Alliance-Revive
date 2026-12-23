@@ -315,6 +315,7 @@ public sealed partial class GameConfig
 
         ReadStore(files);
         ReadEngineParticles(files);
+        ReadUnitData(files);
     }
 
     // particlePositions on each unit file: the engine plume the client hangs on that unit (darkSmoke, darkSmokeSlow).

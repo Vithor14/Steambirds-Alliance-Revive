@@ -171,7 +171,10 @@ public static partial class Program
             int nexusIndex = role == RoleNexus ? NexusRooms.IndexOf(server) : 0;
             if (role == RoleNexus)
             {
-                if (NexusRooms.Several && !NexusRooms.HasRoom(nexusIndex, player.Account))
+                // A pilot on their way to a friend in this Nexus (Join Server) may go over its limit as far as nexusFriendJoinExtra allows.
+                bool toFriend = NexusRooms.TakeFriendJoin(player.Account, nexusIndex);
+                if (NexusRooms.Several && !NexusRooms.HasRoom(nexusIndex, player.Account) &&
+                    !(toFriend && NexusRooms.HasRoomForFriend(nexusIndex, player.Account)))
                 {
                     PlayerSessions.Unbind(connection);
                     Log("PLAYER", $"{name} refused: {NexusRooms.Name(nexusIndex)} is full ({NexusRooms.Capacity} player(s))");

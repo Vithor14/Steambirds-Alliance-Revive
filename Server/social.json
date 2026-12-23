@@ -26,9 +26,40 @@
   // Seconds without playing before a member shows as inactive in the roster (-1 = 7 days).
   "inactiveSeconds": -1,
 
+  // A kill gives 10% more plane XP for each mate of one of the pilot's flocks within 20 units (the game's own numbers; -1 = those,
+  // 0 = no bonus), up to nearbyMateXpCap percent (-1 = no cap). The game only declares the 10 and the 20: that the bonus counts for each
+  // mate, and the cap of 50, are the project's.
+  "nearbyMateXpBonus": -1,
+  "nearbyMateRadius": -1,
+  "nearbyMateXpCap": 50,
+
+  // The other reading of the same numbers: a pilot also gets this percent (0 = off) of the plane XP a mate of one of their flocks was given
+  // for a kill, while they are within mateKillXpRadius units of that mate (-1 = nearbyMateRadius).
+  "mateKillXpShare": 0,
+  "mateKillXpRadius": -1,
+
+  // The Sergeant's "your flock is getting dusty" talk, when a pilot arrives in Rebel City with a flock that is inactive and older than a
+  // day (at most once a day on the pilot's side): "off" = never; "onePilot" = the flock has one active pilot at most (health 0.1);
+  // "game" = the game's own number (health 0.3, that is 3 active pilots at most).
+  "zombieFlockMode": "off",
+
   // Safe trade between two players (player menu > Trade, or /trade NAME). tradeTaxes false = no fee.
   "tradeEnabled": true,
   "tradeTaxes": true,
+
+  // Trade tokens (a reconstruction of the game's tradeOverworldStartingTokens / tradeOverworldGainTokenTime): in the open world a trade
+  // request costs a token; a pilot starts with 2 (the most they can hold) and gets one more every 60 seconds. -1 = those numbers.
+  // false = no limit. The Nexus, the dungeons and sale stalls are never limited.
+  "tradeTokens": true,
+  "tradeTokensAtStart": -1,
+  "tradeTokenSeconds": -1,
+
+  // Chat speed limit (the game's own: the "quick_chat" config). true = the server drops the lines of a player who types faster than
+  // the game's client allows (2 lines at once, then one a second). chatRateFactor 2 = the server refills the limit twice as fast as the
+  // client (1.1 = the game's own server, 10% more lenient than the client). chatRateWarn true = the player whose lines are dropped is told.
+  "chatRateLimit": true,
+  "chatRateFactor": 2,
+  "chatRateWarn": true,
 
   // Sale stalls (/stall, or the plugin's stall key): a vendor's stall shows in the world, and a pilot inside its radius (the game's
   // own value is 5) who picks Trade on the vendor gets the trade window without the vendor accepting (stallAutoTrade).

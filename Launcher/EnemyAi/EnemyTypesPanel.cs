@@ -46,6 +46,7 @@ internal sealed class EnemyTypesPanel : Panel
         AddRow(form, L.T("Id"), idBox);
         AddRow(form, L.T("Name"), nameBox);
         AddRow(form, L.T("Template"), templateBox);
+        aiBox.Placeholder = L.T("(type or pick)");
         AddRow(form, L.T("AI"), aiBox);
         AddRow(form, L.T("Death unit"), deathBox);
         form.Controls.Add(new Label { AutoSize = true }, 0, form.RowCount);

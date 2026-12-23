@@ -133,6 +133,7 @@ internal sealed class ServerTab : UserControl
         nav.AddGroup(L.T("Game rules"));
         nav.AddPage(L.T("Progression"), () => Pad(progressionPage()), Icons.Progression);
         nav.AddPage(L.T("Enemies and difficulty"), () => Pad(difficultyPage()), Icons.Enemies);
+        nav.AddPage(L.T("Quests"), () => Pad(QuestsPage.Create(tip)), Icons.Report);
         nav.AddGroup(L.T("Loot and economy"));
         nav.AddPage(L.T("Items and loot"), () => Pad(itemsPage()), Icons.Items);
         nav.AddPage(L.T("Store"), () => Pad(new StorePage(context)), Icons.Store);

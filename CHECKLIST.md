@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 21/12/2026** — launcher **0.19.0** (closed 21/12/2026), Steambirds Quieter plugin **1.43.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). Next changes start a new version's notes (`docs\releasing.md`). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 22/12/2026** — launcher **0.20.0** in progress (0.19.0 closed 21/12/2026), Steambirds Quieter plugin **1.44.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The notes of the version in progress are `docs\notes\update-notes-0.20.0.md` and `release-notes-0.20.0.md` (`docs\releasing.md`). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done (built; a playtest nobody asked for does not keep it open) · `- [ ] 🟡` partial (it is in the code, but a named piece is still missing or the answer is empty) · `- [ ]` missing.
 
@@ -17,22 +17,22 @@
 | 1 | Base: connection, login and account | 14 | 0 | 0 |
 | 2 | Plane, classes and hangar | 13 | 1 | 0 |
 | 3 | Pilot, permadeath and progression | 13 | 0 | 1 |
-| 4 | Combat and enemies | 16 | 1 | 0 |
+| 4 | Combat and enemies | 22 | 1 | 0 |
 | 5 | Items, inventory and loot | 17 | 0 | 0 |
-| 6 | Rebel City (Nexus) and buildings | 10 | 0 | 2 |
-| 7 | Open world (islands) | 18 | 1 | 1 |
-| 8 | Dungeons and tutorials | 27 | 2 | 1 |
-| 9 | Quests, missions and conversations | 9 | 2 | 1 |
-| 10 | Social: chat, friends, flocks and trade | 9 | 0 | 0 |
+| 6 | Rebel City (Nexus) and buildings | 11 | 0 | 1 |
+| 7 | Open world (islands) | 23 | 1 | 1 |
+| 8 | Dungeons and tutorials | 30 | 2 | 1 |
+| 9 | Quests, missions and conversations | 9 | 2 | 2 |
+| 10 | Social: chat, friends, flocks and trade | 11 | 0 | 0 |
 | 11 | Combat Sim | 5 | 0 | 0 |
 | 12 | Server switching | 5 | 0 | 0 |
 | 13 | Audio, interface and extras | 7 | 0 | 0 |
 | 14 | Code and repository | 9 | 0 | 0 |
 | 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
-| 16 | Launcher — Server tab | 15 | 0 | 0 |
+| 16 | Launcher — Server tab | 18 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 10 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 50 | 0 | 0 |
-| | **Total** | **259** | **7** | **6** |
+| 18 | Editors: maps, AI and formations | 56 | 0 | 0 |
+| | **Total** | **285** | **7** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -118,7 +118,13 @@ Code in `Server\Progression`, doc in `docs/progression.md`.
 - [x] Allies: `ServerSpawnGreenTeamAlly` `23584` spawns the engineer's turrets and the raptor's mines (`Enemies.SpawnAllies`)
 - [x] `ServerReportCloudEffect` `27911` is accepted and ignored (no client of this build sends it); `ClientCloudEffect` `32571` checked against the client for poison, damage boost and shields; wrecks use `ClientInstantEffect` `58535`
 - [x] Screen effects (`ScreenEffects.cs`, `enemies.json` > `effects`)
-- [x] The game's own boss scripts of config 190510 (shields, summons, gun switches) as AIs (`Server\ai\brains\original\`, 0.19.0): 22 bosses and 3 helpers; The Grinder, both Traitor Phoenixes and the big Poison God head of the dungeons run them; checked in the simulator, not played
+- [x] The game's own boss scripts of config 190510 (shields, summons, gun switches) as AIs (`Server\ai\brains\original\`, 0.19.0): 22 bosses and 3 helpers; The Grinder, both Traitor Phoenixes and the big Poison God head of the dungeons run them; checked in the simulator, not played, plus the pilots-near resistance ladder on 21 of them (0.20.0): 10 from the 2018 scripts, 11 reconstructed; every boss, miniboss and boss part has it by role, set per unit in Settings > Units
+- [x] Status effects on enemies (Slow, Confuse, Jam, Weaken, Burn, Shielded, Blind), units immune to Confuse and `/effect` (0.20.0; `docs/enemies.md`)
+- [x] The game's unit data: spawn protection, regeneration, hidden from AI, not counted as kills or minions, units that never sleep (0.20.0; `docs/enemies.md`)
+- [x] `ServerReportPlayerEffect` `13289` recorded and `ServerShowInstantEffect` `60850` forwarded to the other players (0.20.0)
+- [x] Mine blasts slow the enemies by the level of the mine (0.20.0; `docs/enemies.md`)
+- [x] Enemies far from every pilot freeze, whole families together: world 20 units, dungeons off, each a setting (0.20.0; `docs/enemies.md`)
+- [x] Which pilot a unit goes for (`targetPriority`): the Meowza fights go for the best equipped pilot; a host switch for the world and each dungeon (0.20.0)
 
 ## 5. Items, inventory and loot
 
@@ -155,7 +161,7 @@ Code in `Server\Items`, doc in `docs/items-and-loot.md`.
 - [ ] Pilot School: tutorials of the other classes (section 8)
 - [x] Combat Sim (section 11)
 - [x] Nexus combat (host option `network.json` `nexusCombat`, off by default): shots and every skill in the Nexus, seen by the other players there (plugin 1.33.0; `docs/nexus-rebel-city.md`); not played yet
-- [ ] Maybe: a helipad with an "H" on the elevated building near the Store
+- [x] A helipad with an "H" on the elevated building near the Store (the new Nexus has it)
 
 ## 7. Open world (islands)
 
@@ -181,6 +187,11 @@ Code in `Server\World`, doc in `docs/open-world.md`.
 - [ ] Quest set pieces (QuestSetpieceConfig: the `SP_5XHMT_*` units of the thief, ice, fire and arena entrances)
 - [x] Island quest: shown again (plugin 1.29.0), guards of Meowza counted (tier 7+ kept bosses), quest pointer to the nearest guard, trip to Meowza, and `54199` Completed sent when the Meowza fight is won (the client shows New and Failed by itself)
 - [ ] 🟡 Scheduled events: start and end announced, `/events`, double XP in the zone or dungeon of the weekday; the game's own list (UGUIUpcomingEventsList) is built by the client from its config; "superior salvage" not done
+- [x] Home leash: the enemies the game leashes turn back, show "!", fly home and heal (`world.json` `enemies.homeLeash`; 0.20.0)
+- [x] Spawn pacing from the game's numbers, guards of Meowza by level and an island timer, off (`world.json` `enemies`; 0.20.0)
+- [x] Difficulty scaling, a reconstruction and off: health, fire rate and group size by the pilots near; open world and dungeons (0.20.0)
+- [x] Other global rules of the game's config and the world `territories` keys audited: pacing, loot, island rules and the territories keys (0.20.0; `docs/open-world.md`)
+- [x] Open world: chat reach, wall density and a friend joining over the limit (`world.json` `chatDistance`, `wallDensity`, `friendJoinExtra`; 0.20.0)
 
 ## 8. Dungeons and tutorials
 
@@ -216,6 +227,9 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/tutorial.md`, `
 - [x] Tutorial missions `tut_02` to `tut_05`: two open-world targets and the Forward Base and Catipede Nest dungeons, listed and editable like any dungeon (optional Nexus carrier and procedural rooms), their units and walls grouped in the editors (`docs/tutorial-campaign.md`); run with a headless client, not played
 - [x] The Urchin's Sea (`DungeonOrbitroid`, Yebin's arena `maps\dungeon_orbitroid_by_yebin.json`): Pain Idol at the Mysterious Spiky Box after The Three Brothers (rebuilt) and a carrier in the Nexus
 - [x] Dungeon modifiers (buffs `dungeonmod_*`, one per run from the loot difficulty; off by default for the Meowza fights, Three Brothers and the Urchin)
+- [x] Dungeon pilot cap per run, join window, dungeons open switch, carrier lifetime and the refund when a dungeon does not open (Server > Maps and dungeons > Joining; 0.20.0)
+- [x] Live player counts on the portals (`ClientReceivePortalUpdate` `35053`) and auto-teleport (`ClientTriggerAction` `12005`, map script `autoTeleport`; 0.20.0)
+- [x] Friend join rules of the `territories` config: a friend joins over the limit in the open world, a dungeon run and Rebel City (`friendJoinExtra`, `nexusFriendJoinExtra`); the idle kicks and teleport safety are the client's own (0.20.0)
 
 ## 9. Quests, missions and conversations
 
@@ -225,12 +239,13 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/tutorial.md`, `
 - [x] Accept, check and hand in (`54188`–`54199`) for the Workshop recipes, the Pub quests, the bounties and the daily reward
 - [x] Active quest (`54190`, `54091`, `54090`): saved per account (`quests.activeQuestId`) and carried in the welcome, the open world's pointer follows it (`Quests\ActiveQuests.cs`); the client only lets a mission quest or the island mission be active (`onlyMissionQuestsCanBeActive`)
 - [x] Quest rewards (`54197`/`54198`) for the crafting recipes and the Pub quests
-- [ ] 🟡 Quest dialogues and guide arrow (`7334`, `54088`, `12007`): the Sergeant's start and completion lines of a dungeon's mission (`Quests\QuestDialogues.cs`) and the pointer to the mission's boss in the dungeons the game turns it on for (`dungeons.json` `questPointer`). `12007` (where a goal can be done) still answers empty; the open-world hunt missions, which carry most of the other lines, are not in the mission list
+- [ ] 🟡 Quest dialogues and guide arrow (`7334`, `54088`, `12007`): the Sergeant's start and completion lines of a dungeon's mission (`Quests\QuestDialogues.cs`) and the pointer to the mission's boss in the dungeons the game turns it on for (`dungeons.json` `questPointer`). `12007` (where a goal can be done) answers from the missions and the carrier schedule (0.20.0); the open-world hunt missions, which carry most of the other lines, are not in the mission list
 - [x] Carrier missions: the list and the entry (section 8), `ClientMissionsChanged` `12002` when the list changes, the schedule (dungeons with a future `opensAt`) and `ClientMissionsPickFollowUpMission` `12003` when a run is done (`Dungeons\MissionUpdates.cs`). Besides the dungeons, only the tutorial missions are listed
 - [ ] 🟡 Mission squads (`13500`–`13504`): the open world and each dungeon instance are one squad, so the radar of a dungeon shows the teammates (the plugin already does it in the open world) (`Social\Squads.cs`). `ClientSquadSetPowerLevel` `13505` is not sent
 - [x] Conversations (`27100`–`27103`): a request is answered by starting the conversation, `/conversation ID` starts any of the 62, and the reports go to the log (`Quests\Conversations.cs`). The tutorial missions start their own (`tut_01_start` to `tut_05_firstKillGoal0`). The ones only the server started (`skydungeonfail`, `mission_already_completed`) belong to content we do not have
 - [x] Batch barks (`ClientShowBatchSpeech` `7333`): a dungeon map bark written `"keyA|keyB"` is said as one batch (`Quests\BatchSpeech.cs`)
 - [ ] Missions on a repeating schedule (after March 2020 the Meowza fight came once an hour); `opensAt` is one date (`docs/quests.md`)
+- [ ] Squad power levels (`ClientSquadSetPowerLevel` `13505`): the original gear-to-power rule is not in the client
 
 ## 10. Social: chat, friends, flocks and trade
 
@@ -245,6 +260,8 @@ Code in `Server\Social`, doc in `docs/social.md`.
 - [x] Spectate and follow players (`17500`, `14265`, `34455`, `3276`, `3761`): the view of the open world and the dungeons follows the viewpoint (`Admin\Spectate.cs`)
 - [x] Redeem codes (`30006`): the host's `redeem-codes.json`, uses in `redeemed-codes.json`, `/redeem` (`Codes\`)
 - [x] Abuse report: the plugin sends it to the host, who gets `abuse-reports.txt` (`Admin\AbuseReports.cs`)
+- [x] Flock rules of the game's data: the plane XP bonus for each flockmate near (capped; a share of their kills' XP as a second option) and the inactive flock notice (`12004`; off, one pilot or the game's, 0.20.0; `docs/social.md`)
+- [x] Open-world trade tokens (a reconstruction) and a chat speed limit, on or off, that tells the spammer (0.20.0; `docs/social.md`)
 
 ## 11. Combat Sim
 
@@ -318,6 +335,9 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Deaths page: the deaths of every player with their GIF (the copies of players on other PCs and the host's own game's, read in place; delete to the Recycle Bin; checked in the launcher window with sample clips)
 - [x] Discord feed of the deaths (Deaths > Discord tab): every death posted to the host's own webhook with its GIF, or as text only when there is none, optionally with the items it cost; guide to make the webhook, test message, sentence template, discord.json kept out of releases and backups (docs/discord-deaths.md; posted to a real channel 07/12; the host's own deaths were text only until plugin 1.31.1, not tried yet)
 - [x] Reset to defaults on every Server page that keeps settings (the project's `Server\*.json` embedded; the old file kept in `server\_backup`; 0.14.1, checked in the launcher window)
+- [x] Server > Quests page and Server > Store > Currency packages (the "Buy currency" window, a reconstruction, off by default; 0.20.0)
+- [x] Server > Open world: Home leash, Freeze and spawn rules (their distances drawn as circles on the world map), Difficulty, Hints and events; Maps and dungeons: Difficulty, Joining and Freeze at (0.20.0)
+- [x] Settings pages: a number box holding the game's own value shows a caption beside it (0.20.0)
 
 ## 17. Standalone launcher (final goal)
 
@@ -386,6 +406,12 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Help window with a search box in every editor (0.15.0): F1 in the Map editor, Room editor, Enemy AI, Formation and Settings > Units; every word must match, F3 moves through the matches
 - [x] Map editor lists (0.15.1): drag a list taller, Move up / Move down and Sort by name on every list (not where the order counts), Export fields to the clipboard and Import fields from another map (Add or Replace, one undo step); checked in the launcher window
 - [x] Map editor: grids, guides and snapping (0.19.0): grid layers that can stop at the walls, rulers with guide lines, wall guides, snap to guides, objects and walls, Measure, presets; checked in the launcher window
+- [x] Enemy AI: the original combat vocabulary (0.20.0): damage taken per state and crowd resistance, adjust and set health, damage and arc conditions, random ways out, fire now, sound, buffs, think time, move limits
+- [x] Enemy AI: world awareness (0.20.0): markers, variables, words between units (a map script hears the ones told to the entrances and exits), units and family near, players with a buff near, packs of states, the original `goinghome` states
+- [x] Enemy AI: the look of a state (0.20.0): bullet speed and reach, and size, opacity and tint painted by plugin 1.44.0 (not played); radar name and turret aim already work in the stock game
+- [x] Enemy AI editor: unit info strip with the game's own rules for the unit; the Unit types page shows and overrides spawn protection and summon limit (0.20.0)
+- [x] Settings > Units: crowd resistance per unit (roles, the game's ladder or a formula of the pilots near, a chart) with filters by role (0.20.0; `docs/enemies.md`)
+- [x] Map editor Hints tab and Server > Open world > Hints and events: the events, flags and conditions of the game's own client (`clientInfo`, 0.20.0; `docs/map-format.md`)
 
 The global open-world map in the editor was **dropped on 24/11**; the open world is edited in the launcher's Open world page.
 

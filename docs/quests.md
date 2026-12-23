@@ -138,8 +138,9 @@ Example on Saturday 28/11/2026: the Pub offered "Special Mission: The Vaults" (f
 6. ~~The active quest outside the open world (saved per account, `ClientReceivePlayerActiveQuest`), the pointer in dungeons
    (`fallbackGuidanceTargets`), the mission lines, the carrier-mission messages, squads, conversations and batch barks~~ (06/12,
    0.13.0: "Active quest, mission quests, conversations and squads" below).
-7. Later: the open-world missions (`DQ_*`, `type: mission` with a `World` server role), Boss Arena as a mission, the answer of
-   `ServerRequestQuestGoalSourceInfo` (`12007`) and the squads' power levels (`13505`).
+7. Later: the open-world missions (`DQ_*`, `type: mission` with a `World` server role) and Boss Arena as a mission.
+   ~~The answer of `ServerRequestQuestGoalSourceInfo` (`12007`)~~ is done (0.20.0, "Goal source info" and "What each quest field means"
+   below); the squads' power levels (`13505`) are not (`docs/social.md`).
 
 ## Active quest, mission quests, conversations and squads
 
@@ -200,3 +201,40 @@ Compiled and the data checked against the game's `configBinary`; not played yet.
   distance. The boss fight terrains (the arenas, both Meowza rooms, The Three Brothers, The Urchin's Sea) set 1000. Since a whole
   room is one squad here, a player more than 30 units from the leader in the open world or in another dungeon probably gets that
   warning (not checked in the game).
+
+## Goal source info (`12007`)
+
+`ServerRequestQuestGoalSourceInfo(questInstanceId, goalIndex)` is asked by the quest window for every goal it draws, to write "Found in mission:
+X" under it with "now" or a countdown. The answer (`QuestGoalSources.cs`) points a goal that kills, collects from or meets a unit at the mission
+of this server's carrier list whose own quest has that unit as its goal (`missions` config + `MissionQuests`): "now" while the dungeon is open,
+else the time of the soonest one scheduled (`dungeons.json` `opensAt`), else no time. A unit that is the goal of more missions than the
+game's `questGoalSourceThresholdHideCommon` (10) is "common" and shows no source. The other half of the original answer, the crafting quests
+that make an ingredient and the open-world missions that drop it, lived in the original server's tables, so those goals show nothing (what the
+server answered before). Reading the shipped data, almost every goal of the Pub quests names open-world units, so the line shows for the few
+that are also the goal of a dungeon mission. *(reviewed 21/12/2026)*
+
+## What each quest field means for this server
+
+Audit of the fields of `Quests/*` and the quest keys of `global` (0.20.0). A field is **used** when the server reads it, **client** when only
+the game's own client acts on it (the server needs to do nothing), and **mission** when it belongs to the mission quests of the carrier
+list (the 212 `type: mission` quests of `quests_daily`: `DQ_*`, `BA_*`, `dungeon_*`, `SP_*`, `escort_*`), which this server does not run as quest
+instances: a dungeon mission is picked from the carrier or the list, and `MissionQuests` only uses its start line, its closing line and its pointer.
+*(reviewed 21/12/2026)*
+
+| Field | State |
+|---|---|
+| `type`, `source`, `template`, `obsolete`, `inherit`, `tier`, `requirements` (`planeLevelMin/Max`, `quests`, `events`), `goals` (`kill`, `collect`, `encounter`, `questComplete`; `units`, `items`, `target`, `unitDropChance`, `consumeItems`, `dungeon`, `nearbyPlayersAboveOrEq`, `fallbackGuidanceTargets`, `guidanceEnabled`), `autoComplete`, `dialogueOnStart` | used |
+| `replayConfig`, `replayInstance`, `replayConfigTimeout`, `permanent` | used through the shape of the Pub: a giver quest that is not permanent has the game's defaults `replayConfig` Immediate and `replayInstance` Never, which is "each daily instance can be taken once and the same quest comes back as another instance". The only Pub quests that set it are the 7 `dailyreward_<weekday>` (`afterTimeout`, one day on the config id): each weekday has its own config id and is offered once a week, so the one-instance-a-day rule is already stricter. Mission and test quests use the other values (`UntilSuccessful`...); they would matter if missions became quest instances |
+| `showInaccessible`, `listSortPriority`, `interestingToAcquire`, `invisible`, `category`, `rewardTier`, `rewardCategory`, `rewardDestination`, `overrideTypeTranslationKey`, `allowedEnv`, `testersOnly` | client (the Pub window hides, sorts and labels by itself; test and beta quests are not in `pubQuestFiles`) |
+| `activeRequirements` | client (`QuestInstance.CanActivate`: the quest box says "reach plane level N to activate"). Only mission quests and two test quests have it |
+| `limitToLocation`, `joinActivateUnits`, `joinActivateGoalUnits`, `joinTimeout`, `joinIfNoPlayers`, `joinRequirements`, `activateTimeout`, `squadProgressSharing`, `squadStartsNearbyQuestTarget`, `timeLimit`, `modUnits` | mission (and a few test quests): needs the mission quest instance the original server ran |
+| `global`: `questJoinMinTimeLeft`, `questNoPlayerDeleteTimeout`, `questInstance*`, `questListUpdatePeriod`, `questUpdatePeriod`, `questSpawning*`, `nexusRemovesUnfinishedMissionQuests`, `noSquadRemovesUnfinishedMissionQuests`, `nexusSpawnQuestHelpers`, `questNearbyUnitsActivateSystemEnabled`, `questItemDropDamageNotNearby`, `questKillGoalDamageNotNearby` | the timers and rules of that quest instance engine: nothing in the client reads them. The tracked mission here (The Dig's `dungeon_rescue_01`) already leaves with the run, which is what the two "removes unfinished mission quests" keys did |
+| `global`: `questGoalSourceThresholdHideCommon` | used by the goal source info above |
+| `global`: `questEndTimeLow`, `questEndTimeWarn`, `questNotificationTime`, `questTriggerRecentTime`, `onlyMissionQuestsCanBeActive`, `completelyDisableIslandQuests`, `questEncounterDistance*` | client (the quest box colors, the notice length, the checks of `CanAcceptQuest`; the island quests are the open world's: `docs/open-world.md`) |
+
+The conversations (`27100`-`27103`) and the quick chat lines are the client's (a conversation is started by the client's own hints; the server
+answers `ServerRequestConversation`); the only server half of the quick chat is the speed limit (`docs/social.md`). The pilot class and skill
+fields the server never reads are the client's too: `basicTutorial`, `additionalTutorial`, `sortKey`, `totalUpgradeCap`, `itemActionCombo`,
+`permanentActionsBasedOnItems`, `aimSecondaryRange` and the two `damageMultiplierWhen...Superspeeding` of the plane classes (the plane's own
+client computes its damage), and `passives` and `volatileConditions` of the skills (the plugin and the client run the skill effects; the
+server checks points, requirements and top level). *(reviewed 21/12/2026)*

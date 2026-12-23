@@ -54,7 +54,7 @@ internal sealed class NetworkPage : UserControl
         // Which keys change when: the name, the player limits, the commands and the message are read again by the server by itself;
         // "players of other PCs", the Nexus count and the ports change when the server restarts.
         string[] whoJoins = { "serverName", "allowOtherPlayers", "showInServerSearch", "maxPlayers" };
-        string[] nexus = { "nexusCount", "extraNexusPort", "maxPlayersPerNexus", "nexusCombat" };
+        string[] nexus = { "nexusCount", "extraNexusPort", "maxPlayersPerNexus", "nexusFriendJoinExtra", "nexusCombat" };
         string[] chat = { "chatCommands", "welcomeMessage" };
         string[] ports = { "httpPort", "nexusPort", "tutorialPort", "dungeonPort", "worldPort", "combatSimPort", "searchPort" };
         string restartNote = L.T("This changes when the server restarts.");

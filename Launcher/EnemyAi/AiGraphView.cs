@@ -138,9 +138,13 @@ internal sealed class AiGraphView : Panel
             int index = 0;
             foreach (JsonObject transition in Json.Objects(Json.ArrOrNull(from.State, "transitions")))
             {
-                Node? to = nodes.FirstOrDefault(n => n.Id == Json.Str(transition, "to"));
-                if (to != null)
-                    edges.Add(new Edge { From = from, To = to, Transition = transition, Index = index });
+                // A random way out (options) has an edge to each state it may pick.
+                foreach (string target in AiFields.WayTargets(transition).Distinct())
+                {
+                    Node? to = nodes.FirstOrDefault(n => n.Id == target);
+                    if (to != null)
+                        edges.Add(new Edge { From = from, To = to, Transition = transition, Index = index });
+                }
                 index++;
             }
         }
@@ -241,6 +245,7 @@ internal sealed class AiGraphView : Panel
         if (Json.Bool(state, "despawn")) parts.Add(L.T("leaves"));
         if (Json.Bool(state, "despawnSummons")) parts.Add(L.T("summons vanish"));
         if (Json.Num(state, "heal") > 0) parts.Add(L.F("heals {0}", Json.Num(state, "heal").ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)));
+        parts.AddRange(AiFields.CombatSummary(state));
         if (Json.Bool(state, "shield")) parts.Add(L.T("shield") + (Json.Num(state, "shieldSeconds") > 0 ? " " + Json.Num(state, "shieldSeconds").ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "s" : ""));
         if (Json.Str(state, "effect").Length > 0) parts.Add(L.T("effect") + " " + Json.Str(state, "effect"));
         if (Json.Str(state, "effect2").Length > 0) parts.Add(L.F("second effect {0}", Json.Str(state, "effect2")));
@@ -287,9 +292,23 @@ internal sealed class AiGraphView : Panel
             "outsideArena" => L.T("past the arena edge") + " ≥ " + num,
             "summonerBeyond" => L.T("from its summoner") + " > " + num,
             "chance" => L.T("chance") + " " + num + "/s",
-            _ => type
+            "damageTaken" or "damageTakenPoints" => L.T("damage taken") + " ≥ " + num + (Json.Num(c, "seconds") > 0 ? " / " + Json.Num(c, "seconds").ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "s" : ""),
+            "playerInArc" => L.T("player in arc") + " " + Json.Num(c, "arcFrom").ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + ".." + Json.Num(c, "arcTo").ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "°",
+            "playersNear" => L.T("players near") + " ≥ " + Math.Max(1, Json.Int(c, "count", 1)),
+            "buffedEnemiesNear" => L.T("buffed players near") + " ≥ " + Math.Max(1, Json.Int(c, "amount", 1)),
+            // Every other kind (the markers, variables, kinds of unit near, the summon family...): the words the editor's list of ways out uses.
+            _ => AiFields.DescribeCondition(WithoutNot(c))
         };
         return Json.Bool(c, "not") ? L.T("not") + " (" + text + ")" : text;
+    }
+
+    // DescribeCondition puts the "not" around its text itself; the caller of this one does it for every kind, so the copy does not carry it.
+    private static JsonObject WithoutNot(JsonObject c)
+    {
+        if (!Json.Has(c, "not")) return c;
+        var copy = (JsonObject)c.DeepClone();
+        copy.Remove("not");
+        return copy;
     }
 
     private static string ShortConditions(JsonObject transition)

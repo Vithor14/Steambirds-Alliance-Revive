@@ -1,0 +1,274 @@
+# Steambirds Alliance Revive 0.20.0
+
+**Status: not released.** English notes for GitHub: `release-notes-0.20.0.md`.
+
+Base: 0.19.0 (21/12/2026). Client **201219.1413**. Steambirds Quieter **1.44.0**.
+
+This version brings in what the game has and the project did not use yet: the data of every unit, the status effects, the vocabulary of the
+original AI scripts, the events of the client's maps and the rules of the game's own config. It comes from an audit of the decompiled
+client against the server, the launcher and the editors. Everything is a direct game rule (no setting) or a setting of the open world
+(`world.json`) or of the dungeons (`dungeons.json`); what is rebuilt without original data says so and starts off. Nothing here was
+played in the game yet: each part was checked with headless harnesses, round trips and the launcher window.
+
+## Enemies: status effects
+
+- **The game's status effects work on enemies** (`Server\Enemies.Status.cs`): Slow and Confuse cut the speed (Confuse also stops the
+  shooting), Jam makes shots fail, Weaken lowers the rate of fire, Shielded lets only part of the damage through, Blind keeps the unit from
+  aiming at a pilot (a reconstruction) and Burn takes health over time, with the XP and the loot going to the pilot who set the fire.
+  The client's rules hold: one slot per effect, a new one replaces the old only if it is stronger or lasts longer, and only one ordinary
+  effect at a time (Shielded, Scaled, Bash and Teleporting live beside it). The icons reach the players through the unit flags; Sicken
+  and Silence show an icon and Sicken slows the regeneration.
+- **Units immune to Confuse** (211: the tank, the bosses, the trains) are no longer stunned, and a stun weapon does four times its
+  elemental damage to them (`stunImmunityDamageMultiplier`). Jam and Bash no longer stun (no weapon of the game uses them).
+- **The "...Secondary" element tables** are read: a burning unit takes double Water and half Lightning, a wet one double Lightning.
+- **Mine blasts slow** (`Server\GameData\GunEffects.cs`): the blast of the engineer's and the raptor's mines puts the Slow of the mine's own
+  gun on the enemies it reaches, so the level of the mine on the ground decides how strong it is (`allymine<N>_explode`: 0.50 + 0.02 for each
+  level, 2.5 s + 0.1 s for each level, so level 3 slows by 0.56 for 2.8 s and level 10 by 0.70 for 3.5 s). The game's `effectDamage` of the
+  blast (0.1) is not applied.
+- **`/effect NAME [amount] [seconds] [radius]`** (`clear`, `list`) puts an effect on the enemies near the host's plane, to test them
+  (`Chat commands.md`).
+- **Messages:** `ServerShowInstantEffect` `60850` is forwarded to the other players of the room and `ServerReportPlayerEffect` `13289` is
+  recorded per player. The one-shot protection of the game is the local player's plane only, so the server has nothing to do for it.
+
+## Enemies: the game's own unit data
+
+- **Spawn protection:** a unit takes no damage for the time its data gives and is painted shielded meanwhile (`spawnInvulnerabilitySeconds`;
+  `Server\Enemies.UnitData.cs`). It covers every spawn path and is separate from `invulnerable` and from the map script's
+  `SetInvulnerable`. Up to 10 s the number is the unit's real protection (most units 1 or 2 s); a game value above 10 s (the phoenix egg,
+  the orbitroid and, from a minute up, 201 units such as key locks, kaiju arms and guards, which the original released by script) counts
+  as 1 s, so nothing becomes unkillable. A unit type may set its own `spawnInvulnerabilitySeconds`. Units that land in a pod cannot be
+  hurt until it lands.
+- **Health regeneration** (15 units, `healthRegenRate`), **hidden from the AI** (`isVisibleToAI` false, 96 units: the player's turrets
+  and mines skip them), **not a kill and not a minion** (`isCountable` false) and the game's own minion cap (`minionCap`, Combat Sim
+  master 60; a type may set `minionCap`).
+- **Units that never deactivate or start active** are no longer put to sleep by distance. The distance of the tutorial's encounter
+  dialogues uses the game's formula (`questEncounterDistance`).
+- **Editors:** the Enemy AI tab has a unit info strip with the game's own rules for the unit (spawn protection, regeneration, hidden from
+  AI, deactivation, home distance, immunities; read only), the simulator applies spawn protection and regeneration, and the Unit types page
+  has *Spawn protection (s)* and *Summon limit* with the game's value beside them.
+
+## Enemy AI: the combat vocabulary of the original scripts
+
+- **New optional state fields:** `damageTaken` (the share of the damage a state lets through; a shield stays 0), `adjustHealth` and
+  `setHealth` (fractions of the maximum health, when the state starts; hurt to 0 blows the unit up with no XP and no loot), `markDamage`,
+  `thinkTime`, `fireNow` (guns fired at once), `sound`, `giveBuffs` with `giveBuffRadius` (0 = the whole room), and the move fields
+  `minSpeed`, `turnRate` and `avoidance`.
+- **New conditions:** `damageTaken` (a share) and `damageTakenPoints` over some seconds or since a mark, `playerInArc` and `playersNear`.
+  A transition can have weighted `options`: a random way out.
+- **Crowd resistance** is the ladder the original bosses used: the more pilots fly within 30 units of a unit, the less of each hit it takes
+  (90% with 3 pilots, 80% with 5, 70% with 7, 60% with 9, 50% with 11, 40% with 13, 30% with 15, 20% with 17, 15% with 23, 12% with 29, 10%
+  with 36 or more). **It is set per unit in Settings > Units** (`unit-origins.json`, `units.<name>.resistance` and `resistanceRadius`;
+  `Shared\Units\UnitResistance.cs`, `Server\Enemies.Resistance.cs`): *Not set*, *No resistance*, *The game's ladder* or a formula of `x`, the
+  pilots near the unit (`lower(110-(x*10),10)` takes 10 points off for each pilot and stops at 10%; `Shared\Units\ResistanceFormula.cs`), with
+  a chart of what it does for 1 to 40 pilots and buttons for the usual choices. The setting holds wherever the unit appears (the open world,
+  every dungeon, the Combat Sim), so nobody has to guess which fight a ladder belongs to. **One ladder at a time, never added up:** what the
+  host set for the unit, else the ladder its AI file carries (`crowdResistance`, below), else the default of its role. The distance a pilot
+  counts at is 30 (`options.resistanceRadius` of the file changes it; a unit can have its own).
+- **Roles** (`Shared\Units\UnitRoles.cs`, `UnitRoleLists.cs`): Settings > Units has a *Role* column, a *Crowd resistance* column and a roles
+  filter (Boss, Miniboss, Boss part, Spawn, Common, Other). **Bosses, minibosses and parts of a boss have the game's ladder by default;
+  spawns, common units and everything else take every hit in full, whatever the crowd.** The game flags its bosses only, so the miniboss,
+  boss part and spawn lists are a reconstruction made from the original boss scripts, the maps' `miniboss` marks and the AI files (any unit
+  can be set by hand, whatever its role; a map's own `miniboss` mark does not change a unit's role).
+- **The AI files of 21 original bosses carry the ladder** (`crowdResistance` of an AI: a radius and steps; the Whole AI page edits it). Ten
+  of them (SN-Z, the Ice Boss, High Priestess Tiffany, the eye, the Traitor Phoenix, The Grinder, the Turbine King, the Bomb Maker, the
+  banshee leader, the Buried Guardian) had the ladder in the game's 2018 boss scripts; later builds replaced it with a difficulty table whose
+  numbers are in no file, so for the 190510 fights it is a reconstruction. Eleven more that name that table (the other Traitor Phoenix, the
+  Poison God, the Lobbyist, Doctor Notra, the Noble Politician, the White Spider, the Geb Mechanisms, the Ra Generator and the Bast Statue)
+  got the same ladder as a pure reconstruction, because no script of theirs ever held it. A host who wants one of them (or a Phoenix of a
+  dungeon) fought without it sets *No resistance* for that unit in Settings > Units.
+- **Left out on purpose** (reasons in `docs/enemy-ai.md`): `Reset`, `SetActionThinkTime`, a random transition as an event, `ChooseEvent`
+  and the Combat Sim and server-role events. `Emote` already existed.
+- **The AI editor** has the new fields, a *Random way out* list, a crowd resistance box in *Whole AI*, summaries, graph edges per option
+  and a help topic; the simulator runs all of them (no push between units, sounds and buffs are only logged).
+
+## Enemy AI: world awareness and the home leash
+
+- **Markers and variables:** a state can set and remove named markers (`_HOME_` is the birth place), move toward one (`toMarker`) and
+  change per-AI variables. Conditions: near or far from a marker, variable below, equal, above.
+- **Words between units:** a state can tell a word to the units near, in the room or to the entrances and exits; a transition `receive`s it
+  (it waits 5 s in a small inbox). Formation signals work as before. A word told to the entrances or the exits is kept for the map script, which reads it
+  with the condition `heard` (and `heardWithin` seconds if it must be recent; `docs/map-script.md`), for example a boss that says "phase2" to
+  close the door behind the pilots.
+- **Awareness:** conditions for units of a kind or allies near, the summoner near or far, and the counts of children, the family and
+  descendants; units the game hides from the AI are not seen. **Players with a buff within** (`buffedEnemiesNear`, with `amount`, `value`
+  and `name`) is true when enough of the pilots near carry a buff of the game (the curse of the Temple Cultists, Meowza's silence), for
+  example the one the unit's own state gave them (`giveBuffs`); it merges the game's `BuffedEnemiesNear` and `EnemyBuffsNear`, which no
+  original script uses, so the meaning is ours. States can remove their children, descendants or family.
+- **Packs of states:** a behavior file can hold `states`, which a brain includes with `includeStates`. The original `goinghome`,
+  `goinghome_shielded`, `goinghome_groupleader`, `goinghome_die` and `deactivation_groupleader` ship in `Server\ai\behaviors\original`.
+- **Home leash:** the enemies the game leashes (90 units, 45 or 60 away) turn back when pulled too far, show "!", fly home without
+  shooting and heal half their health when a pilot is near, then resume. It runs in the open world; the world setting
+  `world.json` `enemies.homeLeash` scales the distance (1 = the game's, 0 = off, up to 3). Dungeons get no setting: their rooms already
+  hold the units.
+- **Editor:** a *Markers, variables and words* section in the state form, help, problem checks (a marker or word never set or heard) and
+  markers and the leash circle in the simulator.
+
+## Enemy AI: which pilot a unit goes for
+
+- **`targetPriority`** (Whole AI > The unit > *Goes for*) says which pilot a unit looks at, aims at and chases when several fly in its room:
+  `nearest` (every unit's default), `strongestGear`, `lowestHealth` or `random` (one pilot, kept for 8 s). `targetRadius` limits the pilots
+  it looks at (0 = the whole room; with none inside it goes for the nearest). A state with `lockTarget` keeps its player. The simulator has one
+  player, so it shows no difference (`Shared\EnemyAi\AiTargeting.cs`, `Server\Enemies.Targeting.cs`).
+- **The Meowza fights:** the old Meowza went for the pilots whose gear was the most supercharged, to make them lose it. Both Meowza AIs of the
+  dungeons use `strongestGear`: the pilot with the most supercharged items equipped (100 each, plus the sum of the tiers of what is equipped;
+  the alternative loadout does not count), the nearest one among equals. The original rule was never in a file, so the weights are ours.
+- **A host switch for each place:** `world.json` `enemies.aiTargetPriority` and `dungeons.json` `aiTargetPriority` (a dungeon of the table can
+  have its own). Off = every unit goes for the nearest pilot.
+
+## Enemies: freezing units far from the pilots
+
+- **The game's own rule** (`AIUnitActivationController`, its `PLAYER_ACTIVATION_RADIUS` is 20): a unit whose **whole family** (what it
+  summoned, what summoned it up to the root, its formation and the units of its group name) has no live pilot within the distance of **any**
+  member stands still and thinks and shoots nothing. It wakes when a pilot comes within the distance of any member of its family or when
+  something hits it, and it stays awake for 10 s after a hit (the project's number). A frozen unit is sent to the players twice a second.
+  `Server\Enemies.Freeze.cs`.
+- **Who never freezes:** the units the game never deactivates (`deactivationType` never, 93 units) or starts active, units asleep or held by
+  a map script, allies, wrecks, dying, arriving and leaving units and hidden ones. A unit is active for at least the `delayBeforeDeactivation`
+  of its data (1 s) after waking, and an `ai_delayed` one (65 units) waits its `delayDeactivationForSeconds` after the pilots left. The game's
+  `despawn` type is not built: no unit uses it. With no live pilot nothing changes.
+- **A frozen unit only stops moving:** the timers of its AI keep counting, so a unit may change state at once when it wakes, and the clock of
+  a frozen formation is paused (the formation does not run late).
+- **Settings:** `world.json` `enemies.freezeDistance` (**20**, the game's number; Server > Open world > Enemies, *Freeze*) and `dungeons.json`
+  `freezeDistance` (**0**, never, so the units of a dungeon keep running; Server > Maps and dungeons > Enemies, with a *Freeze at* column for
+  a dungeon of its own). 0 wakes everything at once; a change applies within a second. A sleeping unit wakes by the wake distance first and
+  freezes again when the pilots are beyond the freeze distance.
+- **World map:** the *Reach* layer draws the freeze distance (light blue) around a plane together with the two spawn distances (violet and
+  pink), and the settings rows carry the same colored chip.
+
+## Enemy AI: the look of a state, bullet speed and reach
+
+- **A state can set `look`:** size (`scale`), opacity (`alpha`), tint, how long the change takes (`fade`), the name on the radar and the
+  direction of the turret (`aim`, `aimOffset`). A state without a look puts the unit back at once. The server sends the game's SCALE,
+  ALPHA, COLOR, NAME and AIM unit fields (late joiners get the current look); easing runs at 10 Hz.
+- **Weapons:** `fire.shotSpeed` and `fire.shotReach` (0.1 to 10) change the speed and the flight time of the bullets: the client
+  multiplies them, and the server uses the same numbers for tracers, aim lead and range.
+- **What the game does:** the stock client changes only bullet speed and reach; the radar name and the turret direction (`aim`) it
+  already honors. **Plugin 1.44.0 paints size, opacity and tint** (`QuieterPlugin\EntityLook.cs`): size scales the picture only (the
+  hit box and the server's distances stay), opacity and tint put lit see-through copies of the unit's materials on it while they last,
+  easing between the server's 10 Hz steps; the option `UnitLook` (Client > Quieter > More fixes, on) switches it off. It was not played
+  in the game. STATE, ENERGY, AMMO, VARIANT and DECORATION are not offered (player-only fields; see `docs/enemy-ai.md`).
+- **Editor:** a *Look* section in the state form, *Bullet speed* and *Bullet reach* in Weapons, a help topic, and the simulator draws size,
+  opacity, tint and name.
+
+## Maps: hints and events of the game's client
+
+- **Maps and `world.json` can carry a `clientInfo` section:** the hints, speech bubbles, conversations, fireworks and teleport locks that the
+  game's own client runs (`Shared\Maps\ClientInfo*.cs`, `Server\ClientInfoMerge.cs`). It adds to the original info of the terrain or
+  replaces it (`mode`), flags are tri-state, and a section with errors is left out with an error in the log while the map still plays.
+- **Map editor:** a *Hints* tab (templates such as "show a hint when the pilot reaches this spot", events, conditions and reactions from
+  lists) and *Check map* checks the hints. **Server > Open world** has a *Hints and events* tab for the open world.
+- **Script action `autoTeleport`** (with `hold`) starts the client's auto-teleport countdown (`ClientTriggerAction` `12005`).
+- **Live portal counts** (`ClientReceivePortalUpdate` `35053`) on the Nexus dungeon portals, the world portal, the world carriers and the
+  dungeon unit carriers.
+
+## Open world: rules and difficulty
+
+- **Spawn pacing from the game's numbers:** no group spawns within 60 units of a pilot, kept bosses come no closer than 30 and one at a
+  time, 10 s apart; an optional cap of groups per check (`enemies.minSpawnDistance`, `questSpawnMinDistance`, `bossGapSeconds`,
+  `maxGroupsPerCheck`). Existing worlds change a little, because these start at the game's values.
+- **Island timer** (`islandTimerSeconds`, off, with `islandTimerRandomSeconds`, `islandTimerAction` and `islandTimerWaitSeconds`; Server >
+  Open world > Enemies): an island that has had pilots for the time (plus a random part, 3600 s by default) ends. `restart` (the default)
+  sends everybody back to Rebel City and the next pilot finds a new world; `meowza` takes them to the Meowza fight, as when the guards are
+  down. The chat warns the pilots first (15 minutes before by default) and again a minute before, because the old servers did it with no
+  word and the new pilots died without knowing why. A reconstruction of the game's `triggerFinalPhaseAfterTimeout` family; the numbers
+  (3600, 3600 and 900) are the game's.
+- **Guards of Meowza by level** (`meowzaGuardLevel`): 0 keeps the tier rule, 1 to 99 uses the game's island level window.
+- **Difficulty scaling** (a reconstruction, off): enemy health, rate of fire (it stands in for damage, which the player's client applies)
+  and group size grow with the pilots near. `world.json` `difficulty` for the open world, `dungeons.json` `difficulty` and a per-dungeon
+  override for the dungeons; the *Difficulty* tabs show what it does at 1, 2 and 4 pilots.
+- **The `territories` keys of the game's config, audited** (the table is in `docs/open-world.md`): a zone keeps no more units than its
+  `maxBossEnemies` (100, the game's number, so nothing changes until a host asks for more); new options `chatDistance` (0 = the whole
+  world, the game's value; a distance is a reconstruction), `friendJoinExtra` (-1 = a friend or flockmate can always join with Join
+  Server, the game's value; 0 = a firm limit) and `wallDensity` (1 = the game's walls, 0 = none; a change rebuilds the waiting world).
+  Rebel City has the same rule in `network.json` `nexusFriendJoinExtra` (-1 = always, the game's rule; it matters only with more than
+  one Nexus). Not applied: the keys the client reads itself.
+- **Checked and left alone:** the loot bag lifetime was already honored through `items.json`; the wall and bullet flags and the lag
+  protection are read by the client (`docs/open-world.md`, "Other global rules checked").
+
+## Dungeons: joining and portals
+
+- **The pilot limit of a run is enforced** (`maxPlayers`, global and per dungeon): a full run takes nobody more and the next pilot starts a
+  second run of the same dungeon. A **join window** (`joinWindowSeconds`, 120 s like the game's squads;
+  0 = until the run ends) does the same after some seconds. The game's own missions hold 20 pilots, so that is the default, and the four
+  dungeons of 60 (the Three Brothers, the two Meowza fights and the Urchin's Sea) carry their own number. The Mission Transport list and the
+  portal numbers show the run a newcomer would join.
+- **A friend or a flockmate can still join with Join Server** over the limit and past the window (`friendJoinExtra`: -1 = always, the
+  game's own rule and the default; 0 = both are firm for everybody; a number = that many over; a dungeon of the table can have its own). The
+  joiner starts at the dungeon's normal start. The same rule exists for the open world (`world.json`) and for Rebel City (`network.json`).
+- **New dungeon settings** in Server > Maps and dungeons > *Joining*: the join window, the *dungeons open* switch (the game's
+  `doesntSpawnDungeons`), how long the carrier of an item stays open (30 s, the game's number; it used to stay until the automatic exit)
+  and the duplicate-carrier check.
+- **Items spent on a dungeon that does not open come back** (the game's `rewardItemsBackIfDungeonSpawningFailed`), and a key is refused
+  when its map is missing.
+- **Client-only:** the idle kicks and the safety after a teleport are read by the client from its own config; they are documented in
+  `docs/dungeon-server.md` and not changed.
+
+## Quests, flocks, trade and chat
+
+- **Quest window:** "found in mission" (`12007`) from the missions and the carrier schedule, hidden above the game's threshold.
+- **Flocks:** flockmates near a pilot give the plane XP bonus of the game's data: 10% for each mate within 20 units (`nearbyMateXpBonus`,
+  `nearbyMateRadius`; -1 = the game's numbers), up to `nearbyMateXpCap` percent (50 by default). The game declares the 10 and the 20 only:
+  that the bonus counts for each mate, and the cap, are the project's. The other reading of the same numbers is off: `mateKillXpShare` (a
+  percent of the plane XP a mate was given for a kill, within `mateKillXpRadius`). The Sergeant tells a pilot arriving in Rebel City that
+  their flock is inactive (`12004`) by `zombieFlockMode`: `off` (the default), `onePilot` (one active pilot at most) or `game` (the game's own
+  number, three at most).- **Open-world trade tokens** (a reconstruction of the names in the client's trade config, `tradeTokens*`): a trade request costs a token,
+  a pilot starts with 2 and gets one more every 60 s. The Nexus, the dungeons and the sale stalls are not limited.
+- **Chat speed limit** (`chatRateLimit`, on): the original's `quick_chat` rule (2 lines at once, then one a second). The server refills it
+  `chatRateFactor` times as fast as the client does (2 by default, so only a flood is dropped; 1.1 is the game's own server), and a player
+  whose lines are dropped is told so, at most every 15 s (`chatRateWarn`).
+- **Currency packages** (a reconstruction, off by default): the host's list in `stores.json` fills the game's "Buy currency" window
+  (`54297`, `54298`, `54254`); the "$" is only a label.
+- **Not done:** squad power levels (`13505`): the original rule is not in the client.
+- **Launcher:** a new *Server > Quests* page, *Currency packages* in Server > Store, new keys in `social.json` and `quests.json` (older
+  files get them, with their comments).
+
+## Editors and launcher
+
+- **New pages and tabs:** Enemy AI unit info strip, the *Look*, *Combat* and *Markers, variables and words* parts of the state form, the
+  crowd resistance box, the Unit types fields, the map editor *Hints* tab, and in the Server tab *Open world* (Enemies: home leash and
+  spawn rules; Difficulty; Hints and events), *Maps and dungeons* (Difficulty, Joining), *Quests* and *Social*.
+- **Settings > Units:** a *Role* column and filter, a *Crowd resistance* column, a panel with ready-made choices, a formula box and a chart of
+  the share of each hit for 1 to 40 pilots; the roles filter and the shared help explain how the ladder is picked.
+- **Choices with words:** the settings that hold one word (chat commands, dungeon difficulty, boss minion loot, store price mode, open-world
+  layout, edge mode, island timer action, zombie flock) show a readable text for each choice in a drop-down; the file keeps the same word.
+- **The AI graph** shows the new world conditions in words instead of ids.
+- **Language:** about 930 new texts in Portuguese (`Launcher\lang\pt-BR.json`) and 52 setting descriptions.
+- **The checks speak Portuguese too:** the messages the shared code writes (the problem list of the Enemy AI tab, the checks of formations, units
+  and the like) go through the launcher's translation (`Shared\Text\Msg.cs`, which `Lang.Load` points at `L.T`), with 464 more texts in
+  `pt-BR.json`. The files and the server keep English; a problem keeps its English text for the code that locates it (`AiProblem.Text`) and
+  shows the translated one (`AiProblem.Display`).
+- **Empty choices say what empty means:** a drop-down or an editable box with nothing chosen shows a muted hint in the box and in the empty
+  row of its list ("(none)", "(on a timer)", "(the unit type's AI)", "(type or pick)"); `FieldSpec.Placeholder` and `EmptyText` set it, and
+  the editable kind uses the system's own cue banner.
+- **Sections open into view:** a section or a fold opened near the bottom of a page scrolls the page so its title and as much of its body as
+  fits are in view (it used to grow below the edge).
+- **The Enemy AI tab opens faster** (about 2.6 s for the first open instead of 3.1 s on the test PC): the unit pickers keep the AI files, the
+  formation files and `enemies.json` they read until one of them changes (they listed the AI folders about a hundred times while an AI opened),
+  and a drop-down no longer repaints for each item while its list is filled. The startup self-test (`--startup-selftest`) lists the parts of
+  the tab's first open.
+- **Captions on the settings:** a number box that holds the game's own value (-1 or 0 on the Social, Quests and Open world pages) shows
+  "= the game's value: N" beside it (`SettingInfo` `ValueNote`).
+- **Polish checked in the real window** (dark and light, English and Portuguese): units on the Open world *Enemies* rows (spawn pacing, home
+  leash), the *Hints* editor layout, long setting titles shortened so they fit in Portuguese, the *Joining* grid header, the crowd
+  resistance box of *Whole AI* showing every step, and the *heard* term of the map script editor.
+- **Plugin 1.44.0:** draws the look of an AI state (size, opacity, tint; `QuieterPlugin\EntityLook.cs`). The server's plugin gate for the
+  experimental planes stays at 1.43.0, so a 1.43.x client still joins.
+
+## Code
+
+- **The biggest source files were split by topic** into `partial` files (`AiRuntime`, `AiModels`, `AiLibrary`, `AiSim`, `AiSimUnit`, `AiFields`,
+  `AiHelp`, `AiSimView`, `MapEditorTab`, `SettingLabels`, `Enemies`, `Enemies.Ai`, `Enemies.Brains`, `Maps`, `WorldServer.Sites`,
+  `WorldSettings` and `PilotProgression`); the code only moved. The two rule panels and the two rule classes share their number helpers.
+  The docs name the new files (`docs/enemy-ai.md`, "Pieces").
+- **Lighter enemy ticks:** the unit update, spawn and kill batches are sized before they are written (Lidgren used to grow each message a few
+  bytes at a time: a 15 KB batch cost 2.3 ms and 22 MB). A busy open world of about 750 units allocates 0.45 MB per tick instead of 9 MB and
+  ticks about 25% faster (8.4 to 6.1 ms in a synthetic run). Each unit's AI makes no new objects per tick for its family questions, and the
+  status paint bits are worked out once per unit type. The bytes on the wire are the same.
+- **Cheaper rules per unit:** the home leash and the freeze distance are read once a second for each room instead of once for each unit and
+  tick, and a formation with no links skips its rule pass.
+- **A second pass over the tick:** the formation update and its link rules (`Shared\EnemyAi\FormationRules.cs`, split out of
+  `FormationMotion.cs`) reuse their lists instead of making new ones each tick; a summoner keeps the set of the units it summoned
+  (`Enemy.Summoned`), so counting them, the ring slots and sending them away no longer walk every enemy of the room; the gun count of a
+  unit and the questions its AI asks about its family make no closures; and the push between neighbors reads each unit once. The same
+  synthetic open world of about 750 units: 0.16 MB allocated per tick instead of 0.42 MB, about 4.7 ms a tick instead of 5.7 ms. The
+  link rules give the same orders as before (a randomized comparison with the old code, and every shipped formation file).

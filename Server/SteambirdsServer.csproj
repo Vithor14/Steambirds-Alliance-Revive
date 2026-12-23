@@ -66,4 +66,9 @@
     <Compile Include="..\Shared\Units\*.cs" LinkBase="Shared\Units" />
   </ItemGroup>
 
+  <!-- The messages the shared code writes (checks, simulator log): Msg.T / Msg.F. The server never sets a translator, so its log stays in English. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Text\*.cs" LinkBase="Shared\Text" />
+  </ItemGroup>
+
 </Project>

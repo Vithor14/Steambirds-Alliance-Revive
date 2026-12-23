@@ -73,7 +73,7 @@ Rebuild of the Open Beta Rebel City (client 201219.1413): the measurements it wa
 - The project's own `nexus.json` carries the same seven props at the same spots (copied from `nexus_by_ulisesvolador`, note "Flock Hall prop"), without the BackWall pieces of that map's city.
 - In the video (14:29–14:40), the Flock Hall stands at the end of its street, fitted between city buildings: green roofs, towers with vertical windows, a chimney with steam, a building on stilts with a red staircase on the right.
 - The yellow lit door faces the street, with a round tank with an orange lid beside it. It matches the game's art.
-- On an elevated building near the Store there is a helipad with an "H" and lights at the corners.
+- On an elevated building near the Store there is a helipad with an "H" and lights at the corners. The new Nexus has it (done 21/12/2026).
 
 ## Plan coordinates
 (A, B) in units:
@@ -149,4 +149,3 @@ In the original game the Nexus is peaceful, and the client keeps it so by itself
 ## Pending
 
 - Confirm in the game: the runway tips, the city around the Flock Hall, the Nexus collisions and the Mission Transport list (state: `CHECKLIST.md`).
-- Maybe: a helipad with an "H" on the elevated building near the Store, as in the video (14:40).

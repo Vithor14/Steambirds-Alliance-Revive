@@ -14,6 +14,17 @@ says so in its `description`. They are not proof of how the fight was in the fin
 
 So an AI made by hand always wins in the open world, and the original one is an option beside it.
 
+## The resistance ladder
+
+21 of the files carry `crowdResistance`, the ladder the bosses' older scripts ran (the more pilots within 30 units, the less damage the
+boss takes: 3 pilots 90%, 5: 80% ... 36: 10%). Ten of them had it in their own older scripts: `sneezy`, `iceboss`, `smokeboss`, `octopus`,
+`phoenix5`, `wavemaster`, `turbineking`, `bombboss`, `bansheeleader5` and `escortevilorb`. The script of 190510_2231 no longer has it, so the
+numbers are those of the 2018 scripts, and the file's `description` says so. Eleven more got a copy as a reconstruction, because they name the
+server's `standardBoss` table, which is in no file: `phoenix3`, `dragonsnake03`, `dragonsnake03_big`, `hypnotist`, `notra`, `sprinkles`,
+`spiderboss`, `solarisplanet`, `solarisplanet2`, `solarissun` and `bansheeleader5treasureroom`; their `description` says so too, and deleting
+the block takes it back. The other four files never had it. Where it comes from and what differs: `docs\original-boss-ai.md`,
+*The resistance ladder*. *(reviewed 22/12/2026)*
+
 ## Remaking a fight
 
 Do not edit these to match a video. Make a new AI for the unit in `brains\world` or `brains\dungeons\<dungeon>` (copy the original one

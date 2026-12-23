@@ -43,11 +43,28 @@ public sealed class StoreShopRule
     public bool IsDefault => Enabled && Sections.Values.All(s => s.IsDefault);
 }
 
+// One row of "currencyPackages" (the "Buy currency" window; Server\Stores\CurrencyPackages.cs reads the same keys).
+public sealed class CurrencyPackageRule
+{
+    public string Id { get; set; } = "";
+    public string Currency { get; set; } = "gold";
+    public int Amount { get; set; } = 1000;
+    public double Price { get; set; }
+    public string Label { get; set; } = "";
+    public string PayCurrency { get; set; } = "";
+    public int PayAmount { get; set; }
+    public int MaxPerAccount { get; set; }
+}
+
 public sealed class StoreRules
 {
     public const string FileName = "stores.json";
 
     public bool PurchasesEnabled { get; set; } = true;
+
+    // false (default) = the "Buy currency" window of the game opens empty. The packages are a reconstruction (docs\stores.md).
+    public bool CurrencyPackagesEnabled { get; set; }
+    public List<CurrencyPackageRule> CurrencyPackages { get; } = new List<CurrencyPackageRule>();
 
     // "currency" (the account pays with its gold and iron) or "free" (everything costs 0).
     public string PriceMode { get; set; } = "currency";
@@ -137,6 +154,12 @@ public sealed class StoreRules
                 case "showprerelease":
                     rules.ShowPreRelease = ReadBool(value, false);
                     break;
+                case "currencypackagesenabled":
+                    rules.CurrencyPackagesEnabled = ReadBool(value, false);
+                    break;
+                case "currencypackages":
+                    if (value.ValueKind == JsonValueKind.Array) ReadPackages(rules, value);
+                    break;
                 case "stores":
                     if (value.ValueKind == JsonValueKind.Object) ReadStores(rules, value);
                     break;
@@ -146,6 +169,30 @@ public sealed class StoreRules
             }
         }
         return rules;
+    }
+
+    private static void ReadPackages(StoreRules rules, JsonElement element)
+    {
+        foreach (JsonElement item in element.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object) continue;
+            var package = new CurrencyPackageRule { Amount = 0 };
+            foreach (JsonProperty field in item.EnumerateObject())
+            {
+                switch (field.Name.ToLowerInvariant())
+                {
+                    case "id": if (field.Value.ValueKind == JsonValueKind.String) package.Id = (field.Value.GetString() ?? "").Trim(); break;
+                    case "currency": if (field.Value.ValueKind == JsonValueKind.String) package.Currency = (field.Value.GetString() ?? "gold").Trim().ToLowerInvariant(); break;
+                    case "amount": package.Amount = Math.Max(0, ReadInt(field.Value, 0)); break;
+                    case "price": package.Price = field.Value.ValueKind == JsonValueKind.Number ? Math.Max(0, field.Value.GetDouble()) : 0; break;
+                    case "label": if (field.Value.ValueKind == JsonValueKind.String) package.Label = field.Value.GetString() ?? ""; break;
+                    case "paycurrency": if (field.Value.ValueKind == JsonValueKind.String) package.PayCurrency = (field.Value.GetString() ?? "").Trim().ToLowerInvariant(); break;
+                    case "payamount": package.PayAmount = Math.Max(0, ReadInt(field.Value, 0)); break;
+                    case "maxperaccount": package.MaxPerAccount = Math.Max(0, ReadInt(field.Value, 0)); break;
+                }
+            }
+            rules.CurrencyPackages.Add(package);
+        }
     }
 
     private static void ReadProducts(StoreRules rules, JsonElement element)
@@ -241,9 +288,28 @@ public sealed class StoreRules
             ["priceMode"] = JsoncFile.FormatString(Free ? "free" : "currency"),
             ["discountPercent"] = DiscountPercent.ToString(CultureInfo.InvariantCulture),
             ["showPreRelease"] = JsoncFile.FormatBool(ShowPreRelease),
+            ["currencyPackagesEnabled"] = JsoncFile.FormatBool(CurrencyPackagesEnabled),
+            ["currencyPackages"] = PackagesRaw(newline),
             ["stores"] = StoresRaw(newline),
             ["products"] = ProductsRaw(newline)
         };
+    }
+
+    private string PackagesRaw(string newline)
+    {
+        if (CurrencyPackages.Count == 0) return "[]";
+        var lines = new List<string>();
+        foreach (CurrencyPackageRule p in CurrencyPackages)
+        {
+            lines.Add("    { \"id\": " + JsoncFile.FormatString(p.Id) + ", \"currency\": " + JsoncFile.FormatString(p.Currency) +
+                      ", \"amount\": " + p.Amount.ToString(CultureInfo.InvariantCulture) +
+                      ", \"price\": " + p.Price.ToString("0.##", CultureInfo.InvariantCulture) +
+                      ", \"label\": " + JsoncFile.FormatString(p.Label) +
+                      ", \"payCurrency\": " + JsoncFile.FormatString(p.PayCurrency) +
+                      ", \"payAmount\": " + p.PayAmount.ToString(CultureInfo.InvariantCulture) +
+                      ", \"maxPerAccount\": " + p.MaxPerAccount.ToString(CultureInfo.InvariantCulture) + " }");
+        }
+        return "[" + newline + string.Join("," + newline, lines) + newline + "  ]";
     }
 
     private string ProductsRaw(string newline)

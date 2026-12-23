@@ -124,11 +124,17 @@ public static partial class Program
 
                     // Dungeon: rooms, gates, bosses, exit (DungeonServer).
                     if (role == RoleDungeon)
+                    {
                         DungeonServer.Update(server, Clock.Elapsed.TotalSeconds, Log);
+                        DungeonServer.PublishCounts(Clock.Elapsed.TotalSeconds);
+                    }
 
                     // Open world: regions, enemies near the players and the dungeon carriers (WorldServer).
                     if (role == RoleWorld)
+                    {
                         WorldServer.Update(server, Clock.Elapsed.TotalSeconds, Log);
+                        PortalCounts.PublishWorld(server.ConnectionsCount);
+                    }
 
                     if (role == RoleCombatSim)
                         CombatSimServer.Update(server, Clock.Elapsed.TotalSeconds, Log);
@@ -136,6 +142,9 @@ public static partial class Program
                     // Carrier missions: the players of the Nexus are told when the list of missions changes (MissionUpdates).
                     if (role == RoleNexus)
                         MissionUpdates.Update(server, Clock.Elapsed.TotalSeconds, Log);
+
+                    // The players on the portals this server made (ClientReceivePortalUpdate), when a number changed.
+                    PortalCounts.Update(server, Clock.Elapsed.TotalSeconds);
 
                     // Sale stalls: the signs follow who sees each vendor; a stall whose vendor is gone closes.
                     SaleStalls.Update(server, Clock.Elapsed.TotalSeconds, Log);

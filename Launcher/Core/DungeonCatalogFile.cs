@@ -30,6 +30,8 @@ public static class DungeonCatalogFile
         public double HealthMultiplier { get; set; } = 1.0;  // "healthMultiplier"
         public string OpensAt { get; set; } = "";    // "opensAt"
         public string Note { get; set; } = "";       // "note"
+        // "freezeDistance": this dungeon's own distance beyond which units far from every pilot freeze (null = the top-level one, 0 = never).
+        public double? FreezeDistance { get; set; }
         // Procedural mode (docs/procedural-dungeons.md): each instance plays a layout built from server\procedural_dungeons\<folder>
         // instead of the fixed map (which stays as the fallback). Seed 0 = a new layout for every instance.
         public bool Procedural { get; set; }         // "procedural"
@@ -40,13 +42,16 @@ public static class DungeonCatalogFile
     public sealed class Catalog
     {
         public List<Dungeon> Dungeons { get; } = new List<Dungeon>();
-        public int MaxPlayers { get; set; } = 10;               // "maxPlayers"
         public double AutoExitSeconds { get; set; } = 180;      // "autoExitSeconds"
         public bool NexusPortalsOn { get; set; } = true;        // "nexusPortals.enabled"
         public string EntryMode { get; set; } = "both";         // "entryMode": both, portals or missionTransport
         public bool LockBossRooms { get; set; } = true;          // "lockBossRooms"
         public double FireRateScale { get; set; } = 1.0;        // "fireRateScale"
         public double MaxBulletsPerSecond { get; set; } = 10;   // "maxBulletsPerSecond"
+        // "aiTargetPriority": a unit whose AI file says which pilot to go for does it (the Meowza fights). false = every unit goes for the nearest.
+        public bool AiTargetPriority { get; set; } = SteambirdsShared.AiRoomRules.TargetPriorityDefault;
+        // "freezeDistance": units far from every pilot freeze (0 = never, the default in dungeons). Each dungeon may carry its own.
+        public double FreezeDistance { get; set; } = SteambirdsShared.AiRoomRules.DungeonFreezeDefault;
         // "enemyView": "room" = a player's game only knows the enemies of the room the plane is in (the radar arrows do not give
         // the way away); "all" = every enemy of the dungeon (an arrow for each).
         public bool EnemyViewByRoom { get; set; } = true;
@@ -74,12 +79,13 @@ public static class DungeonCatalogFile
         JsonObject root = ReadRoot(out _);
         var catalog = new Catalog
         {
-            MaxPlayers = (int)GetNumber(root, "maxPlayers", 10),
             AutoExitSeconds = GetNumber(root, "autoExitSeconds", 180),
             EntryMode = GetString(root, "entryMode", "both"),
             LockBossRooms = GetBool(root, "lockBossRooms", true),
             FireRateScale = GetNumber(root, "fireRateScale", 1.0),
             MaxBulletsPerSecond = GetNumber(root, "maxBulletsPerSecond", 10),
+            AiTargetPriority = GetBool(root, "aiTargetPriority", SteambirdsShared.AiRoomRules.TargetPriorityDefault),
+            FreezeDistance = GetNumber(root, "freezeDistance", SteambirdsShared.AiRoomRules.DungeonFreezeDefault),
             EnemyViewByRoom = !string.Equals(GetString(root, "enemyView", "room").Trim(), "all", StringComparison.OrdinalIgnoreCase),
             FogOfWar = GetBool(root, "fogOfWar", true),
             Modifiers = GetBool(root, "modifiers", true),
@@ -107,6 +113,7 @@ public static class DungeonCatalogFile
                     HealthMultiplier = GetNumber(entry, "healthMultiplier", 1.0),
                     OpensAt = GetString(entry, "opensAt", ""),
                     Note = GetString(entry, "note", ""),
+                    FreezeDistance = entry["freezeDistance"] is JsonValue ? GetNumber(entry, "freezeDistance", 0) : null,
                     Procedural = GetBool(entry, "procedural", false),
                     ProceduralFolder = GetString(entry, "proceduralFolder", ""),
                     Seed = GetLong(entry, "seed", 0)
@@ -127,12 +134,13 @@ public static class DungeonCatalogFile
     public static void Save(Catalog catalog)
     {
         JsonObject root = ReadRoot(out bool hasBom);
-        root["maxPlayers"] = catalog.MaxPlayers;
         root["autoExitSeconds"] = catalog.AutoExitSeconds;
         root["entryMode"] = catalog.EntryMode;
         root["lockBossRooms"] = catalog.LockBossRooms;
         root["fireRateScale"] = catalog.FireRateScale;
         root["maxBulletsPerSecond"] = catalog.MaxBulletsPerSecond;
+        root["aiTargetPriority"] = catalog.AiTargetPriority;
+        root["freezeDistance"] = catalog.FreezeDistance;
         root["enemyView"] = catalog.EnemyViewByRoom ? "room" : "all";
         root["fogOfWar"] = catalog.FogOfWar;
         root["modifiers"] = catalog.Modifiers;
@@ -163,6 +171,8 @@ public static class DungeonCatalogFile
             entry["healthMultiplier"] = dungeon.HealthMultiplier;
             entry["opensAt"] = dungeon.OpensAt;
             entry["note"] = dungeon.Note;
+            if (dungeon.FreezeDistance.HasValue) entry["freezeDistance"] = dungeon.FreezeDistance.Value;
+            else entry.Remove("freezeDistance");
             // The procedural fields are only written when they mean something or the entry already has them, so a dungeon that was
             // never procedural keeps its entry as it was.
             if (dungeon.Procedural || entry["procedural"] != null) entry["procedural"] = dungeon.Procedural;

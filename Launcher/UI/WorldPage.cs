@@ -15,6 +15,7 @@ internal sealed class WorldPage : UserControl
         var tabs = new ThemedTabControl { Dock = DockStyle.Fill };
         tabs.TabPages.Add(TabOf(L.T("Map"), new WorldMapPage(context)));
         tabs.TabPages.Add(TabOf(L.T("Enemies of each biome"), new WorldBiomeEnemiesPage(context)));
+        tabs.TabPages.Add(TabOf(L.T("Hints and events"), new WorldClientInfoPage(context)));
         Controls.Add(tabs);
     }
 

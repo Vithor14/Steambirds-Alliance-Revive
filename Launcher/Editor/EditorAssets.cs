@@ -151,6 +151,10 @@ internal sealed class GameUnit
         VelMax = (float)VelMax,
         Turn = (float)Turn,
         Radius = (float)Radius,
+        // The game's own rules for this unit: what it regenerates and how long it cannot be hurt after it appears.
+        RegenPerSecond = SteambirdsShared.UnitGameCatalog.Find(Name)?.RegenPerSecond ?? 0f,
+        SpawnProtectSeconds = SteambirdsShared.SpawnProtection.Seconds(SteambirdsShared.UnitGameCatalog.Find(Name), null),
+        MaxHomeDistance = SteambirdsShared.UnitGameCatalog.Find(Name) is { HasMaxHomeDistance: true } home ? home.MaxHomeDistance : 0f,
         Guns = Guns.ToList()
     };
 }

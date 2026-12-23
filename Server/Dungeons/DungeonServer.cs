@@ -259,6 +259,10 @@ public static partial class DungeonServer
         {
             pendingByAccount.TryGetValue(accountKey, out string? wanted);
             pendingByAccount.Remove(accountKey);
+            // Join Server on a friend or a flockmate in a run: that run, over its limit and past its window as far as friendJoinExtra allows.
+            Session? friendRun = TakeFriendJoin(accountKey, out string friendWhy);
+            if (friendRun != null) wanted = friendRun.Entry.Type;
+            else if (friendWhy.Length > 0) log("DUNGEON", "[dungeon] " + PlayerSessions.NameOf(connection) + " could not join the friend: " + friendWhy);
             DungeonCatalog.Entry entry = DungeonCatalog.Find(wanted) ?? DungeonCatalog.FirstOpen() ?? DungeonCatalog.All().FirstOrDefault() ??
                 new DungeonCatalog.Entry { Type = "DungeonSneezy", Map = "dungeon_sneezy", Name = "Iron Lair" };
             if (wanted == null)
@@ -266,11 +270,12 @@ public static partial class DungeonServer
 
             RegisterMapInfos();
 
-            // Same dungeon already running with players in it: join it (a finished one is about to close, so it is not joined).
-            Session? running = sessions.Values.Distinct().FirstOrDefault(x =>
-                x.Server == server && x.Map != null && !x.Finished && !x.Left &&
-                string.Equals(x.Entry.Type, entry.Type, StringComparison.OrdinalIgnoreCase) &&
-                x.Members.Any(c => c.Status == NetConnectionStatus.Connected));
+            // Same dungeon already running with players in it: join it (a finished one is about to close, so it is not joined). A run that
+            // is full or past its join window (dungeons.json maxPlayers, joinWindowSeconds) takes nobody: a new run starts instead.
+            string passedOver = "";
+            Session? running = friendRun ?? JoinableRun(server, entry, now, out _, out passedOver);
+            if (friendRun != null) log("DUNGEON", "[dungeon] " + PlayerSessions.NameOf(connection) + " joins a friend in " + entry.Label + " (" + friendRun.Id + ")");
+            else if (running == null && passedOver.Length > 0) log("DUNGEON", "[dungeon] " + passedOver + ": a new run starts for " + PlayerSessions.NameOf(connection));
             if (running != null)
             {
                 running.Members.Add(connection);

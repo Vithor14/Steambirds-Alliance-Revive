@@ -129,6 +129,11 @@ internal sealed class StorePage : UserControl
         generalPage.Controls.Add(BuildGeneral());
         tabs.TabPages.Add(generalPage);
 
+        // The "Buy currency" window (off by default; a reconstruction: stores.json currencyPackages).
+        var packagesPage = new TabPage(L.T("Currency packages")) { Padding = new Padding(8) };
+        packagesPage.Controls.Add(new CurrencyPackagesView(rules, tip, MarkDirty) { Dock = DockStyle.Fill });
+        tabs.TabPages.Add(packagesPage);
+
         if (data.HasStore)
         {
             productsView = new StoreProductsView(data, rules, tip, MarkDirty) { Dock = DockStyle.Fill };

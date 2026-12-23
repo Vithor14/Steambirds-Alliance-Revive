@@ -14,7 +14,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>SteambirdsLauncher</AssemblyName>
     <RootNamespace>SteambirdsLauncher</RootNamespace>
-    <Version>0.19.0</Version>
+    <Version>0.20.0</Version>
     <Product>Steambirds Alliance Revive Launcher</Product>
     <Company>Steambirds Alliance Revive community</Company>
     <Description>Launcher for the community revival of Steambirds Alliance</Description>
@@ -112,6 +112,11 @@
   <!-- The default AI of Settings > Units, and the leftover unit categories, shared with the server. -->
   <ItemGroup>
     <Compile Include="..\Shared\Units\*.cs" LinkBase="Shared\Units" />
+  </ItemGroup>
+
+  <!-- The messages the shared code writes (checks, simulator log): Msg.T / Msg.F, translated through L.T by the launcher. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Text\*.cs" LinkBase="Shared\Text" />
   </ItemGroup>
 
 </Project>
