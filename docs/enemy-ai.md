@@ -308,6 +308,14 @@ it compiles and runs as it always did (`airegress` over the 227 shipped brains i
 
 *(reviewed 21/12/2026)*
 
+**The small units (24/12/2026).** The scripts of the eleven small units (`docs/original-boss-ai.md`, *The eleven small units*) use only verbs
+that are already above or in *World awareness*: `Spawn` with `maxChildren` (`max` of a summon line), `StartEffect` and `StopEffect` `Shielded`
+(the state `shield`), `InstantEffect` (the AI's `loopEffect`), `VariableSet` (`setVariable`), `NearMarker` (`nearMarker`), `TypeNear` and
+`NoTypeNear` (`typeNear`, with `not`), `EnemyNear` and `ChooseTransition`. One has no equivalent: the move rule `FollowUnitType`, carried only by
+the two escort missiles beside their jet (`escortgoliathmissile` stands in for it with a `wander` around its summoner; the turret's missile flies
+at its target instead). A chest (`opensAfterHitSeconds`) honors a state's `shield` too: a shot at a shielded chest does nothing, so a chest that
+runs one of the treasure files stays shut until a pilot is within 5 units (`Enemies.Damage.cs`). *(reviewed 24/12/2026)*
+
 **Not done, on purpose.** `Reset` and `PropertyReset`: a state's move fields are per state in our model, so the next state that does not
 set `minSpeed` or `turnRate` is already "reset" (the original properties stuck until a state reset them). `SetActionThinkTime`: our guns
 decide every tick (a slow trigger is `fire.rateMult` or a short firing state); a cadence of its own would need a second clock in the

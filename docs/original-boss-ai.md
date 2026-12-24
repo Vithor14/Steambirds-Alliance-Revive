@@ -3,7 +3,8 @@
 Last reviewed: 20/12/2026.
 
 Study of 18/12/2026; the scripts were converted on 20/12/2026 (0.19.0); ten of the converted bosses got the resistance ladder of the older
-scripts, and eleven more the same ladder as a reconstruction, on 22/12/2026 (0.20.0). The unit loot is still not used.
+scripts, and eleven more the same ladder as a reconstruction, on 22/12/2026 (0.20.0); eleven small units that are not bosses were converted
+on 24/12/2026 (0.20.0, *The eleven small units*). The unit loot is still not used.
 
 ## Where it comes from
 
@@ -73,6 +74,39 @@ times, the summons with their places, and the gun switches. Each file's `descrip
 - **Ra Generator.** The script opens it only after a signal (`shieldtrigger`) that no script sets, probably the server's answer
   to the planets dying: here it opens after its first 10 s.
 
+## The eleven small units (0.20.0)
+
+Eleven more scripts were converted on 24/12/2026, of units that are not bosses and whose scripts are a rule or two. Same form as above: one file
+each in `Server\ai\brains\original\`, `orig_190510_<unit>` (an id is lowercase, so `DQ_SP_5XHMT_heist_treasure` is
+`orig_190510_dq_sp_5xhmt_heist_treasure`).
+
+| Unit | From the script | Ours (the script is silent) |
+|---|---|---|
+| `robo` (Robot of Unusual Design, Highlands) | when a pilot is within 15 units, two `robotowerlaser` 0.1 unit ahead of it and behind it, and two more every 6 s while one stays that close | the flight (the built-in chase) and the guns; its towers go when it dies |
+| `robotowerlaser` (no script: `brains\world\robotowerlaser_ai.json`) | nothing: no file says what a tower did or how long it lasted | a stationary shooter that looks at the pilot, arms for 1.5 s, fires its laser (the unit's own gun: it reaches 1.5 units) and blows up after 6 s. A reconstruction, in one number (`durationSeconds`) |
+| `robomineshield` (Highlands) | waits 1, 2, 3 or 4 s (picked at random); when no `robomineshieldgrenade` is within 5 units it lays one where it is, at most three alive | the flight (the built-in chase); the mine runs `generic_turret`, which fires the mine's own gun (a slow ring of twelve shots, reach 3 units) at a pilot that close |
+| `meowzastardog` (Hound of Meowza) | blows up when a `meowzafinallaserminion` is within 4 units or a `meowzanukeminion` within 5 | the flight and the gun; the death is a self-destruct (no XP, no loot). No AI of this server summons a nuke minion |
+| `escortdungeontreasure`, `2`, `3`, `DQ_SP_5XHMT_heist_treasure`, `DQ_SP_5XHMT_mine_treasure` | shielded until a pilot is within 5 units, then open for good | nothing: no flight, no guns |
+| `escortturretmissile` | a small burst of fire behind it ten times a second (the same `fx_loop` as `escortgoliathmissile`) | the flight and the blast of `dungeon_rescue_escortturretmissile`. The script also says to follow the launcher (`FollowUnitType`), but this unit's game speed is 0 and a missile that stays by its launcher is no missile |
+| `SP_5XHMT_fireentrance_flamebatleader` | the game's weak-spot marker blinks on it every 2 s | the flight (the built-in chase) and the guns |
+| `SP_5XHMT_iceentrance_treasurelocked` | four locks: lock *n* opens when a mark `SP_5XHMT_iceentrance_hackdoorchainsignal<n>` is within 6 units | what the locks open (the script only sets four variables): the shield drops when all four are open. Nothing sets the marks (the hack doors of the set piece did), so the treasure stays shielded until an AI of yours sets them; the editor warns about it |
+
+**Where they run.** `robo` and `robomineshield` are open-world units of the Highlands that nothing in `brains\world` lists, so they run these
+files there by default (an AI made for the unit in `brains\world` takes their place, as for every original file). The others run theirs only where a map or a host names them: since 24/12/2026 the three chests of The Dig do (below), while the missile
+of The Dig (`dungeon_rescue_escortturretmissile`) and the map of Meowza's dungeon (Hounds `generic_chase`) still name their own AIs.
+Checked in the simulator (the towers laid at 0.1, 6.1, 12.1 and 18.1 s and gone after 6 s; the waits and the limit of
+three mines; the 5, 6 and 4 or 5 unit rules; the four locks); not played in the game.
+
+**The chests of The Dig (24/12/2026).** The three chest types of `dungeon_rescue_by_ulisesvolador` name `orig_190510_escortdungeontreasure`, `...2` and
+`...3` instead of `generic_idle`; their `opensAfterHitSeconds` (the chest opens 1.5 s after the first shot) stays. A chest looked at the hit before it looked at
+a shield, so a shielded chest would still have opened to a shot from any distance: the server now looks at the AI's shield first (`Enemies.Damage.cs`), and a shot at a
+shielded chest does nothing. A pilot has to come within 5 units of the chest first; after that it stays open, and the first shot opens it. Every other chest
+(the tutorial's, the other dungeons') keeps an AI that never shields, so nothing else changes. Checked in the simulator and by reading the code, not played in the game. *(reviewed 24/12/2026)*
+
+**The jet of the goliath's missile.** The script of `escortgoliathmissile` is the same `fx_loop` as the turret's missile: ten small explosions
+0.1 s apart in a loop of one second. Its file played one burst a second; since 24/12/2026 it plays ten (`loopEffectEvery` 0.1, the least the
+engine allows). *(reviewed 24/12/2026)*
+
 ## The resistance ladder (0.20.0)
 
 21 of the converted bosses take less damage the more pilots are near them. Ten of them had the ladder in their own older scripts: `sneezy`,
@@ -113,9 +147,10 @@ so each got a copy of the `crowdResistance` block of the ten. No script of their
 so this is a pure reconstruction (their `description` says so). To take it back from a unit, set *No resistance* for it in Settings > Units:
 deleting the block from the file leaves the default of the unit's role. *(reviewed 22/12/2026)*
 
-**Left as the scripts were.** Four converted files have no ladder: `icebossnodemaster`, `tut_05_navileader` and `escortgoliathmissile` do not
+**Left as the scripts were.** Fifteen converted files have no ladder: the eleven small units (they are not bosses and no script of theirs names the
+table), and of the older ones `icebossnodemaster`, `tut_05_navileader` and `escortgoliathmissile` do not
 name `standardBoss`, and `solarismoon` is a moon that the planets summon, with no script of its own (its planet has the ladder; its role is Spawn,
-so it takes every hit). A unit whose role is Boss (`tut_05_navileader`) still has the original ladder from its role. *(reviewed 22/12/2026)*
+so it takes every hit). A unit whose role is Boss (`tut_05_navileader`) still has the original ladder from its role. *(reviewed 24/12/2026)*
 
 **What differs from the original.** The original measured once a second (each state waited `Time 1`); the engine measures every tick, so the
 share follows the pilots at once. "Enemy near" in the script counts the boss's enemies; here it is every live pilot of the room within 30 units
@@ -153,15 +188,13 @@ The engine's own return home is the first row, built into `AiRuntime` (`LeashTic
 - The unit loot (read the recovered `loot` blocks as the unit's own loot).
 - Return home is done (21/12/2026, 0.20.0): the home leash does it for every unit that has a `maxHomeDistance`, and the five named
   states are shipped as packs in `Server\ai\behaviors\original\` (below).
-- The 37 other units with a script of their own that are not bosses (checked 24/12/2026). `icebossnodemaster` is converted. Of the other 36,
-  25 are the cases of *Left out*: 15 units of the Bomb Factory whose only script is the chain reaction (they lose part of their health every second
-  while a `chainreaction` unit is within 5 or 7 units: the map rule `chainReaction`) and 10 that die near a mark nothing sets (`nova1` to `6`, `blocker4`,
-  `blocker5`, `sunfox` and `sunfoxbig`, near `avatarnuke`). The other eleven are small and could still be converted: `robo` (two laser towers every 6 s while
-  a pilot is within 15 units), `robomineshield` (up to three mines laid while none is within 5), `meowzastardog` (dies when a `meowzafinallaserminion` is
-  within 4 or a `meowzanukeminion` within 5), five treasures that stay shielded until a pilot is within 5 units (`escortdungeontreasure`, `2` and `3`,
-  `DQ_SP_5XHMT_heist_treasure`, `DQ_SP_5XHMT_mine_treasure`), `escortturretmissile` (the exhaust of a missile, looped) and two pieces of the unbuilt set
-  pieces (`SP_5XHMT_fireentrance_flamebatleader` blinks a weak spot, `SP_5XHMT_iceentrance_treasurelocked` unlocks in four steps near four marks).
-  *(reviewed 24/12/2026)*
+- The 37 other units with a script of their own that are not bosses (checked 24/12/2026). `icebossnodemaster` is converted, and so are eleven small
+  ones (*The eleven small units*, 24/12/2026). The other 25 are the cases of *Left out*: 15 units of the Bomb Factory whose only script is the chain
+  reaction (they lose part of their health every second while a `chainreaction` unit is within 5 or 7 units: the map rule `chainReaction`) and 10 that
+  die near a mark nothing sets (`nova1` to `6`, `blocker4`, `blocker5`, `sunfox` and `sunfoxbig`, near `avatarnuke`). *(reviewed 24/12/2026)*
+- The eleven small units run only where a map or a host names them (and `robo` and `robomineshield` in the open world). The three chests of The Dig
+  name them since 24/12/2026; the missile of The Dig and the Hounds of Meowza's dungeon still name their own AIs, and the Hounds' file would change nothing
+  while no AI of this server summons a nuke minion. *(reviewed 24/12/2026)*
 
 ## Fidelity
 
@@ -172,4 +205,4 @@ not proof of how the fight was in the final game. The developers' update posts a
 
 ## What the engine now reads from these scripts
 
-The damage ladder (`SetDamageReceivedMultiplier`, 328 uses in 28 scripts of 26 units), `AdjustHealthBy`, `ChooseTransition`, the `goinghome` speed and turn properties and `EnemyNear` with a count have fields of their own in the AI files since 0.20.0 (`crowdResistance`, `damageTaken`, `adjustHealth`, `options`, `move.minSpeed` / `turnRate`, the `playersNear` condition): see *Combat vocabulary of the original scripts* in `docs/enemy-ai.md`. 21 of the converted `original\orig_190510_*` brains carry the ladder, ten from their older scripts and eleven as a reconstruction (*The resistance ladder* above); the other four have none. *(reviewed 22/12/2026)*
+The damage ladder (`SetDamageReceivedMultiplier`, 328 uses in 28 scripts of 26 units), `AdjustHealthBy`, `ChooseTransition`, the `goinghome` speed and turn properties and `EnemyNear` with a count have fields of their own in the AI files since 0.20.0 (`crowdResistance`, `damageTaken`, `adjustHealth`, `options`, `move.minSpeed` / `turnRate`, the `playersNear` condition): see *Combat vocabulary of the original scripts* in `docs/enemy-ai.md`. 21 of the converted `original\orig_190510_*` brains carry the ladder, ten from their older scripts and eleven as a reconstruction (*The resistance ladder* above); the other 15 have none (the eleven small units and four more). *(reviewed 24/12/2026)*

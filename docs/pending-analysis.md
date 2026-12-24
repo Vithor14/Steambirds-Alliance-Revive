@@ -6,7 +6,7 @@ What the game's own data has and nothing here builds or explains yet. A second p
 `global`, `playerclasses` and `Units/` sections, the 232 network messages and the decompiled client) found these after the first audit (22 and
 23/12/2026) had left them out. **Nothing in this file is decided or built.** Each entry says what it is, where the evidence is, what the project does
 today and what is left to analyze. When one is built or dropped, take it out of here and put its state in `CHECKLIST.md` and in the doc of its area.
-The first audit's own open items (the original scripts and the unit loot of the old configs, the four Appendix C units, the Pilot School tutorials of the
+The first audit's own open items (the unit loot of the old configs, the four Appendix C units, the Pilot School tutorials of the
 other classes...) are in `CHECKLIST.md` and `docs/original-boss-ai.md`, not here.
 
 ## 1. Apex Military Academy (`DungeonSky`)

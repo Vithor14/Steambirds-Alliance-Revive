@@ -93,6 +93,21 @@ played in the game yet: each part was checked with headless harnesses, round tri
   and the Combat Sim and server-role events. `Emote` already existed.
 - **The AI editor** has the new fields, a *Random way out* list, a crowd resistance box in *Whole AI*, summaries, graph edges per option
   and a help topic; the simulator runs all of them (no push between units, sounds and buffs are only logged).
+- **Eleven small original scripts are AIs now** (`Server\ai\brains\original\orig_190510_*`, from the game's config 190510_2231: the units that are
+  not bosses and whose script is a rule or two). The Robot of Unusual Design lays two laser towers when a pilot is within 15 units and again every
+  6 seconds; the mine-laying Robot of Unusual Design waits 1 to 4 seconds at random and lays a mine when none is within 5 units, three at most; the Hound of Meowza
+  blows up near Meowza's laser and nuke minions; five treasures (the supplies of The Dig, the Coin Cache and the Buried Treasure of the daily
+  quests) stay shielded until a pilot is within 5 units; the treasure of the Ice Entrance opens four locks at four marks (nothing sets those marks
+  yet, so the editor warns about it); the prisoner of the Fire Entrance blinks its weak spot every 2 seconds; and the turret missile of The Dig has
+  its jet of fire. The Highlands robots run them by default in the open world; every other unit runs its file only where a map or a host names it,
+  so only one map changed (the supply chests of The Dig, next bullet). The laser tower has an AI of its own (`brains\world\robotowerlaser_ai.json`): the original never wrote down what a tower did,
+  so it is a stationary shooter that blows up after 6 seconds. Checked in the simulator, not played.
+- **The supply chests of The Dig run the game's own script.** The Abandoned, Ancient and Legendary Supplies stay shielded until a pilot is within
+  5 units and stay open after that (`orig_190510_escortdungeontreasure`, `2` and `3` in place of `generic_idle` in `dungeon_rescue_by_ulisesvolador`). A chest took
+  a hit before it looked at a shield, so the server now looks at the AI's shield first: a shot at a shielded chest does nothing, and the first shot at an open
+  one still opens it 1.5 s later. Chests whose AI never shields (the tutorial's, the other dungeons') are not changed. Built, not played.
+- **The jet of the goliath's missile** plays ten times a second now (it was once a second): its script puts ten bursts 0.1 s apart in a loop of one
+  second.
 
 ## Enemy AI: world awareness and the home leash
 

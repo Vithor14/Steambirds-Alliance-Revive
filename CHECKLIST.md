@@ -17,7 +17,7 @@
 | 1 | Base: connection, login and account | 14 | 0 | 0 |
 | 2 | Plane, classes and hangar | 13 | 1 | 0 |
 | 3 | Pilot, permadeath and progression | 14 | 0 | 0 |
-| 4 | Combat and enemies | 23 | 1 | 1 |
+| 4 | Combat and enemies | 24 | 1 | 0 |
 | 5 | Items, inventory and loot | 17 | 0 | 1 |
 | 6 | Rebel City (Nexus) and buildings | 11 | 0 | 1 |
 | 7 | Open world (islands) | 24 | 0 | 1 |
@@ -32,7 +32,7 @@
 | 16 | Launcher — Server tab | 21 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 10 | 0 | 0 |
 | 18 | Editors: maps, AI and formations | 60 | 0 | 0 |
-| | **Total** | **299** | **4** | **7** |
+| | **Total** | **300** | **4** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -43,7 +43,7 @@ The client brings the **data** (the server reads the 1953 files of the `configBi
 - **From the client:** units, weapons (patterns and sync between weapons since 0.9.0), clouds, maneuvers, classes, items, skills, XP tables, `pilotScore`, buffs, texts, conversations, stores (`store`) and the world algorithm (`WorldLayout`).
 - **Empty in every build (recreated):** enemy AI, the room layout of the dungeons, the Rebel City and tutorial maps, XP per kill (from `xpTiers`), named loot tables, `death`, career rewards and the shelves and purchase of the stores.
 - **Only existed on the server (recreated):** open world (spawns, respawn, carriers), the dungeon script, authoritative loot and inventory, flocks and friends, shared dungeons, `PlayerRelay` (multiplayer) and the economy (no microtransactions: gold and iron of the account, `stores.json`).
-- **Still missing:** the special dungeon scripts (the Vaults key, Bast altars, the thief ambush, conveyors, nurse rails, heat vents), the bosses in Appendix C that have no brain of their own, the quest set pieces and the quest guide of the open-world hunt missions. Left open on purpose on 23/12/2026, because each one needs maps or AI built on many assumptions: the special scripts and the thief ambush (section 8), the quest set pieces (section 7) and the open-world hunt missions in the mission list (section 9). Added to this list on 24/12/2026: two dungeons of later builds, the Apex Military Academy and the Boss Arena (section 8), and two leftovers that had only a note in `docs/original-boss-ai.md`: eleven unit scripts (section 4) and the unit loot of the old configs (section 5). `docs/pending-analysis.md` has the details and what is left to analyze.
+- **Still missing:** the special dungeon scripts (the Vaults key, Bast altars, the thief ambush, conveyors, nurse rails, heat vents), the bosses in Appendix C that have no brain of their own, the quest set pieces and the quest guide of the open-world hunt missions. Left open on purpose on 23/12/2026, because each one needs maps or AI built on many assumptions: the special scripts and the thief ambush (section 8), the quest set pieces (section 7) and the open-world hunt missions in the mission list (section 9). Added to this list on 24/12/2026: two dungeons of later builds, the Apex Military Academy and the Boss Arena (section 8), and two leftovers that had only a note in `docs/original-boss-ai.md`: eleven unit scripts (section 4, converted the same day) and the unit loot of the old configs (section 5). `docs/pending-analysis.md` has the details and what is left to analyze.
 
 ---
 
@@ -119,7 +119,7 @@ Code in `Server\Progression`, doc in `docs/progression.md`.
 - [x] `ServerReportCloudEffect` `27911` is accepted and ignored (no client of this build sends it); `ClientCloudEffect` `32571` checked against the client for poison, damage boost and shields; wrecks use `ClientInstantEffect` `58535`
 - [x] Screen effects (`ScreenEffects.cs`, `enemies.json` > `effects`)
 - [x] The game's own boss scripts of config 190510 (shields, summons, gun switches) as AIs (`Server\ai\brains\original\`, 0.19.0): 22 bosses and 3 helpers; The Grinder, both Traitor Phoenixes and the big Poison God head of the dungeons run them; checked in the simulator, not played, plus the pilots-near resistance ladder on 21 of them (0.20.0): 10 from the 2018 scripts, 11 reconstructed; every boss, miniboss and boss part has it by role, set per unit in Settings > Units
-- [ ] The game's own scripts of config 190510 for eleven more units: `robo`, `robomineshield`, `meowzastardog`, five locked treasures, a missile effect and two quest set-piece units (`docs/original-boss-ai.md`, *Still open*)
+- [x] The game's own scripts of config 190510 for eleven more units as AIs (0.20.0, 24/12/2026): the Robot of Unusual Design and its mine layer, the Hound of Meowza, five locked treasures, a missile's jet and two quest set-piece units; the Highlands robots run them by default, the rest where a map names them (`docs/original-boss-ai.md`, *The eleven small units*)
 - [x] Status effects on enemies (Slow, Confuse, Jam, Weaken, Burn, Shielded, Blind), units immune to Confuse and `/effect` (0.20.0; `docs/enemies.md`)
 - [x] The game's unit data: spawn protection, regeneration, hidden from AI, not counted as kills or minions, units that never sleep (0.20.0; `docs/enemies.md`)
 - [x] `ServerReportPlayerEffect` `13289` recorded and `ServerShowInstantEffect` `60850` forwarded to the other players (0.20.0)

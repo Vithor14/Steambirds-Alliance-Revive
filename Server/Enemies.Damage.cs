@@ -26,14 +26,16 @@ public static partial class Enemies
             WakeFamilyOnHit(inst, enemy, now);
 
             // Chest: the first hit starts opening it; health does not change (UpdateInstance opens it at the right time).
+            // A chest whose AI keeps a shield up (the game's own treasures: shielded until a pilot is near) takes the hit for nothing.
             if (enemy.Type.OpensAfterHitSeconds > 0f)
             {
+                if (now < enemy.ShieldUntil) return "chest " + Describe(enemy) + " with a shield";
                 if (enemy.HitAt < 0)
                 {
                     enemy.HitAt = now;
                     log("ENEMY", inst.Role + " " + Describe(enemy) + " hit: opens in " + Num(enemy.Type.OpensAfterHitSeconds) + "s");
                 }
-                return "bau " + Describe(enemy) + " opening";
+                return "chest " + Describe(enemy) + " opening";
             }
 
             if (enemy.Invulnerable) return "enemy " + Describe(enemy) + " invulnerable";
