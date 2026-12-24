@@ -85,6 +85,7 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/releasing.md` | the release recipe: start of a cycle, credits, notes, checks, zip, push, publish |
 | `docs/adding-content-to-the-release.md` | how maps, rooms, AI, loot tables and settings get into the release zip, how to make a map the default |
 | `docs/radmin-vpn-guide.md` | player-facing guide: install Radmin VPN, join the `Steambirds_Revive` network, host or join a server |
+| `docs/pending-analysis.md` | what the game's data has and nothing here builds or explains yet (dungeons of later builds, rules of the original server), to analyze later |
 | `docs/notes/` | the update notes and the release notes of every version (above) |
 
 ## Repository layout

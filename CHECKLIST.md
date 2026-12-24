@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 23/12/2026** — launcher **0.20.0** in progress (0.19.0 closed 21/12/2026), Steambirds Quieter plugin **1.45.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The notes of the version in progress are `docs\notes\update-notes-0.20.0.md` and `release-notes-0.20.0.md` (`docs\releasing.md`). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 24/12/2026** — launcher **0.20.0** in progress (0.19.0 closed 21/12/2026), Steambirds Quieter plugin **1.45.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The notes of the version in progress are `docs\notes\update-notes-0.20.0.md` and `release-notes-0.20.0.md` (`docs\releasing.md`). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done (built; a playtest nobody asked for does not keep it open) · `- [ ] 🟡` partial (it is in the code, but a named piece is still missing or the answer is empty) · `- [ ]` missing.
 
@@ -8,7 +8,7 @@
 
 **04/12/2026:** anything whose only open note was "needs to be played" or "not tested" is done. What is still open is a piece the code does not do.
 
-**Protocol:** the client knows 232 network messages (`MessageCatalog.cs`); about 150 already appear on the server, some only in the log or answered empty. The numbers between backticks are the message IDs.
+**Protocol:** the client knows 232 network messages (`MessageCatalog.cs`); 231 appear in the server code outside the log decoders (only `24120`, `ClientShowPlaneSelection`, does not), some of them only answered empty. The numbers between backticks are the message IDs.
 
 ## Summary
 
@@ -17,11 +17,11 @@
 | 1 | Base: connection, login and account | 14 | 0 | 0 |
 | 2 | Plane, classes and hangar | 13 | 1 | 0 |
 | 3 | Pilot, permadeath and progression | 14 | 0 | 0 |
-| 4 | Combat and enemies | 23 | 1 | 0 |
-| 5 | Items, inventory and loot | 17 | 0 | 0 |
+| 4 | Combat and enemies | 23 | 1 | 1 |
+| 5 | Items, inventory and loot | 17 | 0 | 1 |
 | 6 | Rebel City (Nexus) and buildings | 11 | 0 | 1 |
 | 7 | Open world (islands) | 24 | 0 | 1 |
-| 8 | Dungeons and tutorials | 31 | 1 | 1 |
+| 8 | Dungeons and tutorials | 31 | 1 | 3 |
 | 9 | Quests, missions and conversations | 12 | 1 | 0 |
 | 10 | Social: chat, friends, flocks and trade | 11 | 0 | 0 |
 | 11 | Combat Sim | 5 | 0 | 0 |
@@ -32,7 +32,7 @@
 | 16 | Launcher — Server tab | 21 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 10 | 0 | 0 |
 | 18 | Editors: maps, AI and formations | 60 | 0 | 0 |
-| | **Total** | **299** | **4** | **3** |
+| | **Total** | **299** | **4** | **7** |
 
 Notes and appendices are outside the count.
 
@@ -43,7 +43,7 @@ The client brings the **data** (the server reads the 1953 files of the `configBi
 - **From the client:** units, weapons (patterns and sync between weapons since 0.9.0), clouds, maneuvers, classes, items, skills, XP tables, `pilotScore`, buffs, texts, conversations, stores (`store`) and the world algorithm (`WorldLayout`).
 - **Empty in every build (recreated):** enemy AI, the room layout of the dungeons, the Rebel City and tutorial maps, XP per kill (from `xpTiers`), named loot tables, `death`, career rewards and the shelves and purchase of the stores.
 - **Only existed on the server (recreated):** open world (spawns, respawn, carriers), the dungeon script, authoritative loot and inventory, flocks and friends, shared dungeons, `PlayerRelay` (multiplayer) and the economy (no microtransactions: gold and iron of the account, `stores.json`).
-- **Still missing:** the special dungeon scripts (the Vaults key, Bast altars, the thief ambush, conveyors, nurse rails, heat vents), the bosses in Appendix C that have no brain of their own, the quest set pieces and the quest guide of the open-world hunt missions. Left open on purpose on 23/12/2026, because each one needs maps or AI built on many assumptions: the special scripts and the thief ambush (section 8), the quest set pieces (section 7) and the open-world hunt missions in the mission list (section 9).
+- **Still missing:** the special dungeon scripts (the Vaults key, Bast altars, the thief ambush, conveyors, nurse rails, heat vents), the bosses in Appendix C that have no brain of their own, the quest set pieces and the quest guide of the open-world hunt missions. Left open on purpose on 23/12/2026, because each one needs maps or AI built on many assumptions: the special scripts and the thief ambush (section 8), the quest set pieces (section 7) and the open-world hunt missions in the mission list (section 9). Added to this list on 24/12/2026: two dungeons of later builds, the Apex Military Academy and the Boss Arena (section 8), and two leftovers that had only a note in `docs/original-boss-ai.md`: eleven unit scripts (section 4) and the unit loot of the old configs (section 5). `docs/pending-analysis.md` has the details and what is left to analyze.
 
 ---
 
@@ -119,6 +119,7 @@ Code in `Server\Progression`, doc in `docs/progression.md`.
 - [x] `ServerReportCloudEffect` `27911` is accepted and ignored (no client of this build sends it); `ClientCloudEffect` `32571` checked against the client for poison, damage boost and shields; wrecks use `ClientInstantEffect` `58535`
 - [x] Screen effects (`ScreenEffects.cs`, `enemies.json` > `effects`)
 - [x] The game's own boss scripts of config 190510 (shields, summons, gun switches) as AIs (`Server\ai\brains\original\`, 0.19.0): 22 bosses and 3 helpers; The Grinder, both Traitor Phoenixes and the big Poison God head of the dungeons run them; checked in the simulator, not played, plus the pilots-near resistance ladder on 21 of them (0.20.0): 10 from the 2018 scripts, 11 reconstructed; every boss, miniboss and boss part has it by role, set per unit in Settings > Units
+- [ ] The game's own scripts of config 190510 for eleven more units: `robo`, `robomineshield`, `meowzastardog`, five locked treasures, a missile effect and two quest set-piece units (`docs/original-boss-ai.md`, *Still open*)
 - [x] Status effects on enemies (Slow, Confuse, Jam, Weaken, Burn, Shielded, Blind), units immune to Confuse and `/effect` (0.20.0; `docs/enemies.md`)
 - [x] The game's unit data: spawn protection, regeneration, hidden from AI, not counted as kills or minions, units that never sleep (0.20.0; `docs/enemies.md`)
 - [x] `ServerReportPlayerEffect` `13289` recorded and `ServerShowInstantEffect` `60850` forwarded to the other players (0.20.0)
@@ -136,6 +137,7 @@ Code in `Server\Items`, doc in `docs/items-and-loot.md`.
 - [x] Loot when killing enemies: loot bags, `ClientInvAdd`, `ServerReportItemPickup`; in the tutorial, the dungeons and the world
 - [x] Loot tables in files (`loot_tables\`: `normal`, `boss`, dungeons, tutorial), with reconstructed values
 - [x] Drops of 40 bosses and minibosses with the meowzaDB rates (`loot_tables\meowzadb\`)
+- [ ] Unit loot of the old configs (up to build 191109, 142 units): not read, the loot tables are the reconstructed ones (`docs/original-boss-ai.md`, *Still open*)
 - [x] Per-player loot with several players; moving items between the plane and the storage; recycling (`mulching`, `newscrap`); tested on 23/11
 - [x] Pickup notices (`22110`, `22111`, `14528`)
 - [x] Move, equip, room-shared drop, trash and favorite items (`17407`, `60901`...); plugin 1.25.0 restores the world drop; plugin 1.40.0 right-click moves a storage item, and the scrap key recycles the storage while that window is open (tier 10 stays)
@@ -224,6 +226,8 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/tutorial.md`, `
 - [x] Settings of one placed unit (0.17.0): unit, exact position, delay after the trigger, how long a fly-in takes to reach the point, bullet limit, a second unit on the same spot; a unit type can attack another unit (`docs/map-format.md`; run on the server with a fake pilot, not played)
 - [x] The Dig drill (`docs/the-dig.md`): straight route, towers and turrets, enemies timed by the drill, a drone a pilot sends to heal it, the drill's death fails the run after 18 s, the "Defend the Drill" panel (plugin 1.41.0), layout by Ulisesvolador; the changes of 0.17.1 and 0.17.2 not played since 14/12; a new install has The Dig on
 - [ ] Special mechanics: Horus key and altar (The Vaults), altars with curses (Temple of Bast), ambush (Super Secret Base), conveyors (Venom Compound), nurse rails (Home for Special Children), heat vents
+- [ ] Apex Military Academy (`DungeonSky`, tier 6, mission `dungeon_sky`, added 06/11/2019): 45 units and a catalyst in the config, no map and no AI (`docs/dungeons-190828.md`)
+- [ ] Boss Arena (`DungeonBossArena`, added 12/03/2020): 107 `BA_*` missions, 10 treasure units and the `B1`–`B3` catalysts in the config, no map and no missions (`docs/dungeons-190828.md`)
 - [x] The other Training Grounds (`DungeonTutorial`, `DungeonTutorial2`, `DungeonTutorialWalker2`), rebuilt on the walker's course (`docs/tutorial.md`); not played
 - [x] Tutorial missions `tut_02` to `tut_05`: two open-world targets and the Forward Base and Catipede Nest dungeons, listed and editable like any dungeon (optional Nexus carrier and procedural rooms), their units and walls grouped in the editors (`docs/tutorial-campaign.md`); run with a headless client, not played
 - [x] The Urchin's Sea (`DungeonOrbitroid`, Yebin's arena `maps\dungeon_orbitroid_by_yebin.json`): Pain Idol at the Mysterious Spiky Box after The Three Brothers (rebuilt) and a carrier in the Nexus

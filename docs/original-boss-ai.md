@@ -153,7 +153,15 @@ The engine's own return home is the first row, built into `AiRuntime` (`LeashTic
 - The unit loot (read the recovered `loot` blocks as the unit's own loot).
 - Return home is done (21/12/2026, 0.20.0): the home leash does it for every unit that has a `maxHomeDistance`, and the five named
   states are shipped as packs in `Server\ai\behaviors\original\` (below).
-- The 37 other units with a script of their own that are not bosses.
+- The 37 other units with a script of their own that are not bosses (checked 24/12/2026). `icebossnodemaster` is converted. Of the other 36,
+  25 are the cases of *Left out*: 15 units of the Bomb Factory whose only script is the chain reaction (they lose part of their health every second
+  while a `chainreaction` unit is within 5 or 7 units: the map rule `chainReaction`) and 10 that die near a mark nothing sets (`nova1` to `6`, `blocker4`,
+  `blocker5`, `sunfox` and `sunfoxbig`, near `avatarnuke`). The other eleven are small and could still be converted: `robo` (two laser towers every 6 s while
+  a pilot is within 15 units), `robomineshield` (up to three mines laid while none is within 5), `meowzastardog` (dies when a `meowzafinallaserminion` is
+  within 4 or a `meowzanukeminion` within 5), five treasures that stay shielded until a pilot is within 5 units (`escortdungeontreasure`, `2` and `3`,
+  `DQ_SP_5XHMT_heist_treasure`, `DQ_SP_5XHMT_mine_treasure`), `escortturretmissile` (the exhaust of a missile, looped) and two pieces of the unbuilt set
+  pieces (`SP_5XHMT_fireentrance_flamebatleader` blinks a weak spot, `SP_5XHMT_iceentrance_treasurelocked` unlocks in four steps near four marks).
+  *(reviewed 24/12/2026)*
 
 ## Fidelity
 

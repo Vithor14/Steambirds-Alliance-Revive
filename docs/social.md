@@ -126,7 +126,7 @@ A test client (Lidgren, the client's own serializers copied from the decompiled 
 ## Not done
 
 - Launcher: Server tab > Social (`Launcher\UI\SocialPage.cs`; it was called Friends and flocks until 0.13.0) lists the flocks and their members (read only, from `flocks.json`) and edits `social.json`. Built, not opened yet. Flocks are managed by the players in the Flock Hall, not from the launcher.
-- The Combat Sim flock message (`11736`) is still missing (see `CHECKLIST.md`, section 10). Spectate and follow are in `docs/admin-tools.md`.
+- Spectate and follow are in `docs/admin-tools.md`; the Combat Sim flock message (`11736`) is in `docs/combat-sim.md`. *(reviewed 24/12/2026)*
 
 ## Founder token in the store
 
