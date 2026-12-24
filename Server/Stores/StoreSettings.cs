@@ -39,6 +39,17 @@ public sealed class StoreSectionRules
     public List<string> Exclude { get; set; } = new List<string>();
 }
 
+// One planned sale (stores.json "sales", salesMode "set"): a product on the Sales shelf between two moments.
+public sealed class StoreSaleRules
+{
+    public string Product { get; set; } = "";
+    // The host's local time, "yyyy-MM-dd HH:mm". Empty From = it is on already; empty Until = it never ends.
+    public string From { get; set; } = "";
+    public string Until { get; set; } = "";
+    // Percent off for this product on top of the store's discount; missing = SalesDiscountPercent.
+    public int? DiscountPercent { get; set; }
+}
+
 // What the host wants for one store (key = store id: store_general, store_hangar, store_storage, store_skill_loadouts).
 public sealed class StoreShopRules
 {
@@ -64,9 +75,20 @@ public sealed class StoreSettings
     public bool ShowPreRelease { get; set; }
 
     // The "Buy currency" window (CurrencyPackages.cs, a reconstruction: the original sold gold with real money on Steam).
-    // false = the window opens empty, like the game without payments.
-    public bool CurrencyPackagesEnabled { get; set; }
-    public List<CurrencyPackageRules> CurrencyPackages { get; set; } = new List<CurrencyPackageRules>();
+    // true (default since 0.20.0) = it lists the packages and a pick gives the currency for nothing; false = the window opens empty,
+    // like the game without payments. A file that has no "currencyPackages" gets the game's five gold packages, free.
+    public bool CurrencyPackagesEnabled { get; set; } = true;
+    public List<CurrencyPackageRules> CurrencyPackages { get; set; } = CurrencyPackageRules.Defaults();
+
+    // The sales of the General Store (StoreSales.cs): "off", "random" (a daily pick from the host's date) or "set" (the list below).
+    // A file from before 0.20.0 has no key and keeps no sales; the default file of a new install says "random".
+    public string SalesMode { get; set; } = StoreSales.ModeOff;
+    // Percent off a product on sale, on top of DiscountPercent and of the product's own discount.
+    public int SalesDiscountPercent { get; set; } = 20;
+    // Products of the daily pick (1 to 4).
+    public int SalesRandomCount { get; set; } = 4;
+    // The planned sales of mode "set".
+    public List<StoreSaleRules> Sales { get; set; } = new List<StoreSaleRules>();
 
     public Dictionary<string, StoreShopRules> Stores { get; set; } = new Dictionary<string, StoreShopRules>(StringComparer.Ordinal);
     public Dictionary<string, StoreProductRules> Products { get; set; } = new Dictionary<string, StoreProductRules>(StringComparer.Ordinal);
@@ -158,6 +180,19 @@ public static class StoreSettingsFile
             if (read == null) return;
             read.PriceMode = (read.PriceMode ?? "currency").Trim().ToLowerInvariant();
             read.DiscountPercent = Math.Clamp(read.DiscountPercent, 0, 100);
+            read.SalesMode = (read.SalesMode ?? StoreSales.ModeOff).Trim().ToLowerInvariant();
+            if (read.SalesMode != StoreSales.ModeRandom && read.SalesMode != StoreSales.ModeSet) read.SalesMode = StoreSales.ModeOff;
+            read.SalesDiscountPercent = Math.Clamp(read.SalesDiscountPercent, 0, 100);
+            read.SalesRandomCount = Math.Clamp(read.SalesRandomCount, 1, 4);
+            read.Sales ??= new List<StoreSaleRules>();
+            read.Sales.RemoveAll(s => s == null || string.IsNullOrWhiteSpace(s.Product));
+            foreach (StoreSaleRules sale in read.Sales)
+            {
+                sale.Product = sale.Product.Trim();
+                sale.From ??= "";
+                sale.Until ??= "";
+                if (sale.DiscountPercent.HasValue) sale.DiscountPercent = Math.Clamp(sale.DiscountPercent.Value, 0, 100);
+            }
             read.Stores ??= new Dictionary<string, StoreShopRules>(StringComparer.Ordinal);
             read.Products ??= new Dictionary<string, StoreProductRules>(StringComparer.Ordinal);
             read.CurrencyPackages ??= new List<CurrencyPackageRules>();
@@ -191,7 +226,8 @@ public static class StoreSettingsFile
             current = read;
             log("STORE", FilePath + " read: purchases " + (read.PurchasesEnabled ? "on" : "OFF") + ", prices " +
                 (read.Free ? "free" : "in gold/iron" + (read.DiscountPercent > 0 ? " (-" + read.DiscountPercent + "%)" : "")) +
-                ", " + read.Stores.Count + " store rule(s), " + read.Products.Count + " product rule(s)");
+                ", " + read.Stores.Count + " store rule(s), " + read.Products.Count + " product rule(s), sales " + read.SalesMode +
+                (read.SalesMode == StoreSales.ModeOff ? "" : " (" + read.SalesDiscountPercent + "% more off)"));
             if (read.UnknownKeys != null && read.UnknownKeys.Count > 0)
                 log("STORE", "key(s) this version does not use in " + FileName + ": " + string.Join(", ", read.UnknownKeys.Keys));
             foreach (string id in read.Products.Keys)
@@ -232,8 +268,9 @@ public static class StoreSettingsFile
   ""showPreRelease"": false,
 
   // The ""Buy currency"" window of the stores. The original sold gold with real money on Steam; that backend is gone, so this is a
-  // reconstruction: false (default) = the window opens empty. true = it lists ""currencyPackages"" and a pick books the currency at once.
-  ""currencyPackagesEnabled"": false,
+  // reconstruction: true (default) = it lists ""currencyPackages"" and a pick gives the currency at once, for nothing (or for the
+  // in-game currency a package asks); no real money is ever charged. false = the window opens empty.
+  ""currencyPackagesEnabled"": true,
 
   // The packages of that window. ""id"": any unique name. ""currency"": gold, iron or newscrap. ""amount"": what the account gets.
   // ""price"": the number the window shows after ""$"" (only a label: no real money is charged; 0 = free). ""label"": the ribbon
@@ -247,11 +284,25 @@ public static class StoreSettingsFile
     { ""id"": ""package_gold_5"", ""currency"": ""gold"", ""amount"": 54000, ""price"": 0, ""label"": ""Best Value"", ""payCurrency"": """", ""payAmount"": 0, ""maxPerAccount"": 0 }
   ],
 
+  // Sales: the ""Sales"" shelf of the General Store (the game's own empty section; the original server's sales are unknown, so these
+  // rules are the project's). salesMode: ""off"" = the shelf holds only what ""stores"" > ""general_sales"" > ""include"" puts there;
+  // ""random"" = every day the shelf shows salesRandomCount products at the sale discount, picked from the host's local date (every
+  // player sees the same ones; a new day brings new ones); ""set"" = the sales listed in ""sales"".
+  // salesDiscountPercent: percent off for a product on sale, taken off ON TOP of discountPercent and of the product's own discount.
+  // salesRandomCount: products of the daily pick (1 to 4, the shelf's size).
+  // sales: { ""product"": id, ""from"": ""2026-12-24 18:00"", ""until"": ""2026-12-26 00:00"", ""discountPercent"": 30 }; from and until are
+  // the host's local time (empty from = already on, empty until = no end); discountPercent is optional (default salesDiscountPercent).
+  // At most 4 are on at once. The launcher's Store > Sales tab edits all of this.
+  ""salesMode"": ""random"",
+  ""salesDiscountPercent"": 20,
+  ""salesRandomCount"": 4,
+  ""sales"": [],
+
   // Rules per store. Keys: store_general, store_hangar, store_storage, store_skill_loadouts. Each store has ""enabled""
   // and ""sections"" (the section id, for example general_account, general_keys, general_sales) with ""enabled"",
   // ""include"" and ""exclude"": lists of product ids or ""tag:<tag>"". ""include"" adds products to what the game's rule
-  // already puts in the section. general_sales is the sale shelf: it is empty until you add products to its ""include""
-  // (combine with a ""discount"" in ""products"").
+  // already puts in the section. general_sales is the sale shelf: besides the sales above, what you add to its ""include"" is shown
+  // there too, at the store's own discount (combine with a ""discount"" in ""products"").
   // Example: { ""store_general"": { ""sections"": { ""general_keys"": { ""enabled"": false },
   //   ""general_sales"": { ""include"": [ ""store_key_eye"" ] } } } }
   ""stores"": {},

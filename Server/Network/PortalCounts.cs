@@ -42,6 +42,21 @@ public static class PortalCounts
         }
     }
 
+    // The short id of the carrier of this dungeon type that was sent to this connection (0 = none): the quest pointer of the Rebel City
+    // aims at it (Quests\NexusQuestPointer.cs). The newest one counts if the city sent the carriers twice.
+    public static int DungeonPortalOf(NetConnection connection, string dungeonType)
+    {
+        lock (gate)
+        {
+            for (int i = entries.Count - 1; i >= 0; i--)
+            {
+                Entry e = entries[i];
+                if (!e.World && ReferenceEquals(e.Connection, connection) && string.Equals(e.Type, dungeonType, StringComparison.OrdinalIgnoreCase)) return e.ShortId;
+            }
+        }
+        return 0;
+    }
+
     public static void PublishDungeons(Dictionary<string, int> counts) => dungeonCounts = counts;
 
     public static void PublishWorld(int players) => worldCount = players;

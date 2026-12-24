@@ -34,6 +34,13 @@ public static partial class DungeonCatalog
         // true (default): the doors of a boss room close behind the player until the room is clear, as in the original
         // game. They open again if nobody alive is left inside (DungeonServer.BossDoors.cs), so a party is never locked out.
         public bool LockBossRooms { get; set; } = true;
+        // true (default): a map that names a "nextDungeon" (Meowza's Throne -> The Three Brothers -> the Inner Sanctum) makes a carrier to it
+        // when its condition is met, next to the exit carrier of the Nexus (DungeonServer.Units.cs). The players go on to a new run of the
+        // next map without a key. false: only the exit carrier of the Nexus; the keys of the dungeons still lead to each of them.
+        public bool ChainPortals { get; set; } = true;
+        // true (default): in the Rebel City the game's quest arrow points at the carrier of the dungeon the tracked mission needs (The Dig, The
+        // Vaults, a bounty done in one dungeon), when the city has that carrier (Quests\NexusQuestPointer.cs). false: no arrow in the city.
+        public bool NexusQuestPointer { get; set; } = true;
         // Dungeon enemies: multiplier on every fire rate, and the most bullets per second one unit may put out
         // (0 = no limit). The original units used one gun pattern at a time; the server fires all the guns of the template.
         public float FireRateScale { get; set; } = 1f;
@@ -140,6 +147,12 @@ public static partial class DungeonCatalog
         // Optional date and time (local time of the host, "yyyy-MM-dd HH:mm", e.g. "2026-11-20 18:00"): before it the
         // dungeon is closed.
         public string OpensAt { get; set; } = "";
+        // Optional repeating schedule (off by default; 0 = off): the dungeon is open for OpenForMinutes out of every RepeatEveryMinutes,
+        // counted from OpensAt (with no OpensAt, from midnight of 1 January 2000, so 60 and 10 open it for the first 10 minutes of every
+        // hour). Both have to be above 0 and OpenForMinutes below RepeatEveryMinutes, else the dungeon is simply always open after
+        // OpensAt. Only the entrance follows the schedule: a run that is going on does not close with it.
+        public int RepeatEveryMinutes { get; set; }
+        public int OpenForMinutes { get; set; }
         public string Note { get; set; } = "";
         // Procedural mode: instead of the fixed `map`, each instance gets a layout built from the rooms in
         // procedural_dungeons\<ProceduralFolder> (docs/procedural-dungeons.md). Seed 0 = a new layout for every instance and a
@@ -164,6 +177,30 @@ public static partial class DungeonCatalog
         public float? FreezeDistance { get; set; }
 
         public string Label => string.IsNullOrWhiteSpace(Name) ? Type : Name;
+
+        // True when the repeating schedule applies (see RepeatEveryMinutes).
+        public bool HasSchedule => RepeatEveryMinutes > 0 && OpenForMinutes > 0 && OpenForMinutes < RepeatEveryMinutes;
+
+        // First opening of the schedule: opensAt, else a fixed midnight so a cycle always falls on the same minutes. False = opensAt is not a date.
+        private bool TryAnchor(out DateTime anchor)
+        {
+            anchor = new DateTime(2000, 1, 1, 0, 0, 0, DateTimeKind.Local);
+            return string.IsNullOrWhiteSpace(OpensAt) ||
+                DateTime.TryParse(OpensAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out anchor);
+        }
+
+        // When the dungeon next opens (opensAt in the future, or the start of the next window of the repeating schedule); null = it is
+        // open now by the clock, or it has no opening to come. The mission list shows these as "upcoming" (MissionTransport.Upcoming).
+        public DateTime? NextOpening(DateTime now)
+        {
+            if (!TryAnchor(out DateTime anchor)) return null;
+            if (now < anchor) return anchor;
+            if (!HasSchedule) return null;
+            double minutes = (now - anchor).TotalMinutes;
+            if (minutes % RepeatEveryMinutes < OpenForMinutes) return null;
+            // From the anchor, not from now: the mission list compares this time between checks, so it must not drift.
+            return anchor.AddMinutes((Math.Floor(minutes / RepeatEveryMinutes) + 1) * RepeatEveryMinutes);
+        }
 
         public bool RollsModifier => Modifiers ?? !NoModifierByDefault.Contains(Type);
 
@@ -192,6 +229,12 @@ public static partial class DungeonCatalog
                     reason = "opens at " + opens.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
                     return false;
                 }
+            }
+            if (HasSchedule && NextOpening(now) is DateTime again)
+            {
+                reason = "closed until " + again.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture) + " (open " + OpenForMinutes +
+                    " min out of every " + RepeatEveryMinutes + ")";
+                return false;
             }
             // A procedural dungeon whose folder cannot make a layout has nothing to play: its carrier is not offered (it comes back when
             // the folder is fixed). The server fills this in (DungeonServer.ProceduralProblemOf).
@@ -340,6 +383,8 @@ public static partial class DungeonCatalog
     public static float AutoExitSeconds => Reload().AutoExitSeconds;
     public static string EntryMode => Reload().EntryMode;
     public static bool LockBossRooms => Reload().LockBossRooms;
+    public static bool ChainPortals => Reload().ChainPortals;
+    public static bool NexusQuestPointer => Reload().NexusQuestPointer;
     public static float FireRateScale => Reload().FireRateScale;
     public static float MaxBulletsPerSecond => Reload().MaxBulletsPerSecond;
     // true (the default): a player only knows the enemies of the room the plane is in. Anything but "all" counts as "room".
@@ -399,6 +444,14 @@ public static partial class DungeonCatalog
             d.Type.Contains(t, StringComparison.OrdinalIgnoreCase) ||
             d.Map.Contains(t, StringComparison.OrdinalIgnoreCase) ||
             d.Name.Contains(t, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // The dungeon whose map file is this one (the "nextDungeon" of a map names a map, not a terrain); null when no entry plays it.
+    public static Entry? FindByMap(string map)
+    {
+        string wanted = map.Trim();
+        return All().FirstOrDefault(d => d.Enabled && d.Map.Equals(wanted, StringComparison.OrdinalIgnoreCase)) ??
+               All().FirstOrDefault(d => d.Map.Equals(wanted, StringComparison.OrdinalIgnoreCase));
     }
 
     public static Entry? FirstOpen()

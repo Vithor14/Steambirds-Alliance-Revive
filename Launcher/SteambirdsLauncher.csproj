@@ -99,6 +99,11 @@
     <Compile Include="..\Shared\Items\*.cs" LinkBase="Shared\Items" />
   </ItemGroup>
 
+  <!-- The daily draw of the store's random sales, shared with the server (the Store > Sales preview shows what it will pick). -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Stores\*.cs" LinkBase="Shared\Stores" />
+  </ItemGroup>
+
   <!-- How a shot is drawn (Enemy AI simulator): the columns and picture names of the export of the game files, shared with the plugin. -->
   <ItemGroup>
     <Compile Include="..\Shared\Bullets\*.cs" LinkBase="Shared\Bullets" />

@@ -46,6 +46,10 @@ internal sealed partial class AiTab : Panel
     private AiDoc? divertedTo;
     private string divertedFrom = "";
     private bool diverting;
+    // Undo and Redo of the open file (and of the behavior files its states change); restoring = a step is being put back, so what the
+    // editors say while they show it again is not an edit.
+    private readonly AiHistory history = new AiHistory();
+    private bool restoring;
 
     public AiTab(LauncherContext context, AiStore store)
     {
@@ -66,6 +70,7 @@ internal sealed partial class AiTab : Panel
         brainEditor.ValuesFileEdited += OnValuesFileEdited;
         brainEditor.OpenBehaviorFile += OpenBehaviorFile;
         behaviorEditor.Edited += OnEdited;
+        brainEditor.BeforeValuesFileEdit += history.Track;
         var middle = new Panel { Dock = DockStyle.Fill };
         middle.Controls.Add(brainEditor);
         middle.Controls.Add(behaviorEditor);
@@ -240,6 +245,8 @@ internal sealed partial class AiTab : Panel
     // reloading the unit.
     private void OnStoreChanged()
     {
+        // A file that was saved is what the disk holds: Undo back to it makes it clean again.
+        foreach (AiDoc saved in HistoryDocs().Where(d => !d.Dirty && !d.IsNew)) history.Saved(saved);
         unitList.Set(unitGroups, HasAiFile, choice?.Label ?? "", HasPersonalAi);
         if (typesPanel.Visible) typesPanel.Reload();
         UpdateHeader();
@@ -282,6 +289,8 @@ internal sealed partial class AiTab : Panel
         current = loaded ?? own;
         picked = current;
         bool editable = current != null && current.LoadError == null;
+        // The file as it is shown now is where its history goes on from (a file read from the disk again starts a new one).
+        foreach (AiDoc shown in HistoryDocs()) history.Track(shown);
         brainEditor.Visible = editable && current!.Kind == AiKind.Brain;
         behaviorEditor.Visible = editable && current!.Kind == AiKind.Behavior;
         if (editable)

@@ -324,8 +324,8 @@ changes the active quest.
 - A group with someone's target is not taken away when every player is far from it.
 - The island pointer goes away for everyone when no guard is left. `meowzaGuidance: false` turns off the island pointer,
   `questGuidance: false` the Pub quest one.
-- Only the open world sends it: dungeons hide the rooms a player is not in, and the game's `fallbackGuidanceTargets`
-  (`portal_<terrain>`, pointing at a dungeon's carrier) are not used yet.
+- Only the open world sends it: dungeons hide the rooms a player is not in. The game's `fallbackGuidanceTargets` `portal_<terrain>` (an arrow
+  to a dungeon's carrier) is used in the Rebel City only (`docs/quests.md`, *Quest pointer in the Rebel City*). *(reviewed 23/12/2026)*
 
 ## Original zones layout
 
@@ -514,7 +514,7 @@ and how often is rebuilt. The minor set-piece bosses are the bosses each zone ke
   (`FindEventBossSpotAnywhere`, the same checks without the distance to the players). The quest pointer of the player who typed it turns to the boss at once (`ClientChooseGuidanceTarget`), whatever their active quest (the
   first mission and the tutorial missions included) and whatever `eventBossGuidance` says, until no event boss is alive
   (`Session.EventBossCallers`). The client's teleport to the quest target (`GameClient.CanSquadLeaderTeleportToQuestTarget`) is only for the
-  squad leader, and every room is one squad led by the first player in it, so the host who tests alone can teleport straight to the boss.
+  squad leader, and a host who tests alone is the leader of their own squad, so they can teleport straight to the boss.
 - `world.json`: `eventBosses`, `eventBossChance`, `eventBossCheckSeconds`, `eventBossMaxAlive`, `eventBossLifetimeSeconds`,
   `eventBossAlwaysVisible`, `eventBossGuidance` (also on Server >
   Open world > World settings) and `eventBossList` (in the file).

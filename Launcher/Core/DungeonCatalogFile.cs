@@ -29,6 +29,10 @@ public static class DungeonCatalogFile
         public bool InNexus { get; set; } = true;    // "inNexus"
         public double HealthMultiplier { get; set; } = 1.0;  // "healthMultiplier"
         public string OpensAt { get; set; } = "";    // "opensAt"
+        // "repeatEveryMinutes" and "openForMinutes": the repeating schedule (0 = none). Open for OpenForMinutes out of every RepeatEveryMinutes,
+        // counted from OpensAt.
+        public int RepeatEveryMinutes { get; set; }
+        public int OpenForMinutes { get; set; }
         public string Note { get; set; } = "";       // "note"
         // "freezeDistance": this dungeon's own distance beyond which units far from every pilot freeze (null = the top-level one, 0 = never).
         public double? FreezeDistance { get; set; }
@@ -46,6 +50,8 @@ public static class DungeonCatalogFile
         public bool NexusPortalsOn { get; set; } = true;        // "nexusPortals.enabled"
         public string EntryMode { get; set; } = "both";         // "entryMode": both, portals or missionTransport
         public bool LockBossRooms { get; set; } = true;          // "lockBossRooms"
+        public bool ChainPortals { get; set; } = true;           // "chainPortals": the carrier to the next dungeon of a chain
+        public bool NexusQuestPointer { get; set; } = true;      // "nexusQuestPointer": the quest arrow at a dungeon's carrier in the Nexus
         public double FireRateScale { get; set; } = 1.0;        // "fireRateScale"
         public double MaxBulletsPerSecond { get; set; } = 10;   // "maxBulletsPerSecond"
         // "aiTargetPriority": a unit whose AI file says which pilot to go for does it (the Meowza fights). false = every unit goes for the nearest.
@@ -82,6 +88,8 @@ public static class DungeonCatalogFile
             AutoExitSeconds = GetNumber(root, "autoExitSeconds", 180),
             EntryMode = GetString(root, "entryMode", "both"),
             LockBossRooms = GetBool(root, "lockBossRooms", true),
+            ChainPortals = GetBool(root, "chainPortals", true),
+            NexusQuestPointer = GetBool(root, "nexusQuestPointer", true),
             FireRateScale = GetNumber(root, "fireRateScale", 1.0),
             MaxBulletsPerSecond = GetNumber(root, "maxBulletsPerSecond", 10),
             AiTargetPriority = GetBool(root, "aiTargetPriority", SteambirdsShared.AiRoomRules.TargetPriorityDefault),
@@ -112,6 +120,8 @@ public static class DungeonCatalogFile
                     InNexus = GetBool(entry, "inNexus", true),
                     HealthMultiplier = GetNumber(entry, "healthMultiplier", 1.0),
                     OpensAt = GetString(entry, "opensAt", ""),
+                    RepeatEveryMinutes = (int)GetNumber(entry, "repeatEveryMinutes", 0),
+                    OpenForMinutes = (int)GetNumber(entry, "openForMinutes", 0),
                     Note = GetString(entry, "note", ""),
                     FreezeDistance = entry["freezeDistance"] is JsonValue ? GetNumber(entry, "freezeDistance", 0) : null,
                     Procedural = GetBool(entry, "procedural", false),
@@ -137,6 +147,8 @@ public static class DungeonCatalogFile
         root["autoExitSeconds"] = catalog.AutoExitSeconds;
         root["entryMode"] = catalog.EntryMode;
         root["lockBossRooms"] = catalog.LockBossRooms;
+        root["chainPortals"] = catalog.ChainPortals;
+        root["nexusQuestPointer"] = catalog.NexusQuestPointer;
         root["fireRateScale"] = catalog.FireRateScale;
         root["maxBulletsPerSecond"] = catalog.MaxBulletsPerSecond;
         root["aiTargetPriority"] = catalog.AiTargetPriority;
@@ -170,6 +182,9 @@ public static class DungeonCatalogFile
             entry["inNexus"] = dungeon.InNexus;
             entry["healthMultiplier"] = dungeon.HealthMultiplier;
             entry["opensAt"] = dungeon.OpensAt;
+            // The schedule is written only when there is one (or the entry already has the keys), so a dungeon keeps its entry as it was.
+            if (dungeon.RepeatEveryMinutes > 0 || entry["repeatEveryMinutes"] != null) entry["repeatEveryMinutes"] = dungeon.RepeatEveryMinutes;
+            if (dungeon.OpenForMinutes > 0 || entry["openForMinutes"] != null) entry["openForMinutes"] = dungeon.OpenForMinutes;
             entry["note"] = dungeon.Note;
             if (dungeon.FreezeDistance.HasValue) entry["freezeDistance"] = dungeon.FreezeDistance.Value;
             else entry.Remove("freezeDistance");

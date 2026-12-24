@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 22/12/2026** — launcher **0.20.0** in progress (0.19.0 closed 21/12/2026), Steambirds Quieter plugin **1.44.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The notes of the version in progress are `docs\notes\update-notes-0.20.0.md` and `release-notes-0.20.0.md` (`docs\releasing.md`). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 23/12/2026** — launcher **0.20.0** in progress (0.19.0 closed 21/12/2026), Steambirds Quieter plugin **1.45.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The notes of the version in progress are `docs\notes\update-notes-0.20.0.md` and `release-notes-0.20.0.md` (`docs\releasing.md`). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done (built; a playtest nobody asked for does not keep it open) · `- [ ] 🟡` partial (it is in the code, but a named piece is still missing or the answer is empty) · `- [ ]` missing.
 
@@ -16,23 +16,23 @@
 |---|---|---|---|---|
 | 1 | Base: connection, login and account | 14 | 0 | 0 |
 | 2 | Plane, classes and hangar | 13 | 1 | 0 |
-| 3 | Pilot, permadeath and progression | 13 | 0 | 1 |
+| 3 | Pilot, permadeath and progression | 14 | 0 | 0 |
 | 4 | Combat and enemies | 23 | 1 | 0 |
 | 5 | Items, inventory and loot | 17 | 0 | 0 |
 | 6 | Rebel City (Nexus) and buildings | 11 | 0 | 1 |
-| 7 | Open world (islands) | 23 | 1 | 1 |
-| 8 | Dungeons and tutorials | 30 | 2 | 1 |
-| 9 | Quests, missions and conversations | 9 | 2 | 2 |
+| 7 | Open world (islands) | 24 | 0 | 1 |
+| 8 | Dungeons and tutorials | 31 | 1 | 1 |
+| 9 | Quests, missions and conversations | 12 | 1 | 0 |
 | 10 | Social: chat, friends, flocks and trade | 11 | 0 | 0 |
 | 11 | Combat Sim | 5 | 0 | 0 |
 | 12 | Server switching | 5 | 0 | 0 |
 | 13 | Audio, interface and extras | 7 | 0 | 0 |
 | 14 | Code and repository | 9 | 0 | 0 |
 | 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
-| 16 | Launcher — Server tab | 18 | 0 | 0 |
+| 16 | Launcher — Server tab | 21 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 10 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 58 | 0 | 0 |
-| | **Total** | **288** | **7** | **6** |
+| 18 | Editors: maps, AI and formations | 60 | 0 | 0 |
+| | **Total** | **299** | **4** | **3** |
 
 Notes and appendices are outside the count.
 
@@ -43,7 +43,7 @@ The client brings the **data** (the server reads the 1953 files of the `configBi
 - **From the client:** units, weapons (patterns and sync between weapons since 0.9.0), clouds, maneuvers, classes, items, skills, XP tables, `pilotScore`, buffs, texts, conversations, stores (`store`) and the world algorithm (`WorldLayout`).
 - **Empty in every build (recreated):** enemy AI, the room layout of the dungeons, the Rebel City and tutorial maps, XP per kill (from `xpTiers`), named loot tables, `death`, career rewards and the shelves and purchase of the stores.
 - **Only existed on the server (recreated):** open world (spawns, respawn, carriers), the dungeon script, authoritative loot and inventory, flocks and friends, shared dungeons, `PlayerRelay` (multiplayer) and the economy (no microtransactions: gold and iron of the account, `stores.json`).
-- **Still missing:** the special dungeon scripts, `nextDungeon`, the bosses in Appendix C that have no brain of their own, the quest set pieces, the superior salvage of the scheduled events, the squads' power levels and the quest guide of the open-world missions.
+- **Still missing:** the special dungeon scripts (the Vaults key, Bast altars, the thief ambush, conveyors, nurse rails, heat vents), the bosses in Appendix C that have no brain of their own, the quest set pieces and the quest guide of the open-world hunt missions. Left open on purpose on 23/12/2026, because each one needs maps or AI built on many assumptions: the special scripts and the thief ambush (section 8), the quest set pieces (section 7) and the open-world hunt missions in the mission list (section 9).
 
 ---
 
@@ -98,7 +98,7 @@ Code in `Server\Progression`, doc in `docs/progression.md`.
 - [x] Account buffs (`48945`–`48947`, `/buff`): dungeon modifiers and `playerbuff` consumables grant them
 - [x] Nearby players (`35051`) and `IncrementPlayerStats` (`879`)
 - [x] Admin tools in the chat (`/xp`, `/level`, `/rank`, `/pilot`, `/buff`, `/portrait`...)
-- [ ] Death rule of build 201219 (no permadeath: items worn, `deathUpgradeReduction` 0.5); `"permadeath": true` is the launch rule (`docs/progression.md`)
+- [x] Death rule of build 201219 (no permadeath: equipped items wear one level per crash, half of the upgrades are lost) as options of Server > Progression (`deathItemWear`, `deathWearCargo`, `deathUpgradeReduction`, `deathUpgradeRounding`); it is the default of a new install, `"permadeath": true` is the launch rule and hides the wear options (`docs/progression.md`; 0.20.0)
 
 ## 4. Combat and enemies
 
@@ -187,7 +187,7 @@ Code in `Server\World`, doc in `docs/open-world.md`.
 - [x] Event bosses and popup set pieces (EventBossesConfig, PopupSetpieceConfig): Kraken, Race Boss, White Spider, Kaiju, Raijin, Lightning Boss and Treasure Ship appear on a chance, announced and shown by the quest pointer; Kai, Jinn and Rei on an arena painted under them (`world.json` `eventBosses`; the game's `island` config is empty, so the list is rebuilt)
 - [ ] Quest set pieces (QuestSetpieceConfig: the `SP_5XHMT_*` units of the thief, ice, fire and arena entrances)
 - [x] Island quest: shown again (plugin 1.29.0), guards of Meowza counted (tier 7+ kept bosses), quest pointer to the nearest guard, trip to Meowza, and `54199` Completed sent when the Meowza fight is won (the client shows New and Failed by itself)
-- [ ] 🟡 Scheduled events: start and end announced, `/events`, double XP in the zone or dungeon of the weekday; the game's own list (UGUIUpcomingEventsList) is built by the client from its config; "superior salvage" not done
+- [x] Scheduled events: start and end announced, `/events`, double XP and a superior salvage (one tier more, catalysts twice as likely, one more unit) in the zone or dungeon of the weekday; the game's own list (UGUIUpcomingEventsList) is built by the client from its config and shows no news today (the newest entry is from 2019; 0.20.0)
 - [x] Home leash: the enemies the game leashes turn back, show "!", fly home and heal (`world.json` `enemies.homeLeash`; 0.20.0)
 - [x] Spawn pacing from the game's numbers, guards of Meowza by level and an island timer, off (`world.json` `enemies`; 0.20.0)
 - [x] Difficulty scaling, a reconstruction and off: health, fire rate and group size by the pilots near; open world and dungeons (0.20.0)
@@ -204,7 +204,7 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/tutorial.md`, `
 - [x] Completed dungeon marked on the account (`/reset_tutorial` undoes it)
 - [x] End of the dungeon: Big Treasure as a DPS chest (`dpsChest`) and the loot of the chests; checked on 23/11
 - [x] 17 dungeons of 190828 recreated in `maps\dungeon_*.json` (the room layout is in no build)
-- [ ] 🟡 `nextDungeon` (Meowza → Three Brothers → Inner Sanctum) is not read. The dungeon server (port 1113) already wakes rooms, runs gates, waves, shield phases, checkpoints and the exit
+- [x] `nextDungeon` (Meowza → Three Brothers → Inner Sanctum): a chain carrier beside the exit one opens a new run of the next map with no key (`dungeons.json` `chainPortals`, Map editor > Next dungeon; 0.20.0)
 - [x] Script (`script`) in the dungeons: the engine runs the same verbs as the tutorial (say, wake, gates, portal and the rest)
 - [x] Iron Lair rebuilt like the original (donut arena, SN-Z on a route)
 - [x] Fixes of the 22/11 test (4× smaller maps, `lockBossRooms`, `maxBulletsPerSecond`, chain reaction, Slicer and Bouncer named in the map)
@@ -242,11 +242,11 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/tutorial.md`, `
 - [x] Quest rewards (`54197`/`54198`) for the crafting recipes and the Pub quests
 - [ ] 🟡 Quest dialogues and guide arrow (`7334`, `54088`, `12007`): the Sergeant's start and completion lines of a dungeon's mission (`Quests\QuestDialogues.cs`) and the pointer to the mission's boss in the dungeons the game turns it on for (`dungeons.json` `questPointer`). `12007` (where a goal can be done) answers from the missions and the carrier schedule (0.20.0); the open-world hunt missions, which carry most of the other lines, are not in the mission list
 - [x] Carrier missions: the list and the entry (section 8), `ClientMissionsChanged` `12002` when the list changes, the schedule (dungeons with a future `opensAt`) and `ClientMissionsPickFollowUpMission` `12003` when a run is done (`Dungeons\MissionUpdates.cs`). Besides the dungeons, only the tutorial missions are listed
-- [ ] 🟡 Mission squads (`13500`–`13504`): the open world and each dungeon instance are one squad, so the radar of a dungeon shows the teammates (the plugin already does it in the open world) (`Social\Squads.cs`). `ClientSquadSetPowerLevel` `13505` is not sent
+- [x] Mission squads (`13500`–`13504`): the game's own grouping (pilots within 30 units, a flock together, one squad per dungeon run) or everybody of the room, so the radar shows the squad (`Social\Squads*.cs`, `squadGrouping`; 0.20.0)
 - [x] Conversations (`27100`–`27103`): a request is answered by starting the conversation, `/conversation ID` starts any of the 62, and the reports go to the log (`Quests\Conversations.cs`). The tutorial missions start their own (`tut_01_start` to `tut_05_firstKillGoal0`). The ones only the server started (`skydungeonfail`, `mission_already_completed`) belong to content we do not have
 - [x] Batch barks (`ClientShowBatchSpeech` `7333`): a dungeon map bark written `"keyA|keyB"` is said as one batch (`Quests\BatchSpeech.cs`)
-- [ ] Missions on a repeating schedule (after March 2020 the Meowza fight came once an hour); `opensAt` is one date (`docs/quests.md`)
-- [ ] Squad power levels (`ClientSquadSetPowerLevel` `13505`): the original gear-to-power rule is not in the client
+- [x] Missions on a repeating schedule (after March 2020 the Meowza fight came once an hour): `repeatEveryMinutes` and `openForMinutes` of a dungeon, counted from `opensAt`, off until the host sets them (`docs/quests.md`; 0.20.0)
+- [x] Squad power levels (`ClientSquadSetPowerLevel` `13505`): the weaker pilots are lifted towards the strongest one near them, capped (and the stronger ones lowered) by the tier of the dungeon or biome; every part is a setting and `squadMode` turns it to `grouping` or `off` (`docs/social.md`; 0.20.0, the lowering needs plugin 1.45.0)
 
 ## 10. Social: chat, friends, flocks and trade
 
@@ -328,6 +328,9 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Settings: Progression, Items and loot, Enemies and difficulty (each key becomes a field, the comment becomes the explanation)
 - [x] Initial state of new accounts (rank, unlocks, currencies, ingredients, storage)
 - [x] Store tab (price mode, discount, stock, limit, shelves) and money on the accounts
+- [x] Store > Sales tab: the Sales shelf off, drawn at random every day from the date (the default) or set by the host with dates; a picker with category pills and picture tiles; one compact bulk bar in Prices and products (0.20.0)
+- [x] Server > Crafting page: turn Workshop recipes on or off and set what each one makes (`crafting.json`, comments kept; 0.20.0)
+- [x] Server > Progression, Social and Maps and dungeons pages for the 0.20.0 rules: the death rule, the squads, the repeating schedule, the chain portal and the Nexus quest arrow (settings hide when another one makes them moot)
 - [x] Portrait per account (Portrait column and "Reroll portrait")
 - [x] Console by level, command bar ("Run for"), the list of commands with their arguments, and chat monitor per map
 - [x] Maps and dungeons: file of the Nexus, the tutorial and each dungeon, map preview, when each dungeon opens
@@ -336,7 +339,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Deaths page: the deaths of every player with their GIF (the copies of players on other PCs and the host's own game's, read in place; delete to the Recycle Bin; checked in the launcher window with sample clips)
 - [x] Discord feed of the deaths (Deaths > Discord tab): every death posted to the host's own webhook with its GIF, or as text only when there is none, optionally with the items it cost; guide to make the webhook, test message, sentence template, discord.json kept out of releases and backups (docs/discord-deaths.md; posted to a real channel 07/12; the host's own deaths were text only until plugin 1.31.1, not tried yet)
 - [x] Reset to defaults on every Server page that keeps settings (the project's `Server\*.json` embedded; the old file kept in `server\_backup`; 0.14.1, checked in the launcher window)
-- [x] Server > Quests page and Server > Store > Currency packages (the "Buy currency" window, a reconstruction, off by default; 0.20.0)
+- [x] Server > Quests page and Server > Store > Currency packages (the "Buy currency" window, a reconstruction that gives the currency and charges nothing real, on by default; 0.20.0)
 - [x] Server > Open world: Home leash, Freeze and spawn rules (their distances drawn as circles on the world map), Difficulty, Hints and events; Maps and dungeons: Difficulty, Joining and Freeze at (0.20.0)
 - [x] Settings pages: a number box holding the game's own value shows a caption beside it (0.20.0)
 
@@ -415,6 +418,8 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Map editor Hints tab and Server > Open world > Hints and events: the events, flags and conditions of the game's own client (`clientInfo`, 0.20.0; `docs/map-format.md`)
 - [x] Unit type fields with an editor: passes through walls, boss minion, aim lead, preferred distance, aggro radius, status paint, the wreck of a death and the game's rules per unit (regeneration, seen by the AI, never freezes, counts as a kill, immunities), in the Unit types page and the Enemy types list (0.20.0; `docs/enemies.md`)
 - [x] Weapon list: a card per mount (color, element, what its bullets do), pick all, none, inverse or one element, a wide view of the editor, and the effects a unit's shots carry in the Enemy AI strip (0.20.0)
+- [x] Enemy AI tab: Undo and Redo (Ctrl+Z, Ctrl+Y) per file, also for a behavior file changed from a state; one step for a burst of changes (0.20.0)
+- [x] Map editor: the Next dungeon section (next map, carrier point, condition) is read by the server (0.20.0)
 
 The global open-world map in the editor was **dropped on 24/11**; the open world is edited in the launcher's Open world page.
 
@@ -425,10 +430,10 @@ The global open-world map in the editor was **dropped on 24/11**; the open world
 0. (Done) Launcher and server building and running together, per-player accounts, server search, VPN and Connect by IP.
 1. (Done) Multiplayer of the Nexus and the dungeons, and the open world with spawns per region, carriers and the Open world page.
 2. (Done) Stores, social, variants, keys, XP boost, retiring a plane, class abilities, turrets, Mission Transport, the editors and the weapons. A playtest that was never asked for does not keep an item open.
-3. Special dungeon scripts that the engine does not run yet: the Vaults key, Bast altar curses, the thief ambush, conveyors, nurse rails, heat vents, and `nextDungeon`. The Dig drill is done.
-4. What a player hits in a normal run: enemies that go around a wall (they stop at walls and slide along them, there is no pathfinding). The active quest, the guide arrow and the carrier follow-up `12002`/`12003` are done; `12007` is the part of the guide still open.
-5. (Mostly done) Event bosses and scheduled events. Still missing: the quest set pieces and the superior salvage of the weekday events.
-6. Brains for the Appendix C bosses that still have none, then the rest of sections 9 to 12 (squad power levels). (The map editor's Script tab is done, so the scripts of step 3 are not written by hand only.)
+3. Special dungeon scripts that the engine does not run yet: the Vaults key, Bast altar curses, the thief ambush, conveyors, nurse rails and heat vents. The Dig drill and `nextDungeon` are done.
+4. What a player hits in a normal run: enemies that go around a wall (they stop at walls and slide along them, there is no pathfinding). The active quest, the guide arrow and the carrier follow-up `12002`/`12003` are done; `12007` answers from the missions and the carrier schedule; the open-world hunt missions are not in the mission list.
+5. (Mostly done) Event bosses and scheduled events. Still missing: the quest set pieces.
+6. Brains for the Appendix C bosses that still have none, then the rest of sections 9 to 12. (The map editor's Script tab is done, so the scripts of step 3 are not written by hand only.)
 
 ## Appendix A — Classes (15)
 

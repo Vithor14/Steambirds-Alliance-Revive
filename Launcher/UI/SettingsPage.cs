@@ -66,14 +66,16 @@ internal sealed class SettingsPage : UserControl
 
     private sealed class Tile
     {
-        public Tile(Control control, string search, SettingsSection section, bool fullWidth)
+        public Tile(Control control, string search, SettingsSection section, bool fullWidth, string key)
         {
             Control = control;
             Search = search;
             Section = section;
             FullWidth = fullWidth;
+            Key = key;
         }
 
+        public string Key { get; }
         public Control Control { get; }
         public string Search { get; }
         public SettingsSection Section { get; }
@@ -94,6 +96,10 @@ internal sealed class SettingsPage : UserControl
     private readonly List<Tile> tiles = new List<Tile>();
     private readonly List<(SectionHeader Header, SettingsSection Section)> headers = new List<(SectionHeader, SettingsSection)>();
     private readonly List<Label> notes = new List<Label>();
+    // Settings that are hidden while a rule says so (HideWhen), and what the last look at them decided (so a timer does not redo the layout).
+    private readonly List<(string Key, Func<SettingValues, bool> Hidden)> hideRules = new List<(string, Func<SettingValues, bool>)>();
+    private SettingValues? settingValues;
+    private string lastVisibility = "";
     private readonly HashSet<string> reportedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private string headerFile = "";
     private readonly Dictionary<string, DateTime> loadedStamps = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
@@ -156,11 +162,15 @@ internal sealed class SettingsPage : UserControl
         watchTimer = new System.Windows.Forms.Timer { Interval = 2000 };
         watchTimer.Tick += (_, _) =>
         {
-            if (Visible) CheckExternalChanges();
+            if (!Visible) return;
+            CheckExternalChanges();
+            if (hideRules.Count > 0) ApplyFilter();      // a rule can read another file, which another page may have saved
         };
         VisibleChanged += (_, _) =>
         {
-            if (Visible) CheckExternalChanges();
+            if (!Visible) return;
+            CheckExternalChanges();
+            if (hideRules.Count > 0) ApplyFilter();
         };
         watchTimer.Start();
 
@@ -168,6 +178,24 @@ internal sealed class SettingsPage : UserControl
     }
 
     public bool HasUnsavedChanges => editors.Any(e => e.IsChanged);
+
+    // Hides the tile of `key` while the rule says so: a setting that changes nothing under the other settings (what a crash costs a plane
+    // is not shown while a plane that falls is lost for good). The rule is looked at again after every edit and reload, and every
+    // few seconds, because it may read another file (SettingValues). The value in the file is not touched.
+    public SettingsPage HideWhen(string key, Func<SettingValues, bool> hidden)
+    {
+        hideRules.Add((key, hidden));
+        lastVisibility = "";
+        ApplyFilter();
+        return this;
+    }
+
+    private string? OnScreen(string key, string fileName)
+    {
+        SettingEditor? editor = editors.FirstOrDefault(e => e.Key.Equals(key, StringComparison.OrdinalIgnoreCase) &&
+                                                            e.Section.FileName.Equals(fileName, StringComparison.OrdinalIgnoreCase));
+        return editor?.CurrentRaw("\n").Trim();
+    }
 
     // A field on this page changed and has not been saved. The world map draws the edge from these values.
     public event Action? Edited;
@@ -216,6 +244,7 @@ internal sealed class SettingsPage : UserControl
             flow.Controls.Clear();
             editors.Clear();
             tiles.Clear();
+            lastVisibility = "";
             headers.Clear();
             notes.Clear();
             reportedFiles.Clear();
@@ -280,6 +309,7 @@ internal sealed class SettingsPage : UserControl
             {
                 if (loading) return;
                 UpdateButtons();
+                if (hideRules.Count > 0) ApplyFilter();
                 Edited?.Invoke();
             };
             editors.Add(editor);
@@ -369,7 +399,7 @@ internal sealed class SettingsPage : UserControl
 
         flow.Controls.Add(card);
         string search = (titleText + " " + editor.Key + " " + description).ToLowerInvariant();
-        tiles.Add(new Tile(card, search, editor.Section, editor.FullWidth));
+        tiles.Add(new Tile(card, search, editor.Section, editor.FullWidth, editor.Key));
     }
 
     private void AddNote(string text)
@@ -401,14 +431,30 @@ internal sealed class SettingsPage : UserControl
         flow.ResumeLayout(true);
     }
 
-    // Shows only the tiles whose name, key or note has the typed text.
+    // Shows only the tiles whose name, key or note has the typed text, and not the ones a rule hides (HideWhen).
     private void ApplyFilter()
     {
         string wanted = filterBox.Text.Trim().ToLowerInvariant();
+        SettingValues? values = null;
+        if (hideRules.Count > 0) values = settingValues ??= new SettingValues(OnScreen);
+        var visible = new bool[tiles.Count];
+        for (int i = 0; i < tiles.Count; i++)
+        {
+            Tile tile = tiles[i];
+            bool hidden = values != null && hideRules.Any(r => r.Key.Equals(tile.Key, StringComparison.OrdinalIgnoreCase) && r.Hidden(values));
+            visible[i] = !hidden && (wanted.Length == 0 || tile.Search.Contains(wanted));
+        }
+        string snapshot = wanted + "|" + new string(visible.Select(v => v ? '1' : '0').ToArray());
+        if (snapshot == lastVisibility) return;
+        lastVisibility = snapshot;
+
         flow.SuspendLayout();
-        foreach (Tile tile in tiles) tile.Control.Visible = wanted.Length == 0 || tile.Search.Contains(wanted);
+        for (int i = 0; i < tiles.Count; i++) tiles[i].Control.Visible = visible[i];
         foreach ((SectionHeader header, SettingsSection section) in headers)
-            header.Visible = wanted.Length == 0 || tiles.Any(t => t.Control.Visible && t.Section == section);
+        {
+            bool hasTiles = tiles.Any(t => t.Section == section);
+            header.Visible = hasTiles ? Enumerable.Range(0, tiles.Count).Any(i => visible[i] && tiles[i].Section == section) : wanted.Length == 0;
+        }
         flow.ResumeLayout(true);
     }
 

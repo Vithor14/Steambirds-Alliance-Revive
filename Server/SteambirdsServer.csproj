@@ -61,6 +61,11 @@
     <Compile Include="..\Shared\Items\*.cs" LinkBase="Shared\Items" />
   </ItemGroup>
 
+  <!-- The daily draw of the store's random sales, shared with the launcher's Store > Sales preview. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Stores\*.cs" LinkBase="Shared\Stores" />
+  </ItemGroup>
+
   <!-- The default AI of Settings > Units, and the leftover unit categories, shared with the launcher. -->
   <ItemGroup>
     <Compile Include="..\Shared\Units\*.cs" LinkBase="Shared\Units" />

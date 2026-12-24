@@ -1,7 +1,7 @@
 using Lidgren.Network;
 
 // The "Buy currency" window of the stores (ServerGetBuyCurrencyPackages 54297, ServerRequestBuyCurrencyPackage 54298,
-// ClientRequestBuyCurrencyPackageCompleted 54254). Reconstruction, OFF by default (stores.json "currencyPackagesEnabled").
+// ClientRequestBuyCurrencyPackageCompleted 54254). Reconstruction, ON by default since 0.20.0 (stores.json "currencyPackagesEnabled"): the five gold packages are free.
 //
 // What the game did: the client asked the server for the packages of a payment method ("steam"), the player picked one, the
 // server opened a transaction and sent ClientRequestBuyCurrencyPackage (54299) so the client ran the payment plugin (the Steam
@@ -28,6 +28,16 @@ public sealed class CurrencyPackageRules
     public int PayAmount { get; set; }
     // Times one account can take the package (0 = no limit).
     public int MaxPerAccount { get; set; }
+
+    // The game's own five gold packages (4800, 10000, 15500, 21000 and 54000), free: the default list of stores.json.
+    public static List<CurrencyPackageRules> Defaults() => new List<CurrencyPackageRules>
+    {
+        new CurrencyPackageRules { Id = "package_gold_1", Amount = 4800 },
+        new CurrencyPackageRules { Id = "package_gold_2", Amount = 10000 },
+        new CurrencyPackageRules { Id = "package_gold_3", Amount = 15500 },
+        new CurrencyPackageRules { Id = "package_gold_4", Amount = 21000, Label = "Most Popular" },
+        new CurrencyPackageRules { Id = "package_gold_5", Amount = 54000, Label = "Best Value" }
+    };
 }
 
 public static class CurrencyPackages

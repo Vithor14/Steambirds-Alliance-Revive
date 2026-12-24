@@ -30,7 +30,7 @@ Maintained 100% by the community, with some additions and improvements.
 ## Where things stand
 
 - Version: launcher **0.20.0, in progress** (started 21/12/2026; 0.19.0 is closed, and published once `gh release view 0.19.0` finds it),
-  Steambirds Quieter plugin **1.44.0**, client build **201219.1413**.
+  Steambirds Quieter plugin **1.45.0**, client build **201219.1413**.
   The notes of the version in progress are `docs/notes/update-notes-0.20.0.md` and `release-notes-0.20.0.md`, both marked "not released"
   (`docs/releasing.md`). *(reviewed 21/12/2026)*
 - **Release notes are in `docs/notes/`:** `update-notes-<version>.md` is the full log of a version and `release-notes-<version>.md` the short
@@ -135,8 +135,9 @@ Maintained 100% by the community, with some additions and improvements.
   | `Discord\` | Server, Launcher | the Discord feed of the deaths: address check and masking, the sentence template, `discord.json` (`docs/discord-deaths.md`). **`discord.json` holds the host's webhook address, which is a password:** it is git-ignored, never in a release zip, in `server\defaults\`, in `recomplauncher.json` `saves` or in `dist`, and never sent to a player; keep it that way for `discord-status.json` too |
   | `Text\` | Server, Launcher | `Msg.cs`: the messages the shared code writes (`Msg.T`, `Msg.F`, `AiProblem.Of`), in English; the launcher sets `Msg.Translator` to `L.T`, so each one needs its entry in `pt-BR.json` and `_template.json` *(reviewed 22/12/2026)* |
   | `Classes\` | Server, Launcher, QuieterPlugin | `PreReleaseClasses.cs` (the unlock item `playerclass_<id>` of the pre-release planes), `PluginHello.cs` (how the plugin announces itself to the server) and `EngineTrails.cs` (the two engine plumes an AI state's `trail` can name and the unit-flag bits that carry them) *(reviewed 21/12/2026)* |
-  | `Network\` | Server, Launcher; GameFiles only `MapTestPorts.cs` | `NetworkFileDefaults.cs` (the default `network.json`: a new key goes there, with its comment), `NetworkFileKeys.cs` (writes the keys an older file lacks) and `MapTestPorts.cs` |
+  | `Network\` | Server, Launcher; GameFiles only `MapTestPorts.cs` | `NetworkFileDefaults.cs` (the default `network.json`: a new key goes there, with its comment), `NetworkFileKeys.cs` (writes the keys an older file lacks; `SocialFileKeys.cs`, `ProgressionFileKeys.cs` and `QuestFileKeys.cs` do the same for their files) and `MapTestPorts.cs` |
   | `Items\` | Server, Launcher | `UpgradeStack.cs`: how plane upgrades stack |
+  | `Stores\` | Server, Launcher | `SaleDraw.cs`: the daily draw of the Sales shelf, so the launcher's preview shows what the server picks |
   | `Units\` | Server, Launcher | `DefaultUnitAi.cs` (the default AI of Settings > Units), `UnitLeftoverCategories.cs`, `UnitGameData.cs` (the game's own rules for a unit) and, since 0.20.0, the crowd resistance: `UnitResistance.cs` (what `unit-origins.json` says, one ladder at a time), `UnitRoles.cs` and `UnitRoleLists.cs` (boss, miniboss, boss part, spawn, common, other) and `ResistanceFormula.cs` (the formula of the pilots near a unit) *(reviewed 22/12/2026)* |
   | `Bullets\` | Launcher, QuieterPlugin | `BulletArt.cs`: the columns of `units_config.txt` and the picture names that say how a shot is drawn |
   | `Game\` | Launcher, GameFiles | `BepInExConsole.cs`: keeps BepInEx's log window off |

@@ -207,6 +207,8 @@ public static partial class DungeonServer
         public double NextTick;
         public double StartedAt;
         public int ExitPortal;
+        // The chain carrier to the next dungeon was made, or its time passed without one (DungeonServer.Units.cs, CreateChainPortal).
+        public bool ChainPortalMade;
         // Server clock of the automatic exit to the Nexus, 0 when none is scheduled (a carrier out of a unit leaves then).
         public double AutoExitAt;
         // Carriers out of a unit (DungeonServer.UnitCarriers.cs): short id -> the dungeon type they lead to.
@@ -472,6 +474,21 @@ public static partial class DungeonServer
             // Empty: the instance is discarded (the next entry starts the dungeon from scratch).
             log("DUNGEON", "[dungeon] " + s.Entry.Label + " is empty and was reset: " + s.Rooms.Count(r => r.Cleared) + "/" + s.Rooms.Count +
                 " room(s) cleared, " + s.Kills + " enemy(ies) killed" + (s.Finished ? ", dungeon completed" : ""));
+        }
+    }
+
+    // The tier of the dungeon this player is in: the "tier" of the map's values, else the game's own table of the dungeon (Texts/dungeons).
+    // 0 when the connection has no run. The squads' power levels follow it (Social\Squads.Power.cs).
+    public static int TierOf(NetConnection? connection)
+    {
+        if (connection == null) return 0;
+        lock (Game.Lock)
+        {
+            if (!sessions.TryGetValue(connection.RemoteUniqueIdentifier, out Session? s)) return 0;
+            float tier = 0f;
+            if (s.Data?.File.Values != null) s.Data.File.Values.TryGetValue("tier", out tier);
+            if (tier <= 0f && ConfigBinary.Loaded) tier = ConfigBinary.Get(SteambirdsShared.CarrierDropRules.DungeonTextsFile)[s.Entry.Type]["tier"].AsInt(0);
+            return (int)Math.Round(Math.Max(0f, tier));
         }
     }
 

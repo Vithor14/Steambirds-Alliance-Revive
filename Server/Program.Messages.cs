@@ -232,7 +232,7 @@ public static partial class Program
                 PlayerRelay.Joined(server, connection, relayRoom, name, Accounts.AccountId, procId, Accounts.Pilot().Level);
             // The open world and each dungeon instance are one squad (Social\Squads.cs): the radar only draws the players of the squad.
             if (relayRoom != null && (role == RoleWorld || role == RoleDungeon))
-                Squads.Joined(server, connection, relayRoom, Accounts.AccountId, name, Log);
+                Squads.Joined(server, connection, relayRoom, Accounts.AccountId, name, role == RoleWorld, Log);
             // Social: online for the friend list and the flock roster, and the default flock goes to the client.
             SocialHandler.PlayerIdentified(server, connection, role, RoleName(role));
             PilotProgression.PlayerIdentified(server, connection, RoleName(role), Clock.Elapsed.TotalSeconds);

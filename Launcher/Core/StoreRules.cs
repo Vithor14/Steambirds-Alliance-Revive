@@ -54,17 +54,61 @@ public sealed class CurrencyPackageRule
     public string PayCurrency { get; set; } = "";
     public int PayAmount { get; set; }
     public int MaxPerAccount { get; set; }
+
+    // The game's own five gold packages, free (the same list as the server's default).
+    public static List<CurrencyPackageRule> Defaults() => new List<CurrencyPackageRule>
+    {
+        new CurrencyPackageRule { Id = "package_gold_1", Amount = 4800 },
+        new CurrencyPackageRule { Id = "package_gold_2", Amount = 10000 },
+        new CurrencyPackageRule { Id = "package_gold_3", Amount = 15500 },
+        new CurrencyPackageRule { Id = "package_gold_4", Amount = 21000, Label = "Most Popular" },
+        new CurrencyPackageRule { Id = "package_gold_5", Amount = 54000, Label = "Best Value" }
+    };
+}
+
+// One planned sale (stores.json "sales", salesMode "set"; Server\Stores\StoreSales.cs): a product on the Sales shelf between two moments.
+public sealed class StoreSaleRule
+{
+    // The format of From and Until: the host's local time, like "opensAt" of dungeons.json.
+    public const string TimeFormat = "yyyy-MM-dd HH:mm";
+
+    public string Product { get; set; } = "";
+    // Empty From = it is on already; empty Until = it never ends.
+    public string From { get; set; } = "";
+    public string Until { get; set; } = "";
+    // Percent off on top of the store's own discount; null = the shared one (SalesDiscountPercent).
+    public int? DiscountPercent { get; set; }
+
+    public static DateTime? ParseTime(string text) =>
+        DateTime.TryParseExact(text?.Trim() ?? "", TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime value) ? value
+        : DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTime loose) && !string.IsNullOrWhiteSpace(text) ? loose : null;
+
+    public DateTime? FromTime => ParseTime(From);
+    public DateTime? UntilTime => ParseTime(Until);
 }
 
 public sealed class StoreRules
 {
     public const string FileName = "stores.json";
 
+    // The General Store's Sales shelf: "off" (only what the section's include list holds), "random" (a new pick every day, from the date) or
+    // "set" (the Sales list). A file with no "salesMode" is "off" (before 0.20.0); the default file of a new install says "random".
+    public const string SalesOff = "off";
+    public const string SalesRandom = "random";
+    public const string SalesSet = "set";
+    public string SalesMode { get; set; } = SalesOff;
+    // Percent off for a product on sale, taken off ON TOP of the store's own discount.
+    public int SalesDiscountPercent { get; set; } = 20;
+    // Products of the daily pick (1 to 4, the size of the shelf).
+    public int SalesRandomCount { get; set; } = 4;
+    public List<StoreSaleRule> Sales { get; } = new List<StoreSaleRule>();
+
     public bool PurchasesEnabled { get; set; } = true;
 
-    // false (default) = the "Buy currency" window of the game opens empty. The packages are a reconstruction (docs\stores.md).
-    public bool CurrencyPackagesEnabled { get; set; }
-    public List<CurrencyPackageRule> CurrencyPackages { get; } = new List<CurrencyPackageRule>();
+    // true (default) = the "Buy currency" window of the game lists the packages and gives the currency for nothing; false = it opens
+    // empty. The packages are a reconstruction (docs\stores.md). A file with no "currencyPackages" has the game's five gold packages.
+    public bool CurrencyPackagesEnabled { get; set; } = true;
+    public List<CurrencyPackageRule> CurrencyPackages { get; } = CurrencyPackageRule.Defaults();
 
     // "currency" (the account pays with its gold and iron) or "free" (everything costs 0).
     public string PriceMode { get; set; } = "currency";
@@ -155,7 +199,23 @@ public sealed class StoreRules
                     rules.ShowPreRelease = ReadBool(value, false);
                     break;
                 case "currencypackagesenabled":
-                    rules.CurrencyPackagesEnabled = ReadBool(value, false);
+                    rules.CurrencyPackagesEnabled = ReadBool(value, true);
+                    break;
+                case "salesmode":
+                    if (value.ValueKind == JsonValueKind.String)
+                    {
+                        string mode = (value.GetString() ?? SalesOff).Trim().ToLowerInvariant();
+                        rules.SalesMode = mode == SalesRandom || mode == SalesSet ? mode : SalesOff;
+                    }
+                    break;
+                case "salesdiscountpercent":
+                    rules.SalesDiscountPercent = Math.Clamp(ReadInt(value, 20), 0, 100);
+                    break;
+                case "salesrandomcount":
+                    rules.SalesRandomCount = Math.Clamp(ReadInt(value, 4), 1, 4);
+                    break;
+                case "sales":
+                    if (value.ValueKind == JsonValueKind.Array) ReadSales(rules, value);
                     break;
                 case "currencypackages":
                     if (value.ValueKind == JsonValueKind.Array) ReadPackages(rules, value);
@@ -171,8 +231,32 @@ public sealed class StoreRules
         return rules;
     }
 
+    private static void ReadSales(StoreRules rules, JsonElement element)
+    {
+        rules.Sales.Clear();
+        foreach (JsonElement item in element.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object) continue;
+            var sale = new StoreSaleRule();
+            foreach (JsonProperty field in item.EnumerateObject())
+            {
+                switch (field.Name.ToLowerInvariant())
+                {
+                    case "product": if (field.Value.ValueKind == JsonValueKind.String) sale.Product = (field.Value.GetString() ?? "").Trim(); break;
+                    case "from": if (field.Value.ValueKind == JsonValueKind.String) sale.From = (field.Value.GetString() ?? "").Trim(); break;
+                    case "until": if (field.Value.ValueKind == JsonValueKind.String) sale.Until = (field.Value.GetString() ?? "").Trim(); break;
+                    case "discountpercent":
+                        sale.DiscountPercent = field.Value.ValueKind == JsonValueKind.Null ? null : Math.Clamp(ReadInt(field.Value, 0), 0, 100);
+                        break;
+                }
+            }
+            if (sale.Product.Length > 0) rules.Sales.Add(sale);
+        }
+    }
+
     private static void ReadPackages(StoreRules rules, JsonElement element)
     {
+        rules.CurrencyPackages.Clear();
         foreach (JsonElement item in element.EnumerateArray())
         {
             if (item.ValueKind != JsonValueKind.Object) continue;
@@ -289,10 +373,29 @@ public sealed class StoreRules
             ["discountPercent"] = DiscountPercent.ToString(CultureInfo.InvariantCulture),
             ["showPreRelease"] = JsoncFile.FormatBool(ShowPreRelease),
             ["currencyPackagesEnabled"] = JsoncFile.FormatBool(CurrencyPackagesEnabled),
+            ["salesMode"] = JsoncFile.FormatString(SalesMode),
+            ["salesDiscountPercent"] = SalesDiscountPercent.ToString(CultureInfo.InvariantCulture),
+            ["salesRandomCount"] = SalesRandomCount.ToString(CultureInfo.InvariantCulture),
+            ["sales"] = SalesRaw(newline),
             ["currencyPackages"] = PackagesRaw(newline),
             ["stores"] = StoresRaw(newline),
             ["products"] = ProductsRaw(newline)
         };
+    }
+
+    private string SalesRaw(string newline)
+    {
+        if (Sales.Count == 0) return "[]";
+        var lines = new List<string>();
+        foreach (StoreSaleRule sale in Sales)
+        {
+            var fields = new List<string> { "\"product\": " + JsoncFile.FormatString(sale.Product) };
+            if (sale.From.Length > 0) fields.Add("\"from\": " + JsoncFile.FormatString(sale.From));
+            if (sale.Until.Length > 0) fields.Add("\"until\": " + JsoncFile.FormatString(sale.Until));
+            if (sale.DiscountPercent.HasValue) fields.Add("\"discountPercent\": " + sale.DiscountPercent.Value.ToString(CultureInfo.InvariantCulture));
+            lines.Add("    { " + string.Join(", ", fields) + " }");
+        }
+        return "[" + newline + string.Join("," + newline, lines) + newline + "  ]";
     }
 
     private string PackagesRaw(string newline)

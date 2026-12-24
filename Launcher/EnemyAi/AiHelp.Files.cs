@@ -55,6 +55,7 @@ internal static partial class AiHelp
             "- Simulator: the commands of the simulator toolbar.",
             "- View: the left panel and the panel at the bottom, the two pages, the list or the graph, Problems, Log and Routes, and whether the fields a choice does not read are hidden.",
             "## Shortcuts",
+            "- Ctrl+Z and Ctrl+Y (Edit menu): undo and redo the changes of the open file, one step at a time (changes that come one right after the other are one step). Ctrl+Shift+Z is redo too.",
             "- Ctrl+S: save the file in the editor.",
             "- Ctrl+Shift+S: save all.",
             "- Ctrl+N: new AI.",
@@ -72,7 +73,6 @@ internal static partial class AiHelp
             "- The simulator has no walls, rooms or other enemies. In the game the server also keeps enemies inside their room and apart from each other.",
             "- Shots leave from the gun mounts as in the game: with the scatter of the guns that shake their aim (the same every run), the speed and the life that change from one bullet of a shot to the next, the turn of each bullet and the piercing ones. The simulator has no homing bullets and no guaranteed hits.",
             "- The built-in flights are approximated in the simulator (the server runs the real ones).",
-            "- Not done yet: per-state changes of the unit's health or damage.",
-            "- There is no undo in this editor: use Revert to go back to the saved file."),
+            "- Undo and Redo go through the changes made since the file was shown (a file read from the disk again starts anew). Revert still throws every change away at once."),
     };
 }

@@ -136,12 +136,20 @@ public static partial class Program
                         PortalCounts.PublishWorld(server.ConnectionsCount);
                     }
 
+                    // Squads of the open world and of the dungeon runs: who flies with whom, the leader and the power levels (Social\Squads.cs).
+                    if (role == RoleWorld || role == RoleDungeon)
+                        Squads.Update(server, Clock.Elapsed.TotalSeconds, Log);
+
                     if (role == RoleCombatSim)
                         CombatSimServer.Update(server, Clock.Elapsed.TotalSeconds, Log);
 
                     // Carrier missions: the players of the Nexus are told when the list of missions changes (MissionUpdates).
                     if (role == RoleNexus)
+                    {
                         MissionUpdates.Update(server, Clock.Elapsed.TotalSeconds, Log);
+                        // The quest arrow of the city: the carrier of the dungeon the tracked mission needs (Quests\NexusQuestPointer.cs).
+                        NexusQuestPointer.Update(server, Clock.Elapsed.TotalSeconds, Log);
+                    }
 
                     // The players on the portals this server made (ClientReceivePortalUpdate), when a number changed.
                     PortalCounts.Update(server, Clock.Elapsed.TotalSeconds);

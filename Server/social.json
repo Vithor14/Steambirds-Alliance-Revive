@@ -75,5 +75,48 @@
 
   // The plane is born close to that friend (instead of at the spawn point) and this many units away from the friend.
   "spawnNearTarget": true,
-  "arrivalDistance": 14
+  "arrivalDistance": 14,
+
+  // Squads: the group a pilot flies with in the open world and in the dungeons (outside the Rebel City the radar and the minimap only draw
+  // the pilots of your squad). The messages are the game's; who is grouped, who leads and the power levels are rebuilt (the original
+  // server's code is not in the client). Reloaded while the server runs.
+  // squadMode: "full" = squads with power levels; "grouping" = squads without power levels (who flies with whom, the leader and the
+  // radar only); "off" = no squads at all (nobody sees the other pilots on the radar outside the Rebel City).
+  "squadMode": "full",
+
+  // How pilots are grouped. "original" = the game's rule: pilots within squadAroundDistance units of each other fly together (a chain:
+  // A near B and B near C make one squad), the pilots of one flock fly together wherever they are (squadFlocksStayTogether), and everybody
+  // in one dungeon run is one squad. "room" = everybody in the same open world or the same dungeon run is one squad, however far apart.
+  "squadGrouping": "original",
+  "squadAroundDistance": -1,
+  "squadFlocksStayTogether": true,
+
+  // How often the squads are looked at again, in seconds (-1 = the game's 5).
+  "squadCheckSeconds": -1,
+
+  // The squad's leader: the pilot whose plane has the most XP (squadLeaderByXp true) or the one who has been in the squad the longest. A
+  // leader is picked again when the squad changed, at most every squadLeaderPickSeconds (-1 = the game's 60); one who leaves is replaced at
+  // once.
+  "squadLeaderByXp": true,
+  "squadLeaderPickSeconds": -1,
+
+  // Power levels (the game's own, ClientSquadSetPowerLevel): the damage and the armor of the weaker pilots of a squad are lifted towards
+  // the strongest pilot near them, and the damage of the stronger ones is lowered, so planes of different levels can fly together. A pilot's
+  // power (0 to 100) comes from the game's "squad" config: the tier of the main gun (the armor for the armor), the level of the plane and its
+  // upgrades. Only while squadMode is "full". squadPowerDamage and squadPowerArmor turn each half off.
+  // squadPowerCapByTier: a pilot is never lifted above the power a plane of the tier of the place has: the tier of the dungeon, or of the
+  // biome in the open world, plus squadPowerBuffTierBump tiers (-1 = the game's 2).
+  // squadPowerNerfByTier: a pilot above that power is weakened (damage only: the game has no armor nerf) by how far above it they are; the
+  // power of the place is the tier plus squadPowerNerfTierBump (-1 = the game's 0). The nerf needs Steambirds Quieter 1.45.0 or newer on
+  // the player's PC (the game's client has it off); with an older plugin the stronger pilot is simply not lowered.
+  // squadPowerMaxDistance: the strongest pilot has to be within this many units (-1 = the game's 1000, which the client checks too).
+  // squadPowerSolo false: a pilot with no squadmate near gets none of it (true: the nerf also applies when flying alone).
+  "squadPowerDamage": true,
+  "squadPowerArmor": true,
+  "squadPowerCapByTier": true,
+  "squadPowerNerfByTier": true,
+  "squadPowerBuffTierBump": 0,
+  "squadPowerNerfTierBump": 0,
+  "squadPowerMaxDistance": -1,
+  "squadPowerSolo": false
 }

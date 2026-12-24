@@ -164,7 +164,8 @@ public static class MissionTransport
         return list;
     }
 
-    // The schedule: turned-on dungeons with a mission that open later ("opensAt" in the future), the soonest first. The client lists
+    // The schedule: turned-on dungeons with a mission that open later ("opensAt" in the future, or the next window of a repeating
+    // schedule), the soonest first. The client lists
     // them under the missions ("upcoming") with the time they start; at most lookAheadTotalMaxVisible of the game's config.
     public static List<MissionRef> Upcoming()
     {
@@ -173,8 +174,7 @@ public static class MissionTransport
         DateTime now = DateTime.Now;
         foreach (DungeonCatalog.Entry d in DungeonCatalog.All())
         {
-            if (!d.Enabled || string.IsNullOrWhiteSpace(d.OpensAt)) continue;
-            if (!DateTime.TryParse(d.OpensAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out DateTime opens) || opens <= now) continue;
+            if (!d.Enabled || d.NextOpening(now) is not DateTime opens) continue;
             if (!ids.TryGetValue(d.Type, out string? configId)) continue;
             list.Add(new MissionRef { Type = d.Type, ConfigId = configId, Low = Hash(d.Type), StartUtc = opens.ToUniversalTime() });
         }

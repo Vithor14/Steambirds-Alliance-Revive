@@ -140,12 +140,12 @@ Example on Saturday 28/11/2026: the Pub offered "Special Mission: The Vaults" (f
    0.13.0: "Active quest, mission quests, conversations and squads" below).
 7. Later: the open-world missions (`DQ_*`, `type: mission` with a `World` server role) and Boss Arena as a mission.
    ~~The answer of `ServerRequestQuestGoalSourceInfo` (`12007`)~~ is done (0.20.0, "Goal source info" and "What each quest field means"
-   below); the squads' power levels (`13505`) are not (`docs/social.md`).
+   below); the squads' power levels (`13505`) are done too (0.20.0, `docs/social.md`).
 
 ## Active quest, mission quests, conversations and squads
 
 Code in `Server\Quests\` (`ActiveQuests.cs`, `MissionQuests.cs`, `QuestDialogues.cs`, `Conversations.cs`, `BatchSpeech.cs`),
-`Server\Dungeons\` (`MissionTransport.cs`, `MissionUpdates.cs`, `DungeonServer.Guidance.cs`) and `Server\Social\Squads.cs`.
+`Server\Dungeons\` (`MissionTransport.cs`, `MissionUpdates.cs`, `DungeonServer.Guidance.cs`) and `Server\Social\Squads*.cs`.
 Compiled and the data checked against the game's `configBinary`; not played yet.
 
 - **Active quest** (`54190` / `54091`). The player's choice is saved per account (`account.json`, `quests.activeQuestId`: `null` = never
@@ -168,16 +168,23 @@ Compiled and the data checked against the game's `configBinary`; not played yet.
   `fallbackGuidanceTargets`: Meowza's goal is her wreck `meowzaDEATH`, the pointer goes to `meowza`), with the world's timing
   (`questGuidanceInterval` 8 s, `questGuidanceHysteresis` 15, a dead target replaced at once). Only where the game's goal says
   `guidanceEnabled` (true by default). In the game's `missions` data the pointer is on for Meowza (both throne rooms), The Three Brothers, The Sneezy and The Thief, and off for the other dungeons of the list (Bomb Factory, Ice, Fire, the arenas, the snake, the temple, the eye, the space dungeon, the grind, the obstacle course): those get no pointer. The goal unit of Meowza's second room and of The Three Brothers is a wreck (`meowza2DEATH`) and a reward box (`3brothers_reward`) that may only exist at the end of the run, and the pointer only shows while such a unit is in the room, so it may stay dark there until the server has one (not checked in the game). `dungeons.json` `questPointer: false` turns it off.
+- **Quest pointer in the Rebel City** (`Quests\NexusQuestPointer.cs`, 0.20.0). While the quest a player tracks has a goal that is not done and
+  names a dungeon ("dungeon.id", or the `portal_<terrain>` entry of its `fallbackGuidanceTargets`: `portal_DungeonRescue` is The Dig,
+  `portal_DungeonThief` is The Vaults, and the bounties done in one dungeon), the arrow of the game points at that dungeon's carrier in the city,
+  when the city has it for that player (`inNexus`, open, `entryMode` with carriers). It goes by `ClientChooseGuidanceTarget` `54088` naming the
+  carrier's unit, is cleared when the mission is done, dropped or changed, and is sent again every 20 s because the client forgets it when the
+  player changes the tracked quest. The original server's rule for when to point is not known: this is a reconstruction. `dungeons.json`
+  `nexusQuestPointer` (default `true`) turns it off. Only the Nexus does it; the open world and the dungeons keep their own pointers. *(reviewed 23/12/2026)*
 - **Carrier missions** (`MissionTransport`, `MissionUpdates`). The list gained the schedule: the `Upcoming` half holds the turned-on
-  dungeons with a future `opensAt` (at most `lookAheadTotalMaxVisible` 5, soonest first). Every `missionListUpdatePeriod` (10 s) the
+  dungeons with a future `opensAt` or the next window of their repeating schedule (at most `lookAheadTotalMaxVisible` 5, soonest first). Every `missionListUpdatePeriod` (10 s) the
   Nexus compares what the list holds with what it held and sends `ClientMissionsChanged` (`12002`) to its players when it differs
   (a dungeon opens, the host turns one on or off, `entryMode` changes), which makes an open mission window ask again. When a dungeon is
   completed every player gets `ClientMissionsPickFollowUpMission` (`12003`, "press the missions key": the client's opt-in banner for
   `pickFollowUpTimeout` 600 s); while it is up the dungeon server answers the list and the join like the Nexus, so the next mission can
   be picked before the exit carrier takes the player back. Nothing is sent when `entryMode` is `portals`.
   The game's `missions` data has no times (the original server scheduled the missions). A fan guide says that after the
-  "Together" update (12/03/2020) the Meowza fight was offered on the carrier once an hour; that is not rebuilt: `opensAt` is a
-  single date, with no window that repeats (`docs/original-game-history.md`).
+  "Together" update (12/03/2020) the Meowza fight was offered on the carrier once an hour: a dungeon entry may repeat its window
+  (`repeatEveryMinutes`, `openForMinutes`, off by default; `docs/dungeon-server.md`, *A repeating schedule*; `docs/original-game-history.md`) *(reviewed 23/12/2026)*.
 - **Conversations** (`27100`-`27103`, `Conversations.cs`). `ServerRequestConversation` (the client wanted one it may not start by
   itself) is answered with `ClientStartConversation` when the id is one of the game's 62; `/conversation ID` (admin command) starts any
   of them; `ServerReportConversationStart/End` are logged (`[CONVERSATION]`). 58 of the 62 are `clientTriggerable` and start from the
@@ -187,20 +194,21 @@ Compiled and the data checked against the game's `configBinary`; not played yet.
   the client's; the delays are rebuilt (each line starts `dialogueDefaultDelay` -2.5 s before the end of the line before it, with the
   lifetime the client gives the text). A dungeon map's `barks` entry written `"keyA|keyB|keyC"` is said as one batch (`DungeonServer.Bark`);
   a key the texts do not have is left out. `docs/map-format.md`.
-- **Squads** (`13500`-`13504`, `Squads.cs`). The open world and each dungeon instance (the rooms of `PlayerRelay`, not the Nexus or the
-  tutorial) are one squad: the first player in leads, the next ones are added (`ClientSquadJoined` to the newcomer,
+- **Squads** (`13500`-`13505`, `Squads*.cs`; rebuilt in 0.20.0: who is grouped, who leads and the power levels are the host's choice, `docs/social.md`,
+  *Squads*). The first version, kept as the `room` grouping, made the open world and each dungeon instance (the rooms of `PlayerRelay`, not the Nexus or the
+  tutorial) one squad: the first player in leads, the next ones are added (`ClientSquadJoined` to the newcomer,
   `ClientSquadUpdated ADD_MEMBER` to the others), and when the leader goes the next in line takes over (`SET_LEADER`). The game's config (`squad`, `showNonSquadPlayersInRadar` false, in its `configBinary`) makes the client draw only the players of its squad on the radar and the minimap outside the Nexus. The squad is what puts the other players of a room on the radar and gives `/tp` its "squad leader" (since Steambirds Quieter 1.31.0 the plugin no longer lifts the squad rule itself: it only lifts the distance cutoff and the cap, `PlayerRadarAnyDistance`; not seen in the game). `ServerSquadRequestToLeave` leaves the squad (`ClientSquadLeft`), `ServerSquadRequestToJoin`
-  joins it again. The original grouped by distance (30 units), flock and mission; that is not rebuilt. `ClientSquadSetPowerLevel` (`13505`:
-  damage and armor factors that even out planes of different levels) is not sent: the client keeps factor 1.
+  joins it again. The original grouped by distance (30 units), flock and mission (the `original` grouping rebuilds it) and sent `ClientSquadSetPowerLevel`
+  (`13505`: damage and armor factors that even out planes of different levels; sent since 0.20.0 in the `full` mode).
   A fan guide (`docs/original-game-history.md`) says the leader was the player with the most XP (the data only says the server
-  picked one when the group changed, `pickLeaderWhenGroupChanges`), that low-level players were buffed near high-level ones (the
+  picked one when the group changed, `pickLeaderWhenGroupChanges`; the project leads with the most XP), that low-level players were buffed near high-level ones (the
   `13505` power curves) and that a player outside the leader's radius got a zoomed camera. The client does that zoom and a warning
   by itself (`SquadLostWarning`, `SquadRadius`, `GameClient`): a member farther from the leader than the terrain's
   `squadClientZoomInDistance` (else `clientDefaultZoomInDistance` 30) sees the "lost squad" warning and the camera zooms in by
   `clientZoomInMod` 0.99, down to 0.98 over 50 more units; every member sees a pulsing circle around the leader, scaled to that
-  distance. The boss fight terrains (the arenas, both Meowza rooms, The Three Brothers, The Urchin's Sea) set 1000. Since a whole
-  room is one squad here, a player more than 30 units from the leader in the open world or in another dungeon probably gets that
-  warning (not checked in the game).
+  distance. The boss fight terrains (the arenas, both Meowza rooms, The Three Brothers, The Urchin's Sea) set 1000. With the
+  `room` grouping a whole room is one squad, so a player more than 30 units from the leader in the open world or in another dungeon probably gets that
+  warning; the `original` grouping keeps a squad within chains of 30 units, so it hardly does (not checked in the game).
 
 ## Goal source info (`12007`)
 

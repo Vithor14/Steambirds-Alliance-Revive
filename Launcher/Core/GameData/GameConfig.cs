@@ -318,6 +318,7 @@ public sealed partial class GameConfig
         PilotScore.Sort((a, b) => a.PilotLevel.CompareTo(b.PilotLevel));
 
         ReadStore(files);
+        ReadCrafting(files);
         ReadEngineParticles(files);
         ReadUnitData(files);
     }

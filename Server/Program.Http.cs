@@ -286,7 +286,9 @@ public static partial class Program
             ["accountsPerPlayer"] = true,
             ["deathClips"] = DeathClips.Accepting,
             // Nexus combat (Network\NexusCombat.cs): the Quieter plugin reads it to let its game shoot and use skills in the Nexus.
-            ["nexusCombat"] = network.NexusCombat
+            ["nexusCombat"] = network.NexusCombat,
+            // The squads' nerf of the stronger pilots (Social\SquadRules.cs): the plugin turns the client's shouldNerfByTier on when it is true.
+            ["squadNerf"] = SquadRules.NerfWanted
         };
     }
 

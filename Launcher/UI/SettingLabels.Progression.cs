@@ -15,7 +15,16 @@ internal static partial class SettingLabels
         labels["capXpPerKill"] = new SettingInfo("Limit the XP per kill (original rule)",
             "Original rule: one kill gives at most half of the current level; at the top level, at most xpLimitForMaxLevel.");
         labels["permadeath"] = new SettingInfo("Permadeath",
-            "On = original: a destroyed plane leaves the account (the pilot keeps the XP the plane already gave in real time). Off = the plane goes back to the hangar and keeps counting for the pilot.");
+            "On: a destroyed plane leaves the account for good, with the items it had (the pilot keeps the XP the plane already gave in real time). Off: the plane goes back to the hangar and keeps counting for the pilot; this is the rule of the last build of the game and the default of a new install. What a crash then costs the plane is the settings below, shown only while permadeath is off.");
+        labels["deathItemWear"] = new SettingInfo("Items wear when a plane crashes",
+            "Each crash takes one wear level off the items on the plane (the loadout in use and the alternative one), up to four levels; a supercharged item loses its extra stats first. The Workshop repairs worn items. The rule of the last build of the game.");
+        labels["deathWearCargo"] = new SettingInfo("Cargo items wear too",
+            "The items in the cargo wear with each crash like the equipped ones. The game's own rule leaves the cargo alone. Shown only while the items wear.");
+        labels["deathUpgradeReduction"] = new SettingInfo("Share of the upgrades lost in a crash",
+            "The share of the upgrades a plane has accumulated (damage, armor...) that a crash takes away: 0 = none, 0.5 = half (the game's own number in its last build), 1 = all.");
+        labels["deathUpgradeRounding"] = new SettingInfo("How the lost upgrades are rounded",
+            "When the share is not a whole number of upgrades: down = the plane keeps the extra one (a plane with one upgrade keeps it at half), nearest = the usual rounding, up = the plane loses it. Shown only while upgrades are lost.",
+            new[] { "down", "nearest", "up" });
         labels["deathPilotXpBonus"] = new SettingInfo("Extra pilot XP when a plane goes down",
             "Pilot XP comes in real time: part of the value of each hangar plane (90% in this game version, 65% in older ones). The rest only came from retiring the plane, and this client has no button for it. How much of that rest the pilot gets when the plane goes down: 0 = original, 1 = all of it.");
         labels["skillLoadoutSlots"] = new SettingInfo("Skill loadouts per pilot",
@@ -37,7 +46,7 @@ internal static partial class SettingLabels
         labels["careerRewards"] = new SettingInfo("Career rewards",
             "Career rewards (Pilot School timeline). Example: { \"id\": \"career_reward_rank5\", \"pilotLevel\": 5, \"rewards\": [ { \"type\": \"PilotXp\", \"amount\": 10 } ] }. Types delivered today: PilotXp, PlaneXp and Unlock (id = unlock item).");
         labels["events"] = new SettingInfo("Scheduled events",
-            "The game's own calendar (weekday double XP and the bounty weeks), read in UTC: whether the start and the end are announced, what a running event gives and where. /events lists what runs and what comes next.");
+            "The game's own calendar (weekday double XP and the bounty weeks), read in UTC: whether the start and the end are announced, what a running event gives and where. Each bonus gives its XP and, in the same places, a superior salvage: lootTierBonus (tiers added to the loot of the place), materialChanceMultiplier (how much likelier its catalysts are) and materialExtraAmount (units added to each catalyst stack); 0 turns each one off. /events lists what runs and what comes next.");
     }
 
     private static void AddItems(Dictionary<string, SettingInfo> labels)
@@ -69,7 +78,7 @@ internal static partial class SettingLabels
         labels["deathSalvageRandomEquipment"] = new SettingInfo("Equipped items saved when the plane goes down",
             "Equipped items that go to the storage when the plane goes down (DeathLootConfig.salvageRandomEquipment). The \"death\" config is empty in this game version, so the original here is 0.");
         labels["degradeSalvagedItems"] = new SettingInfo("Saved items lose condition",
-            "Items saved when the plane goes down lose condition (wear), and supercharged ones lose the bonus.");
+            "Items saved when the plane goes down lose condition (wear), and supercharged ones lose the bonus. Shown only while a plane that goes down is lost (progression.json permadeath) and some of its items are saved.");
         labels["mulchOnTrash"] = new SettingInfo("Recycle items thrown in the trash",
             "Recycling an item in the inventory always destroys it. On: it also pays the recycling currency (the game's \"mulching\" config). Off: the item is destroyed for nothing.");
         labels["reforgeEnabled"] = new SettingInfo("Reforge and supercharge in the Workshop", "The game's \"reforging\" config.");

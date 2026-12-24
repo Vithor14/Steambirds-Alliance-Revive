@@ -56,6 +56,40 @@ internal static partial class SettingLabels
             "Go to the server where a friend or flockmate is: Rebel City, the open world or a run of a dungeon (how far over the limit is set in the world, dungeon and Nexus settings). The tutorial and the dungeons of the tutorial missions are private.");
         labels["spawnNearTarget"] = new SettingInfo("Be born next to the friend you joined", "After Join Server the plane is born close to that friend instead of at the spawn point.");
         labels["arrivalDistance"] = new SettingInfo("Distance from the friend (units)", "How far from the friend the plane is born.");
+
+        // Squads (Server\Social\Squads*.cs)
+        labels["squadMode"] = new SettingInfo("Squads",
+            "full = squads with power levels. grouping = squads without power levels: who flies with whom and who leads, so the radar shows your squad. off = no squads: outside the Rebel City nobody shows on the radar.",
+            new[] { "full", "grouping", "off" });
+        labels["squadGrouping"] = new SettingInfo("Who is grouped",
+            "original = the game's own rule: pilots within the distance below fly together (a chain: A near B and B near C make one squad), the pilots of a flock fly together wherever they are, and a dungeon run is one squad. room = everybody in the same open world or the same dungeon run is one squad, however far apart (the rule before 0.20.0, kept by a file that has no squad settings).",
+            new[] { "original", "room" });
+        labels["squadAroundDistance"] = new SettingInfo("Distance that groups pilots",
+            "Units between two pilots for them to fly together (original grouping, open world). -1 = the game's 30.", ValueNote: "the game's value");
+        labels["squadFlocksStayTogether"] = new SettingInfo("Flocks fly together",
+            "The pilots of one flock are one squad wherever they are in the open world (original grouping). The game never splits a flock.");
+        labels["squadCheckSeconds"] = new SettingInfo("Seconds between two looks at the squads",
+            "How often the pilots are grouped again. -1 = the game's 5.", ValueNote: "the game's value");
+        labels["squadLeaderByXp"] = new SettingInfo("The leader has the most XP",
+            "On: the leader of a squad is the pilot whose plane has the most XP. Off: the one who has been in the squad the longest.");
+        labels["squadLeaderPickSeconds"] = new SettingInfo("Seconds before a leader is picked again",
+            "After the squad changed, its leader is picked again at most this often; a leader who leaves is replaced at once. -1 = the game's 60.", ValueNote: "the game's value");
+        labels["squadPowerDamage"] = new SettingInfo("Power levels: damage",
+            "The damage of the weaker pilots of a squad is lifted towards the strongest pilot near them, and the damage of the stronger ones is lowered (the two switches below).");
+        labels["squadPowerArmor"] = new SettingInfo("Power levels: armor",
+            "The armor of the weaker pilots of a squad is lifted towards the strongest pilot near them. The game has no armor nerf.");
+        labels["squadPowerCapByTier"] = new SettingInfo("Limit the lift to the tier of the place",
+            "A weaker pilot is never lifted above the power a plane of the tier of the place has: the tier of the dungeon, or of the biome in the open world.");
+        labels["squadPowerNerfByTier"] = new SettingInfo("Lower the stronger pilots to the tier of the place",
+            "A pilot above the power a plane of the tier of the place has loses damage by how far above they are. Needs Steambirds Quieter 1.45.0 or newer on the player's PC: the game's client has this half switched off.");
+        labels["squadPowerBuffTierBump"] = new SettingInfo("Tiers added to the lift limit",
+            "Tiers added to the tier of the place for the limit of the lift: 0 = the tier itself, 2 = the game's own number. -1 = the game's value.", ValueNote: "the game's value");
+        labels["squadPowerNerfTierBump"] = new SettingInfo("Tiers added to the lowering limit",
+            "Tiers added to the tier of the place for the power above which a pilot is lowered: 0 = the tier itself (the game's own number). -1 = the game's value.", ValueNote: "the game's value");
+        labels["squadPowerMaxDistance"] = new SettingInfo("Distance of the strongest pilot",
+            "The strongest pilot of the squad has to be within this many units for the power levels to apply (the game's client checks the same number). -1 = the game's 1000.", ValueNote: "the game's value");
+        labels["squadPowerSolo"] = new SettingInfo("Power levels for a pilot flying alone",
+            "Off: a pilot with no squadmate near gets no lift and no lowering. On: the lowering also applies when flying alone, so a stronger pilot is held to the tier of the place alone too.");
     }
 
     private static void AddQuests(Dictionary<string, SettingInfo> labels)

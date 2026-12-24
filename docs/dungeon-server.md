@@ -7,7 +7,7 @@ How the dungeons run: the UDP server of ServerRole Dungeon, its host settings, t
 ## Architecture
 
 - Dungeon UDP server: port **1113** (`dungeonPort` of `network.json`), ServerRole **Dungeon (2)**, RegisteredHost id 3. Nexus 1111 (role 0), tutorial 1112 (role 3), open world 1114 (role 1, id 4).
-- `Dungeons\DungeonCatalog.cs`: reads `dungeons.json` (reread when it changes). Per dungeon: `type` (client terrain), `map` (file), `name`, `enabled`, `inNexus`, `healthMultiplier`, `opensAt`, `note`, `maxPlayers` and `joinWindowSeconds` (optional, replace the global ones), `modifiers` (optional; missing = off for DungeonFinalBoss, DungeonFinalBoss2, Dungeon3Brothers and DungeonOrbitroid, on for the rest). Globals: `nexusPortals` (where the carriers stand in the Nexus), `maxPlayers`, `joinWindowSeconds`, `dungeonsOpen`, `portalOpenSeconds`, `portalDuplicateRadius`, `portalDuplicateSeconds` (*Entering and joining a dungeon*, below), `autoExitSeconds`, `entryMode`, `lockBossRooms`, `fireRateScale`, `maxBulletsPerSecond`, `modifiers`. Without the file only Iron Lair and Bomb Factory apply. The file that ships lists every dungeon and turns on Iron Lair, Bomb Factory, The Dig, The Urchin's Sea and the two dungeons of the tutorial missions (Forward Base, Catipede Nest).
+- `Dungeons\DungeonCatalog.cs`: reads `dungeons.json` (reread when it changes). Per dungeon: `type` (client terrain), `map` (file), `name`, `enabled`, `inNexus`, `healthMultiplier`, `opensAt`, `repeatEveryMinutes` and `openForMinutes` (an optional repeating window, *A repeating schedule*, below), `note`, `maxPlayers` and `joinWindowSeconds` (optional, replace the global ones), `modifiers` (optional; missing = off for DungeonFinalBoss, DungeonFinalBoss2, Dungeon3Brothers and DungeonOrbitroid, on for the rest). Globals: `nexusPortals` (where the carriers stand in the Nexus), `chainPortals`, `nexusQuestPointer`, `maxPlayers`, `joinWindowSeconds`, `dungeonsOpen`, `portalOpenSeconds`, `portalDuplicateRadius`, `portalDuplicateSeconds` (*Entering and joining a dungeon*, below), `autoExitSeconds`, `entryMode`, `lockBossRooms`, `fireRateScale`, `maxBulletsPerSecond`, `modifiers`. Without the file only Iron Lair and Bomb Factory apply. The file that ships lists every dungeon and turns on Iron Lair, Bomb Factory, The Dig, The Urchin's Sea and the two dungeons of the tutorial missions (Forward Base, Catipede Nest).
 - `Dungeons\DungeonMapData.cs`: reads the dungeon sections of the map (cache by file date and health multiplier). The types go to `Enemies` with the prefix `<map>/` (the `summon` of an AI state is looked up first with the prefix of the summoner's map). Conditions: `cleared:<room>`, `death:<type>`, `quest:<id>` (always true for now), joined with `+`.
 - `Dungeons\DungeonServer*.cs` (`.cs`, `.Commands`, `.Helpers`, `.Session`, `.Tick`, `.Units`): one **instance per dungeon type**, with several players (`Session.Members`); 0.1 s tick under the game lock. A player who enters a dungeon of the same type that is already running (not finished) joins the same instance (see `docs/multiplayer-and-accounts.md`).
 - `Dungeons\DungeonServer.Script.cs` + `Scripting\`: if the map has a `script` section, the dungeon server runs the script together with rooms and bosses (`docs/map-script.md`).
@@ -87,7 +87,7 @@ An entry of `dungeons.json` with `"procedural": true`, `"proceduralFolder": "<fo
 
 ## Host settings (`Server\dungeons.json`)
 
-Also in the launcher: Server > Maps and dungeons. Per dungeon: `type`, `map`, `name`, `enabled`, `inNexus`, `healthMultiplier`, `opensAt`, `note`, `maxPlayers`, `joinWindowSeconds`, `friendJoinExtra`, `aiTargetPriority`, `freezeDistance`, `modifiers`. Global:
+Also in the launcher: Server > Maps and dungeons. Per dungeon: `type`, `map`, `name`, `enabled`, `inNexus`, `healthMultiplier`, `opensAt`, `repeatEveryMinutes`, `openForMinutes`, `note`, `maxPlayers`, `joinWindowSeconds`, `friendJoinExtra`, `aiTargetPriority`, `freezeDistance`, `modifiers`. Global:
 
 | Key | Default | What it does |
 |---|---|---|
@@ -103,12 +103,27 @@ Also in the launcher: Server > Maps and dungeons. Per dungeon: `type`, `map`, `n
 | `autoExitSeconds` | 180 | Seconds before the automatic return after the exit carrier appears |
 | `entryMode` | `both` | How players enter dungeons: `both` (carriers outside the city and the Mission Transport), `portals`, `missionTransport` |
 | `questPointer` | `true` | The quest arrow points at the mission's target in a dungeon (`docs/quests.md`). Only the dungeons whose mission quest has a pointer in the game's data get one |
+| `nexusQuestPointer` | `true` | In the Rebel City the arrow points at the carrier of the dungeon the tracked mission needs (`docs/quests.md`); `false` = no arrow in the city *(reviewed 23/12/2026)* |
+| `chainPortals` | `true` | A map that names a `nextDungeon` opens a carrier to it when the condition is met (*The chain carrier*, below); `false` = only the exit carrier to the Nexus *(reviewed 23/12/2026)* |
 | `lockBossRooms` | `true` | `true`: the doors of a boss room close behind the player until the room is clear (the original behaviour); they open again when nobody alive is left inside *(reviewed 21/12/2026)* |
 | `fireRateScale` | `1` | Multiplies every fire rate of dungeon enemies |
 | `maxBulletsPerSecond` | `10` | Most bullets per second one dungeon unit may put out; its active guns slow down together until it fits (`0` = no limit). Only for maps without the variable `maxBulletsPerSecond` (the maps of the release have it: `docs/map-format.md`) |
 | `enemyView`, `enemyViewMarginTiles` | `room`, 0.5 | *What a player's game knows about the enemies*, below |
 | `fogOfWar`, `fogOfWarTiles` | on, 5 | *The floor and the minimap*, below |
 | `modifiers` | on | *Dungeon modifiers*, above |
+
+**The chain carrier (`nextDungeon`, 0.20.0).** A map may name `nextDungeon` {`map`, `point`, `when`} (Map editor > Next dungeon; Meowza's Throne names The Three Brothers, which names the
+Inner Sanctum). When `when` is met (the same conditions as `exit.when`; empty = when the exit opens) `DungeonServer.CreateChainPortal` puts a carrier at `point` (default: the exit point), and
+entering it counts this dungeon as finished and takes the player to a new run of the next map with no key, as the carrier a unit makes does (`DungeonServer.UnitCarriers.cs`). A carrier on
+the same spot as the exit one moves a tile and a half aside so both can be entered. It is made once per run and not at all when `chainPortals` is off, when no dungeon of `dungeons.json` plays
+that map, when that dungeon is turned off or closed (`opensAt`, the schedule), or when the map has no such point; the server log says which (`chain carrier of ...`). The `key_*` keys still
+lead to each dungeon. *(reviewed 23/12/2026)*
+
+**A repeating schedule (0.20.0).** An entry of `dungeons` may set `repeatEveryMinutes` and `openForMinutes` (both above 0, the second shorter than the first; off by default, so no dungeon has
+one): it is open for `openForMinutes` out of every `repeatEveryMinutes`, counted from `opensAt` (with none, from midnight of 1 January 2000, so 60 and 10 open it for the first 10 minutes of
+every hour, the way the original offered the Meowza fight after March 2020, `docs/original-game-history.md`). Only the entrance follows it: a run that is going on does not close. A
+closed dungeon has no carrier in the Nexus and is refused by the Mission Transport, a key and Join Server (the key's answer says when it opens again); the mission list shows the next
+opening as an upcoming mission (`DungeonCatalog.Entry.NextOpening`, `MissionTransport.Upcoming`). Server > Maps and dungeons has the two columns. *(reviewed 23/12/2026)*
 
 **Units alive at once.** There is no host setting. A dungeon takes everything its map places (walls of gates and towers under turrets, and
 the pieces of the formations of the placed units, included) plus 200 for missiles and summons (`DungeonServer.DungeonUnitCap`), so no map,

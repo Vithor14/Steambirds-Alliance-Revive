@@ -2,7 +2,7 @@
 
 **Status: not released.** English notes for GitHub: `release-notes-0.20.0.md`.
 
-Base: 0.19.0 (21/12/2026). Client **201219.1413**. Steambirds Quieter **1.44.0**.
+Base: 0.19.0 (21/12/2026). Client **201219.1413**. Steambirds Quieter **1.45.0**.
 
 This version brings in what the game has and the project did not use yet: the data of every unit, the status effects, the vocabulary of the
 original AI scripts, the events of the client's maps and the rules of the game's own config. It comes from an audit of the decompiled
@@ -249,6 +249,16 @@ played in the game yet: each part was checked with headless harnesses, round tri
   when its map is missing.
 - **Client-only:** the idle kicks and the safety after a teleport are read by the client from its own config; they are documented in
   `docs/dungeon-server.md` and not changed.
+- **A chain carrier to the next dungeon** (`nextDungeon`, `dungeons.json` `chainPortals`, on): Meowza's Throne leads to The Three Brothers and
+  that one to the Inner Sanctum. When the map's condition is met (the exit opening by default) a carrier stands beside the exit one; entering it
+  counts the dungeon as finished and starts a new run of the next map with no key. The Map editor's *Next dungeon* section is no longer grey: next
+  map, carrier point and condition. Nothing is made when no dungeon of the file plays that map, or it is off or closed.
+- **A repeating schedule for a dungeon** (`repeatEveryMinutes`, `openForMinutes`, off for every dungeon): it is open for some minutes out of every
+  so many, counted from `opensAt` (60 and 10 open it for the first 10 minutes of each hour, the way the original offered the Meowza fight after
+  March 2020). Only the entrance follows it, a closed dungeon has no carrier, and the mission list shows its next opening as an upcoming mission.
+  Server > Maps and dungeons has two columns for it.
+- **The quest arrow in Rebel City** (`dungeons.json` `nexusQuestPointer`, on): while the mission you track needs a dungeon (The Dig, The Vaults, a
+  bounty done in one dungeon), the game's arrow points at that dungeon's carrier in the city. A reconstruction: the original's rule is unknown.
 
 ## Quests, flocks, trade and chat
 
@@ -258,16 +268,53 @@ played in the game yet: each part was checked with headless harnesses, round tri
   that the bonus counts for each mate, and the cap, are the project's. The other reading of the same numbers is off: `mateKillXpShare` (a
   percent of the plane XP a mate was given for a kill, within `mateKillXpRadius`). The Sergeant tells a pilot arriving in Rebel City that
   their flock is inactive (`12004`) by `zombieFlockMode`: `off` (the default), `onePilot` (one active pilot at most) or `game` (the game's own
-  number, three at most).- **Open-world trade tokens** (a reconstruction of the names in the client's trade config, `tradeTokens*`): a trade request costs a token,
+  number, three at most).
+- **Open-world trade tokens** (a reconstruction of the names in the client's trade config, `tradeTokens*`): a trade request costs a token,
   a pilot starts with 2 and gets one more every 60 s. The Nexus, the dungeons and the sale stalls are not limited.
 - **Chat speed limit** (`chatRateLimit`, on): the original's `quick_chat` rule (2 lines at once, then one a second). The server refills it
   `chatRateFactor` times as fast as the client does (2 by default, so only a flood is dropped; 1.1 is the game's own server), and a player
   whose lines are dropped is told so, at most every 15 s (`chatRateWarn`).
-- **Currency packages** (a reconstruction, off by default): the host's list in `stores.json` fills the game's "Buy currency" window
-  (`54297`, `54298`, `54254`); the "$" is only a label.
-- **Not done:** squad power levels (`13505`): the original rule is not in the client.
+- **Currency packages** (a reconstruction, on by default and free): the host's list in `stores.json` fills the game's "Buy currency" window
+  (`54297`, `54298`, `54254`); the "$" is only a label and the pick gives the currency at once.
 - **Launcher:** a new *Server > Quests* page, *Currency packages* in Server > Store, new keys in `social.json` and `quests.json` (older
   files get them, with their comments).
+
+## The death rule, event salvage, squads and the stores
+
+- **The death rule of the last build is an option** (`progression.json`, Server > Progression). With `permadeath` off a plane that crashes stays in
+  the hangar; its equipped items (the loadout in use and the alternative one) lose one wear level (`deathItemWear`, the cargo too with
+  `deathWearCargo`) and half of its accumulated upgrades are lost (`deathUpgradeReduction` 0.5; `deathUpgradeRounding` `down` lets a plane with one
+  upgrade keep it, or `nearest`, `up`). XP, level and rank never change. Every part is the host's choice, the default of a new install is the last
+  build's rule (`permadeath` off), and a `progression.json` from before 0.20.0 keeps `permadeath` as it was and gets the new keys with the old rule
+  (no wear, no loss). The launcher hides the wear and upgrade options while `permadeath` is on, because every item goes with a plane that is lost.
+  The data does not say which items wore, which upgrades were lost or how a half was rounded: the choices above are the project's
+  (`docs/progression.md`, *The death rule*).
+- **Superior salvage on the weekday events** (`progression.json` > `events` > `bonuses`). Where the day's double XP applies, the loot is one tier
+  higher (`lootTierBonus`, the draw still tops out at tier 10) and the catalysts of that place (the zone's or the dungeon's own) are twice as
+  likely (`materialChanceMultiplier`) and give one more unit (`materialExtraAmount`); 0 (1 for the multiplier) turns each part off. A bonus that has
+  none of these keys gets the weekday numbers, so a host who updates has what the texts of the events promise. The numbers are the project's.
+  The game's news list needs nothing: the client shows only news from the last 7 days and the newest one is from 2019.
+- **Squads are rebuilt** (`Server\Social\Squads*.cs`, `social.json`, Server > Social > Settings). `squadMode` is `full` (power levels), `grouping`
+  (squads with no power levels: the radar shows your squad) or `off`; `squadGrouping` is `original` (the game's own rule: pilots within 30 units
+  fly together and the link chains, a flock stays together, a dungeon run is one squad) or `room` (everybody of the room, the old rule). The leader
+  is the pilot with the most XP. The power of a pilot (0 to 100) comes from the game's curve over the tier of the main gun (the armor item for the
+  armor), the level of the plane and its upgrades; `ClientSquadSetPowerLevel` `13505` is sent, so the weaker pilots of a squad are lifted towards the
+  strongest one near them, never above what a plane of the tier of the dungeon (or of the biome) has, and the stronger ones are lowered to that
+  tier. Each half is a setting (damage, armor, the cap, the lowering, the extra tiers, the distance, a pilot flying alone). The lowering needs
+  **plugin 1.45.0** (the game's client has it switched off). A new install has `full` with the `original` grouping; a `social.json` made before
+  0.20.0 keeps `grouping` with `room`. The other leader timers of the game and the squad teleports are not rebuilt.
+- **Sales on the General Store** (`stores.json`, Server > Store > Sales): the Sales shelf is off, drawn at random every day or set by the host. The
+  random draw (the default of a new install) shows up to four products at the sale discount (20% on top of the store's own discount), picked from
+  the host's local date, so every player sees the same ones and a new day brings new ones; the pool is what the store sells on its other
+  shelves, without the slots and the bundles. In *set by me* the host picks products and the dates when each is on sale, with its own percent if
+  wanted. A `stores.json` from before 0.20.0 reads as off. What the original server sold there is unknown, so this is a reconstruction.
+- **Store:** a section's `min_pilot_level` (the keys at rank 20) is now enforced by the server, not only hidden by the client; the "Buy currency"
+  window is **on by default** (the pilot picks a package and gets the currency, nothing real is charged); the docs no longer list the iron for
+  pilot XP and the saved dye paint as missing (both were done).
+- **Left open on purpose:** the quest set pieces (`SP_5XHMT_*`), the thief ambush, the special mechanics (Horus key and altar, Bast altars,
+  Venom conveyors, nurse rails, heat vents), the open-world hunt missions in the mission list and the limits of the procedural dungeon editor each
+  need a map or an AI to be designed first. They stay in `CHECKLIST.md`. Moving an account from inside the game, damage between players in the
+  Nexus and a Nexus on another machine were dropped from the project.
 
 ## Editors and launcher
 
@@ -279,7 +326,8 @@ played in the game yet: each part was checked with headless harnesses, round tri
 - **Choices with words:** the settings that hold one word (chat commands, dungeon difficulty, boss minion loot, store price mode, open-world
   layout, edge mode, island timer action, zombie flock) show a readable text for each choice in a drop-down; the file keeps the same word.
 - **The AI graph** shows the new world conditions in words instead of ids.
-- **Language:** about 930 new texts in Portuguese (`Launcher\lang\pt-BR.json`) and 52 setting descriptions.
+- **Language:** about 930 new texts in Portuguese (`Launcher\lang\pt-BR.json`) and 52 setting descriptions, and later in the version about 180 more texts
+  and 22 descriptions for the death rule, the squads, the Sales tab and the Crafting page.
 - **The checks speak Portuguese too:** the messages the shared code writes (the problem list of the Enemy AI tab, the checks of formations, units
   and the like) go through the launcher's translation (`Shared\Text\Msg.cs`, which `Lang.Load` points at `L.T`), with 464 more texts in
   `pt-BR.json`. The files and the server keep English; a problem keeps its English text for the code that locates it (`AiProblem.Text`) and
@@ -303,11 +351,33 @@ played in the game yet: each part was checked with headless harnesses, round tri
 - **Narrow forms stack:** a form can put its labels above its boxes and wrap the note beside a box under it (`JsonForm`, `stacked`), which
   the *More settings* of the Enemy types list use in the left column; a form may also list a text one line per row (`LineList`, the wreck's
   sequence). The Save row of the Enemy types list stays in view while the form scrolls.
+- **A Crafting page** (Server > Crafting, `crafting.json`): the Workshop's 398 recipes in a table with their costs (the game's, read only) and what
+  each one makes; a tick turns a recipe on or off and *Change what it makes...* sets its output (an item, an ingredient or a currency). Saving
+  keeps the comments of the file and moves a removed rule's comments to the next recipe.
+- **The Store page, reorganized:** a new *Sales* tab (the three modes, the percent, a seven-day preview of the random draw, the grid of planned
+  sales, a dates window with quick choices) and a product picker made of cards with category pills, a search box and keyboard control, used by
+  the Sales tab and by the shelves' include and exclude lists. *Prices and products* has one compact bar to set a discount, a stock or a limit
+  (or to reset it, sell all or stop selling all) for the products shown. The card pictures are drawn by the launcher from the game's data (the
+  game's item icons are prefab art the plugin does not export), and the product names of plane classes, variants and emotes are built from the
+  game's texts. New themed control: `DateTimeBox` (the native date picker stayed white in the dark theme).
+- **Settings that hide when they are moot** (`SettingsPage.HideWhen`): Progression shows the wear and upgrade options only while `permadeath`
+  is off, and Social shows the squad settings that the mode and the grouping use. The two new dungeon switches and the schedule columns are in
+  Server > Maps and dungeons; the columns are as wide as their heading in the language of the launcher.
+- **Undo and Redo in the Enemy AI tab** (Ctrl+Z, Ctrl+Y, the Edit menu): each open file has its own history, a burst of changes is one step,
+  and a file that goes back to what the disk holds is clean again. It follows a behavior file changed from a state, and an AI made from the
+  edits of a generic one starts with the generic file as its first undo step. *Revert* still throws every change away.
 - **Plugin 1.44.0:** draws the look of an AI state (size, opacity, tint; `QuieterPlugin\EntityLook.cs`). The server's plugin gate for the
   experimental planes stays at 1.43.0, so a 1.43.x client still joins.
+- **Plugin 1.45.0:** switches on the game's own lowering of the stronger pilots of a squad (`squad.shouldNerfByTier`, off in the client) when the
+  server says so (`QuieterPlugin\SquadNerf.cs`, `GET /revive/info` `squadNerf`), so the host's *Lower the stronger pilots* setting works. The
+  server's gate stays at 1.43.0: an older client only misses the lowering.
 
 ## Code
 
+- **New server files:** `Server\Social\Squads.Grouping.cs`, `Squads.Power.cs`, `SquadRules.cs`, `SquadPower.cs` and `SquadPowerCurve.cs`;
+  `Server\Items\InventoryHandler.Crash.cs` (the death rule); `Server\Stores\StoreSales.cs` and `Shared\Stores\SaleDraw.cs` (the daily draw, shared
+  with the launcher's preview); `Server\Quests\NexusQuestPointer.cs`; `Shared\Network\ProgressionFileKeys.cs` (the new progression keys for an
+  older file). In the launcher, `UI\Store\` and `UI\Crafting\` hold the new pages and `EnemyAi\AiHistory.cs` the undo history.
 - **The biggest source files were split by topic** into `partial` files (`AiRuntime`, `AiModels`, `AiLibrary`, `AiSim`, `AiSimUnit`, `AiFields`,
   `AiHelp`, `AiSimView`, `MapEditorTab`, `SettingLabels`, `Enemies`, `Enemies.Ai`, `Enemies.Brains`, `Maps`, `WorldServer.Sites`,
   `WorldSettings`, `PilotProgression` and `JsonForm`, whose commits went to `JsonForm.Commits.cs`); the code only moved. The two rule panels and the two rule classes share their number helpers.

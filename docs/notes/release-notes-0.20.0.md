@@ -2,7 +2,7 @@
 
 **Status: not released.** English notes for GitHub. Full log: `docs/notes/update-notes-0.20.0.md`.
 
-On top of 0.19.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.44.0**: PLAY installs it.
+On top of 0.19.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.45.0**: PLAY installs it.
 
 ## Play
 
@@ -12,6 +12,11 @@ On top of 0.19.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.44.0**: 
 - **Portals:** live player counts on the Rebel City and world portals; a dungeon run takes no more pilots than its limit; the carrier of an item stays 30 seconds.
 - **Bosses:** every boss, miniboss and boss part takes less damage the more pilots fly near it (the game's own ladder), and a host can change it unit by unit in Settings > Units. The Meowza fights go for the pilot with the best equipment, as the old Meowza did.
 - **Mines:** the blast of the engineer's and the raptor's mines slows the enemies it reaches, more at a higher mine level.
+- **Squads:** the radar shows your squad, and pilots within reach of each other fly together as the game's own rule says; in a squad the weaker pilots are lifted towards the strongest one near them, no higher than what a plane of the dungeon's or biome's tier has, and the stronger ones are lowered to that tier (the lowering needs the updated plugin). A host can turn it to grouping only or off.
+- **Dungeons:** after the boss of Meowza's Throne or The Three Brothers a carrier opens to the next dungeon of the chain, a host can make a dungeon open only for some minutes of every hour, and in Rebel City the quest arrow points at the carrier of the dungeon your mission needs.
+- **Weekday events:** besides double XP, the day's place gives better loot (one tier up) and more of its own catalysts.
+- **Death:** a new server uses the rule of the game's last build: a plane that crashes stays in the hangar, its items wear one level and half of its upgrades are lost (a host can change every part).
+- **Store:** a daily Sales shelf (four random products at 20% off, a new set every day), a host can plan sales with dates instead, the keys need rank 20 on the server too, and "Buy currency" is on and free.
 - **Social:** each flockmate near you gives your plane up to 10% more XP (50% at most), trades in the open world cost a token, the chat has a speed limit that tells a spammer their lines are being dropped, and a friend can join you with Join Server even in a full open world, dungeon run or Rebel City.
 
 ## Editors
@@ -19,11 +24,13 @@ On top of 0.19.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.44.0**: 
 - **Enemy AI:** a long list of new things an AI can do, taken from the game's own scripts (damage taken per state, health changes, markers, variables, words between units that a map script can hear, which pilot to go for, random ways out, bullet speed and reach, the look of a state), and a strip with the game's rules for the unit you edit.
 - **Unit types:** the fields the server already read now have a place in the editors, in the map editor's Unit types page and in a *More settings* part of the Enemy types list: passes through walls, boss minion, aim lead, how close it comes and when it starts attacking, the status paint, the wreck of a death with its effects, and the game's own rules for the unit (regeneration, seen by the AI, never freezes, counts as a kill, immune to effects), each with the game's value beside it.
 - **Weapons:** the weapon list is now a card for each mount, with its color in the simulator, its element (Burn, Slow, Lightning...) and, when you open it, its strength, scatter, turn, piercing and the rest of what the game does with the bullets; buttons pick all, none, the inverse or one element, and a wide view gives the editor the whole window. The simulator scatters, turns and pierces its shots the same way.
-- **Map editor:** a *Hints* tab to add the game's own hints, bubbles, conversations and fireworks to a map, and a script action to start the auto-teleport.
+- **Map editor:** a *Hints* tab to add the game's own hints, bubbles, conversations and fireworks to a map, a script action to start the auto-teleport, and a *Next dungeon* section that the server now follows.
+- **Undo and Redo** in the Enemy AI tab (Ctrl+Z, Ctrl+Y).
 
 ## Launcher and server
 
-- **New settings pages:** Server > Quests, *Home leash*, *Freeze*, *Difficulty*, *Hints and events* in Open world, *Difficulty*, *Joining* and *Freeze at* in Maps and dungeons, and *Currency packages* in Store (off by default).
+- **A Crafting page** (turn Workshop recipes on or off and choose what each one makes) and a **Sales tab** in Store, with a new product picker and one compact bar to change many products at once.
+- **New settings pages:** Server > Quests, *Home leash*, *Freeze*, *Difficulty*, *Hints and events* in Open world, *Difficulty*, *Joining* and *Freeze at* in Maps and dungeons, and *Currency packages* in Store (on by default, free).
 - **Settings > Units:** a *Role* column (boss, miniboss, boss part, spawn, common) and a *Crowd resistance* column, so a host can give any unit the game's ladder, none, or a formula of their own, without touching a dungeon or the world.
 - **Portuguese** texts for everything new.
 - **A lighter server tick** in a busy open world: about 40% faster and about fifty times less memory allocated per tick.

@@ -15,7 +15,7 @@ Code in `Server\Social\`, host settings in `Server\social.json`, flocks in `Serv
 | `/w`, `/f` | send `ServerWhisperChat` `11731` / `ServerGuildChat` `11733` | forward `ClientWhisperChat` `11730` / `ClientGuildChat` `11734` (flock chat also goes back to the sender) |
 | Teleport on the same server (radar key, friend list "Teleport", `/tp NAME`) | does it all by itself with the planes it sees, then sends `ServerNotifyCompleteTeleport` `12006` | only logs it. `PlayerRelay` shows every plane of the room (Nexus, world), so every player is a target |
 | "Join Server" (friend list, flock roster, `/tp FRIEND` on another server) | sends `ServerSendMeToPlayerServer` `43983` and remembers the target | same server: `ClientTeleportToCoordinatesAfterTime` next to the player; another server (Nexus ↔ world ↔ the run of a dungeon): `ClientSwitchToServer(WithPlane)`; refusal: `ClientSendMeToPlayerServerFailed` `46627` |
-| Squad (radar, `/tp` with no name) | `ClientSquadJoined` / `Left` / `Updated` (`13502`-`13504`) decide whose planes the radar and the minimap draw outside the Nexus, and who "the squad leader" is | `Server\Social\Squads.cs` (06/12, 0.13.0): the open world and each dungeon instance are one squad, the first player in leads and the next in line takes over. `ServerSquadRequestToLeave` / `ToJoin` (`13500`/`13501`) are answered. The power level message (`13505`) is not sent. `docs/quests.md` |
+| Squad (radar, `/tp` with no name) | `ClientSquadJoined` / `Left` / `Updated` (`13502`-`13504`) decide whose planes the radar and the minimap draw outside the Nexus, and who "the squad leader" is | `Server\Social\Squads*.cs`, `SquadRules.cs`, `SquadPower*.cs` (06/12, 0.13.0; rebuilt in 0.20.0): who is grouped, who leads and the power levels, as the host chooses in `social.json` (*Squads*, below). `ServerSquadRequestToLeave` / `ToJoin` (`13500`/`13501`) are answered. `docs/quests.md` |
 | Arriving next to the friend | puts the target in `ServerRequestSpawnPlayerPlane` `4940` | `SocialHandler.ArrivalPlace`: the plane is born `arrivalDistance` units from the friend (free land in the world) |
 
 ## Rules
@@ -60,12 +60,30 @@ allows. All are in `social.json` (Server > Social), with the game's value as the
   `tradeOverworldGainTokenTime` (60) appear only in the client's `TradeConfig`. In the open world a trade request costs a token; a pilot starts
   with 2 (also the most they can hold) and gets one more every 60 s; without one the request is refused with the seconds to wait. The Nexus,
   dungeons and sale stalls are not limited. A reconstruction of what the names say. *(reviewed 21/12/2026)*
-- **Not done: squad power levels** (`ClientSquadSetPowerLevel` 13505). The client applies the curves of `squad` (`damagePowerCurve*`,
-  `armorPowerCurve*`) to the factors the server sends, but the server's half (which number a player's gear gives, who is the "top player")
-  is not in the client, and the squads here are whole rooms, not the original groups of players within 30 units, so evening out a room of
-  planes of any level would change combat more than the original did. The client keeps factor 1. The other `squad` keys
-  (`pickLeaderWhenGroupChanges`, `durationLeaderWithoutOthersToDemote`, `teleportOnJoinDistanceThreshold`, ...) belong to the proximity
-  groups and are not rebuilt either. *(reviewed 21/12/2026)*
+- **Squads (0.20.0; `Server\Social\Squads*.cs`, `SquadRules.cs`, `social.json`).** The client keeps the squad's id, leader and members, draws only the
+  planes of its squad on the radar and the minimap outside the Nexus (`showNonSquadPlayersInRadar` is false) and applies the power levels the server
+  sends. The original server's rules are in no client, so they are rebuilt from the numbers of the `squad` config. `squadMode` is the host's choice:
+  `full` (squads with power levels), `grouping` (squads without power levels: who flies with whom and who leads, so the radar shows the squad) or
+  `off` (no squads: outside the Rebel City nobody is on the radar). The Nexus and the tutorial have no squads. `squadGrouping` says who is grouped:
+  `original` is the game's rule (in the open world the pilots within `squadAroundDistance` units, 30 in the game, are one squad and the link chains, A near B
+  and B near C; the pilots of one flock are one squad wherever they are, `squadFlocksStayTogether`; everybody of a dungeon run is one squad) and `room` is
+  everybody of the open world or of the run, however far apart (the rule before 0.20.0). The squads are looked at again every `squadCheckSeconds` (5), keep
+  their ids while the pilots move about, and a pilot who left the squad stays out until they ask to join. The leader is the pilot whose plane has the most XP
+  (`squadLeaderByXp`; off = the one who has been in the longest), picked again at most every `squadLeaderPickSeconds` (60) after the squad changed.
+  The other leader timers of the config (`tmpLeaderBlacklistSize`, `durationLeaderWithoutOthersToDemote`, `timeBetweenDemotes`) and the squad teleports
+  are not rebuilt. *(reviewed 23/12/2026)*
+- **Squad power levels (`full`).** `ClientSquadSetPowerLevel` `13505` carries, for the damage and for the armor, the squad's (min, max, quest) and the
+  pilot's own power, from 0 to 100. A pilot's power is the game's curve (`damagePowerCurve*`, `armorPowerCurve*`, read as the client reads them) over the
+  tier of the main gun (the armor item for the armor), the level of the plane and the upgrades it carries; the game's text only names those three
+  things, so which item counts is this project's choice. The client lifts a pilot who is below the strongest one near them (within
+  `squadPowerMaxDistance`, the game's 1000 units) towards that pilot, and lowers a stronger one. With `squadPowerCapByTier` the lift never goes above the
+  power a plane of the tier of the place has (the tier of the dungeon, or of the biome in the open world, plus `squadPowerBuffTierBump`, the game's 2); with
+  `squadPowerNerfByTier` a pilot above that power (plus `squadPowerNerfTierBump`, 0) loses damage by how far above they are. The game's client has this
+  half switched off (`shouldNerfByTier`): plugin 1.45.0 turns it on when the server says so (`squadNerf` of `GET /revive/info`), so the lowering needs the
+  plugin on the player's PC. `squadPowerDamage` and `squadPowerArmor` turn each half off (the game has no armor nerf). A pilot with no squadmate near gets
+  nothing lifted and nothing lowered, unless `squadPowerSolo` is on (a stronger pilot is then held to the tier of the place alone too). A new install has
+  `full` with the `original` grouping and the tier cap and lowering on; a `social.json` made before 0.20.0 keeps `grouping` with the `room` grouping (the
+  old rule) until the host changes it. *(reviewed 23/12/2026)*
 - **Read only by the client:** `conversationEndSafety`, `quick_chat` (`text_key`, `duration`, `landmarkRange`...), `showGuildInNamesOnPlane`,
   `showRankInChatAsIcon`, `guilds.*ChatColor`, `guilds.healthUiLocaKeys`, the squad zoom keys. They need nothing from the server. The flock
   tutorial keys (`tutorialConversationOnNoGuild`, `minRankToShowTutorial`) are empty or only declared. *(reviewed 21/12/2026)*
@@ -108,8 +126,7 @@ A test client (Lidgren, the client's own serializers copied from the decompiled 
 ## Not done
 
 - Launcher: Server tab > Social (`Launcher\UI\SocialPage.cs`; it was called Friends and flocks until 0.13.0) lists the flocks and their members (read only, from `flocks.json`) and edits `social.json`. Built, not opened yet. Flocks are managed by the players in the Flock Hall, not from the launcher.
-- Squads (`13500`–`13505`) and the Combat Sim flock message (`11736`) are still missing (see `CHECKLIST.md`, section 10). Spectate and follow are in `docs/admin-tools.md`.
-- Friends who are only in a dungeon appear as "online" but cannot be joined.
+- The Combat Sim flock message (`11736`) is still missing (see `CHECKLIST.md`, section 10). Spectate and follow are in `docs/admin-tools.md`.
 
 ## Founder token in the store
 

@@ -85,17 +85,29 @@ internal sealed class ServerTab : UserControl
         // ------------------------------------------------------------ game rules
         // The keys the New account defaults page owns are left out here; a key a newer server adds lands in the last part by itself.
         string[] progressionParts = { "planeXpMultiplier", "pilotXpMultiplier", "capXpPerKill", "permadeath", "deathPilotXpBonus",
-            "unlockAllClasses", "unlockClassesByLevel", "skillLoadoutSlots", "hangarSlots", "validateSkills", "killSkillTrigger",
+            "deathItemWear", "deathWearCargo", "deathUpgradeReduction", "deathUpgradeRounding", "unlockAllClasses", "unlockClassesByLevel", "skillLoadoutSlots", "hangarSlots", "validateSkills", "killSkillTrigger",
             "postFightDetails", "randomPortrait", "careerRewards", "events", "startingPilotLevel", "startingUnlocks" };
-        Func<Control> progressionPage = () => new SettingsPage(tip,
-            L.T("Pilot, planes and skills (progression.json). Can be changed with the server running: it reads the file again by itself."),
-            SettingsSection.Part(L.T("Experience"), "progression.json", new[] { "planeXpMultiplier", "pilotXpMultiplier", "capXpPerKill" }),
-            SettingsSection.Part(L.T("When a plane goes down"), "progression.json", new[] { "permadeath", "deathPilotXpBonus" }),
-            SettingsSection.Part(L.T("Classes, skills and hangar"), "progression.json",
-                new[] { "unlockAllClasses", "unlockClassesByLevel", "skillLoadoutSlots", "hangarSlots", "validateSkills", "killSkillTrigger" }),
-            SettingsSection.Part(L.T("After the fight and portraits"), "progression.json", new[] { "postFightDetails", "randomPortrait" }),
-            SettingsSection.Part(L.T("Rewards and events"), "progression.json", new[] { "careerRewards", "events" }),
-            SettingsSection.Rest(L.T("Other"), "progression.json", progressionParts));
+        Func<Control> progressionPage = () =>
+        {
+            // The keys an older progression.json lacks are written into it (with their comments), so they show up here.
+            SteambirdsShared.ProgressionFileKeys.Apply(LauncherPaths.ServerFile("progression.json"), null);
+            const string file = "progression.json";
+            return new SettingsPage(tip,
+                L.T("Pilot, planes and skills (progression.json). Can be changed with the server running: it reads the file again by itself."),
+                SettingsSection.Part(L.T("Experience"), file, new[] { "planeXpMultiplier", "pilotXpMultiplier", "capXpPerKill" }),
+                SettingsSection.Part(L.T("When a plane goes down"), file,
+                    new[] { "permadeath", "deathPilotXpBonus", "deathItemWear", "deathWearCargo", "deathUpgradeReduction", "deathUpgradeRounding" }),
+                SettingsSection.Part(L.T("Classes, skills and hangar"), file,
+                    new[] { "unlockAllClasses", "unlockClassesByLevel", "skillLoadoutSlots", "hangarSlots", "validateSkills", "killSkillTrigger" }),
+                SettingsSection.Part(L.T("After the fight and portraits"), file, new[] { "postFightDetails", "randomPortrait" }),
+                SettingsSection.Part(L.T("Rewards and events"), file, new[] { "careerRewards", "events" }),
+                SettingsSection.Rest(L.T("Other"), file, progressionParts))
+                // What a crash costs a plane that comes back to the hangar means nothing while a plane that goes down is lost for good.
+                .HideWhen("deathItemWear", v => v.Bool("permadeath", file, false))
+                .HideWhen("deathWearCargo", v => v.Bool("permadeath", file, false) || !v.Bool("deathItemWear", file, false))
+                .HideWhen("deathUpgradeReduction", v => v.Bool("permadeath", file, false))
+                .HideWhen("deathUpgradeRounding", v => v.Bool("permadeath", file, false) || v.Number("deathUpgradeReduction", file, 0) <= 0);
+        };
 
         // Loot and what a plane keeps when it falls. The starting money, ingredients and items belong to New account defaults and the
         // dungeon loot difficulty to Enemies and difficulty.
@@ -115,6 +127,10 @@ internal sealed class ServerTab : UserControl
             SettingsSection.Part(L.T("Workshop"), "items.json", new[] { "mulchOnTrash", "reforgeEnabled" }),
             SettingsSection.Rest(L.T("Other"), "items.json", itemParts));
             page.AddToolbarButton(L.T("Edit loot tables"), (_, _) => Ui.OpenFolder(FindForm(), LauncherPaths.ServerFile("loot_tables")));
+            // The items that are saved when a plane goes down lose condition only if a plane that goes down is lost (progression.json
+            // permadeath) and some of its items are saved: with all of them lost there is nothing to wear.
+            page.HideWhen("degradeSalvagedItems", v => !v.Bool("permadeath", "progression.json", true)
+                || v.Bool("keepEquippedOnDeath", "items.json", false) || v.Number("deathSalvageRandomEquipment", "items.json", 0) <= 0);
             return page;
         };
 
@@ -137,6 +153,7 @@ internal sealed class ServerTab : UserControl
         nav.AddGroup(L.T("Loot and economy"));
         nav.AddPage(L.T("Items and loot"), () => Pad(itemsPage()), Icons.Items);
         nav.AddPage(L.T("Store"), () => Pad(new StorePage(context)), Icons.Store);
+        nav.AddPage(L.T("Crafting"), () => Pad(new CraftingPage(context)), Icons.Crafting);
         nav.AddPage(L.T("Redeem codes"), () => Pad(new RedeemCodesPage(context)), Icons.Codes);
         nav.AddGroup(L.T("Players"));
         nav.AddPage(L.T("Accounts"), () => Pad(new AccountsPage(context)), Icons.Account);

@@ -58,6 +58,9 @@ internal sealed class SocialPage : UserControl
         string[] trading = { "tradeEnabled", "tradeTaxes", "tradeTokens", "tradeTokensAtStart", "tradeTokenSeconds", "stallsEnabled", "stallRadius", "stallAutoTrade" };
         string[] teleport = { "toPlayersInWorld", "joinPlayerServers", "spawnNearTarget", "arrivalDistance" };
         string[] chat = { "chatRateLimit", "chatRateFactor", "chatRateWarn" };
+        string[] squads = { "squadMode", "squadGrouping", "squadAroundDistance", "squadFlocksStayTogether", "squadCheckSeconds", "squadLeaderByXp", "squadLeaderPickSeconds" };
+        string[] squadPower = { "squadPowerDamage", "squadPowerArmor", "squadPowerCapByTier", "squadPowerNerfByTier", "squadPowerBuffTierBump",
+            "squadPowerNerfTierBump", "squadPowerMaxDistance", "squadPowerSolo" };
         // The keys an older social.json lacks are written into it (with their comments), so they show up here.
         SteambirdsShared.SocialFileKeys.Apply(LauncherPaths.ServerFile("social.json"), null);
         var settings = new SettingsPage(tip,
@@ -68,7 +71,28 @@ internal sealed class SocialPage : UserControl
             SettingsSection.Part(L.T("Trading and sale stalls"), "social.json", trading),
             SettingsSection.Part(L.T("Chat"), "social.json", chat),
             SettingsSection.Part(L.T("Teleport and Join Server"), "social.json", teleport),
-            SettingsSection.Rest(L.T("Other"), "social.json", friends.Concat(flocksPart).Concat(trading).Concat(chat).Concat(teleport)));
+            SettingsSection.Part(L.T("Squads"), "social.json", squads),
+            SettingsSection.Part(L.T("Squad power levels"), "social.json", squadPower),
+            SettingsSection.Rest(L.T("Other"), "social.json",
+                friends.Concat(flocksPart).Concat(trading).Concat(chat).Concat(teleport).Concat(squads).Concat(squadPower)));
+        // A squad setting that changes nothing under the others is not shown: no squads at all, the room grouping that has no distance
+        // and no flocks, the power levels while the mode is not "full", and the limits of a half that is switched off.
+        const string social = "social.json";
+        settings.HideWhen("squadGrouping", v => v.Text("squadMode", social, "grouping") == "off")
+            .HideWhen("squadAroundDistance", v => v.Text("squadMode", social, "grouping") == "off" || v.Text("squadGrouping", social, "room") != "original")
+            .HideWhen("squadFlocksStayTogether", v => v.Text("squadMode", social, "grouping") == "off" || v.Text("squadGrouping", social, "room") != "original")
+            .HideWhen("squadCheckSeconds", v => v.Text("squadMode", social, "grouping") == "off")
+            .HideWhen("squadLeaderByXp", v => v.Text("squadMode", social, "grouping") == "off")
+            .HideWhen("squadLeaderPickSeconds", v => v.Text("squadMode", social, "grouping") == "off")
+            .HideWhen("squadPowerDamage", v => v.Text("squadMode", social, "grouping") != "full")
+            .HideWhen("squadPowerArmor", v => v.Text("squadMode", social, "grouping") != "full")
+            .HideWhen("squadPowerCapByTier", v => v.Text("squadMode", social, "grouping") != "full")
+            .HideWhen("squadPowerNerfByTier", v => v.Text("squadMode", social, "grouping") != "full" || !v.Bool("squadPowerDamage", social, true))
+            .HideWhen("squadPowerBuffTierBump", v => v.Text("squadMode", social, "grouping") != "full" || !v.Bool("squadPowerCapByTier", social, true))
+            .HideWhen("squadPowerNerfTierBump", v => v.Text("squadMode", social, "grouping") != "full" || !v.Bool("squadPowerNerfByTier", social, true)
+                || !v.Bool("squadPowerDamage", social, true))
+            .HideWhen("squadPowerMaxDistance", v => v.Text("squadMode", social, "grouping") != "full")
+            .HideWhen("squadPowerSolo", v => v.Text("squadMode", social, "grouping") != "full");
 
         var tabs = new ThemedTabControl { Dock = DockStyle.Fill };
         tabs.TabPages.Add(TabOf(L.T("Flocks"), listPage));

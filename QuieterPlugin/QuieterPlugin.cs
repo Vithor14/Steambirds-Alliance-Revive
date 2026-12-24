@@ -9,7 +9,7 @@ using UnityEngine;
 [BepInPlugin("local.steambirds.quieter", "Steambirds Quieter", QuieterPlugin.Version)]
 public class QuieterPlugin : BaseUnityPlugin
 {
-    internal const string Version = "1.44.0";
+    internal const string Version = "1.45.0";
 
     private ConfigEntry<bool> hideDebug;
     private ConfigEntry<bool> playLocationMusic;
@@ -50,6 +50,8 @@ public class QuieterPlugin : BaseUnityPlugin
     //  - Kept as a short error log: a message the client could not read or refused (the game only sent those to its error tracker).
     //  - New: GifRecorder. The client's GIF recorder ships disabled on the Main Camera, and only the client can enable it (GifRecorder.cs).
     //    Every death is saved as a GIF with its details next to it, and a server on another PC that keeps death clips gets a copy (GifClips.cs).
+    // 1.45.0: the squads' nerf of the stronger pilots follows the host (SquadNerf.cs): the game's own switch squad.shouldNerfByTier is false
+    // in this client build, so the damage half of the power levels the server sends (Server\Social\Squads.Power.cs) never lowered anyone.
     // 1.44.0: an enemy shows the look its AI state asks for: size, opacity and tint (EntityLook.cs, UnitLookMath.cs). The game reads those
     // fields and drops them; the art's shaders are opaque, so a look puts the game's own see-through materials on the unit while it lasts.
     // 1.43.0: the game announces the plugin to the server when it joins (PluginAnnounce.cs): a server with the experimental
@@ -105,7 +107,7 @@ public class QuieterPlugin : BaseUnityPlugin
         passwordLoginWithoutSteam = Config.Bind("Fixes", "PasswordLoginWithoutSteam", true,
             "When Steam is not running, the game shows its username and password screen instead of a Steam ticket. Off: the game keeps trying Steam and cannot log in without it.");
         playerRadarAnyDistance = Config.Bind("Fixes", "PlayerRadarAnyDistance", true,
-            "Every other player of the room shows as a marker on the ring around your plane, at any distance and with no limit on how many. The server puts the players of a room in one squad, which is what makes the game mark them. Off: the game's own distance cutoff and cap, which hide almost everyone in the open world.");
+            "Every other player of your squad shows as a marker on the ring around your plane, at any distance and with no limit on how many. The server puts the players in squads (the host's choice: everybody of the room, or the game's own grouping by distance and flock), and the game only marks the pilots of your squad. Off: the game's own distance cutoff and cap, which hide almost everyone in the open world.");
         islandMission = Config.Bind("Fixes", "IslandMission", true,
             "Shows the open world's island mission (free the zone, kill the bosses guarding Meowza, take down Meowza), which this game build turns off in its config (completelyDisableIslandQuests). Off: the game's own setting, no mission.");
         abuseReportsToHost = Config.Bind("Fixes", "AbuseReportsToHost", true,
@@ -163,6 +165,8 @@ public class QuieterPlugin : BaseUnityPlugin
         StallHotkey.Apply(harmony, Logger, saleStallKey.Value);
         // No switch of its own: the host decides (GET /revive/info "nexusCombat"), and off it changes nothing.
         NexusCombat.Apply(harmony, Logger);
+        // Same for the squads' nerf (GET /revive/info "squadNerf"): a switch of the game's own config, set while the host says so.
+        SquadNerf.Configure(Logger);
         // An AI state's engine plume (darkSmoke). Off, the server's flag bit does nothing and the dash has no trail.
         DashTrail.Apply(harmony, Logger);
         EngineSparks.Apply(harmony, Logger);
@@ -221,6 +225,7 @@ public class QuieterPlugin : BaseUnityPlugin
         GifRecorder.Tick();
         GifClips.Tick();
         NexusCombat.Tick();
+        SquadNerf.Tick();
     }
 
     // The game's SteambirdsAudioMixer picks the track every frame and throws while the config or the terrain is missing. Returning

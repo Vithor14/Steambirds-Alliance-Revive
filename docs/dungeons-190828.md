@@ -64,4 +64,4 @@ Difficulty: health and damage follow the original 190828 tiers (healthTiers 1…
 
 ## What is still missing
 
-`nextDungeon` (Meowza -> Three Brothers -> Inner Sanctum) is not read (the `key_*` keys already lead to the dungeon, `Dungeons\DungeonKeys.cs`), and the special mechanics: Vaults key, altars, ambush, conveyors, rails, vents (The Dig drill is in, `docs/the-dig.md`), and the original AI from the 190426 states. The state of each is in `CHECKLIST.md`, section 8.
+The special mechanics that are still missing: Vaults key, altars, ambush, conveyors, rails, vents (The Dig drill is in, `docs/the-dig.md`), and the original AI from the 190426 states. The state of each is in `CHECKLIST.md`, section 8.

@@ -140,6 +140,7 @@ internal sealed partial class MapsPage : UserControl
         tip.SetToolTip(fogOfWar, L.T("The minimap draws the floor the game has been told about, and the same floor is what the player sees in the world. On: in every dungeon, procedural or not, a player is told the floor as the plane gets near it (and, in a procedural dungeon, as they reach the rooms on the way), so the minimap only shows where they have been and a few tiles ahead, which the screen shows anyway. Off: the whole floor at once."));
         modifiers = new ThemedCheckBox { Text = L.T("Dungeon modifiers"), OffText = L.T("Dungeon modifiers"), Switch = true };
         tip.SetToolTip(modifiers, L.T("On: each dungeon run rolls one modifier from the game (one change that helps and one that hurts). Everyone in that run gets the same one, and the game shows it when the plane spawns. The list follows the dungeon loot difficulty: normal, difficult or lethal. Off: no modifier."));
+        CreateScheduleSwitches(tip);
         entryMode.SelectedIndexChanged += (_, _) => MarkDirty();
         lockBossRooms.CheckedChanged += (_, _) => MarkDirty();
         enemyViewByRoom.CheckedChanged += (_, _) => MarkDirty();
@@ -156,10 +157,12 @@ internal sealed partial class MapsPage : UserControl
         // how players get in, what happens during a run, how hard the enemies shoot and what the players get to see.
         Card entryCard = SettingsGroup(L.T("Entering a dungeon"),
             Field(L.T("How players enter dungeons:"), entryMode),
-            Field("", portalsOn));
+            Field("", portalsOn),
+            Field("", nexusQuestPointer));
         Card runCard = SettingsGroup(L.T("During a run"),
             Field(L.T("Automatic exit after the boss (seconds):"), autoExit),
             Field("", lockBossRooms),
+            Field("", chainPortals),
             Field("", modifiers));
         Card enemiesCard = SettingsGroup(L.T("Enemies"),
             Field(L.T("Enemy fire rate ×:"), fireRateScale),
@@ -192,6 +195,7 @@ internal sealed partial class MapsPage : UserControl
         AddFreezeColumn();
         AddProceduralColumns();
         grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "opens", HeaderText = L.T("Opens at"), Width = 115 });
+        AddScheduleColumns();
         grid.Columns.Add(new DataGridViewTextBoxColumn
         {
             Name = "note",
@@ -377,6 +381,8 @@ internal sealed partial class MapsPage : UserControl
             int modeIndex = Array.FindIndex(EntryModes, m => string.Equals(m.Value, catalog.EntryMode, StringComparison.OrdinalIgnoreCase));
             entryMode.SelectedIndex = modeIndex >= 0 ? modeIndex : 0;
             lockBossRooms.Checked = catalog.LockBossRooms;
+            chainPortals.Checked = catalog.ChainPortals;
+            nexusQuestPointer.Checked = catalog.NexusQuestPointer;
             enemyViewByRoom.Checked = catalog.EnemyViewByRoom;
             fogOfWar.Checked = catalog.FogOfWar;
             modifiers.Checked = catalog.Modifiers;
@@ -402,6 +408,7 @@ internal sealed partial class MapsPage : UserControl
                 row.Cells["folder"].Value = dungeon.ProceduralFolder;
                 row.Cells["seed"].Value = dungeon.Seed.ToString(CultureInfo.InvariantCulture);
                 row.Cells["opens"].Value = dungeon.OpensAt;
+                FillScheduleCells(row, dungeon);
                 row.Cells["note"].Value = dungeon.Note;
                 BuildKindCells(row);   // the map file or the folder, the seed and Reroll only for a procedural dungeon; red for a map or a folder that is not there
                 BuildCampaignCells(row);
@@ -570,6 +577,8 @@ internal sealed partial class MapsPage : UserControl
             NexusPortalsOn = portalsOn.Checked,
             EntryMode = EntryModes[Math.Max(0, entryMode.SelectedIndex)].Value,
             LockBossRooms = lockBossRooms.Checked,
+            ChainPortals = chainPortals.Checked,
+            NexusQuestPointer = nexusQuestPointer.Checked,
             EnemyViewByRoom = enemyViewByRoom.Checked,
             FogOfWar = fogOfWar.Checked,
             Modifiers = modifiers.Checked,
@@ -612,6 +621,7 @@ internal sealed partial class MapsPage : UserControl
                 Note = Convert.ToString(row.Cells["note"].Value) ?? ""
             };
             ReadFreezeCell(row, label, dungeon, errors);
+            ReadScheduleCells(row, label, dungeon, errors);
             ReadProceduralCells(row, label, dungeon, errors);
             catalog.Dungeons.Add(dungeon);
         }

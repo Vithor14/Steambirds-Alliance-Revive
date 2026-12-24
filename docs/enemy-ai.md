@@ -540,7 +540,15 @@ What the screens look like is in `Launcher\README.md` and `docs/enemy-ai-ux-rede
   `fireNow`, `deathGuns`) are wrapping chips with the same colors, the data in a tip. Arrow keys, Space and Enter work on the cards.
   *Wide view* (`WideEditor.cs`) hides the simulator panel and shrinks the list of states over the form; it is not remembered, and
   *Show simulator* (or hiding the list) undoes it. *(reviewed 22/12/2026)*
-- Not done: an undo history in the AI editor (use *Revert*), and per-state changes of health or damage.
+- **Undo and Redo (0.20.0, `EnemyAi\AiHistory.cs`).** Each open file (an AI or a behavior) has its own history while the launcher runs. A step is the whole file as JSON text,
+  so one step brings back a field, a state, a transition or a deleted state alike. The tab calls `Track` when a file is shown (what it holds then is the starting point), `Edited` after
+  each change (`AiTab.OnEdited`, and `OnValuesFileEdited` for the behavior file a state's Movement and Weapons change) and `Step` from the Edit menu and Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z
+  redoes too). Changes within 0.7 s of each other are one step (a slider, a spinner, a command that changes several fields); a new change drops the redo steps; a history keeps at
+  most 100 steps and 48 MB. The file keeps its object: the text is parsed and moved into the same root, then the editors are bound again on the same state. A file that goes back to
+  what the disk holds is clean again (`Dirty` follows what the last save or read held); the history of a file that was read from the disk again, or that is shown with other content
+  than the history expects, starts anew; the AI made from the edits of a generic one starts with the generic file as its first undo step. A generic (protected) file has nothing to
+  undo. Ctrl+Z is left to a text box outside the editors (the unit search). *Revert* still throws every change of the file away at once. Per-state changes of health and damage
+  exist since 0.20.0 (`damageTaken`, `adjustHealth`, `setHealth`, `markDamage`). *(reviewed 23/12/2026)*
 - Problems are a clickable list (`IssueList`); `AiProblemLocator` maps `AiProblem.Where` / `Text` to a state and a section. The graph
   (`AiGraphView`) saves `graphX` / `graphY` in the file; *Routes* says what it takes to go from a state to every other.
 - **The text of a check is English in the code and translated on screen.** Shared code writes its messages with `Msg.T` / `Msg.F` /

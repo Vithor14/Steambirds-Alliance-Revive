@@ -16,8 +16,8 @@ have (190426, 190609, 190709, 190828, 190911 and 201219):
 | their sections (type NORMAL / BANNER / SPECIAL, `product_selection`, `max_product_count`) | the purchase: `GiveProductServer` is an empty method in the client (`StorePurchase.cs`) |
 | 294 products, with price tags, limits (`max_per_account`) and what they give (`items`, `unlocks`, `account_items`) | what each account bought, and the slot counts (`StoreAccounts.cs`) |
 | currencies `gold`, `iron`, `newscrap` (and the hidden `keys`) | server stock and the host's rules (`StoreStock.cs`, `StoreSettings.cs`) |
-| texts: product names, purchase errors | rotating specials: no build has any `fillers`, so `general_sales` is empty unless the host fills it |
-| 5 gold packages `dummy_*` (`currency_packages`) | the Steam payment is gone; the host's own list of packages replaces it, off by default ("Currency packages" below) |
+| texts: product names, purchase errors | rotating specials: no build has any `fillers`, so the `general_sales` shelf is rebuilt from the host's rules (*Sales*, below) |
+| 5 gold packages `dummy_*` (`currency_packages`) | the Steam payment is gone; the host's own list of packages replaces it, on by default and free ("Currency packages" below) |
 
 Builds before 201219 use the currency `scrap` instead of `iron` and `newscrap`; the products are the same.
 
@@ -53,8 +53,8 @@ varuint shelves.Count + 1            (0 would be a null list: the client does a 
   per shelf (StoreShelve):
     string  store_id
     string  section_id               must exist in the store config: an unknown section is a NullReferenceException in the client
-    string  active_filler            "" (no filler)
-    int32   filler_end_timestamp     0 (no timer)
+    string  active_filler            "" (no filler); the Sales shelf sends the name of the sale (sale_random_<date>, sale_set)
+    int32   filler_end_timestamp     0 (no timer); the Sales shelf sends the unix time of its next change
     int32   items.Count
     per item (StoreShelveItem):
       int32   amount                 stock left (only meaningful when has_limited_amount)
@@ -125,8 +125,25 @@ the temporary items count for the escalating price. 48914 then puts the real num
 products, via `ItemActions`); otherwise the item goes to the inventory and the log says so. Dyes and trails (`deco` actions)
 run only on the client: with `use_and_*` the server delivers the item and then sends `ClientConsumedItemOnPickup`, which makes the
 client perform the item's actions (repaint the plane). The dye is unlimited, so it stays in the inventory or the storage.
-The paint is not saved by the server (the plane decoration is still sent empty), so it lasts until the plane is lost or the
-player leaves, as with a dye used from the inventory.
+The server saves the paint in the plane (`SavedPlane.Decoration`, `Planes\PlaneDecoration.cs`, `docs/items-and-loot.md`), so it
+stays through the plane's next spawn and a reconnect. *(reviewed 23/12/2026)*
+
+## Sales (the Sales shelf; a reconstruction, 0.20.0)
+
+The game's `general_sales` section is a SPECIAL section that asks for fillers tagged `sale`; no build ships a filler, so what the original server sold there is unknown.
+`Stores\StoreSales.cs` fills it from `stores.json` (`salesMode`). **`off`**: only what the section's `include` holds. **`random`** (the default of a new install): every day the shelf
+shows `salesRandomCount` products (1 to 4, default 4) at the sale discount. The pick comes from the host's local date: the place of a product in the draw is a hash of the date and
+of its id (`Shared\Stores\SaleDraw.cs`), so every player sees the same products, a restart changes nothing, the next day brings another set, and a product the host adds or
+removes only moves the ones it replaces. The candidates are what the account sees on the other shelves of the store and can still buy, minus the slots (hangar, storage, cargo,
+loadouts) and the bundles. **`set`**: the host's own list `sales`, each `{ "product", "from", "until", "discountPercent" }` with `from` and `until` as `yyyy-MM-dd HH:mm` in the
+host's local time (empty `from` = already on, empty `until` = no end) and an optional own percent. `salesDiscountPercent` (default 20) comes off **on top of** the store's
+`discountPercent` and of the product's own `discount`, and never takes a price below 0. At most four products are on the shelf at once (the ones that start first win). The shelf
+also says when it changes next (`filler_end_timestamp`: midnight for the daily pick, the nearest start or end of a planned sale), which the client counts down and then asks for
+the store again. The default `stores.json` file has `random`; a `stores.json` from before 0.20.0 reads as `off` until the host changes it. *(reviewed 23/12/2026)*
+
+**Level of a section.** A section's `min_pilot_level` (the game's data has it on `general_keys` and `general_keys_epic`, 20) is refused by the server too: a purchase of a
+product that only sits in sections above the pilot's rank gets the unknown-product answer and the log says the rank needed (`StoreRules.PilotLevelNeeded`, `StorePurchase.cs`; the
+Sales shelf is no way around it). The client already hides those sections. *(reviewed 23/12/2026)*
 
 ## Slots
 
@@ -145,7 +162,7 @@ the first step of the escalating price, whatever the base is).
 
 Hard caps: 20 planes and 10 loadouts in total (the clamps the server already had). Reaching them takes the product off the shelf.
 
-## Currency packages (the "Buy currency" window; a reconstruction, off by default)
+## Currency packages (the "Buy currency" window; a reconstruction, on by default)
 
 The game's store window has a "Buy currency" button (`UGUIStore`, `BuyCurrencyTransport`): the client lists the
 packages of the payment method `steam` (the only one it registers), the pilot picks one and the original server ran the payment (a
@@ -153,8 +170,8 @@ transaction, `ClientRequestBuyCurrencyPackage`, the Steam overlay, the client's 
 the server half too (`PaymentServer`, and a `dummy` plugin for tests: admins only, 10% random failures), which is how the flow above
 was read. That backend is gone, so the host writes the packages and the pick books the currency at once (`Stores\CurrencyPackages.cs`). *(reviewed 21/12/2026)*
 
-`stores.json`: `currencyPackagesEnabled` (**false**: the window opens empty, like the game without payments) and `currencyPackages`, a
-list. Each package: `id` (unique), `currency` (`gold`, `iron` or `newscrap`), `amount`, `price` (the number the window shows after "$": a
+`stores.json`: `currencyPackagesEnabled` (**true**, the default since 0.20.0: the pilot picks a package and gets the currency, nothing real is
+charged; `false`: the window opens empty, like the game without payments) and `currencyPackages`, a list. Each package: `id` (unique), `currency` (`gold`, `iron` or `newscrap`), `amount`, `price` (the number the window shows after "$": a
 label, nothing real is charged; 0 shows "$ 0"), `label` (the ribbon, for example "Most Popular"), `payCurrency` + `payAmount` (an in-game
 currency the account pays; empty = a free gift, so a host can sell gold for iron) and `maxPerAccount` (0 = no limit; counted in
 `accounts\<key>\store.json`, `Purchases["currency_package:<id>"]`). The default list is the game's own five gold packages (4800, 10000,
@@ -164,7 +181,8 @@ the pick. The launcher edits all of it in Server > Store > Currency packages. *(
 ## Currency rule (no Steam packages)
 
 Gold used to come from Steam microtransactions (packages `dummy_*`, messages 54254 and 54297-54300), iron from pilot XP
-(`global.pilotXpPer1Currency` = 10, id `iron`; **not implemented on the server yet**) and `newscrap` from recycling items.
+(`global.pilotXpPer1Currency` = 10, id `iron`; paid by the server when a plane is retired or falls, `PlaneRetirement.PayCurrencyForPilotXp`, message
+`54391`, `docs/progression.md`) and `newscrap` from recycling items.
 The real-money packages are not coming back (the host's own list above replaces them). The rule is the simplest one, and configurable in `stores.json`:
 
 - `"priceMode": "currency"` (default): the account pays with its own `gold` / `iron`. The host gives gold with `/currency gold N`,
@@ -183,14 +201,15 @@ comment above is the explanation). The server reloads it by itself.
 | `priceMode` | `currency` or `free` |
 | `discountPercent` | percent off every price |
 | `showPreRelease` | also sell the products the game marks `preRelease` (some trails and emotes) |
-| `currencyPackagesEnabled`, `currencyPackages` | the "Buy currency" window (above; off by default) |
+| `currencyPackagesEnabled`, `currencyPackages` | the "Buy currency" window (above; on by default, free) |
+| `salesMode`, `salesDiscountPercent`, `salesRandomCount`, `sales` | the Sales shelf (*Sales*, below): `off`, `random` or `set`, the percent, how many products and the planned sales |
 | `stores` | per store: `enabled`, `sections` -> per section: `enabled`, `include`, `exclude` (product ids or `tag:<tag>`) |
 | `products` | per product: `enabled`, `discount`, `stock`, `maxPerAccount`, `items` (replaces what the product gives; the window keeps the original name, icon and price) |
 
 Notes:
 
 - `include` adds to what the game's rule already puts in the section. `general_sales` (type SPECIAL, filled by fillers on the original
-  server) is empty until the host adds products to its `include`; pair it with a `discount` in `products`. Do not add
+  server) is the Sales shelf: the server fills it by `salesMode` (*Sales*, below) and still shows what the host adds to its `include`; pair that with a `discount` in `products`. Do not add
   products without a `banner` image to a BANNER section (`general_banner`).
 - `stock` is for the whole server; the sold units are in `data\store_stock.json` (`/store restock` refills).
 - `maxPerAccount` counts purchases of that product (`accounts\<key>\store.json`, `Purchases`).
@@ -225,11 +244,18 @@ Gold for tests: `/currency gold 20000`. They follow `network.json` `chatCommands
 
 - **Server > Store** (`UI\StorePage.cs`, `StoreProductsView.cs`, `StoreShelvesView.cs`, model in `Core\StoreRules.cs`): edits every key of
   `stores.json`. Products, prices and sections are read from the game's `configBinary` (`Core\GameData\GameConfig.Store.cs`).
-  Saving replaces only the six top-level values and keeps the comments (`JsoncFile.ApplyChanges`).
+  Saving replaces only the top-level values and keeps the comments (`JsoncFile.ApplyChanges`).
   - *General*: purchases on/off, price mode, discount on every price, pre-release products.
   - *Prices and products*: one row per product: sold, discount %, stock, max per account, and read-only game price and
-    the price the player pays now. Filter by text or category and apply discount, stock, limit or sold/not sold to every row shown.
-  - *Shelves*: stores open/closed; sections on/off with include and exclude (product picker).
+    the price the player pays now. Filter by text or category; one bar applies a discount, a stock or a limit (or resets it), or sells or stops selling,
+    to every row shown.
+  - *Shelves*: stores open/closed; sections on/off with include and exclude (the product picker).
+  - *Sales* (0.20.0, `UI\Store\StoreSalesView.cs`): the three modes as a switch (off, random every day, set by me), the sale percent, the count of the daily pick with a
+    preview of the next seven days (the same draw as the server, `Shared\Stores\SaleDraw.cs`) and, for the set mode, the planned sales in a grid (product, starts, ends, own
+    percent, price on sale, state) with *Add products...* (the picker, then the dates window), *Change dates...*, *Remove*, and a preview of the shelf now and when it changes next.
+  - The product picker (`UI\Store\StoreProductPickerForm.cs`, used by Sales and by the shelves' include and exclude): a card for each product (name, prices, a note when it is
+    disabled, pre-release or not sold) with category pills that count, a search box, keyboard control and multi-pick. The pictures on the cards are drawn by the launcher from the
+    game's data (dyes in their own color, trails, keys, emotes, bundles, slots, plane variants): the icons of the game's items are prefab art that the plugin does not export.
   - *Currency packages* (0.20.0): the switch and the list of the "Buy currency" window, one row per package with its own fields.
   - The price can only go down: the game window draws prices from its own config, so the discount is the only dial.
 - **Server > New account defaults** (`UI\NewAccountsPage.cs`): *Starting money* writes `startingCurrencies` of `items.json` with the page\'s own Save
@@ -238,12 +264,9 @@ Gold for tests: `/currency gold 20000`. They follow `network.json` `chatCommands
 
 ## Not done
 
-- Iron from pilot XP (the original "currency for pilot XP", message 54391).
-- Rotating sales and timers (`fillers`, `filler_end_timestamp`): no build has any filler; the host fills `general_sales` by hand.
-- The "Buy currency" page of the client stays in the window, empty, until the host turns the packages on (above). The payment steps
-  of the original (54299, 54300) are not rebuilt: nothing is charged in real money.
-- A dye applied by a purchase is not persisted by the server (no decoration saved per plane).
-- `min_pilot_level` of sections is only a client-side hide; the server does not refuse a purchase below it.
+- The payment steps of the original (54299, 54300) are not rebuilt: nothing is charged in real money, and a package gives its currency at once.
+- The launcher's product pictures are its own drawings (see *Launcher*); the game's item icons would need a plugin export of the prefab art.
+- The original server's own sales (which products, how long, how deep a discount) are in no game file: *Sales* is a reconstruction the host can change.
 
 ## Tests
 

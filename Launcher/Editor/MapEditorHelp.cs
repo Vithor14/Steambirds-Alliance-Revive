@@ -226,7 +226,7 @@ internal static class MapEditorHelp
             "Where the plane appears and the direction it faces (degrees clockwise from +y; 315 faces the back of the dungeon). It is the Entrance tool.",
             "## Exit and ending",
             "- Exit point and Exit opens when: where the exit carrier appears and the conditions that open it. Empty means all the boss rooms cleared.",
-            "- Next dungeon (a section of its own): greyed out until the server uses it.",
+            "- Next dungeon (a section of its own): the map the players go on to when this one is done (Meowza's Throne, The Three Brothers, the Inner Sanctum), the point of this map where the carrier to it stands and what opens it. The host can turn the carrier off.",
             "## Notes",
             "Source and Note are free text. The server ignores the note."),
 

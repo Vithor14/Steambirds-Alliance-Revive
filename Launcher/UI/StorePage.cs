@@ -31,6 +31,7 @@ internal sealed class StorePage : UserControl
     private CheckBox preRelease = null!;
     private StoreProductsView? productsView;
     private StoreShelvesView? shelvesView;
+    private StoreSalesView? salesView;
 
     public StorePage(LauncherContext context)
     {
@@ -82,6 +83,7 @@ internal sealed class StorePage : UserControl
         body.Controls.Clear();
         productsView = null;
         shelvesView = null;
+        salesView = null;
         dirty = false;
         warnedExternal = false;
 
@@ -136,6 +138,12 @@ internal sealed class StorePage : UserControl
 
         if (data.HasStore)
         {
+            // The Sales shelf: off, a random pick every day, or the host's own list (Store > Sales).
+            salesView = new StoreSalesView(data, rules, tip, MarkDirty) { Dock = DockStyle.Fill };
+            var salesPage = new TabPage(L.T("Sales")) { Padding = new Padding(6) };
+            salesPage.Controls.Add(salesView);
+            tabs.TabPages.Add(salesPage);
+
             productsView = new StoreProductsView(data, rules, tip, MarkDirty) { Dock = DockStyle.Fill };
             var productsPage = new TabPage(L.T("Prices and products")) { Padding = new Padding(6) };
             productsPage.Controls.Add(productsView);
@@ -218,6 +226,7 @@ internal sealed class StorePage : UserControl
         rules.ShowPreRelease = preRelease.Checked;
         discount.Enabled = !rules.Free;
         productsView?.RefreshRules();
+        salesView?.RefreshRules();
         MarkDirty();
     }
 
