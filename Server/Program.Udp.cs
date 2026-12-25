@@ -17,6 +17,7 @@ public static partial class Program
         cfg.EnableMessageType(NetIncomingMessageType.DebugMessage);
         cfg.EnableMessageType(NetIncomingMessageType.WarningMessage);
         cfg.EnableMessageType(NetIncomingMessageType.ErrorMessage);
+        cfg.EnableMessageType(NetIncomingMessageType.UnconnectedData);
 
         var server = new NetServer(cfg);
         server.Start();
@@ -103,6 +104,10 @@ public static partial class Program
                                     () => HandleData(server, received, role), t => Log("ERROR", t));
                                 break;
                             }
+                            // Outside any connection: only the launcher's router port test (Shared\Network\PortProbe.cs).
+                            case NetIncomingMessageType.UnconnectedData:
+                                AnswerPortProbe(server, msg);
+                                break;
                             case NetIncomingMessageType.DebugMessage:
                             case NetIncomingMessageType.WarningMessage:
                             case NetIncomingMessageType.ErrorMessage:
@@ -183,5 +188,17 @@ public static partial class Program
                 Thread.Sleep(5);
             }
         }) { IsBackground = true }.Start();
+    }
+
+    // The launcher's router port test (Shared\Network\PortProbe.cs): a short answer to whoever asked, through the same way back.
+    static void AnswerPortProbe(NetServer server, NetIncomingMessage msg)
+    {
+        if (!ServerNetworkSettingsFile.OpenToOtherPcs && !PlayerSessions.IsThisPc(PlayerSessions.Normalize(msg.SenderEndPoint.Address))) return;
+        if (msg.LengthBytes > 64) return;
+        string? answer = SteambirdsShared.PortProbe.Answer(System.Text.Encoding.ASCII.GetString(msg.ReadBytes(msg.LengthBytes)), ServerNetworkSettingsFile.InstanceId);
+        if (answer == null) return;
+        NetOutgoingMessage reply = server.CreateMessage();
+        reply.Write(System.Text.Encoding.ASCII.GetBytes(answer));
+        server.SendUnconnectedMessage(reply, msg.SenderEndPoint);
     }
 }

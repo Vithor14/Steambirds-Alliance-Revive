@@ -41,14 +41,18 @@ internal static class HelpIds
         for (Control? c = control; c != null; c = c.Parent)
             if (c is TabPage page && page.Parent is TabControl tabs && tabs.SelectedTab is { } selected && selected != page)
                 before.Add((tabs, selected));
+        var folded = new List<FoldCard>();
+        for (Control? c = control; c != null; c = c.Parent)
+            if (c is FoldCard { Expanded: false } card) folded.Add(card);
         Reveal(control);
         return () =>
         {
             foreach ((TabControl tabs, TabPage page) in before) tabs.SelectedTab = page;
+            foreach (FoldCard card in folded) card.SetExpanded(false);
         };
     }
 
-    // Selects the tabs that hold the control and scrolls it into view.
+    // Selects the tabs that hold the control, opens a folded card around it and scrolls it into view.
     public static void Reveal(Control control)
     {
         var chain = new List<Control>();
@@ -56,6 +60,7 @@ internal static class HelpIds
         for (int i = chain.Count - 1; i >= 0; i--)
         {
             if (chain[i] is TabPage page && page.Parent is TabControl tabs) tabs.SelectedTab = page;
+            if (chain[i] is FoldCard card) card.SetExpanded(true);
         }
         foreach (Control holder in chain.Skip(1))
         {

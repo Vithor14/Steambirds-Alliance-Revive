@@ -271,6 +271,8 @@ public static partial class Program
         {
             ["game"] = "steambirds-revive",
             ["infoVersion"] = 2,
+            // This run of the server: the launcher's router port test checks that the answer through the public address is ours.
+            ["instance"] = ServerNetworkSettingsFile.InstanceId,
             ["name"] = network.ServerName,
             ["build"] = BuildVersion,
             ["protocol"] = ProtocolVersion,

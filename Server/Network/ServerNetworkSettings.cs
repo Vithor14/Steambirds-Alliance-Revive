@@ -120,6 +120,9 @@ public static class ServerNetworkSettingsFile
 
     public static string FilePath => Path.Combine(Directory.GetCurrentDirectory(), FileName);
 
+    // Names this run of the server in GET /revive/info and in the answers to the router port test (Shared\Network\PortProbe.cs).
+    public static string InstanceId { get; } = Guid.NewGuid().ToString("N").Substring(0, 16);
+
     // Ports of this run (Start fills them).
     public static NetworkPorts Ports { get; private set; } = new NetworkPorts();
 

@@ -37,6 +37,8 @@ On top of 0.19.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.45.0**: 
 - **New settings pages:** Server > Quests, *Home leash*, *Freeze*, *Difficulty*, *Hints and events* in Open world, *Difficulty*, *Joining* and *Freeze at* in Maps and dungeons, and *Currency packages* in Store (on by default, free).
 - **Settings > Units:** a *Role* column (boss, miniboss, boss part, spawn, common) and a *Crowd resistance* column, so a host can give any unit the game's ladder, none, or a formula of their own, without touching a dungeon or the world.
 - **Portuguese** texts for everything new.
+- **Your public IP, when your router is ready:** Server > Network and multiplayer now tries every port of your running server through your router, marks each one open or closed, and adds your public IP to the addresses to share when they are open. No website is asked. (On a router that does not let a PC reach its own public IP it says "not confirmed" and lets you copy the IP.)
+- **"How other players join", redesigned:** the addresses as tiles with a Copy button, a checklist that shows what is still missing, and a title you can click to fold it away (folded, it still shows the address to send).
 - **A lighter server tick** in a busy open world: about 40% faster and about fifty times less memory allocated per tick.
 - **The Enemy AI tab opens about half a second faster**, and the checks of the AI and formation files are in Portuguese too.
 

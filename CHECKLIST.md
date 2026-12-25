@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 24/12/2026** — launcher **0.20.0** in progress (0.19.0 closed 21/12/2026), Steambirds Quieter plugin **1.45.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The notes of the version in progress are `docs\notes\update-notes-0.20.0.md` and `release-notes-0.20.0.md` (`docs\releasing.md`). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 25/12/2026** — launcher **0.20.0** in progress (0.19.0 closed 21/12/2026), Steambirds Quieter plugin **1.45.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The notes of the version in progress are `docs\notes\update-notes-0.20.0.md` and `release-notes-0.20.0.md` (`docs\releasing.md`). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done (built; a playtest nobody asked for does not keep it open) · `- [ ] 🟡` partial (it is in the code, but a named piece is still missing or the answer is empty) · `- [ ]` missing.
 
@@ -29,10 +29,10 @@
 | 13 | Audio, interface and extras | 7 | 0 | 0 |
 | 14 | Code and repository | 9 | 0 | 0 |
 | 15 | Base launcher — Client tab (intermediate goal) | 13 | 0 | 0 |
-| 16 | Launcher — Server tab | 22 | 0 | 0 |
+| 16 | Launcher — Server tab | 23 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 10 | 0 | 0 |
 | 18 | Editors: maps, AI and formations | 61 | 0 | 0 |
-| | **Total** | **303** | **4** | **6** |
+| | **Total** | **304** | **4** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -329,6 +329,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Host from the launcher: start, stop, restart, colored console with a filter, log per session and `server-report.txt`
 - [x] Accounts saved on the host's PC; view, edit and delete accounts (pilot, planes, currencies, portrait); tested on 22/11
 - [x] Network and multiplayer: addresses for the other players, Windows Firewall rule and `network.json`
+- [x] Router port test and public IP: UPnP asks the router, every port is tried through the public IP, no outside service (0.20.0; a router without NAT loopback stays "not confirmed")
 - [x] World map with the position of each player; tested on 22/11
 - [x] Settings: Progression, Items and loot, Enemies and difficulty (each key becomes a field, the comment becomes the explanation)
 - [x] Initial state of new accounts (rank, unlocks, currencies, ingredients, storage)

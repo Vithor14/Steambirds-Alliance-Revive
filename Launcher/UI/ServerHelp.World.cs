@@ -114,6 +114,8 @@ internal static partial class ServerHelp
         "+ Press **Allow in the Windows Firewall** (Windows asks for administrator permission).",
         "+ Send a friend one of the **Addresses to share**. On the same network or VPN, the server also shows up in their list by itself.",
         "+ Over the internet, forward in your router: **TCP 6443** and **UDP 1111 to 1115** (and from 1121 for extra Nexus).",
+        "% Check While the server runs, **Router ports** tries each port through your public IP. When they are open, that IP joins the addresses to share.",
+        "% Info Click the title of **How other players join** to fold it: folded, it still shows the address to send, with its Copy button.",
         "## Several Nexus",
         "{figure:net.nexus}",
         "% Info Players choose in the options menu of the game: **Teleport to other Nexus**.",

@@ -442,6 +442,29 @@ Every **?** of the two PLAY tabs was checked against the code and rewritten, and
 - **Code:** the popup is `Launcher\UI\Help\HelpPopup.cs`, the chips `UI\SettingBadges.cs`, the topics `UI\ClientHelp.cs` and
   `UI\ServerHelp*.cs`, and each tab says what its help can photograph and point at in `ClientTab.Help.cs` and `ServerTab.Help.cs`.
 
+## Public IP and router port test
+
+- **Public IP on Server > Network and multiplayer:** when the router ports are open, the public IP (with the login port when it is not 6443)
+  heads the *Addresses to share*, with its **Copy** button. The launcher asks the router for it over UPnP: no website is asked, and nothing in
+  the router is changed.
+- **The "How other players join" card was redesigned and folds:** a click on its title (or Space, Enter, the arrow keys) folds it, and the
+  choice is kept. Folded, it still shows who can reach the server (*Open to the internet*, *Local network and VPN*, *Only this PC*, *The
+  firewall may block players*) and the best address with its **Copy** button. Open, each address is a tile (the one to send first is framed),
+  and the players of other PCs, the Windows Firewall and the router ports are a checklist with a mark each (✓, !, ✕, ?) and the action beside
+  it. **Copy** says *Copied ✓* for a moment.
+- **The page scrolls as one:** the card is above the settings and scrolls with them, so a small window can no longer push them out of
+  sight. It steps aside while **Filter settings** is used.
+- **Router ports row:** with a server of this PC running, every port (login TCP, each Nexus, tutorial, dungeon, open world, Combat Sim and, as
+  optional, the server search) is tried through the public IP and marked open (✓), closed (✗), not confirmed (?) or answered by something else
+  (!), with the advice in the **?**. It runs by itself when the server or the ports change, and **Test again** repeats it. When no port answers
+  at all it says *not confirmed*, since a router without NAT loopback looks the same as closed ports, and offers **Copy the public IP**. It also
+  tells CGNAT (or a second router) and a router without UPnP.
+- **Server:** every UDP server and the server search answer the port test, and `GET /revive/info` carries an `instance` id of the run, so a
+  server of another PC behind the same router is not taken for this one. A server from before this version has to be restarted to be tested.
+- **Code:** `Shared\Network\PortProbe.cs`, `Launcher\Core\PortTest.cs`, `Launcher\Core\UpnpGateway.cs`, `Launcher\UI\NetworkPage.Join.cs` and
+  `NetworkPage.Internet.cs`; the folding card, the checklist row, the address tile and the port tag are `UI\Controls\FoldCard.cs`,
+  `CheckRow.cs`, `AddressTile.cs` and `MarkChip.cs`.
+
 ## Code
 
 - **New server files:** `Server\Social\Squads.Grouping.cs`, `Squads.Power.cs`, `SquadRules.cs`, `SquadPower.cs` and `SquadPowerCurve.cs`;

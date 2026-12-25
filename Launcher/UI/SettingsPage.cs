@@ -213,6 +213,19 @@ internal sealed class SettingsPage : UserControl
         return true;
     }
 
+    // Something about the page that is not a setting (Network and multiplayer: how players join), above the settings and scrolling
+    // with them, so it can never push them out of a small window. Hidden while the filter is used: what was found is then at the top.
+    public void AddAbove(Control control)
+    {
+        control.Dock = DockStyle.Top;
+        control.TabIndex = 0;
+        flow.TabIndex = 1;
+        flow.Padding = new Padding(0, LogicalToDeviceUnits(6), 0, flow.Padding.Bottom);
+        // The last control added docks first: on top.
+        scroller.Controls.Add(control);
+        filterBox.TextChanged += (_, _) => control.Visible = filterBox.Text.Trim().Length == 0;
+    }
+
     // Extra button in the toolbar, before the status text (for example a shortcut to a folder the settings point to).
     public void AddToolbarButton(string text, EventHandler onClick)
     {
