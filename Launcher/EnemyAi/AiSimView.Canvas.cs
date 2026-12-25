@@ -58,8 +58,10 @@ internal sealed partial class AiSimView
         {
             Focus();
             lastMouse = e.Location;
+            // A paused test draws nothing by itself (Tick), so whatever the mouse changes is drawn here and in the handlers below.
             if (view.forFormation && FormationMouseDown(e))
             {
+                Invalidate();
                 base.OnMouseDown(e);
                 return;
             }
@@ -79,6 +81,7 @@ internal sealed partial class AiSimView
                 rightMoved = false;
                 rightDown = e.Location;
             }
+            Invalidate();
             base.OnMouseDown(e);
         }
 
@@ -107,6 +110,7 @@ internal sealed partial class AiSimView
                 FormationMouseMove(e);
             }
             lastMouse = e.Location;
+            if (e.Button != MouseButtons.None) Invalidate();
             base.OnMouseMove(e);
         }
 
@@ -118,6 +122,7 @@ internal sealed partial class AiSimView
             panning = false;
             draggedPoint = -1;
             aimingFormationLeader = false;
+            Invalidate();
             base.OnMouseUp(e);
         }
 
@@ -129,6 +134,7 @@ internal sealed partial class AiSimView
             float k = zoom / before;
             panX = (e.X - Width / 2f) - (e.X - Width / 2f - panX) * k;
             panY = (e.Y - Height / 2f) - (e.Y - Height / 2f - panY) * k;
+            Invalidate();
             base.OnMouseWheel(e);
         }
 

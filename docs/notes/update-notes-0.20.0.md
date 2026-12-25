@@ -386,6 +386,20 @@ played in the game yet: each part was checked with headless harnesses, round tri
 - **Plugin 1.45.0:** switches on the game's own lowering of the stronger pilots of a squad (`squad.shouldNerfByTier`, off in the client) when the
   server says so (`QuieterPlugin\SquadNerf.cs`, `GET /revive/info` `squadNerf`), so the host's *Lower the stronger pilots* setting works. The
   server's gate stays at 1.43.0: an older client only misses the lowering.
+- **Fix:** Settings > Units no longer swaps the place and role lists when the page opens on *AI files* and you switch to *Units*.
+- **Fix:** in the simulator's *Ways out*, a negated condition reads "has no player" (it said "not has a player"), and the other negated ones
+  are written "not (...)", as on the arrows of the AI graph.
+- **Fix:** the same box no longer shows internal ids ("summonerDead 0") for the conditions that had no words of their own: it uses
+  the ones of the editor's list of ways out.
+- **Fix:** its ✓ now works for every condition, by the rule the AI itself uses (it was missing for damage taken, hit since the state
+  started, healed, turned, visited, variables, players near and others). A negated distance or health is now right with no player in sight
+  and exactly on the value, and a count of summons of one kind counts only that kind. "Chance" is never ticked.
+- **Fix:** the simulator now remembers that a unit healed itself, so ways out that wait on "healed in the last" happen there too.
+- **Fix:** in the same box a random way out names every destination with its chance, a time no longer shows as 0 s before the first tick,
+  and the note at the bottom no longer says the list has every condition when some ways out do not fit in it.
+- **Fix:** counts of summons show the unit and role they are limited to, in that box, in the editor's list of ways out and on the graph.
+- **Fix:** a paused simulator now redraws after *-25%*, *Heal*, *Summons*, restart, a click, a drag, the wheel and the player settings
+  (the picture stayed as it was while the line under it changed).
 
 ## Code
 

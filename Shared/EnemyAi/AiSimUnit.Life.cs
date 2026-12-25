@@ -40,6 +40,7 @@ public sealed partial class AiSimUnit
         DiedAt = -1;
         respawnAt = -1;
         lastHitAt = -1;
+        lastHealedAt = -1;
         diesAt = -1;
         Downed = false;
         deathShots.Clear();

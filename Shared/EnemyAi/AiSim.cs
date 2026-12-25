@@ -105,13 +105,15 @@ public sealed partial class AiSim
     public AiCompiledState? CurrentState => Main.CurrentState;
     public double StateTime => Main.StateTime;
     public float RolledValue(int transition, int condition) => Main.RolledValue(transition, condition);
+    public bool Holds(int transition, int condition) => Main.Holds(transition, condition);
     public float WeaponRange(AiGunStats m) => Main.WeaponRange(m);
     public IEnumerable<AiGunStats> ActiveGuns() => Main.ActiveGuns();
 
     // The units the edited one summoned that are still flying.
     public int MinionsAlive => CountSummons(Main);
+    // Only those of a unit name or a summon role ("" = any), as summonsAtMost counts them.
+    public int SummonsAlive(string unit, string role) => CountMatching(Main, unit, role);
     public int LegsDone => Main.LegsDone;
-    public bool Signaled(string signal) => Main.Signals.Contains(signal);
     public int Siblings(string unit) => CountSiblings(Main, unit);
 
     // ---- world

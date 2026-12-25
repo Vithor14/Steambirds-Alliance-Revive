@@ -53,6 +53,9 @@ public sealed partial class AiSimUnit
     private double respawnAt = -1;
     private double bornAt;
     private double lastHitAt = -1;
+    // The last time its AI gave it health back (recentlyHealed), as the server counts it: a state's heal or health gained, and the
+    // heal of a unit that reached home.
+    private double lastHealedAt = -1;
     // Dead, firing its death guns before it goes (AiDeathGuns): when it goes (-1 = not dying), the shots left and how it died.
     private double diesAt = -1;
     public bool Dying => diesAt >= 0;
@@ -187,6 +190,8 @@ public sealed partial class AiSimUnit
     public AiCompiledState? CurrentState => runtime?.State;
     public double StateTime => runtime == null ? 0 : runtime.StateTime(world.Time);
     public float RolledValue(int transition, int condition) => runtime == null ? 0f : runtime.Rolled(transition, condition);
+    // Whether that condition holds now (AiRuntime.Holds), for the simulator's display.
+    public bool Holds(int transition, int condition) => runtime != null && runtime.Holds(transition, condition, Sense(0f));
 
     // How far a gun reaches now (the state's range, the unit type's, or the gun's own).
     public float WeaponRange(AiGunStats m)

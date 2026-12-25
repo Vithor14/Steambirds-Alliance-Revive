@@ -18,6 +18,17 @@ public sealed partial class AiRuntime
         return true;
     }
 
+    // Whether one condition of a way out of the current state holds for what the unit senses, by the rule the transitions themselves use.
+    // For a display (the simulator's "Ways out" box): it changes nothing and rolls no dice, so "chance" is never said to hold.
+    public bool Holds(int transition, int condition, in AiSense s)
+    {
+        if (transition < 0 || transition >= State.Transitions.Length) return false;
+        AiCondition[] when = State.Transitions[transition].When;
+        if (condition < 0 || condition >= when.Length || when[condition].Type == "chance") return false;
+        float dist = s.HasTarget ? AiMath.Distance(s.X, s.Y, s.TargetX, s.TargetY) : float.MaxValue;
+        return Evaluate(when[condition], Rolled(transition, condition), s, dist);
+    }
+
     // A transition into a state with lockTarget: any live player may be the one that meets the conditions, the nearest first, and one
     // player has to meet them all. That player becomes the target, so the state that starts locks on them. The other conditions (time,
     // health, chance) do not depend on the player and are read once.

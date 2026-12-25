@@ -63,6 +63,7 @@ public sealed partial class AiSimUnit
         }
         if (o.HealNow > 0f && Health > 0f)
         {
+            lastHealedAt = world.Time;
             Health = Math.Min(MaxHealth, Health + MaxHealth * o.HealNow);
             Log(Msg.F("home again: {0}% of its health back", (o.HealNow * 100f).ToString("0")));
         }

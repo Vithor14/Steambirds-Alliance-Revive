@@ -495,6 +495,9 @@ links of the server.
 - Overlay (`AiSimOverlay.cs`): *Ways out* draws the transitions of the current state, *Facing the player* the cone of `facingTarget`
   (and how far off the nose the player is), *Range* the reach of `AiSim.ActiveGuns()` and the area where the player must be for a
   mount to fire (`AiGunAim.FiringHalfWidth`). Every gun has a color, and its bullets are drawn in it.
+- The ✓ of *Ways out* is the runtime's own answer (`AiRuntime.Holds`, on what the unit senses now), so the box has no copy of the rules;
+  `chance` is never ticked, as no dice are rolled for a display. The simulator moves the player before the AI decides, so with a moving
+  player the box can be one step (50 ms) ahead of the AI. *(reviewed 24/12/2026)*
 
 ## The launcher tabs
 

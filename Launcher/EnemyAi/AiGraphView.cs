@@ -299,6 +299,9 @@ internal sealed class AiGraphView : Panel
             // Every other kind (the markers, variables, kinds of unit near, the summon family...): the words the editor's list of ways out uses.
             _ => AiFields.DescribeCondition(WithoutNot(c))
         };
+        // The three counts of summons have short words above, so their filter is added here (the others bring it from DescribeCondition).
+        if (type is "summonsAtMost" or "siblingsAtMost" or "siblingWithin")
+            text += AiFields.SummonFilter(type, Json.Str(c, "unit"), Json.Str(c, "role"));
         return Json.Bool(c, "not") ? L.T("not") + " (" + text + ")" : text;
     }
 

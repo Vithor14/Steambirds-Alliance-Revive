@@ -37,40 +37,48 @@ public sealed partial class AiSimUnit
 
     private bool IsSummon => Role == RoleSummon;
 
-    private void StepBody(float dt)
+    // What the AI of this unit senses now: what a tick gives its runtime, and what a display asks the conditions about (Holds).
+    private AiSense Sense(float dt)
     {
-        bool hasTarget = world.PlayerAlive && world.PlayerVisible;
         float speedMult = Math.Max(0.01f, Tuning.SpeedMult);
         float velMax = Unit.VelMax * speedMult;
-        float velMin = Math.Min(Unit.VelMin * speedMult, velMax);
+        bool hasLeader = Leader != null && !Leader.Dead;
+        return new AiSense
+        {
+            X = X, Y = Y, Rot = Rot, Vel = Vel, VelMin = Math.Min(Unit.VelMin * speedMult, velMax), VelMax = velMax,
+            HomeX = HomeX, HomeY = HomeY, HealthFraction = Health / MaxHealth,
+            HasTarget = world.PlayerAlive && world.PlayerVisible,
+            TargetX = world.PlayerX, TargetY = world.PlayerY, TargetVX = world.PlayerVX, TargetVY = world.PlayerVY,
+            HasLeader = hasLeader, LeaderX = hasLeader ? Leader!.X : 0f, LeaderY = hasLeader ? Leader!.Y : 0f,
+            Now = world.Time, Dt = dt, LastHitAt = lastHitAt, LastHealedAt = lastHealedAt, SummonsAlive = world.CountSummons(this),
+            CountMatching = (unit, role) => world.CountMatching(this, unit, role),
+            HasSummoner = Summoner != null && !Summoner.Dead,
+            SummonerX = Summoner != null ? Summoner.X : 0f, SummonerY = Summoner != null ? Summoner.Y : 0f,
+            SummonerRot = Summoner != null ? Summoner.Rot : 0f,
+            CountSiblings = name => world.CountSiblings(this, name),
+            SiblingDistance = name => world.SiblingDistance(this, name),
+            SummonerState = Summoner != null && !Summoner.Dead ? Summoner.StateId : "",
+            SummonerDied = Summoner != null && Summoner.Dead,
+            HasSpot = HasSpot, SpotX = SpotX, SpotY = SpotY, Signals = Signals,
+            // The simulator has no rooms: a square around where the unit was born stands for one.
+            HasRoom = true, RoomX = HomeX, RoomY = HomeY,
+            RoomOutside = AiMath.Distance(0f, 0f, Math.Max(0f, Math.Abs(X - HomeX) - SimRoomHalf), Math.Max(0f, Math.Abs(Y - HomeY) - SimRoomHalf)),
+            ArenaOutside = Math.Max(Math.Abs(X - world.Main.HomeX), Math.Abs(Y - world.Main.HomeY)) - SimArenaHalf,
+            World = ViewForBrain(), LeashRange = LeashRangeNow()
+        };
+    }
+
+    private void StepBody(float dt)
+    {
+        AiSense sense = Sense(dt);
+        bool hasTarget = sense.HasTarget;
+        float velMax = sense.VelMax;
+        float velMin = sense.VelMin;
         float maxTurn = (Unit.Turn > 1f ? Unit.Turn : 120f) * Math.Max(0.01f, Tuning.TurnMult);
 
         AiOutput? o = null;
         if (runtime != null)
         {
-            bool hasLeader = Leader != null && !Leader.Dead;
-            var sense = new AiSense
-            {
-                X = X, Y = Y, Rot = Rot, Vel = Vel, VelMin = velMin, VelMax = velMax,
-                HomeX = HomeX, HomeY = HomeY, HealthFraction = Health / MaxHealth,
-                HasTarget = hasTarget, TargetX = world.PlayerX, TargetY = world.PlayerY, TargetVX = world.PlayerVX, TargetVY = world.PlayerVY,
-                HasLeader = hasLeader, LeaderX = hasLeader ? Leader!.X : 0f, LeaderY = hasLeader ? Leader!.Y : 0f,
-                Now = world.Time, Dt = dt, LastHitAt = lastHitAt, SummonsAlive = world.CountSummons(this),
-                CountMatching = (unit, role) => world.CountMatching(this, unit, role),
-                HasSummoner = Summoner != null && !Summoner.Dead,
-                SummonerX = Summoner != null ? Summoner.X : 0f, SummonerY = Summoner != null ? Summoner.Y : 0f,
-                SummonerRot = Summoner != null ? Summoner.Rot : 0f,
-                CountSiblings = name => world.CountSiblings(this, name),
-                SiblingDistance = name => world.SiblingDistance(this, name),
-                SummonerState = Summoner != null && !Summoner.Dead ? Summoner.StateId : "",
-                SummonerDied = Summoner != null && Summoner.Dead,
-                HasSpot = HasSpot, SpotX = SpotX, SpotY = SpotY, Signals = Signals,
-                // The simulator has no rooms: a square around where the unit was born stands for one.
-                HasRoom = true, RoomX = HomeX, RoomY = HomeY,
-                RoomOutside = AiMath.Distance(0f, 0f, Math.Max(0f, Math.Abs(X - HomeX) - SimRoomHalf), Math.Max(0f, Math.Abs(Y - HomeY) - SimRoomHalf)),
-                ArenaOutside = Math.Max(Math.Abs(X - world.Main.HomeX), Math.Abs(Y - world.Main.HomeY)) - SimArenaHalf,
-                World = ViewForBrain(), LeashRange = LeashRangeNow()
-            };
             o = runtime.Step(sense);
             StepLook(o);
             ApplyWorldOutput(o);
@@ -115,6 +123,7 @@ public sealed partial class AiSimUnit
                     }
                     if (entered.Heal > 0f)
                     {
+                        lastHealedAt = world.Time;
                         Damage(-entered.Heal);
                         Log(Msg.F("heals {0}% of its health", (entered.Heal * 100f).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)));
                     }

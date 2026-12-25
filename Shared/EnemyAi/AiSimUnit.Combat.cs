@@ -21,6 +21,7 @@ public sealed partial class AiSimUnit
             }
             if (entered.AdjustHealth != 0f)
             {
+                if (entered.AdjustHealth > 0f) lastHealedAt = world.Time;
                 Health = Math.Min(MaxHealth, Health + MaxHealth * entered.AdjustHealth);
                 Log(entered.AdjustHealth > 0f ? Msg.F("gains {0} of its health", Pct(Math.Abs(entered.AdjustHealth))) : Msg.F("loses {0} of its health", Pct(Math.Abs(entered.AdjustHealth))));
             }

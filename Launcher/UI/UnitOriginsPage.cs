@@ -271,7 +271,12 @@ internal sealed partial class UnitOriginsPage : UserControl
     {
         if (loading) return;
         bool unitsView = UnitsView;
-        placeBox.Visible = roleBox.Visible = armedOnly.Visible = defaultAiRow.Visible = unitsView;
+        // One by one, left to right: WinForms orders a control first shown late by when it is shown, so a chain (which runs right to
+        // left) swapped the place and role lists on a page that opened on "AI files".
+        placeBox.Visible = unitsView;
+        roleBox.Visible = unitsView;
+        armedOnly.Visible = unitsView;
+        defaultAiRow.Visible = unitsView;
         typeBox.Visible = !unitsView;
         unitFrame.Visible = unitsView;
         fileFrame.Visible = !unitsView;

@@ -187,6 +187,16 @@ internal static partial class AiFields
             if (type == "timeInState" && Json.Has(condition, "max"))
                 text += "–" + Json.Num(condition, "max").ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
         }
+        text += SummonFilter(type, Json.Str(condition, "unit"), Json.Str(condition, "role"));
         return Json.Bool(condition, "not") ? L.T("not") + " (" + text + ")" : text;
+    }
+
+    // The kind a count of summons is limited to, written after the condition: the unit (summonsAtMost, siblingsAtMost, siblingWithin) and
+    // the role (summonsAtMost only), as the runtime reads them. "" for every other condition.
+    public static string SummonFilter(string type, string? unit, string? role)
+    {
+        if (type is not ("summonsAtMost" or "siblingsAtMost" or "siblingWithin")) return "";
+        string text = string.IsNullOrWhiteSpace(unit) ? "" : " \"" + unit.Trim() + "\"";
+        return type != "summonsAtMost" || string.IsNullOrEmpty(role) ? text : text + " (" + L.T("role") + " \"" + role + "\")";
     }
 }

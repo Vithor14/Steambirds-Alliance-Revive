@@ -82,14 +82,14 @@ internal sealed partial class AiSimView : Panel
         playerSpeed = Number(8, 0, 60, 1, 64);
         playerSpeed.ValueChanged += (_, _) => sim.PlayerSpeed = (float)playerSpeed.Value;
         playerRadius = Number(22, 4, 120, 2, 64);
-        playerRadius.ValueChanged += (_, _) => sim.CircleRadius = (float)playerRadius.Value;
+        playerRadius.ValueChanged += (_, _) => Changed(() => sim.CircleRadius = (float)playerRadius.Value);
         playerSpriteBox = new AssetPickerBox(SpriteCatalog) { Width = 150, EmptyText = L.T("Arrow") };
         playerSpriteBox.TextChanged += (_, _) => PlayerSpriteChanged();
         FillPlayerSprites();
         playerVisible = new ThemedCheckBox { Text = L.T("Player in sight"), AutoSize = true, Checked = true, Margin = new Padding(3, 6, 3, 3) };
         playerVisible.CheckedChanged += (_, _) =>
         {
-            sim.PlayerVisible = playerVisible.Checked;
+            Changed(() => sim.PlayerVisible = playerVisible.Checked);
             toolbar.RefreshCaptions();
         };
 
@@ -128,10 +128,10 @@ internal sealed partial class AiSimView : Panel
         tip.SetToolTip(freeAim, L.T("\"freeAim\" of the unit type: the guns turn to the player by themselves."));
 
         string hit = forFormation ? L.T("Hit: the leader loses a quarter of its health.") : L.T("Hit: the tested unit loses a quarter of its health.");
-        toolbar.AddAction("-25%", hit, () => sim.Damage(0.25f), forFormation ? L.T("Hit the leader (-25%)") : L.T("Hit the tested unit (-25%)"));
-        if (forFormation) toolbar.AddAction(L.T("Heal"), L.T("Puts the leader and every piece back to full health and lets the links run again."), () => sim.HealAll());
-        else toolbar.AddAction(L.T("Heal"), L.T("The tested unit gets all its health back."), () => sim.Damage(-1f));
-        toolbar.AddAction(L.T("Summons"), L.T("Destroys the units the AI summoned. They are real units here: they fly, shoot and can be hit with a right click."), () => sim.KillMinions(), L.T("Destroy the summons"))
+        toolbar.AddAction("-25%", hit, () => Changed(() => sim.Damage(0.25f)), forFormation ? L.T("Hit the leader (-25%)") : L.T("Hit the tested unit (-25%)"));
+        if (forFormation) toolbar.AddAction(L.T("Heal"), L.T("Puts the leader and every piece back to full health and lets the links run again."), () => Changed(sim.HealAll));
+        else toolbar.AddAction(L.T("Heal"), L.T("The tested unit gets all its health back."), () => Changed(() => sim.Damage(-1f)));
+        toolbar.AddAction(L.T("Summons"), L.T("Destroys the units the AI summoned. They are real units here: they fly, shoot and can be hit with a right click."), () => Changed(() => sim.KillMinions()), L.T("Destroy the summons"))
             .Glyph = "";
         toolbar.AddLayer(L.T("Ways out"), L.T("Draws what makes the AI leave the current state: a circle for a distance, a mark on the health bar, a clock for a time, a cone for facing the player. Each transition has its own color, and a list at the bottom has all of them (a condition that is true now is marked)."),
             true, on => { showExits = on; canvas.Invalidate(); });
@@ -325,7 +325,7 @@ internal sealed partial class AiSimView : Panel
     private void ApplyLeaderMode()
     {
         int mode = leaderBox.SelectedIndex;
-        sim.SetLeaderEnabled(mode != 3);
+        Changed(() => sim.SetLeaderEnabled(mode != 3));
         AiSimUnit? leader = sim.Leader;
         if (leader == null) return;
         leader.Control = mode == 1 ? AiSimControl.Goal : mode == 2 ? AiSimControl.Still : AiSimControl.Ai;
@@ -437,6 +437,14 @@ internal sealed partial class AiSimView : Panel
         trail.Clear();
         looks.Clear();
         log.Clear();
+        canvas.Invalidate();
+    }
+
+    // A change made from the bar or one of its panels: drawn at once, since a paused test draws nothing by itself (Tick).
+    private void Changed(Action change)
+    {
+        change();
+        canvas.Invalidate();
     }
 
     private void UpdateTimer()

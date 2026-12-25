@@ -333,12 +333,15 @@ public sealed partial class AiRuntime
     // The player a state with lockTarget holds on to (null = none): the caller aims the guns at that one.
     public long? LockedPlayer { get; private set; }
 
-    // The number a condition of the current state is waiting for (the random time of a timeInState with a max was rolled when the
-    // state started). 0 when there is no such condition.
+    // The number a condition of the current state is waiting for: with a "max", the one rolled when the state started (the random time
+    // of a timeInState), else its value, also before the first tick, when nothing is rolled yet. 0 when there is no such condition.
     public float Rolled(int transition, int condition)
     {
-        if (transition < 0 || transition >= rolled.Length || condition < 0 || condition >= rolled[transition].Length) return 0f;
-        return rolled[transition][condition];
+        if (transition >= 0 && transition < rolled.Length && condition >= 0 && condition < rolled[transition].Length)
+            return rolled[transition][condition];
+        if (transition < 0 || transition >= State.Transitions.Length) return 0f;
+        AiCondition[] when = State.Transitions[transition].When;
+        return condition >= 0 && condition < when.Length ? when[condition].Value : 0f;
     }
 
     // The unit goes to this state at the start of its next tick, whatever the transitions say (AiBrain.Downed).
