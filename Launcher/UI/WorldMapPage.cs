@@ -63,13 +63,16 @@ internal sealed class WorldMapPage : UserControl
         spawnDungeon.Click += (_, _) => ShowDungeonMenu(spawnDungeon, null);
         context.ToolTip.SetToolTip(spawnDungeon, L.T("Opens a dungeon carrier at a random place of the open world. To choose the place, right click the map."));
         actionStatus = Ui.Note(L.T("Right click the map to spawn the boss of that biome or a dungeon carrier there."));
-        FlowLayoutPanel actions = Ui.WrapFlow(rerollButton, rerollStatus, spawnDungeon, actionStatus);
+        HelpButton mapHelp = Ui.Help(L.T("The open world as the server built it, with the players on it. With the server stopped, it shows the last map, or a preview of a new seed.\n% Restart **Reroll world** writes a new seed: built at once when nobody is in the world.\n% Pin **Spawn dungeon** opens a carrier somewhere. **Right click** the map to choose the place, or to spawn the boss of that biome.\n% Eye The checkboxes draw the safe zone, spawn sites, reach, edge and arenas. The **Reach** circles follow the pointer.\n% Info The tabs beside the map: **Legend** (players and carriers), **Enemies**, **World settings** and **Difficulty**.\n[The open world in the help](#world)"),
+            L.T("The map"));
+        mapHelp.Margin = new Padding(8, 8, 3, 3);
+        FlowLayoutPanel actions = HelpIds.Mark(Ui.WrapFlow(rerollButton, rerollStatus, spawnDungeon, mapHelp, actionStatus), "actions");
         actions.Dock = DockStyle.Top;
         actionStatus.Margin = new Padding(8, 7, 3, 3);
         view.MapRightClicked += OnMapRightClicked;
 
         // One fixed row. It does not wrap and it does not grow, so turning a layer on never pushes the map down.
-        var layers = new FlowLayoutPanel
+        var layers = HelpIds.Mark(new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
             Height = 32,
@@ -78,7 +81,7 @@ internal sealed class WorldMapPage : UserControl
             FlowDirection = FlowDirection.LeftToRight,
             Padding = new Padding(0, 4, 0, 0),
             Margin = Padding.Empty
-        };
+        }, "layers");
         AddLayer(layers, L.T("Safe zone"), WorldMapOverlays.SafeZone, MapStroke.SafeZone(),
             L.T("The red dashed circle around the spawn. No spawn site is placed inside it."));
         AddLayer(layers, L.T("Spawn sites"), WorldMapOverlays.Sites, MapStroke.Sites(),
@@ -144,13 +147,13 @@ internal sealed class WorldMapPage : UserControl
         settingsPage.Edited += ApplyLiveSettings;
 
         var tabs = new ThemedTabControl();
-        tabs.TabPages.Add(TabOf(L.T("Legend"), legendBody));
-        tabs.TabPages.Add(TabOf(L.T("Enemies"), enemiesPage));
-        tabs.TabPages.Add(TabOf(L.T("World settings"), settingsPage));
-        tabs.TabPages.Add(TabOf(L.T("Difficulty"), new DifficultyPanel(context, DifficultyPanel.Scope.World)));
+        tabs.TabPages.Add(HelpIds.Mark(TabOf(L.T("Legend"), legendBody), "legend"));
+        tabs.TabPages.Add(HelpIds.Mark(TabOf(L.T("Enemies"), enemiesPage), "spawns"));
+        tabs.TabPages.Add(HelpIds.Mark(TabOf(L.T("World settings"), settingsPage), "rules"));
+        tabs.TabPages.Add(HelpIds.Mark(TabOf(L.T("Difficulty"), new DifficultyPanel(context, DifficultyPanel.Scope.World)), "scaling"));
 
         var body = new Panel { Dock = DockStyle.Fill };
-        body.Controls.Add(view);
+        body.Controls.Add(HelpIds.Mark(view, "picture"));
         body.Controls.Add(tabs);
         body.Resize += (_, _) => LayoutMap(body, tabs);
 
@@ -206,7 +209,7 @@ internal sealed class WorldMapPage : UserControl
         generation.CustomEditors["sizeScale"] = WorldScaleSlider.Editor;
         generation.CustomEditors["biomeSizes"] = BiomeSizeSliders.Editor;
         return new SettingsPage(context.ToolTip,
-            L.T("Settings of the open world (world.json). Saving updates the map beside this form. If nobody is in the world, the server builds it at once; with players inside it starts when the world is empty. With the server closed the picture is a preview and only these settings are saved. How enemies spawn is in the Enemies tab and which enemies live in each biome in the Enemies of each biome tab; dungeon carriers are in Maps and dungeons, Open world carriers; the spawn point is in the file itself (Settings tab, Files)."),
+            L.T("Settings of the open world (world.json). Saving updates the map beside this form. If nobody is in the world, the server builds it at once; with players inside it starts when the world is empty. With the server closed the picture is a preview and only these settings are saved. How enemies spawn is in the Enemies tab and which enemies live in each biome in the Enemies of each biome tab; dungeon carriers are in Maps and dungeons, Open world carriers; the spawn point is in the file itself (Settings tab, Folders and files)."),
             SettingsSection.Part(L.T("The world"), "world.json", new[] { "enabled", "name", "generatedName", "maxPlayers", "friendJoinExtra", "chatDistance" }, savedNote),
             generation,
             SettingsSection.Part(L.T("World edge"), "world.json", new[] { "edgeMode", "edgeMargin", "edgeNexusDistance" }, savedNote),

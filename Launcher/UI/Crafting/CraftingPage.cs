@@ -131,10 +131,13 @@ internal sealed class CraftingPage : UserControl
             MarkDirty();
         };
         tip.SetToolTip(enabledBox, L.T("Off: the Workshop shows no recipe. Reforging and supercharging stay (Items and loot: reforgeEnabled)."));
-        var top = Ui.WrapFlow(enabledBox);
+        HelpButton columns = Ui.Help(L.T("Every recipe of the Workshop. The costs are the game's own and cannot change.\n% Check The **tick** turns a recipe on or off: off, it does not show in the Workshop.\n% Star **Makes** is what the player gets. The server finds it from the recipe's name; **Change what it makes...** sets another, **Back to automatic** takes it off.\n% Info A cost marked with * can be paid in parts (the nanites).\n## The color of Makes\n% Heart **Green**: set in crafting.json.\n% Eye **Gray**: found from the recipe's name.\n% Cross **Red**: no output, so the Workshop leaves the recipe out.\n[Crafting in the help](#crafting)"),
+            L.T("The recipes"));
+        columns.Margin = new Padding(8, 8, 3, 3);
+        var top = HelpIds.Mark(Ui.WrapFlow(enabledBox, columns), "switch");
         top.Dock = DockStyle.Top;
 
-        Label help = Ui.Wrapping(L.T("Every recipe of the Workshop. The costs are the game's own and cannot change. A tick turns a recipe on or off (a recipe turned off does not show in the Workshop). \"Makes\" is what the player gets: the server finds it from the recipe's name, and you can set it here for any recipe. A cost marked with * can be paid in parts (the nanites). Green: listed in crafting.json. Gray: found from the recipe's name. Red: no output, so the Workshop leaves the recipe out."), 880, gray: true);
+        Label help = Ui.Wrapping(L.T("A tick turns a recipe on or off. The \"?\" beside the switch says what the columns and the colors mean."), 880, gray: true);
         help.Dock = DockStyle.Top;
 
         if (!data.HasCrafting)
@@ -160,7 +163,7 @@ internal sealed class CraftingPage : UserControl
         onlyChanged.CheckedChanged += (_, _) => ApplyFilter();
         tip.SetToolTip(onlyChanged, L.T("Recipes turned off or with an output set in crafting.json."));
         count = Ui.Note("");
-        var filterRow = Ui.WrapFlow(Ui.Text(L.T("Show:")), search, category, onlyChanged, count);
+        var filterRow = HelpIds.Mark(Ui.WrapFlow(Ui.Text(L.T("Show:")), search, category, onlyChanged, count), "filters");
         filterRow.Dock = DockStyle.Top;
 
         changeButton = Ui.Button(L.T("Change what it makes..."), (_, _) => EditOutput());
@@ -173,8 +176,9 @@ internal sealed class CraftingPage : UserControl
             Ui.Button(L.T("Turn all off"), (_, _) => TurnShown(false)),
             Ui.Text(L.T("For the selected ones:")), changeButton, automaticButton);
         actionRow.Dock = DockStyle.Top;
+        HelpIds.Mark(actionRow, "actions");
 
-        grid = new DataGridView
+        grid = HelpIds.Mark(new DataGridView
         {
             Dock = DockStyle.Fill,
             AllowUserToAddRows = false,
@@ -184,7 +188,7 @@ internal sealed class CraftingPage : UserControl
             SelectionMode = DataGridViewSelectionMode.FullRowSelect,
             MultiSelect = true,
             EditMode = DataGridViewEditMode.EditOnEnter
-        };
+        }, "recipes");
         grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "on", HeaderText = L.T("On"), Width = 44 });
         grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "recipe", HeaderText = L.T("Recipe"), Width = 200, ReadOnly = true });
         grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "category", HeaderText = L.T("Category"), Width = 150, ReadOnly = true });

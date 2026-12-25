@@ -24,6 +24,9 @@ Files starting with `_` (like `_template.json`) and `*.missing.json` files are n
 Rules for the values:
 
 - Keep the placeholders `{0}`, `{1}`... — the launcher puts names, numbers and paths there.
+- The long help texts use marks: at the start of a line `## `, `- `, `+ `, `> `, `@ `, `~ `, `=> ` or `% Icon `, and inside
+  it `**bold**`, `` `code` `` and `[text](target)` links. Keep the marks, the link targets, `{figure:...}` lines and the
+  number of lines; translate only the words. *(reviewed 25/12/2026)*
 - Keep `\n` (line break) and `\\` (a single `\` in a path) where the English text has them.
 - An empty value, or a key that is missing, shows the English text.
 - Keys starting with `_` are notes about the file and are not shown anywhere.
@@ -37,10 +40,9 @@ Copy those lines into `<code>.json`, translate the values, and delete the `.miss
 
 ## Server setting descriptions
 
-The last part of `_template.json` (after `"_settings_descriptions"`) has the descriptions shown under the
-server settings (Server tab → Progression, Items and loot, Enemies and difficulty, Accounts, Network and multiplayer).
-They are optional: without a translation, the launcher shows the comment the server writes above each key of
-its `.json` files, which is in English.
+The "?" of each setting of the Server tab is written in the launcher (`UI\SettingLabels.*.cs`), with the same marks as
+the help, and its translation is an ordinary entry of the file. Without a translation it shows in English; a setting the
+launcher has no text for shows the comment the server writes above the key in its `.json` file. *(reviewed 25/12/2026)*
 
 ## Game language
 
@@ -56,5 +58,6 @@ When the launcher is built with `Build launcher.ps1`, every file of `Launcher\la
 ---
 
 **Português:** para traduzir o launcher, copie `_template.json` para `<código>.json`, preencha `"_language"`
-e `"_code"` e traduza os valores, sem mudar as chaves (o texto em inglês). Mantenha `{0}`, `{1}`, `\n` e `\\`.
+e `"_code"` e traduza os valores, sem mudar as chaves (o texto em inglês). Mantenha `{0}`, `{1}`, `\n`, `\\` e as
+marcas dos textos de ajuda (`%`, `**`, links, `{figure:...}`).
 Textos sem tradução aparecem em inglês e são listados em `<código>.missing.json` quando o launcher fecha.

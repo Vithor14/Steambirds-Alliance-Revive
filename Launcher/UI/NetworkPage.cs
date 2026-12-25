@@ -16,6 +16,7 @@ internal sealed class NetworkPage : UserControl
     private readonly Label acceptState;
     private readonly Label firewallState;
     private readonly Button firewallButton;
+    private readonly HelpButton joinHelp;
     private readonly System.Windows.Forms.Timer refreshTimer;
     private string shownAddresses = "";
     private bool checkingFirewall;
@@ -42,12 +43,11 @@ internal sealed class NetworkPage : UserControl
         TableLayoutPanel join = Ui.Table(2);
         join.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         join.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-        HelpButton joinHelp = Ui.Help(L.T("Players on the same local network or VPN (Radmin VPN, Hamachi, ZeroTier...) see this server in the list of their launcher, or type the address above in \"Connect by IP\". On the internet, forward in the router the login port (TCP) and the Nexus, tutorial and dungeon ports (UDP) to this PC, and share your public IP."),
-            L.T("How other players join"));
+        joinHelp = Ui.Help(JoinHelpText(ServerNetworkFile.Read()), L.T("How other players join"));
         Ui.AddRow(join, Ui.Note(L.T("Other players:")), Ui.Flow(acceptState, joinHelp));
         Ui.AddRow(join, Ui.Note(L.T("Addresses to share:")), addresses);
         Ui.AddRow(join, Ui.Note(L.T("Firewall:")), Ui.Flow(firewallState, firewallButton));
-        Card joinGroup = Ui.Group(L.T("How other players join"), join);
+        Card joinGroup = HelpIds.Mark(Ui.Group(L.T("How other players join"), join), "join");
         joinGroup.Dock = DockStyle.Top;
 
         // ------------------------------------------------------------ network.json
@@ -99,9 +99,24 @@ internal sealed class NetworkPage : UserControl
         _ = CheckFirewallAsync();
     }
 
+    // The "?" of the card names the ports of this host, so it is written again when network.json changes.
+    private static string JoinHelpText(ServerNetworkFile file)
+    {
+        var udp = new List<int> { file.NexusPort };
+        udp.AddRange(file.ExtraNexusPorts);
+        udp.AddRange(new[] { file.TutorialPort, file.DungeonPort, file.WorldPort, file.CombatSimPort });
+        return L.T("% People **Same network or VPN** (Radmin VPN, Hamachi, ZeroTier...): this server shows up in the list of their launcher, or they type an address above in \"Connect by IP\".") + "\n" +
+            L.F("% Globe **Over the internet**: forward these ports in your router to this PC, then share your public IP: **TCP {0}** (login) and **UDP {1}** (the game).", file.HttpPort, string.Join(", ", udp)) + "\n" +
+            L.T("% Shield **Windows Firewall**: the button below lets the server through on every network. Without it, players of other PCs are often blocked, above all on VPNs.") + "\n" +
+            "{figure:net.join}\n" +
+            L.T("[Network and multiplayer in the help](#network)");
+    }
+
     private void RefreshState()
     {
         ServerNetworkFile file = ServerNetworkFile.Read();
+        string help = JoinHelpText(file);
+        if (joinHelp.HelpText != help) joinHelp.HelpText = help;
         if (file.AllowOtherPlayers)
         {
             // Several Nexus: the extra ones need their UDP ports forwarded too.

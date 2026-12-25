@@ -43,7 +43,7 @@ internal sealed class CurrencyPackagesView : UserControl
             ShowState();
             changed();
         };
-        tip.SetToolTip(enabled, L.T("Off (default): the window opens empty, like the game without its payment service. On: it lists the packages below and picking one gives the currency at once."));
+        tip.SetToolTip(enabled, L.T("On (default): the window lists the packages below and picking one gives the currency at once. Off: the window opens empty, like the game without its payment service."));
 
         Label help = Ui.Wrapping(L.T("Reconstruction: the original sold gold for real money on Steam and that service is gone. Here a package gives the currency at once, for nothing or for another in-game currency; the \"$\" the window shows is only a label you write, nothing real is charged. Use it to gift currency, or to let players trade gold for iron."), 760, gray: true);
         help.Dock = DockStyle.Top;

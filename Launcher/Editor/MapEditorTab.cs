@@ -74,6 +74,7 @@ internal sealed partial class MapEditorTab : UserControl
     private bool canvasEditedForms;
     private readonly HashSet<string> backedUp = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     private readonly SplitContainer split;
+    private readonly FlowLayoutPanel palette;
     private bool splitPlaced;
     private bool fitted;
     private bool settingChoices;
@@ -120,7 +121,7 @@ internal sealed partial class MapEditorTab : UserControl
         };
 
         // ---- left palette and the bar over the map
-        FlowLayoutPanel palette = BuildPalette();
+        palette = BuildPalette();
         FlowLayoutPanel bar = BuildToolBar(out unitTypeBox, out roomBox, out gateTypeBox, out groupBox, out snapBox);
 
         // ---- menu and status
@@ -196,6 +197,7 @@ internal sealed partial class MapEditorTab : UserControl
         RefreshChoices();
         UpdateToolButtons();
         UpdateFileLabel();
+        SetUpHelp();
         canvas.FitToMap();
         statusLabel.Text = L.T("Pick a tool on the left. Middle button or Space+drag moves the view; the wheel zooms.");
     }

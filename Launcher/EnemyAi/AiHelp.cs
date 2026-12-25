@@ -8,6 +8,7 @@ internal static partial class AiHelp
 {
     // The topics, in the order the help window lists them. Each part file holds a group of topics.
     public static readonly IReadOnlyList<HelpTopic> Topics = Join(
+        TutorialTopics(),
         EditorTopics(),
         StatesTopics(),
         ReactionsTopics(),

@@ -28,11 +28,11 @@
 | 12 | Server switching | 5 | 0 | 0 |
 | 13 | Audio, interface and extras | 7 | 0 | 0 |
 | 14 | Code and repository | 9 | 0 | 0 |
-| 15 | Base launcher — Client tab (intermediate goal) | 12 | 0 | 0 |
-| 16 | Launcher — Server tab | 21 | 0 | 0 |
+| 15 | Base launcher — Client tab (intermediate goal) | 13 | 0 | 0 |
+| 16 | Launcher — Server tab | 22 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 10 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 60 | 0 | 0 |
-| | **Total** | **300** | **4** | **6** |
+| 18 | Editors: maps, AI and formations | 61 | 0 | 0 |
+| | **Total** | **303** | **4** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -322,6 +322,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] New launcher look (header, grouped tabs, themes)
 - [x] Discord Rich Presence (plane, rank and place; on the host, the server). The application id is `LauncherInfo.DiscordApplicationId`
 - [x] GIFs page: the GIFs this PC's game saved (deaths and Capture GIF key, any server): play, save a copy, open the folder, delete to the Recycle Bin (checked in the launcher window with sample clips)
+- [x] Help of the Client tab (0.20.0): F1 with a tutorial and a topic per part, pictures of the tab and **Show me**, the **?** notes rewritten, in English and Portuguese; checked in the launcher window
 
 ## 16. Launcher — Server tab
 
@@ -346,6 +347,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Server > Quests page and Server > Store > Currency packages (the "Buy currency" window, a reconstruction that gives the currency and charges nothing real, on by default; 0.20.0)
 - [x] Server > Open world: Home leash, Freeze and spawn rules (their distances drawn as circles on the world map), Difficulty, Hints and events; Maps and dungeons: Difficulty, Joining and Freeze at (0.20.0)
 - [x] Settings pages: a number box holding the game's own value shows a caption beside it (0.20.0)
+- [x] Help of the Server tab (0.20.0): F1 with a tutorial and a topic per page, pictures of the tab, diagrams, and a **?** for every setting with its default, when it applies and the plugin it needs; checked in the launcher window
 
 ## 17. Standalone launcher (final goal)
 
@@ -399,6 +401,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Enemy AI: **Route is finished** (`routeDone`, 0.17.3), true once a route flown once has stopped on its last point; the Buried Guardian's stop uses it; checked in the editor lists, not played
 - [x] Enemy AI: a state can make the guns take turns, one at a time (0.16.0, `fire.oneAtATime`); checked in a headless simulator run and in the launcher window, not played
 - [x] Enemy AI: a state can send its summons away and heal, an AI can come without its group, and summons can die at random times after their leader (0.16.0, `despawnSummons`, `heal`, `comesAlone`, `killSummonsAfterMax`); the Slave Driver and its workers; checked in the simulator and the launcher window, not played
+- [x] Help of the editors (0.20.0): a tutorial with diagrams, pictures of the editor, **Show me** and **Load the example** for each of the five, a first-time line, in English and Portuguese; checked in the launcher window
 - [x] Enemy AI: thrown units (0.16.0): the `toss` move and a landing point on the summon line; the Robo Bomber and its Brother Bombers are made with them; checked in the simulator and the launcher window, not played
 - [x] Enemy AI: a follower can leave its formation place (0.16.0, `leavePlace`); the Setter Master and its Irish Setters are made with it; checked in a headless simulator run and in the launcher window, not played
 - [x] Enemy AI and Formation: formation signals (`signaled`) and gun sweep (`fire.sweep`), 0.16.0; the Time Ghost and its clock are made with them (`docs\enemy-ai.md`); checked in a headless simulator run and in the launcher window, not played

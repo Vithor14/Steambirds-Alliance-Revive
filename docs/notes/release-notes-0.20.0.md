@@ -23,6 +23,7 @@ On top of 0.19.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.45.0**: 
 
 ## Editors
 
+- **Help with tutorials:** every editor (Map, Room, Enemy AI, Formation and Settings > Units) has a step-by-step tutorial with animated diagrams, pictures of the editor with numbered parts, buttons that show you where something is and a ready-made example to load (nothing is saved until you do). A line at the top offers it the first time, and the whole help was brought up to date and translated into Portuguese.
 - **Enemy AI:** a long list of new things an AI can do, taken from the game's own scripts (damage taken per state, health changes, markers, variables, words between units that a map script can hear, which pilot to go for, random ways out, bullet speed and reach, the look of a state), and a strip with the game's rules for the unit you edit.
 - **Unit types:** the fields the server already read now have a place in the editors, in the map editor's Unit types page and in a *More settings* part of the Enemy types list: passes through walls, boss minion, aim lead, how close it comes and when it starts attacking, the status paint, the wreck of a death with its effects, and the game's own rules for the unit (regeneration, seen by the AI, never freezes, counts as a kill, immune to effects), each with the game's value beside it.
 - **Weapons:** the weapon list is now a card for each mount, with its color in the simulator, its element (Burn, Slow, Lightning...) and, when you open it, its strength, scatter, turn, piercing and the rest of what the game does with the bullets; buttons pick all, none, the inverse or one element, and a wide view gives the editor the whole window. The simulator scatters, turns and pierces its shots the same way.
@@ -31,6 +32,7 @@ On top of 0.19.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.45.0**: 
 
 ## Launcher and server
 
+- **Help in the Client and Server tabs:** every **?** was rewritten to say in plain words what the setting does, its default, when it takes effect and whether players need a newer plugin, with pictures and animations where they help. Press **F1** (or **Help (F1)**) for the help of the page on screen, with a step-by-step tutorial to play on a server or to host your first one. Clicking a **?** again now closes it, and **F1** works right after you switch tabs (in the editors too). All in English and Portuguese.
 - **A Crafting page** (turn Workshop recipes on or off and choose what each one makes) and a **Sales tab** in Store, with a new product picker and one compact bar to change many products at once.
 - **New settings pages:** Server > Quests, *Home leash*, *Freeze*, *Difficulty*, *Hints and events* in Open world, *Difficulty*, *Joining* and *Freeze at* in Maps and dungeons, and *Currency packages* in Store (on by default, free).
 - **Settings > Units:** a *Role* column (boss, miniboss, boss part, spawn, common) and a *Crowd resistance* column, so a host can give any unit the game's ladder, none, or a formula of their own, without touching a dungeon or the world.

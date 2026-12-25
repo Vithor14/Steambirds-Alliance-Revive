@@ -95,8 +95,8 @@ internal sealed class SocialPage : UserControl
             .HideWhen("squadPowerSolo", v => v.Text("squadMode", social, "grouping") != "full");
 
         var tabs = new ThemedTabControl { Dock = DockStyle.Fill };
-        tabs.TabPages.Add(TabOf(L.T("Flocks"), listPage));
-        tabs.TabPages.Add(TabOf(L.T("Settings"), settings));
+        tabs.TabPages.Add(HelpIds.Mark(TabOf(L.T("Flocks"), listPage), "flocks"));
+        tabs.TabPages.Add(HelpIds.Mark(TabOf(L.T("Settings"), settings), "settings"));
         Controls.Add(tabs);
 
         clock = new System.Windows.Forms.Timer { Interval = 3000 };

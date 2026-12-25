@@ -21,8 +21,8 @@ public sealed class ProgressionSettings
     public bool Permadeath { get; set; } = true;
 
     // Pilot XP is earned in real time: realTimePlaneXPProportion of the value of every plane (0.9 in this build,
-    // 65% in older ones). The rest only came from retiring the plane, which this client does not offer.
-    // This is the share of that rest the pilot gets when the plane is destroyed: 0 = original, 1 = all of it.
+    // 65% in older ones). The rest comes from retiring the plane (hangar, "Retire plane": PlaneRetirement.cs).
+    // This is the share of that rest the pilot also gets when the plane is destroyed: 0 = original, 1 = all of it.
     public float DeathPilotXpBonus { get; set; }
 
     // What a crash costs a plane that comes back to the hangar (Permadeath false), as build 201219 has it: its configuration has
@@ -214,8 +214,8 @@ public static class ProgressionSettingsFile
   ""permadeath"": false,
 
   // Pilot XP comes in real time: a share of the value of each hangar plane (90% in this game version,
-  // 65% in the old ones). The rest only came by retiring the plane, and this client has no such button.
-  // How much of that rest the pilot gets when the plane falls: 0 = original, 1 = all of it.
+  // 65% in the old ones). The rest comes when the plane is retired (hangar, ""Retire plane"").
+  // How much of that rest the pilot also gets when the plane falls: 0 = original, 1 = all of it.
   ""deathPilotXpBonus"": 0.0,
 
   // What a crash costs a plane that comes back to the hangar (permadeath false): the rule of the last build of the game. The
@@ -243,7 +243,7 @@ public static class ProgressionSettingsFile
 
   // Extra unlocks for all accounts, for example ""playerclass_medic"". The game's unfinished pre-release planes come only
   // from here or from an account's unlocks (the launcher's Edit account): ""playerclass_bigbird"" (Big Bird) and
-  // ""playerclass_angler"" (Angler). Every player needs Steambirds Quieter 1.32.0 or newer to see them.
+  // ""playerclass_angler"" (Angler). While one is in use, every player needs Steambirds Quieter 1.43.0 or newer to join.
   ""startingUnlocks"": [],
 
   // All classes unlocked from the start (not the pre-release Big Bird and Angler).

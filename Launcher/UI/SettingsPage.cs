@@ -296,7 +296,7 @@ internal sealed class SettingsPage : UserControl
         catch (Exception e)
         {
             if (!reportedFiles.Add(section.FilePath)) DropHeader(header, previousFile);
-            else AddNote(L.F("Could not read {0}: {1}. Fix the file (Settings tab, Files) and click Undo changes to read it again.", section.FileName, e.Message));
+            else AddNote(L.F("Could not read {0}: {1}. Fix the file (Settings tab, Folders and files) and click Undo changes to read it again.", section.FileName, e.Message));
             return;
         }
 
@@ -335,8 +335,8 @@ internal sealed class SettingsPage : UserControl
     // One setting: its name (and a "?" with the note), and the field under it.
     private void AddTile(SettingEditor editor)
     {
-        string titleText = SettingLabels.Title(editor.Key);
-        string description = SettingLabels.Description(editor.Key, editor.Property.Comment);
+        string titleText = SettingLabels.Title(editor.Key, editor.Section.FileName);
+        string description = SettingLabels.Description(editor.Key, editor.Property.Comment, editor.Section.FileName);
 
         var card = new Card
         {
@@ -388,6 +388,7 @@ internal sealed class SettingsPage : UserControl
         {
             HelpButton help = Ui.Help(description, titleText);
             help.Margin = new Padding(6, 0, 0, 4);
+            help.Badges = () => SettingBadges.For(editor);
             layout.Controls.Add(help, 1, 0);
         }
 
@@ -397,8 +398,9 @@ internal sealed class SettingsPage : UserControl
         layout.SetColumnSpan(field, 2);
         card.Controls.Add(layout);
 
-        flow.Controls.Add(card);
-        string search = (titleText + " " + editor.Key + " " + description).ToLowerInvariant();
+        flow.Controls.Add(HelpIds.Mark(card, editor.Key));
+        string words = string.Join(" ", description.Split('\n').Select(HelpMarkup.Strip));
+        string search = (titleText + " " + editor.Key + " " + words).ToLowerInvariant();
         tiles.Add(new Tile(card, search, editor.Section, editor.FullWidth, editor.Key));
     }
 
@@ -603,7 +605,7 @@ internal sealed class SettingEditor
             if (custom != null) return custom;
         }
 
-        string title = SettingLabels.Title(property.Key);
+        string title = SettingLabels.Title(property.Key, section.FileName);
         switch (property.Kind)
         {
             case JsoncKind.Bool:

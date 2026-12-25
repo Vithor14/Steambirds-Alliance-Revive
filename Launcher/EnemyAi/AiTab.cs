@@ -117,6 +117,7 @@ internal sealed partial class AiTab : Panel
             UpdateLeft();
         };
         PerfLog.Time("fill the unit list", () => FillUnits(false));
+        SetUpHelp();
     }
 
     // The map editor's "Load unit in the AI editor": the unit type goes into the simulator with its game unit, its speed, fire

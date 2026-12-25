@@ -149,6 +149,11 @@ internal sealed partial class MapEditorTab
         play.Font = new Font(play.Font, FontStyle.Bold);
         play.Click += (_, _) => PlayTest();
         menu.ShowItemToolTips = true;
+        // The names the help finds them by (MapEditorTab.Help.cs).
+        file.Name = "file";
+        view.Name = "view";
+        tools.Name = "tools";
+        play.Name = "playtest";
 
         menu.Items.AddRange(new ToolStripItem[] { file, edit, view, tools, help, play });
     }

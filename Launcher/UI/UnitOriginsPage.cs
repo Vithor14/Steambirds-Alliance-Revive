@@ -149,6 +149,7 @@ internal sealed partial class UnitOriginsPage : UserControl
 
         VisibleChanged += (_, _) => { if (Visible) Reload(); };
         Reload();
+        SetUpHelp();
     }
 
     // The filters wrap onto a second row on a narrow window; the header is as tall as they need.

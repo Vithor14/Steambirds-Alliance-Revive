@@ -103,12 +103,12 @@ internal sealed partial class MapsPage : UserControl
         Disposed += (_, _) => context.CreateLoadedChanged -= ShowEditorLinks;
 
         // What the table columns mean goes behind a "?" in the toolbar.
-        HelpButton tableHelp = Ui.Help(L.T("Active: the dungeon shows in the Nexus and accepts players. In the Nexus: the dungeon has a carrier outside the city. Health ×: multiplies the health of the dungeon's enemies. Procedural: instead of a map file, every dungeon that starts gets a new layout built from the rooms of a folder (server\\procedural_dungeons). Map file / Rooms folder: the map file (any .json of the server\\maps folder; the community can make other versions of each dungeon) of a fixed dungeon, or the folder of rooms of a procedural one. Seed and Reroll (procedural only): 0 = a different layout each time, another number = always that layout. The preview at the right draws a layout of the selected procedural dungeon (Reroll, in the row, picks another one and writes its seed; Use this seed keeps the one shown); Procedural settings... opens the Procedural tab on it (the shape of the dungeon, the gates, the AI of the units and a full preview). Opens at: date and time of this PC as yyyy-mm-dd hh:mm (empty = already open). The server reads dungeons.json again by itself; changes apply to the next entries."),
+        HelpButton tableHelp = Ui.Help(L.T("Each row is a dungeon of dungeons.json. The server reads it again by itself; changes apply to the next entries.\n## Columns\n% Check **Active**: it shows in the Nexus and accepts players. **In the Nexus**: it has a carrier outside the city (without it, only the Mission Transport).\n% Info **Type**: the terrain of the game (read only). **Note**: for you; the server does not read it.\n% Heart **Health ×**: multiplies the health of its enemies, on top of the general one in [Enemies](show:server/enemies.globalHealthMultiplier).\n% Clock **Opens at**: yyyy-mm-dd hh:mm of this PC (empty = already open). **Repeats every** and **Open for** (minutes) open it again and again.\n% Shield **Freeze at**: beyond this distance its enemies far from every pilot stop (0 = never, empty = the number of the Enemies card).\n% Pin **Procedural**: a new layout built from a folder of rooms at every start. **Map file / Rooms folder**: the map of a fixed dungeon, or that folder.\n% Restart **Seed**: 0 = a new layout each time, another number = always that layout. **Reroll** picks a number, **Use this seed** keeps the one in the preview, and **Procedural settings...** opens the [Procedural](show:server/maps.procedural) tab.\n[Maps and dungeons in the help](#maps)"),
             L.T("Dungeons (dungeons.json)"));
         tableActions.Add(tableHelp);
         ThemedButton resetButton = Ui.Button(ServerDefaultsPrompt.ButtonText, (_, _) => ResetToDefaults());
         context.ToolTip.SetToolTip(resetButton, ServerDefaultsPrompt.ButtonTip(L.T("the dungeons, the Nexus and tutorial maps and the entry rules")));
-        var toolbar = Ui.WrapFlow(saveButton, undoButton, resetButton, openButton, statusLabel, tableHelp);
+        var toolbar = HelpIds.Mark(Ui.WrapFlow(saveButton, undoButton, resetButton, openButton, statusLabel, tableHelp), "toolbar");
         AddProceduralButtons(toolbar);
         toolbar.Dock = DockStyle.Top;
         toolbar.Padding = new Padding(0, 0, 0, 8);
@@ -172,10 +172,10 @@ internal sealed partial class MapsPage : UserControl
         Card seeCard = SettingsGroup(L.T("What players see"),
             Field("", enemyViewByRoom),
             Field("", fogOfWar));
-        Card nexusCard = Ui.Group(L.T("Nexus and tutorial maps"), fixedTable);
+        Card nexusCard = HelpIds.Mark(Ui.Group(L.T("Nexus and tutorial maps"), fixedTable), "nexusmaps");
         FitWidth(nexusCard, fixedTable);
 
-        grid = new DataGridView
+        grid = HelpIds.Mark(new DataGridView
         {
             Dock = DockStyle.Fill,
             AllowUserToAddRows = false,
@@ -185,7 +185,7 @@ internal sealed partial class MapsPage : UserControl
             SelectionMode = DataGridViewSelectionMode.CellSelect,
             AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None,
             EditMode = DataGridViewEditMode.EditOnEnter
-        };
+        }, "table");
         // The fields every dungeon has come first (they matter before one knows whether the dungeon is procedural), then the kind: the switch and what that kind uses.
         grid.Columns.Add(new DataGridViewCheckBoxColumn { Name = "active", HeaderText = L.T("Active"), Width = 55 });
         grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "name", HeaderText = L.T("Name"), Width = 150 });
@@ -226,7 +226,7 @@ internal sealed partial class MapsPage : UserControl
         previewPicture = new ZoomPictureBox { Dock = DockStyle.Fill };
         previewCaption = Ui.Wrapping("", 316, gray: true);
         previewCaption.Dock = DockStyle.Bottom;
-        var previewCard = new Card { Title = L.T("Map preview"), Dock = DockStyle.Right, Width = 360, Margin = Padding.Empty };
+        var previewCard = HelpIds.Mark(new Card { Title = L.T("Map preview"), Dock = DockStyle.Right, Width = 360, Margin = Padding.Empty }, "preview");
         previewCard.Controls.Add(previewPicture);
         previewCard.Controls.Add(previewCaption);
         previewTimer = new System.Windows.Forms.Timer { Interval = 150 };
@@ -253,25 +253,25 @@ internal sealed partial class MapsPage : UserControl
 
         // The settings of the dungeons have a tab of their own, so the table and the preview get all the room. The toolbar (Save,
         // Undo...) stays above both tabs: the two of them are saved together.
-        var mapsTab = new TabPage(L.T("Maps")) { Padding = new Padding(2, 10, 2, 4) };
+        var mapsTab = HelpIds.Mark(new TabPage(L.T("Maps")) { Padding = new Padding(2, 10, 2, 4) }, "list");
         mapsTab.Controls.Add(scroller);
         // What the host decides about a procedural dungeon (the shape, the gates, the units) has a tab too; it has its own Save, so the toolbar of this
         // page (dungeons.json) is hidden while it is open.
         proceduralPanel = new ProceduralHostPanel(context) { Dock = DockStyle.Fill };
-        proceduralTab = new TabPage(L.T("Procedural")) { Padding = new Padding(2, 10, 2, 4) };
+        proceduralTab = HelpIds.Mark(new TabPage(L.T("Procedural")) { Padding = new Padding(2, 10, 2, 4) }, "procedural");
         proceduralTab.Controls.Add(proceduralPanel);
         // The carriers of the open world (world.json) have a tab of their own too, with their own Save.
         carrierPanel = new CarrierSettingsPanel(context) { Dock = DockStyle.Fill };
-        carriersTab = new TabPage(L.T("Open world carriers")) { Padding = new Padding(2, 10, 2, 4) };
+        carriersTab = HelpIds.Mark(new TabPage(L.T("Open world carriers")) { Padding = new Padding(2, 10, 2, 4) }, "carriers");
         carriersTab.Controls.Add(carrierPanel);
         // The difficulty scaling of the enemies (dungeons.json, for all the dungeons or one) has a tab of its own, with its own Save.
-        var difficultyTab = new TabPage(L.T("Difficulty")) { Padding = new Padding(2, 10, 2, 4) };
+        var difficultyTab = HelpIds.Mark(new TabPage(L.T("Difficulty")) { Padding = new Padding(2, 10, 2, 4) }, "difficulty");
         difficultyTab.Controls.Add(new DifficultyPanel(context, DifficultyPanel.Scope.Dungeons) { Dock = DockStyle.Fill });
         // Who can be in a run and how items open portals (dungeons.json) have a tab of their own too, with their own Save.
         var rulesPanel = new DungeonRulesPanel(context) { Dock = DockStyle.Fill };
-        var joinTab = new TabPage(L.T("Joining")) { Padding = new Padding(2, 10, 2, 4) };
+        var joinTab = HelpIds.Mark(new TabPage(L.T("Joining")) { Padding = new Padding(2, 10, 2, 4) }, "joining");
         joinTab.Controls.Add(rulesPanel);
-        var settingsTab = new TabPage(L.T("Dungeon settings")) { Padding = new Padding(2, 14, 2, 4), AutoScroll = true };
+        var settingsTab = HelpIds.Mark(new TabPage(L.T("Dungeon settings")) { Padding = new Padding(2, 14, 2, 4), AutoScroll = true }, "settings");
         var settingsStack = Ui.Table(1);
         settingsStack.Dock = DockStyle.Top;
         settingsStack.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
@@ -281,7 +281,7 @@ internal sealed partial class MapsPage : UserControl
             Ui.AddRow(settingsStack, card);
         }
         settingsTab.Controls.Add(settingsStack);
-        tabs = new ThemedTabControl { Dock = DockStyle.Fill };
+        tabs = HelpIds.Mark(new ThemedTabControl { Dock = DockStyle.Fill }, "tabs");
         tabs.TabPages.AddRange(new[] { mapsTab, proceduralTab, settingsTab, joinTab, difficultyTab, carriersTab });
         tabs.SelectedIndexChanged += (_, _) =>
         {

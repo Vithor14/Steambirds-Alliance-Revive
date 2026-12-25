@@ -139,9 +139,14 @@ internal sealed class WorldEnemiesPage : UserControl
             tip.SetToolTip(captured.Box, field.Tip);
         }
 
-        // The switch sits above the groups: it turns every enemy in the open world off.
+        // The switch sits above the groups: it turns every enemy in the open world off. The "?" beside it shows what the
+        // distances below do around a plane.
         enabledBox.Margin = new Padding(4, 4, 4, 8);
-        enabledBox.Dock = DockStyle.Top;
+        HelpButton radiiHelp = Ui.Help(L.T("The open world makes enemies around each pilot. These distances say when.\n{figure:world.radii}\n% Pin **Spawn sites** (the white dots of the map) each make a group when a pilot comes near.\n% Lightning **Density** places more sites and lets each pilot keep more enemies alive; **Per player or group** is the count before it.\n% Shield **Safe zone**: no site this close to where pilots are born.\n% Eye The colored line beside a field is its circle on the map.\n[The open world in the help](#world)"),
+            L.T("Enemies around a plane"));
+        radiiHelp.Margin = new Padding(2, 4, 4, 8);
+        FlowLayoutPanel enabledRow = Ui.Flow(enabledBox, radiiHelp);
+        enabledRow.Dock = DockStyle.Top;
         readyBox.Margin = new Padding(4, 0, 4, 8);
         readyBox.Dock = DockStyle.Top;
         pickBox.Margin = new Padding(4, 0, 4, 8);
@@ -188,7 +193,7 @@ internal sealed class WorldEnemiesPage : UserControl
         settingsBody.Controls.Add(groups);
         settingsBody.Controls.Add(pickBox);
         settingsBody.Controls.Add(readyBox);
-        settingsBody.Controls.Add(enabledBox);
+        settingsBody.Controls.Add(enabledRow);
         settingsBody.Resize += (_, _) =>
         {
             int width = Math.Max(180, settingsBody.ClientSize.Width - (settingsBody.VerticalScroll.Visible ? SystemInformation.VerticalScrollBarWidth : 0) - 8);

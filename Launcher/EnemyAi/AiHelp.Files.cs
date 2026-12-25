@@ -9,6 +9,7 @@ internal static partial class AiHelp
     {
         new HelpTopic("Using an AI in the game",
             "An AI does nothing until a unit type uses it.",
+            "{figure:ai.flow}",
             "- In the map editor: Units tab, pick the unit type, Enemy AI tab, choose the AI in the \"AI (file)\" field. The AI is not stored in the map: only its id is, so the same AI serves many maps.",
             "- In enemies.json (the enemies of the Nexus and the tutorial): write \"ai\": \"<id>\" in the type.",
             "- In the open world: Server > Open world > Enemies of each biome, the AI column, or Set as the default AI for this unit on a unit of that biome.",
@@ -41,7 +42,7 @@ internal static partial class AiHelp
 
         new HelpTopic("Menus and shortcuts",
             "## File",
-            "- New AI and New behavior file...: ask for a name and make the file (it is saved at once, so its id exists for the maps).",
+            "- New AI and New behavior file...: ask for a name and make the file (it is saved at once, so its id exists for the maps). A new AI also asks who made it and how; so does the first Save of an AI that has no answer yet.",
             "- Save, Save all and Revert: Save writes the file shown in the editor; Save all lists every changed file in a window and writes them once you confirm (closing the launcher with unsaved files shows the same list); Revert throws away the changes of the file shown and reads it from the disk. Save stays enabled while that file has changes.",
             "- Import, Export, Open folder and Reload: see Sharing files.",
             "## Edit",

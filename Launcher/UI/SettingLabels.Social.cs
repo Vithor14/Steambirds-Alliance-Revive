@@ -2,119 +2,150 @@ using SteambirdsLauncher.Core;
 
 namespace SteambirdsLauncher.UI;
 
-// The labels of social.json and quests.json.
+// The labels of social.json (friends, flocks, trading, stalls, chat, teleport and squads). quests.json is in SettingLabels.Quests.cs.
 internal static partial class SettingLabels
 {
     private static void AddSocial(Dictionary<string, SettingInfo> labels)
     {
-        // ---------------------------------------------------------------- social.json (friends, flocks, trading, stalls, teleport)
-        labels["friendsEnabled"] = new SettingInfo("Friend list", "Off: the friend list stays empty.");
-        labels["maxFriends"] = new SettingInfo("Friends per player", "Blocked and muted players do not count.");
-        labels["flocksEnabled"] = new SettingInfo("Flocks", "Off: no flocks on this server (the Flock Hall answers with an error).");
-        labels["requireFounderToken"] = new SettingInfo("Flock founder token is spent",
-            "The game's rule: creating a flock takes one create_flock_token from the plane's cargo, and the Flock Hall only shows the create page to a player who carries one (give it with /item create_flock_token). Off: nothing is taken.");
-        labels["maxMembers"] = new SettingInfo("Members per flock", "0 = the game's value, 60.", ValueNote: "the game's value: 60", NoteValue: 0m);
-        labels["maxFlocksPerPlayer"] = new SettingInfo("Flocks per player", "0 = the game's value, 3.", ValueNote: "the game's value: 3", NoteValue: 0m);
-        labels["rejoinSeconds"] = new SettingInfo("Wait between two flock joins (seconds)",
-            "A player who already joined several flocks has to wait this long between two joins. -1 = the game's value, 86400; 0 = no limit.", ValueNote: "the game's value: 86400");
-        labels["rejoinAfterJoins"] = new SettingInfo("Joins before the wait starts", "-1 = the game's value, 5.", ValueNote: "the game's value: 5");
-        labels["autoBanMutes"] = new SettingInfo("Mutes that ban a member", "A member muted by this many flockmates is banned from the flock. -1 = the game's value, 5; 0 = never.", ValueNote: "the game's value: 5");
-        labels["inactiveSeconds"] = new SettingInfo("Seconds until a member shows as inactive", "-1 = the game's value, 7 days.", ValueNote: "the game's value: 7 days");
-        labels["nearbyMateXpBonus"] = new SettingInfo("Plane XP bonus for each flockmate near (%)",
-            "A kill gives this many percent more plane XP for each member of one of the pilot's flocks who is close by, up to the cap below. -1 = the game's value, 10; 0 = no bonus. The game only gives the number: that it counts for each flockmate, and the cap, are the project's choice.", ValueNote: "the game's value: 10 %");
-        labels["nearbyMateRadius"] = new SettingInfo("How close a flockmate must be (units)", "-1 = the game's value, 20.", ValueNote: "the game's value: 20");
-        labels["nearbyMateXpCap"] = new SettingInfo("Most the flockmate bonus can reach (%)",
-            "The bonus of all the flockmates near never goes above this many percent (50 = at most 50% more plane XP, so five flockmates at 10% each). -1 = no cap.", ValueNote: "no cap");
-        labels["mateKillXpShare"] = new SettingInfo("Share of a flockmate's kill XP (%)",
-            "The other way to read the game's flock numbers: when a pilot is given plane XP for a kill, each member of one of their flocks within the radius below also gets this many percent of it, as plane XP of their own plane. 0 = off.", ValueNote: "off", NoteValue: 0m);
-        labels["mateKillXpRadius"] = new SettingInfo("How close for the shared XP (units)",
-            "A flockmate gets the share of the kill XP only while they are within this many units of the pilot who made the kill. -1 = the same as the radius of the bonus above.", ValueNote: "the radius of the bonus");
-        labels["zombieFlockMode"] = new SettingInfo("Tell pilots their flock is inactive",
-            "The Sergeant's talk (\"your flock is getting dusty\") when a pilot arrives in Rebel City with a default flock that is older than a day and inactive, at most once a day. off = never. onePilot = only a flock with one active pilot or fewer (health 0.1). game = the game's own number: three active pilots or fewer (health 0.3). A pilot is active if they played in the last day.",
-            new[] { "off", "onePilot", "game" });
-        labels["tradeEnabled"] = new SettingInfo("Safe trade between players", "Player menu > Trade, or /trade NAME. Off: trades are refused.");
-        labels["tradeTaxes"] = new SettingInfo("Fee on trades", "Off: a trade between two players costs nothing.");
-        labels["tradeTokens"] = new SettingInfo("Trade tokens in the open world",
-            "In the open world a request to trade costs one token; pilots start with a few and get one more every minute. The Rebel City, the dungeons and sale stalls are never limited. The game only names the numbers, so how they are used is a reconstruction. Off: no limit.");
-        labels["tradeTokensAtStart"] = new SettingInfo("Trade tokens a pilot starts with (and can hold)", "-1 = the game's value, 2.", ValueNote: "the game's value: 2");
-        labels["tradeTokenSeconds"] = new SettingInfo("Seconds to get a trade token back", "-1 = the game's value, 60.", ValueNote: "the game's value: 60");
-        labels["chatRateLimit"] = new SettingInfo("Chat speed limit",
-            "The game's own limit: a player can send 2 lines at once, then one a second (quick chat lines have their own limits). The server drops the lines of a player who sends faster, which only a modified game does. Off: no limit.");
-        labels["chatRateFactor"] = new SettingInfo("Chat limit leeway (x)",
-            "How much faster than the game the server refills the limit. 2 (the default) = twice as fast, so only a flood is dropped; 1.1 = the game's own server (10% more lenient than a normal player).");
-        labels["chatRateWarn"] = new SettingInfo("Tell a player their chat is being limited",
-            "On: a player whose lines are being dropped gets a chat message that says so (at most once every 15 seconds), so a flooder knows why nobody answers. Off: the lines are dropped silently.");
-        labels["stallsEnabled"] = new SettingInfo("Sale stalls",
-            "A vendor opens a stall with /stall (or the stall key of the Quieter plugin): it shows in the world for the other pilots. Off: stalls are refused.");
-        labels["stallRadius"] = new SettingInfo("Radius of a stall (units)",
-            "Pilots this close to a stall can trade with its vendor at once, and two stalls cannot be closer than twice this. The game's own value is 5.");
-        labels["stallAutoTrade"] = new SettingInfo("Stall trades open without the vendor accepting",
-            "A pilot inside the radius who picks Trade on the vendor gets the trade window at once. Off: the vendor answers each request as usual.");
-        labels["toPlayersInWorld"] = new SettingInfo("Teleport to players in the open world",
-            "The game's own teleport to a player on the same server (radar key, friend list, /tp NAME). Off: the open world turns it off for its players (applies when they join the world).");
-        labels["joinPlayerServers"] = new SettingInfo("Join Server (friends and flockmates)",
-            "Go to the server where a friend or flockmate is: Rebel City, the open world or a run of a dungeon (how far over the limit is set in the world, dungeon and Nexus settings). The tutorial and the dungeons of the tutorial missions are private.");
-        labels["spawnNearTarget"] = new SettingInfo("Be born next to the friend you joined", "After Join Server the plane is born close to that friend instead of at the spawn point.");
-        labels["arrivalDistance"] = new SettingInfo("Distance from the friend (units)", "How far from the friend the plane is born.");
+        // ---------------------------------------------------------------- friends
+        labels["friendsEnabled"] = new SettingInfo("Friend list", "% Cross **Off:** the game's friend list stays empty.");
+        labels["maxFriends"] = new SettingInfo("Friends per player", "% People How many friends each player can have. Blocked and muted players do not count.");
 
-        // Squads (Server\Social\Squads*.cs)
+        // ---------------------------------------------------------------- flocks
+        labels["flocksEnabled"] = new SettingInfo("Flocks",
+            "Flocks are the game's guilds, created in the Flock Hall of Rebel City.\n" +
+            "% Cross **Off:** no flocks on this server (the Flock Hall answers with an error).");
+        labels["requireFounderToken"] = new SettingInfo("Flock founder token is spent",
+            "% Check **On:** creating a flock takes one `create_flock_token` from the plane's cargo (the game's rule), and only players carrying one see the create page.\n" +
+            "% Cross **Off:** creating is free.\n" +
+            "> Give a token with `/item create_flock_token`, or craft it in the Workshop.");
+        labels["maxMembers"] = new SettingInfo("Members per flock", "% People **0** = the game's value, 60.", ValueNote: "the game's value: 60", NoteValue: 0m);
+        labels["maxFlocksPerPlayer"] = new SettingInfo("Flocks per player", "% People **0** = the game's value, 3.", ValueNote: "the game's value: 3", NoteValue: 0m);
+        labels["rejoinSeconds"] = new SettingInfo("Wait between two flock joins (seconds)",
+            "% Clock A player who already joined several flocks waits this long before joining another. **-1** = the game's value, 86400 (a day); **0** = no wait.\n" +
+            "% Link [How many joins](show:server/social.rejoinAfterJoins) before the wait starts.", ValueNote: "the game's value: 86400");
+        labels["rejoinAfterJoins"] = new SettingInfo("Joins before the wait starts", "% Info **-1** = the game's value, 5.", ValueNote: "the game's value: 5");
+        labels["autoBanMutes"] = new SettingInfo("Mutes that ban a member",
+            "% Lock A member muted by this many flockmates is banned from the flock. **-1** = the game's value, 5; **0** = never.", ValueNote: "the game's value: 5");
+        labels["inactiveSeconds"] = new SettingInfo("Seconds until a member shows as inactive", "% Clock **-1** = the game's value, 7 days.", ValueNote: "the game's value: 7 days");
+        labels["nearbyMateXpBonus"] = new SettingInfo("Plane XP bonus for each flockmate near (%)",
+            "Flying with your flock pays: a kill gives this much more plane XP **for each** flockmate close by.\n" +
+            "% Info **-1** = the game's value, 10%. **0** = no bonus.\n" +
+            "% Link [How close](show:server/social.nearbyMateRadius) they must be, and the [most it can reach](show:server/social.nearbyMateXpCap).\n" +
+            "% Info The game only gives the number; counting each flockmate and the limit are choices of this project.", ValueNote: "the game's value: 10 %");
+        labels["nearbyMateRadius"] = new SettingInfo("How close a flockmate must be (units)", "% Pin **-1** = the game's value, 20.", ValueNote: "the game's value: 20");
+        labels["nearbyMateXpCap"] = new SettingInfo("Most the flockmate bonus can reach (%)",
+            "% Shield The total bonus never goes above this percent (50 = at most 50% more, five flockmates at 10% each). **-1** = no limit.", ValueNote: "no cap");
+        labels["mateKillXpShare"] = new SettingInfo("Share of a flockmate's kill XP (%)",
+            "Another way to read the game's flock numbers: when a pilot earns kill XP, each flockmate nearby also gets this percent of it, for their own plane.\n" +
+            "% Cross **0** = off.", ValueNote: "off", NoteValue: 0m);
+        labels["mateKillXpRadius"] = new SettingInfo("How close for the shared XP (units)",
+            "% Pin How near the killer a flockmate must be to get the share. **-1** = the same as the [bonus radius](show:server/social.nearbyMateRadius).", ValueNote: "the radius of the bonus");
+        labels["zombieFlockMode"] = new SettingInfo("Tell pilots their flock is inactive",
+            "The Sergeant says \"your flock is getting dusty\" when a pilot arrives in Rebel City with an old, inactive default flock, at most once a day.\n" +
+            "% Cross **Never.**\n" +
+            "% Info **Only a flock with one active pilot or fewer.**\n" +
+            "% Clock **As the game does:** three active pilots or fewer. Active = played in the last day.",
+            new[] { "off", "onePilot", "game" });
+
+        // ---------------------------------------------------------------- trading and sale stalls
+        labels["tradeEnabled"] = new SettingInfo("Safe trade between players",
+            "% Check **On:** players trade with the player menu (Trade) or `/trade NAME`: both see the offers and confirm.\n" +
+            "% Cross **Off:** trades are refused.");
+        labels["tradeTaxes"] = new SettingInfo("Fee on trades", "% Cross **Off:** a trade between two players costs nothing.");
+        labels["tradeTokens"] = new SettingInfo("Trade tokens in the open world",
+            "Stops trade-request spam in the open world.\n" +
+            "{figure:trade.tokens}\n" +
+            "% Check **On:** each request costs one token; pilots start with [a few](show:server/social.tradeTokensAtStart) and [get one back](show:server/social.tradeTokenSeconds) every so often. Rebel City, dungeons and stalls are never limited.\n" +
+            "% Cross **Off:** no limit.\n" +
+            "% Info The game only names the numbers; how they work is a reconstruction.");
+        labels["tradeTokensAtStart"] = new SettingInfo("Trade tokens a pilot starts with (and can hold)", "% Info **-1** = the game's value, 2.", ValueNote: "the game's value: 2");
+        labels["tradeTokenSeconds"] = new SettingInfo("Seconds to get a trade token back", "% Clock **-1** = the game's value, 60.", ValueNote: "the game's value: 60");
+        labels["stallsEnabled"] = new SettingInfo("Sale stalls",
+            "{figure:stall.radius}\n" +
+            "% Check **On:** a vendor opens a stall with `/stall` (or the stall key of the Quieter plugin) that other pilots see in the world.\n" +
+            "% Cross **Off:** stalls are refused.");
+        labels["stallRadius"] = new SettingInfo("Radius of a stall (units)",
+            "% Pin Pilots within this distance of a stall can trade with its vendor at once; two stalls cannot be closer than twice this. The game's value: **5**.");
+        labels["stallAutoTrade"] = new SettingInfo("Stall trades open without the vendor accepting",
+            "% Check **On:** a pilot inside the radius who picks Trade gets the trade window at once.\n" +
+            "% Cross **Off:** the vendor accepts each request.");
+
+        // ---------------------------------------------------------------- chat
+        labels["chatRateLimit"] = new SettingInfo("Chat speed limit",
+            "The game's limit against flooding: 2 lines at once, then one a second.\n" +
+            "% Check **On:** the server drops the extra lines (only a modified game can send faster).\n" +
+            "% Cross **Off:** no limit.");
+        labels["chatRateFactor"] = new SettingInfo("Chat limit leeway (x)",
+            "How much faster than the game the server refills the limit.\n" +
+            "% Info **2** (default) = only real floods are dropped. **1.1** = the original server.");
+        labels["chatRateWarn"] = new SettingInfo("Tell a player their chat is being limited",
+            "% Check **On:** the player reads a note that their lines are being dropped (at most every 15 seconds).\n" +
+            "% Cross **Off:** dropped silently.");
+
+        // ---------------------------------------------------------------- teleport and Join Server
+        labels["toPlayersInWorld"] = new SettingInfo("Teleport to players in the open world",
+            "% Check **On:** players teleport to others on the same server (radar key, friend list, `/tp NAME`).\n" +
+            "% Cross **Off:** disabled in the open world (from the next time they join it).");
+        labels["joinPlayerServers"] = new SettingInfo("Join Server (friends and flockmates)",
+            "% Check **On:** players go where a friend or flockmate is: Rebel City, the open world or a dungeon run.\n" +
+            "% Lock The tutorial and the tutorial missions' dungeons stay private.\n" +
+            "% Link How far over a full place's limit is set in [Network](show:server/network.nexusFriendJoinExtra), [Open world](show:server/world.friendJoinExtra) and [Maps and dungeons](show:server/maps).");
+        labels["spawnNearTarget"] = new SettingInfo("Be born next to the friend you joined",
+            "% Check **On:** after Join Server the plane appears close to that friend.\n" +
+            "% Cross **Off:** at the normal spawn point.");
+        labels["arrivalDistance"] = new SettingInfo("Distance from the friend (units)", "% Pin How far from the friend the plane appears.");
+
+        // ---------------------------------------------------------------- squads (Server\Social\Squads*.cs)
         labels["squadMode"] = new SettingInfo("Squads",
-            "full = squads with power levels. grouping = squads without power levels: who flies with whom and who leads, so the radar shows your squad. off = no squads: outside the Rebel City nobody shows on the radar.",
+            "Squads decide who shows on your radar, who leads and (in **full**) the power levels.\n" +
+            "% Lightning **full:** squads with [power levels](show:server/social.squadPowerDamage).\n" +
+            "% People **grouping:** squads without power levels.\n" +
+            "% Cross **off:** no squads: outside Rebel City nobody shows on the radar.",
             new[] { "full", "grouping", "off" });
         labels["squadGrouping"] = new SettingInfo("Who is grouped",
-            "original = the game's own rule: pilots within the distance below fly together (a chain: A near B and B near C make one squad), the pilots of a flock fly together wherever they are, and a dungeon run is one squad. room = everybody in the same open world or the same dungeon run is one squad, however far apart (the rule before 0.20.0, kept by a file that has no squad settings).",
+            "{figure:squads.group}\n" +
+            "% Pin **original:** pilots [close to each other](show:server/social.squadAroundDistance) fly together (in a chain: A near B near C is one squad), flocks fly together anywhere, and a dungeon run is one squad.\n" +
+            "% People **room:** everyone in the same open world or dungeon run is one squad.",
             new[] { "original", "room" });
         labels["squadAroundDistance"] = new SettingInfo("Distance that groups pilots",
-            "Units between two pilots for them to fly together (original grouping, open world). -1 = the game's 30.", ValueNote: "the game's value");
+            "% Pin How close two pilots must be to fly together (original grouping, open world). **-1** = the game's 30.", ValueNote: "the game's value");
         labels["squadFlocksStayTogether"] = new SettingInfo("Flocks fly together",
-            "The pilots of one flock are one squad wherever they are in the open world (original grouping). The game never splits a flock.");
+            "% Check **On:** pilots of one flock are one squad wherever they are in the open world (the game never splits a flock).\n" +
+            "% Cross **Off:** only distance counts.");
         labels["squadCheckSeconds"] = new SettingInfo("Seconds between two looks at the squads",
-            "How often the pilots are grouped again. -1 = the game's 5.", ValueNote: "the game's value");
+            "% Clock How often pilots are grouped again. **-1** = the game's 5.", ValueNote: "the game's value");
         labels["squadLeaderByXp"] = new SettingInfo("The leader has the most XP",
-            "On: the leader of a squad is the pilot whose plane has the most XP. Off: the one who has been in the squad the longest.");
+            "% Check **On:** the squad's leader is the pilot whose plane has the most XP.\n" +
+            "% Cross **Off:** the one longest in the squad.");
         labels["squadLeaderPickSeconds"] = new SettingInfo("Seconds before a leader is picked again",
-            "After the squad changed, its leader is picked again at most this often; a leader who leaves is replaced at once. -1 = the game's 60.", ValueNote: "the game's value");
-        labels["squadPowerDamage"] = new SettingInfo("Power levels: damage",
-            "The damage of the weaker pilots of a squad is lifted towards the strongest pilot near them, and the damage of the stronger ones is lowered (the two switches below).");
-        labels["squadPowerArmor"] = new SettingInfo("Power levels: armor",
-            "The armor of the weaker pilots of a squad is lifted towards the strongest pilot near them. The game has no armor nerf.");
-        labels["squadPowerCapByTier"] = new SettingInfo("Limit the lift to the tier of the place",
-            "A weaker pilot is never lifted above the power a plane of the tier of the place has: the tier of the dungeon, or of the biome in the open world.");
-        labels["squadPowerNerfByTier"] = new SettingInfo("Lower the stronger pilots to the tier of the place",
-            "A pilot above the power a plane of the tier of the place has loses damage by how far above they are. Needs Steambirds Quieter 1.45.0 or newer on the player's PC: the game's client has this half switched off.");
-        labels["squadPowerBuffTierBump"] = new SettingInfo("Tiers added to the lift limit",
-            "Tiers added to the tier of the place for the limit of the lift: 0 = the tier itself, 2 = the game's own number. -1 = the game's value.", ValueNote: "the game's value");
-        labels["squadPowerNerfTierBump"] = new SettingInfo("Tiers added to the lowering limit",
-            "Tiers added to the tier of the place for the power above which a pilot is lowered: 0 = the tier itself (the game's own number). -1 = the game's value.", ValueNote: "the game's value");
-        labels["squadPowerMaxDistance"] = new SettingInfo("Distance of the strongest pilot",
-            "The strongest pilot of the squad has to be within this many units for the power levels to apply (the game's client checks the same number). -1 = the game's 1000.", ValueNote: "the game's value");
-        labels["squadPowerSolo"] = new SettingInfo("Power levels for a pilot flying alone",
-            "Off: a pilot with no squadmate near gets no lift and no lowering. On: the lowering also applies when flying alone, so a stronger pilot is held to the tier of the place alone too.");
-    }
+            "% Clock After the squad changes, a new leader is picked at most this often; a leader who leaves is replaced at once. **-1** = the game's 60.", ValueNote: "the game's value");
 
-    private static void AddQuests(Dictionary<string, SettingInfo> labels)
-    {
-        // ---------------------------------------------------------------- quests.json (the Pilot's Pub: offers, limits and rewards)
-        labels["questsEnabled"] = new SettingInfo("Pub quests", "Off: the Pilot's Pub offers nothing (bounties and the daily reward included).");
-        labels["campaignLocksPub"] = new SettingInfo("Pub opens after the whole tutorial chain",
-            "The original opened the Pub's quests and the bounties only after the fifth tutorial mission. Off (default): they open after the first one, and missions 2 to 5 are optional.");
-        labels["pubQuestFiles"] = new SettingInfo("Quest files the Pub offers from",
-            "Files of the game's quest config: quests_basic (hunts and collects), quests_bosses (one per world boss) and quests_daily (bounties and the daily reward). Take one out to remove that kind of quest from the Pub.");
-        labels["offersPerDay"] = new SettingInfo("Ordinary quests offered a day", "Hunt and collect quests chosen for each player among the ones their plane level can take. The same list all day.");
-        labels["bossOffersPerDay"] = new SettingInfo("World-boss quests offered a day", "Bounties on the open world's bosses, chosen for each player. The same list all day.");
-        labels["dayStartsAtUtcHour"] = new SettingInfo("Hour the Pub's day changes (UTC, 0-23)", "The offers change at this hour. The game's daily events start at 8.");
-        labels["maxActive"] = new SettingInfo("Quests a pilot can have taken at once", "A pilot who has this many has to hand one in (or let it expire) before taking another.");
-        labels["extraHoursToFinish"] = new SettingInfo("Extra hours to finish a quest",
-            "A quest taken ends when its offer ends (the next day change, or the bounty's event end) plus this many hours; then it is dropped as failed. 0 = the same day.");
-        labels["collectDropChanceMultiplier"] = new SettingInfo("Quest item drop chance (x the game's)",
-            "Multiplies the chance that a unit of a collect quest drops the quest item. The game's value is 1 = always; 0.5 = half the time.");
-        labels["rewards"] = new SettingInfo("Rewards of Pub quests (edited as JSON)",
-            "The original server chose the rewards, so they are a reconstruction: plane XP = the kills' XP times planeXpFactor, pilot XP and currency per tier of the quest, and an item from a loot table. Keys: planeXpFactor, bossPlaneXpFactor, minimumPlaneXp, pilotXpPerTier, currencyId, currencyPerTier, itemTable, bossItemTable, bossMultiplier.");
-        labels["squadNearbyRadius"] = new SettingInfo("Squad bounty: range of the others (units)", "A kill of a squad bounty (\"Team up with 2 other Steambirds\") counts only with enough other players this close.");
-        labels["squadPlayersOverride"] = new SettingInfo("Squad bounty: players needed",
-            "-1 = the game's number (2 others). A smaller server can lower it; 0 = a pilot alone is enough.", ValueNote: "the game's number: 2 others");
-        labels["bountyRewards"] = new SettingInfo("What each bounty pays on top (edited as JSON)",
-            "By quest id (the _week5 copies use the same entry). The boss bounties' texts name their steel; the amounts and the squad bounties' steel are a reconstruction.");
-        labels["dailyReward"] = new SettingInfo("Daily reward (edited as JSON)", "What \"Daily Reward: Monday\"... pays once a day: pilotXp, currencyId, currency and itemTable.");
+        // ---------------------------------------------------------------- squad power levels
+        labels["squadPowerDamage"] = new SettingInfo("Power levels: damage",
+            "Helps mixed squads: the weak hit harder near a strong one.\n" +
+            "{figure:squads.power}\n" +
+            "% Check **On:** weaker pilots' damage is [lifted](show:server/social.squadPowerCapByTier) towards the strongest near them, and [stronger ones lowered](show:server/social.squadPowerNerfByTier).\n" +
+            "% Cross **Off:** everyone keeps their own damage.");
+        labels["squadPowerArmor"] = new SettingInfo("Power levels: armor",
+            "% Check **On:** weaker pilots' armor is lifted towards the strongest near them (the game has no armor lowering).\n" +
+            "% Cross **Off:** armor stays as it is.");
+        labels["squadPowerCapByTier"] = new SettingInfo("Limit the lift to the tier of the place",
+            "% Check **On:** a weaker pilot is never lifted above a plane of the place's tier (the dungeon's, or the biome's).\n" +
+            "% Cross **Off:** lifted all the way to the strongest.\n" +
+            "% Link [Extra tiers](show:server/social.squadPowerBuffTierBump) raise the limit.");
+        labels["squadPowerNerfByTier"] = new SettingInfo("Lower the stronger pilots to the tier of the place",
+            "% Check **On:** a pilot far above the place's tier loses damage, by how far above they are.\n" +
+            "% Cross **Off:** strong pilots keep their damage.\n" +
+            "% Plugin Needs Steambirds Quieter 1.45.0 or newer on the player's PC (the game has this half switched off).");
+        labels["squadPowerBuffTierBump"] = new SettingInfo("Tiers added to the lift limit",
+            "% Info **0** = the place's tier itself. **-1** = the game's value: 2 tiers above the place.", ValueNote: "the game's value: 2");
+        labels["squadPowerNerfTierBump"] = new SettingInfo("Tiers added to the lowering limit",
+            "% Info Tiers above the place before a pilot is lowered: **0** = the tier itself. **-1** = the game's value, also 0.", ValueNote: "the game's value: 0");
+        labels["squadPowerMaxDistance"] = new SettingInfo("Distance of the strongest pilot",
+            "% Pin The strongest pilot of the squad must be within this distance for power levels to apply. **-1** = the game's 1000.", ValueNote: "the game's value");
+        labels["squadPowerSolo"] = new SettingInfo("Power levels for a pilot flying alone",
+            "% Check **On:** strong pilots are also held to the place's tier when alone.\n" +
+            "% Cross **Off:** a pilot with no squadmate near gets no lift and no lowering.");
     }
 }

@@ -9,7 +9,7 @@ namespace SteambirdsLauncher.UI;
 // Settings pages are split into titled parts (SettingsSection.Part), so a page of a dozen switches reads as a few small groups.
 // Features the server does not have yet (map preview...) are shown grayed out until they exist.
 // Folders and files are opened from the Settings tab.
-internal sealed class ServerTab : UserControl
+internal sealed partial class ServerTab : UserControl
 {
     private readonly LauncherContext context;
     private readonly ThemedButton startButton;
@@ -18,6 +18,9 @@ internal sealed class ServerTab : UserControl
     private readonly StatusPill statePill;
     private readonly Label portsLabel;
     private readonly System.Windows.Forms.Timer clock;
+    private readonly Card headerCard;
+    private readonly Control headerButtons;
+    private readonly NavPages sideNav;
 
     public ServerTab(LauncherContext context)
     {
@@ -34,13 +37,19 @@ internal sealed class ServerTab : UserControl
         portsLabel.Margin = new Padding(3, 2, 3, 0);
 
         FlowLayoutPanel buttons = Ui.Flow(startButton, stopButton, restartButton);
-        var top = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 2, RowCount = 2 };
+        headerButtons = buttons;
+        ThemedButton helpButton = Ui.Quiet(L.T("Help (F1)"), (_, _) => ShowHelp("tutorial"));
+        tip.SetToolTip(helpButton, L.T("The guide to the Server tab: your first server, step by step. F1 opens the page of what is on screen."));
+        helpButton.Anchor = AnchorStyles.Right;
+        var top = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 3, RowCount = 2 };
         top.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+        top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         top.Controls.Add(buttons, 0, 0);
         top.Controls.Add(statePill, 1, 0);
+        top.Controls.Add(helpButton, 2, 0);
         top.Controls.Add(portsLabel, 0, 1);
-        top.SetColumnSpan(portsLabel, 2);
+        top.SetColumnSpan(portsLabel, 3);
         var header = new Card
         {
             Dock = DockStyle.Top,
@@ -50,6 +59,7 @@ internal sealed class ServerTab : UserControl
             Margin = Padding.Empty
         };
         header.Controls.Add(top);
+        headerCard = header;
 
         // ------------------------------------------------------------ console page
         var console = new ConsoleView(context.ServerConsole) { Dock = DockStyle.Fill };
@@ -78,6 +88,9 @@ internal sealed class ServerTab : UserControl
         consoleSplit.Panel1.Controls.Add(Ui.Framed(console));
         consoleSplit.Panel2.Controls.Add(commands);
         LayoutMemory.Bind(consoleSplit, "server.console", 360, fromEnd: true);
+        HelpIds.Mark(consoleSplit.Panel1, "log");
+        HelpIds.Mark(commands, "commands");
+        HelpIds.Mark(commandRow, "bar");
         var consolePage = new Panel { Dock = DockStyle.Fill };
         consolePage.Controls.Add(consoleSplit);
         consolePage.Controls.Add(commandRow);
@@ -135,41 +148,50 @@ internal sealed class ServerTab : UserControl
         };
 
         Func<Control> difficultyPage = () => new SettingsPage(tip,
-            L.T("Enemy health and loot difficulty. The enemies of each dungeon also have their own health multiplier, in the Maps and dungeons page. The enemy types and encounters of the tutorial and the Nexus are in enemies.json (Settings tab, Files)."),
+            L.T("Enemy health and loot difficulty. The enemies of each dungeon also have their own health multiplier, in the Maps and dungeons page. The enemy types and encounters of the tutorial and the Nexus are in enemies.json (Settings tab, Folders and files)."),
             new SettingsSection(L.T("Enemies"), "enemies.json", SettingsSection.Only("globalHealthMultiplier", "chatWarnings", "mountSync", "elementalSusceptibility", "wallCollision")),
             new SettingsSection(L.T("Dungeon loot"), "items.json", SettingsSection.Only("dungeonDifficulty")));
 
         // ------------------------------------------------------------ pages in the side navigation
         var nav = new NavPages { Dock = DockStyle.Fill };
+        sideNav = nav;
+        // The key of a page is the id of its help topic and the name "show:server/<key>" links use.
+        void Page(string key, string title, Func<Control> make, string icon)
+        {
+            pageKeys.Add(key);
+            nav.AddPage(title, make, icon);
+        }
         nav.AddGroup(L.T("Monitor"));
+        pageKeys.Add("console");
         nav.AddPage(L.T("Console"), Pad(consolePage), Icons.Console);
-        nav.AddPage(L.T("Chat"), () => Pad(new ChatPage(context)), Icons.Chat);
-        nav.AddPage(L.T("Abuse reports"), () => Pad(new AbuseReportsPage(context)), Icons.Report);
-        nav.AddPage(L.T("Deaths"), () => Pad(new DeathsPage(context)), Icons.Clips);
+        Page("chat", L.T("Chat"), () => Pad(new ChatPage(context)), Icons.Chat);
+        Page("reports", L.T("Abuse reports"), () => Pad(new AbuseReportsPage(context)), Icons.Report);
+        Page("deaths", L.T("Deaths"), () => Pad(new DeathsPage(context)), Icons.Clips);
         nav.AddGroup(L.T("Game rules"));
-        nav.AddPage(L.T("Progression"), () => Pad(progressionPage()), Icons.Progression);
-        nav.AddPage(L.T("Enemies and difficulty"), () => Pad(difficultyPage()), Icons.Enemies);
-        nav.AddPage(L.T("Quests"), () => Pad(QuestsPage.Create(tip)), Icons.Report);
+        Page("progression", L.T("Progression"), () => Pad(progressionPage()), Icons.Progression);
+        Page("enemies", L.T("Enemies and difficulty"), () => Pad(difficultyPage()), Icons.Enemies);
+        Page("quests", L.T("Quests"), () => Pad(QuestsPage.Create(tip)), Icons.Report);
         nav.AddGroup(L.T("Loot and economy"));
-        nav.AddPage(L.T("Items and loot"), () => Pad(itemsPage()), Icons.Items);
-        nav.AddPage(L.T("Store"), () => Pad(new StorePage(context)), Icons.Store);
-        nav.AddPage(L.T("Crafting"), () => Pad(new CraftingPage(context)), Icons.Crafting);
-        nav.AddPage(L.T("Redeem codes"), () => Pad(new RedeemCodesPage(context)), Icons.Codes);
+        Page("items", L.T("Items and loot"), () => Pad(itemsPage()), Icons.Items);
+        Page("store", L.T("Store"), () => Pad(new StorePage(context)), Icons.Store);
+        Page("crafting", L.T("Crafting"), () => Pad(new CraftingPage(context)), Icons.Crafting);
+        Page("codes", L.T("Redeem codes"), () => Pad(new RedeemCodesPage(context)), Icons.Codes);
         nav.AddGroup(L.T("Players"));
-        nav.AddPage(L.T("Accounts"), () => Pad(new AccountsPage(context)), Icons.Account);
-        nav.AddPage(L.T("New account defaults"), () => Pad(new NewAccountsPage(context)), Icons.NewAccount);
-        nav.AddPage(L.T("Social"), () => Pad(new SocialPage(context)), Icons.Friends);
+        Page("accounts", L.T("Accounts"), () => Pad(new AccountsPage(context)), Icons.Account);
+        Page("newaccounts", L.T("New account defaults"), () => Pad(new NewAccountsPage(context)), Icons.NewAccount);
+        Page("social", L.T("Social"), () => Pad(new SocialPage(context)), Icons.Friends);
         nav.AddGroup(L.T("World"));
-        nav.AddPage(L.T("Maps and dungeons"), () => Pad(new MapsPage(context)), Icons.Maps);
-        nav.AddPage(L.T("Open world"), () => Pad(new WorldPage(context)), Icons.World);
+        Page("maps", L.T("Maps and dungeons"), () => Pad(new MapsPage(context)), Icons.Maps);
+        Page("world", L.T("Open world"), () => Pad(new WorldPage(context)), Icons.World);
         nav.AddGroup(L.T("Connection"));
-        nav.AddPage(L.T("Network and multiplayer"), () => Pad(new NetworkPage(context)), Icons.Network);
+        Page("network", L.T("Network and multiplayer"), () => Pad(new NetworkPage(context)), Icons.Network);
 
         var body = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 10, 0, 0) };
         body.Controls.Add(nav);
 
         Controls.Add(body);
         Controls.Add(header);
+        HelpBanner.Add(this, header, "server", () => ShowHelp("tutorial"));
 
         context.ServerStateChanged += UpdateState;
         clock = new System.Windows.Forms.Timer { Interval = 1000 };
@@ -184,6 +206,7 @@ internal sealed class ServerTab : UserControl
         };
         clock.Start();
         UpdateState();
+        HelpHosts.Register(HelpKey, this);
     }
 
     // Space around a page, inside the side navigation.

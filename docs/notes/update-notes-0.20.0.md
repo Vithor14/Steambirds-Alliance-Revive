@@ -401,6 +401,47 @@ played in the game yet: each part was checked with headless harnesses, round tri
 - **Fix:** a paused simulator now redraws after *-25%*, *Heal*, *Summons*, restart, a click, a drag, the wheel and the player settings
   (the picture stayed as it was while the line under it changed).
 
+## Help of the editors
+
+The help of the Map editor, Room editor, Enemy AI, Formation and Settings > Units was checked against the code and remade.
+
+- **A tutorial per editor** ("Tutorial: your first dungeon / room / enemy AI / formation", "give a unit its place and AI"), first in the topic
+  list: the steps, animated diagrams drawn by the launcher, a picture of the editor as it is now with its parts numbered, **Show me**
+  buttons that frame the real button or panel, and **Load the example**, which builds a finished example in the editor (nothing is saved;
+  the Units one only selects a unit). *Beside the editor* narrows the help to a column so it can be followed while working.
+- **First time:** each editor shows a line that offers its tutorial; closing it (or opening the tutorial) hides it for good.
+- **Pictures and links:** the topics have diagrams (dungeon pieces, painting, gates, a map rule, AI states, movement, guns, flow,
+  formation places and links, room chains and doors, the AI a unit runs, crowd resistance) and links between topics and editors.
+- **Corrected texts:** the topics now say what the editors do today, among them the newer movement modes, orbit facing, reload and bursts,
+  harmless guns, death options, healed and counting conditions, the Hints tab, the role filter of Units, how a new formation or AI asks who
+  made it, and the Members, Leader and Links pages of a formation.
+- All of it is translated into Portuguese, with the old texts that nothing used removed from the language files.
+- The pictures of the help are taken from the open editor, so no picture file ships and they follow the theme and language.
+- **Code:** the help window moved to `Launcher\UI\Help\` (window, page, markup, figures, photos, the frame and the first-time line), and each
+  editor says what its help can photograph, point at and do in its own `*.Help.cs` file.
+
+## Help of the Client and Server tabs
+
+Every **?** of the two PLAY tabs was checked against the code and rewritten, and both tabs got a help window like the editors'.
+
+- **The ? of a setting** opens a note with chips (the default value, whether the file differs from it, when a change takes effect: now, at
+  the next server restart or in the next world, and the Steambirds Quieter version players need), short lines with icons, an animated
+  diagram where a picture says more than words, and links that take you to the page or setting it talks about.
+- **F1 on either tab** (also a **Help (F1)** button on each tab) opens the help of the page on screen. Each help starts with a tutorial
+  ("Tutorial: play on a server", "Tutorial: host your first server"), then has a topic for each page of the Server tab or part of the Client
+  tab, and ends with *Problems and answers*. The topics have pictures of the tab as it is now with its parts numbered, **Show me** buttons
+  and *Beside the launcher*. Each tab shows a line that offers its tutorial the first time.
+- **Diagrams** (21): how a server is found, several Nexus, chat reach, the death rule, loot drops, enemy health, elements, gun mounts and
+  walls, squads, trade tokens, stall radius and the open world (radii, layouts, edge, island mission and events).
+- **Stale comments fixed** in `progression.json` and in the default the server writes: the client does have *Retire plane*, and the
+  pre-release planes need Steambirds Quieter 1.43.0 or newer to join.
+- **Fix:** clicking the **?** of an open note again closes it (it used to close and open the note again at once).
+- **Fix:** F1 works right after a click on a tab of the header, on every tab, the editors included (the focus stayed on the header, so
+  no tab heard the key; `UI\MainForm.Help.cs` passes it on).
+- All of it is translated into Portuguese.
+- **Code:** the popup is `Launcher\UI\Help\HelpPopup.cs`, the chips `UI\SettingBadges.cs`, the topics `UI\ClientHelp.cs` and
+  `UI\ServerHelp*.cs`, and each tab says what its help can photograph and point at in `ClientTab.Help.cs` and `ServerTab.Help.cs`.
+
 ## Code
 
 - **New server files:** `Server\Social\Squads.Grouping.cs`, `Squads.Power.cs`, `SquadRules.cs`, `SquadPower.cs` and `SquadPowerCurve.cs`;

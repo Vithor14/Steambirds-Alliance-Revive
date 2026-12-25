@@ -2,16 +2,20 @@ namespace SteambirdsLauncher.UI;
 
 // The help of Settings > Units (the Help button, F1). English texts: the window translates every paragraph with L.T, so
 // each paragraph is a line of lang\<code>.json. A paragraph starting with "## " is a sub-heading and "- " an item of a list.
-internal static class UnitOriginsHelp
+internal static partial class UnitOriginsHelp
 {
     public static readonly IReadOnlyList<HelpTopic> Topics = new[]
     {
+        Tutorial(),
+
         new HelpTopic("What the Units page does",
             "This page says where each unit of the game comes from, and shows which AI was made for it and by whom. The unit pickers of the launcher (Enemy AI, Formation, the map editor, the enemies of a biome, the units of a procedural dungeon) list, under each dungeon, each biome and Generic, exactly the units assigned here.",
             "Units that belong to no dungeon and no biome get a leftover category (daily quests, wrecks, player turrets and mines, and so on), so they are easy to find in the pickers.",
+            "=> [Start the tutorial](#tutorial)",
             "## Two views",
+            "=> [Show the Units view](show:units/units) [Show the AI files view](show:units/files)",
             "- Units: one line per unit of the game.",
-            "- AI files: one line per AI, formation and behavior file of server\\ai.",
+            "- AI files: one line per AI, formation and behavior file of server\\ai. The panel of a file opens it in its editor.",
             "The panel on the right shows the selected line and holds what can be done with it. Select several lines (Ctrl adds one, Shift selects a range, Ctrl+A all of them) to change them together. A right click on the list has the same actions. A change is saved at once. There is no separate Save.",
             "The page is under Settings, and it appears once CREATE has been opened. Help, or F1 while this page is showing, opens this window.",
             "This window: the box at the top searches every topic. Every word you type has to appear. The matches are marked in the text, F3 goes to the next match and Shift+F3 to the previous one. Esc clears the search, and the next Esc closes the window.",
@@ -20,9 +24,11 @@ internal static class UnitOriginsHelp
             "If the file is there but cannot be read, the line says why, and the pickers fall back to the maps and the world lists. Fix the file, or use Fill from maps and world lists to make a new one."),
 
         new HelpTopic("Finding and sorting",
+            "=> [Show me the filters](show:units/filters)",
             "- Find: keeps the lines with what you type. In Units it looks at the unit, its name in the game, its AI and formation files and their authors; in AI files at the file, its folder, author, description and units. Ctrl+F goes to the box, Esc clears it.",
             "- The pills under it count the lines by who made the file, and keep only that kind when clicked. Their counts follow the search and the other filters.",
             "- The place list (Units) keeps the units of one dungeon, one biome or one leftover category, the generic ones, or the ones with or without an origin.",
+            "- The role list (Units) keeps the bosses, minibosses, boss parts, spawns, common units or the others.",
             "- The file type list (AI files) keeps AIs, formations or behaviors.",
             "- Armed only hides units whose guns do no damage (walls, scenery, units that only fly).",
             "- Unfinished only keeps what still has to be finished.",
@@ -51,6 +57,8 @@ internal static class UnitOriginsHelp
 
         new HelpTopic("Default AI",
             "The Default AI box at the top of the page is the AI a unit runs when nothing more specific names one. It starts as generic_chase. The list is the generic AIs.",
+            "{figure:units.ai}",
+            "=> [Show the Default AI box](show:units/default)",
             "Every unit shows its default AI already selected, in the Default AI column: gray when it follows the default of the page, white when one was picked for that unit. Click the arrow of a cell (or use the panel, or right click > Default AI for several units) to pick another: the AIs made for the unit, then the generic ones.",
             "- A dungeon type whose AI is empty uses the AI of that unit. A type that already names an AI keeps that AI.",
             "- A summon with no AI of its own, a Combat Sim wave unit and /enemy of a game unit with no AI made for it use it.",
@@ -58,6 +66,7 @@ internal static class UnitOriginsHelp
             "Changing it saves at once. The server reads the file again by itself."),
 
         new HelpTopic("Crowd resistance",
+            "{figure:units.crowd}",
             "The more pilots fly near a unit, the less of each hit it takes, so a crowd cannot melt a boss that a few pilots are meant to fight. The setting is per unit and holds wherever the unit appears: the open world, the dungeons and the Combat Sim. A hit counts the pilots within the unit's radius (30 units, the original game's distance, unless the unit says otherwise); the pilot who shoots counts.",
             "## What a unit has by default",
             "- Bosses, minibosses and boss parts: the game's ladder. With 3 pilots near it the unit takes 90% of each hit, with 5 it takes 80%, with 9 60%, with 13 40%, with 17 20%, and with 36 or more 10%.",

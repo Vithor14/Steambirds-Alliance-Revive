@@ -62,6 +62,8 @@ internal static partial class AiHelp
             "- Place: the list says what each place does next to its name. random: each summon appears at a random point anywhere inside a circle of radius Summon distance, spread evenly (0 means 5). near: a random point within Summon distance, most of them close to the summoner (0 puts it on the summoner). ring: a fixed slot of the circle of radius Summon distance, one slot for each At most alive (Amount each time when that is 0); a new unit takes the first free slot, and Summon angle is where slot 0 sits on the map. Summon distance and Summon angle sit right under Place. Facing and Turn say which way the units point.",
             "- Angle from the unit's nose turns a ring with the unit. Player side from, Player side to and Only with the player within hold a line back until the nearest player is there, then it summons and Again every counts from that moment (SN-Z drops mines from the shoulder the player is on).",
             "- At most alive: no new summons while that many of its own summons are alive (0 is no limit). The condition \"Own summons alive at most\" lets a transition wait for the summons to die.",
+            "- First summon after (s): the line waits that long after the state starts instead of summoning at once. Count Again every from the last one gone: the line summons again only that long after the last of its units died.",
+            "- Fan gap (degrees): for the places in front, behind, left and right of the summoner, the angle between two units of one summon (0 means 40).",
             "- Kill all summons when the leader dies belongs to the whole AI: it is in Whole AI > When it dies.",
             "## Shield",
             "- Shield: the unit ignores all damage. Shield lasts and Shield look stay gray until Shield is on. 0 seconds means the whole time it is in this state.",
@@ -73,6 +75,7 @@ internal static partial class AiHelp
             "- Warning plays again: empty = every Warning again every seconds. At each corner = each time the move reaches a corner instead (a path reaches a point, a zigzag dash ends, a steps move ends a step). Kai plays its booster sound at each red circle this way.",
             "- Engine trail: the purple plume behind a dash, while this state lasts. Engine smoke is the Rhino's. Slow engine smoke is the softer one. Empty plays nothing. Any unit can use either. The line under the field says whether the open unit already has that smoke in the game. It needs Steambirds Quieter 1.35.0.",
             "- Homing bullets: on or off from this state on. Empty keeps what the unit has.",
+            "- Takes the effect off: the state removes the visual effects an earlier state gave the unit.",
             "The simulator flies the summons as real units (they run their own AI, shoot, and a right click hits them; the Summons button of its toolbar removes them), draws the shield as a ring and shows the effect in its HUD."),
     };
 }
