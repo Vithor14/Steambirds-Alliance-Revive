@@ -177,7 +177,7 @@ its origin does not change what is remembered.
 | Path | What it is |
 |---|---|
 | `launcher.json` | launcher settings (game folder, player name, chosen server, typed IPs, search port, theme, languages, window) |
-| `lang\` | launcher languages (`pt-BR.json`, `_template.json`, `README.md`) |
+| `lang\` | launcher languages (`pt-BR.json`, `es.json`, `fr.json`, `zh-CN.json`, `_template.json`, `README.md`) |
 | `editor-assets\` | pictures and name lists the map editor draws (optional: without them it draws shapes) |
 | `logs\` | server logs per session, client console logs, `server-report.txt` (report) and launcher errors |
 | `server\` | the server and its data: `maps`, `data`, `loot_tables`, `ai`, `catalog` and the settings (`progression.json`, `items.json`, `dungeons.json`, `enemies.json`, `network.json`, `stores.json`, `world.json`, `social.json`, `crafting.json`, `quests.json`; `flocks.json` is written by the server). In a release zip the settings, maps, rooms, AI files and loot tables are in `server\defaults\` and the launcher, the server and `SteambirdsGameFiles.exe` create each one in `server\` only when it is missing, so an update never replaces what you made or changed (a shipped map, room, AI file or loot table you delete stays deleted; delete a file and the line of `server\defaults-delivered.txt` to get the release's copy back) |

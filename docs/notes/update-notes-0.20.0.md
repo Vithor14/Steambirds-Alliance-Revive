@@ -465,6 +465,16 @@ Every **?** of the two PLAY tabs was checked against the code and rewritten, and
   `NetworkPage.Internet.cs`; the folding card, the checklist row, the address tile and the port tag are `UI\Controls\FoldCard.cs`,
   `CheckRow.cs`, `AddressTile.cs` and `MarkChip.cs`.
 
+## Launcher languages
+
+- **Spanish, French and Simplified Chinese:** `Launcher\lang\es.json`, `fr.json` and `zh-CN.json`, the other languages of the game,
+  with all 8,904 texts and the game's own words where it has them. Translated with AI, not reviewed by a native speaker yet.
+- **Chinese in the help:** a help paragraph now also breaks its lines between Chinese characters, not only at spaces
+  (`UI\Help\HelpLineBreak.cs`); before, a Chinese paragraph would run past the side of the page.
+- **Portuguese:** 16 texts that still showed in English are translated, and one formation help text lost an extra line break.
+- **Maintenance:** the three new files are filled at the end of each version; `tools\check_translations.py` lists what is missing
+  and checks placeholders, help marks and links.
+
 ## Code
 
 - **New server files:** `Server\Social\Squads.Grouping.cs`, `Squads.Power.cs`, `SquadRules.cs`, `SquadPower.cs` and `SquadPowerCurve.cs`;

@@ -122,7 +122,7 @@ Maintained 100% by the community, with some additions and improvements.
   run a server are kept apart: nothing in the Server tab creates content.
   Folders: `Core\`, `UI\` (screens) with `UI\Controls\` (themed controls), `Editor\` (the map editor tab, which also edits one room of a
   procedural dungeon: room mode), `EnemyAi\` (Enemy AI tab and simulator, Formation tab), `lang\` (English is the default; `pt-BR.json`,
-  `_template.json`). Docs: `Launcher\README.md` (what each tab does and the code map), `Launcher\Editor\README.md`, `Launcher\lang\README.md`.
+  `es.json`, `fr.json`, `zh-CN.json` and `_template.json`). Docs: `Launcher\README.md` (what each tab does and the code map), `Launcher\Editor\README.md`, `Launcher\lang\README.md`.
 - `Shared\` — code compiled into more than one project, so a rule that exists on the server and in the launcher lives once and the two
   cannot disagree. Each folder is a `<Compile Include="..\Shared\<folder>\*.cs">` of the projects named:
 
@@ -235,6 +235,8 @@ In-game testing is done by the user. When they report a test, read `server-repor
   0.5.0 to 0.9.0 keep the Portuguese half they were released with; from 0.10.0 on they are English only. There is no
   compatibility layer for the old Portuguese names: files, folders, map fields and plugin data written by older versions are not read.
   Every launcher text goes through `L.T(...)` / `L.F(...)` and needs its entry in `pt-BR.json` and `_template.json`.
+  The launcher also ships `es.json`, `fr.json` and `zh-CN.json` (the game's other languages): they are filled at the end of each
+  version, before the release, not in each change (`docs/releasing.md`, `tools\check_translations.py`). *(reviewed 25/12/2026)*
 - Split different parts of the project into different files so each one can be maintained on its own. Don't grow big
   files (`Enemies.cs`, `Game.cs` and the like are split into `partial` files by topic): read only the ranges you need.
   A file over about 40 KB is split when it next needs changing, or when that makes sense. *(reviewed 21/12/2026)*

@@ -218,6 +218,7 @@ internal sealed partial class HelpPage
         int x = left;
         int y = top;
         bool pendingSpace = false;
+        char previous = '\0'; // the last character placed, to know where Chinese text may break
         Run? open = null;
         var text = new StringBuilder();
 
@@ -239,18 +240,21 @@ internal sealed partial class HelpPage
                     continue;
                 }
                 // A key is one piece, unless a line cannot hold it (a JSON example): then it breaks at the last space that fits.
-                // Other text breaks at its spaces.
-                int end = span.Key ? KeyEnd(span.Text, i, font, width - keyPad * 2) : span.Text.IndexOf(' ', i);
+                // Other text breaks at its spaces, and Chinese also between its characters (HelpLineBreak).
+                int end = span.Key ? KeyEnd(span.Text, i, font, width - keyPad * 2) : HelpLineBreak.PieceEnd(span.Text, i);
                 if (end < 0) end = span.Text.Length;
                 string word = span.Text.Substring(i, end - i);
                 int wordWidth = TextRenderer.MeasureText(word, font, Size.Empty, Measuring).Width + (span.Key ? keyPad * 2 : 0);
                 int gap = pendingSpace && x > left ? space : 0;
                 // Punctuation stuck to the word before never starts a line.
-                bool glued = !pendingSpace && x > left && word.Length <= 2 && !char.IsLetterOrDigit(word[0]);
+                bool stuck = !pendingSpace && x > left;
+                bool glued = stuck && (HelpLineBreak.Closes(word[0]) || word.Length <= 2 && !char.IsLetterOrDigit(word[0])
+                    && !HelpLineBreak.Between(previous, word[0]));
                 if (x + gap + wordWidth > left + width && x > left && !glued)
                 {
                     // An opening bracket stays with the word it opens: it goes to the next line with it.
-                    Run? last = !pendingSpace && item.Runs.Count > 0 && item.Runs[^1].Bounds.Y == y && item.Runs[^1].Text.EndsWith('(')
+                    Run? last = !pendingSpace && item.Runs.Count > 0 && item.Runs[^1].Bounds.Y == y && item.Runs[^1].Text.Length > 0
+                        && HelpLineBreak.Opens(item.Runs[^1].Text[^1])
                         ? item.Runs[^1] : null;
                     x = left;
                     y += lineHeight;
@@ -279,6 +283,7 @@ internal sealed partial class HelpPage
                     x = open.Bounds.Right;
                 }
                 pendingSpace = false;
+                previous = word[^1];
                 plainAt += word.Length;
                 i = end;
             }
@@ -289,8 +294,9 @@ internal sealed partial class HelpPage
     // Takes the bracket at the end of "last" to the start of the next line. Returns where the next word goes.
     private static int Carry(Item item, Run last, int left, int top, int lineHeight, int plainAt)
     {
-        var bracket = new Run { Text = "(", PlainStart = plainAt, Span = last.Span, Font = last.Font };
-        bracket.Bounds = new Rectangle(left, top, TextRenderer.MeasureText("(", last.Font, Size.Empty, Measuring).Width, lineHeight);
+        string opening = last.Text[^1..];
+        var bracket = new Run { Text = opening, PlainStart = plainAt, Span = last.Span, Font = last.Font };
+        bracket.Bounds = new Rectangle(left, top, TextRenderer.MeasureText(opening, last.Font, Size.Empty, Measuring).Width, lineHeight);
         last.Text = last.Text[..^1].TrimEnd(' ');
         if (last.Text.Length == 0) item.Runs.Remove(last);
         else last.Bounds.Width = TextRenderer.MeasureText(last.Text, last.Font, Size.Empty, Measuring).Width;
