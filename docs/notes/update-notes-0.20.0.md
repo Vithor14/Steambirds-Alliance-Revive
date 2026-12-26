@@ -2,7 +2,7 @@
 
 **Status: not released.** English notes for GitHub: `release-notes-0.20.0.md`.
 
-Base: 0.19.0 (21/12/2026). Client **201219.1413**. Steambirds Quieter **1.45.0**.
+Base: 0.19.0 (21/12/2026). Client **201219.1413**. Steambirds Quieter **1.46.0**.
 
 This version brings in what the game has and the project did not use yet: the data of every unit, the status effects, the vocabulary of the
 original AI scripts, the events of the client's maps and the rules of the game's own config. It comes from an audit of the decompiled
@@ -319,8 +319,8 @@ played in the game yet: each part was checked with headless harnesses, round tri
   is the pilot with the most XP. The power of a pilot (0 to 100) comes from the game's curve over the tier of the main gun (the armor item for the
   armor), the level of the plane and its upgrades; `ClientSquadSetPowerLevel` `13505` is sent, so the weaker pilots of a squad are lifted towards the
   strongest one near them, never above what a plane of the tier of the dungeon (or of the biome) has, and the stronger ones are lowered to that
-  tier. Each half is a setting (damage, armor, the cap, the lowering, the extra tiers, the distance, a pilot flying alone). The lowering needs
-  **plugin 1.45.0** (the game's client has it switched off). A new install has `full` with the `original` grouping; a `social.json` made before
+  tier. Each half is a setting (damage, armor, the cap, the lowering, the extra tiers, the distance, a pilot flying alone). The game's client
+  has the lowering switched off, so the server does it (the pilot's damage multiplier, with a chat line that says by how much). A new install has `full` with the `original` grouping; a `social.json` made before
   0.20.0 keeps `grouping` with `room`. The other leader timers of the game and the squad teleports are not rebuilt.
 - **Sales on the General Store** (`stores.json`, Server > Store > Sales): the Sales shelf is off, drawn at random every day or set by the host. The
   random draw (the default of a new install) shows up to four products at the sale discount (20% on top of the store's own discount), picked from
@@ -391,9 +391,6 @@ played in the game yet: each part was checked with headless harnesses, round tri
   the block yet, so nothing changes in play.
 - **Plugin 1.44.0:** draws the look of an AI state (size, opacity, tint; `QuieterPlugin\EntityLook.cs`). The server's plugin gate for the
   experimental planes stays at 1.43.0, so a 1.43.x client still joins.
-- **Plugin 1.45.0:** switches on the game's own lowering of the stronger pilots of a squad (`squad.shouldNerfByTier`, off in the client) when the
-  server says so (`QuieterPlugin\SquadNerf.cs`, `GET /revive/info` `squadNerf`), so the host's *Lower the stronger pilots* setting works. The
-  server's gate stays at 1.43.0: an older client only misses the lowering.
 - **Fix:** Settings > Units no longer swaps the place and role lists when the page opens on *AI files* and you switch to *Units*.
 - **Fix:** in the simulator's *Ways out*, a negated condition reads "has no player" (it said "not has a player"), and the other negated ones
   are written "not (...)", as on the arrows of the AI graph.
@@ -482,6 +479,30 @@ Every **?** of the two PLAY tabs was checked against the code and rewritten, and
 - **Portuguese:** 16 texts that still showed in English are translated, and one formation help text lost an extra line break.
 - **Maintenance:** the three new files are filled at the end of each version; `tools\check_translations.py` lists what is missing
   and checks placeholders, help marks and links.
+
+## Quieter plugin: only what the client alone can do (1.46.0)
+
+Everything the plugin did was checked for a way to do it on the server.
+
+- **Moved to the server:**
+  - **Damage boost, shield, resistance and damage auras of the skills.** The server sent their clouds without a velocity, so they flew off the
+    map and no client applied them. With it, the unmodified game applies them by itself, other pilots see the clouds, and
+    `Server\Game.DamageBoost.cs` is gone. The hits of an ally who did not report its boost are still multiplied by the server.
+  - **Squads' lowering of the stronger pilots:** `Server\Social\Squads.Nerf.cs` divides the pilot's damage with the game's own curve and says so
+    in the chat. `GET /revive/info` no longer has `squadNerf`.
+  - **Map test God mode:** the test server does it. The speed multiplier stays in the plugin.
+- **Removed:** the chat filter switch (the game has its own in Options > Interface > Chat Profanity Filter), the F6 sale stall key (`/stall`
+  stays), the radar without a distance or count limit (the game's own limits are back: 2000 units, about 20 players) and the filter that hid
+  the warnings of `Player.log`.
+- **Nothing goes to the original developer:** the game sends every error, bug report and abuse report to the developer's error service. The
+  plugin now stops that request (`QuieterPlugin\NoCrashUploads.cs`). Errors stay in `Player.log`, abuse reports still reach the host, and a
+  bug report written in the game reaches nobody.
+- **The export mode is a plugin of its own** (`ExportPlugin\`, `SteambirdsExport.dll`): `SteambirdsGameFiles.exe` puts it in the game only
+  while it takes the game's files, and removes it afterwards. The players' plugin went from about 6,900 lines to about 3,900.
+- **Stays, because only the client can do it:** login without Steam, the GIF recorder, abuse reports to the host, shots in the Nexus, the island
+  mission, the location music, the death window, yellow boost numbers, every poison number, the bash damage report, the look of enemies, engine
+  plumes and sparks, The Dig's panel, the Spanish and French sign text, the storage shortcuts, dropping cargo, Big Bird and Angler.
+- **Fix:** **Play test** no longer breaks on entering the map (the server sent the new plane before the welcome).
 
 ## Code
 

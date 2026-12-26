@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 25/12/2026** — launcher **0.20.0** in progress (0.19.0 closed 21/12/2026), Steambirds Quieter plugin **1.45.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The notes of the version in progress are `docs\notes\update-notes-0.20.0.md` and `release-notes-0.20.0.md` (`docs\releasing.md`). The four projects (`Server`, `Launcher`, `QuieterPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 25/12/2026** — launcher **0.20.0** in progress (0.19.0 closed 21/12/2026), Steambirds Quieter plugin **1.46.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). The notes of the version in progress are `docs\notes\update-notes-0.20.0.md` and `release-notes-0.20.0.md` (`docs\releasing.md`). The five projects (`Server`, `Launcher`, `QuieterPlugin`, `ExportPlugin`, `GameFiles`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done (built; a playtest nobody asked for does not keep it open) · `- [ ] 🟡` partial (it is in the code, but a named piece is still missing or the answer is empty) · `- [ ]` missing.
 
@@ -184,7 +184,7 @@ Code in `Server\World`, doc in `docs/open-world.md`.
 - [x] Biome boss and carrier requested from the launcher's map (right click)
 - [x] Boss arenas: each world boss's own hidden region of the game stamped in its zone, the boss spawns there (`WorldArenas`, `bossArenas`); size, spot and walls rebuilt; safe zone without spawns around them (`bossArenaSafeZone`)
 - [x] View radius of the enemies (`enemies.viewRadius`)
-- [x] Other players as green radar markers at any distance (plugin 1.28.0, `docs/open-world.md`); in every map, dungeons too, through the squads the server sends (`Server\Social\Squads.cs`) and the plugin's `PlayerRadarAnyDistance` (1.31.0)
+- [x] Other players as green radar markers, within the game's own distance cutoff and cap, in every map (dungeons too) through the squads the server sends (`Server\Social\Squads.cs`, `docs/open-world.md`)
 - [x] Safe zone at spawn (`spawn.safeZoneRadius`) and teleport (`12006`, heard when the client finishes one)
 - [x] Event bosses and popup set pieces (EventBossesConfig, PopupSetpieceConfig): Kraken, Race Boss, White Spider, Kaiju, Raijin, Lightning Boss and Treasure Ship appear on a chance, announced and shown by the quest pointer; Kai, Jinn and Rei on an arena painted under them (`world.json` `eventBosses`; the game's `island` config is empty, so the list is rebuilt)
 - [ ] Quest set pieces (QuestSetpieceConfig: the `SP_5XHMT_*` units of the thief, ice, fire and arena entrances)
@@ -250,7 +250,7 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/tutorial.md`, `
 - [x] Conversations (`27100`–`27103`): a request is answered by starting the conversation, `/conversation ID` starts any of the 62, and the reports go to the log (`Quests\Conversations.cs`). The tutorial missions start their own (`tut_01_start` to `tut_05_firstKillGoal0`). The ones only the server started (`skydungeonfail`, `mission_already_completed`) belong to content we do not have
 - [x] Batch barks (`ClientShowBatchSpeech` `7333`): a dungeon map bark written `"keyA|keyB"` is said as one batch (`Quests\BatchSpeech.cs`)
 - [x] Missions on a repeating schedule (after March 2020 the Meowza fight came once an hour): `repeatEveryMinutes` and `openForMinutes` of a dungeon, counted from `opensAt`, off until the host sets them (`docs/quests.md`; 0.20.0)
-- [x] Squad power levels (`ClientSquadSetPowerLevel` `13505`): the weaker pilots are lifted towards the strongest one near them, capped (and the stronger ones lowered) by the tier of the dungeon or biome; every part is a setting and `squadMode` turns it to `grouping` or `off` (`docs/social.md`; 0.20.0, the lowering needs plugin 1.45.0)
+- [x] Squad power levels (`ClientSquadSetPowerLevel` `13505`): the weaker pilots are lifted towards the strongest one near them, capped (and the stronger ones lowered) by the tier of the dungeon or biome; every part is a setting and `squadMode` turns it to `grouping` or `off` (`docs/social.md`; 0.20.0; the server lowers the stronger pilots itself and says so in the chat, no plugin needed)
 
 ## 10. Social: chat, friends, flocks and trade
 
@@ -261,7 +261,7 @@ Code in `Server\Social`, doc in `docs/social.md`.
 - [x] Friends (list per account, add, remove, block, mute)
 - [x] Flocks (create, join, leave, invites, roles, kick, ban; `flocks.json`)
 - [x] Secure trade between players (`12500`–`12508`)
-- [x] Sale stalls (`60871`/`22615`): `/stall` and the plugin key F6, the sign for the others, one-click trade within the radius (`Social\SaleStalls.cs`)
+- [x] Sale stalls (`60871`/`22615`): `/stall`, the sign for the others, one-click trade within the radius (`Social\SaleStalls.cs`)
 - [x] Spectate and follow players (`17500`, `14265`, `34455`, `3276`, `3761`): the view of the open world and the dungeons follows the viewpoint (`Admin\Spectate.cs`)
 - [x] Redeem codes (`30006`): the host's `redeem-codes.json`, uses in `redeemed-codes.json`, `/redeem` (`Codes\`)
 - [x] Abuse report: the plugin sends it to the host, who gets `abuse-reports.txt` (`Admin\AbuseReports.cs`)
@@ -315,7 +315,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Welcome page (nothing loaded): whether this launcher is current, the notes of the latest release (and a newer patch, when one exists), PLAY / CREATE cards that open those tabs, and Discord and Ko-fi; the header buttons do the same; Settings can open PLAY at start; tabs by key; editor links only after CREATE
 - [x] Languages: English by default, `pt-BR.json` and, from 0.20.0, the game's other languages (`es.json`, `fr.json`, `zh-CN.json`; AI translation, no native review yet); `_template.json` and `.missing.json` for the community
 - [x] Player name (default = Steam account)
-- [x] Quieter plugin options (fixes, logs, chat filter, storage window) on the Client tab; saved in the plugin's BepInEx config
+- [x] Quieter plugin options (fixes, storage window) on the Client tab; saved in the plugin's BepInEx config
 - [x] Server list on the local network (UDP broadcast 6444) and on VPNs (Radmin, Hamachi, ZeroTier), Connect by IP, and the community server in every launcher (typed and featured servers checked over HTTP)
 - [x] Client > Servers and game: one page with the server list (state dot per row), Pilot, Game and Quieter plugin cards above PLAY; PLAY installs or updates an older plugin by itself (checked in the launcher window 07/12)
 - [x] PLAY already pointing at the chosen server (this PC with `-connecttolocal`, another PC without)

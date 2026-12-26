@@ -26,7 +26,8 @@ Done as soon as the previous version is out, so the welcome page of a test build
    version in the places above.
 
 A change to the plugin bumps its version too: `QuieterPlugin\QuieterPlugin.cs` (`Version` and the change comment),
-`Launcher\Core\QuieterConfig.cs` (`FallbackVersion`), `CLAUDE.md`, `CHECKLIST.md` and both notes files.
+`Launcher\Core\QuieterConfig.cs` (`FallbackVersion`), `CLAUDE.md`, `CHECKLIST.md` and both notes files. The export plugin
+(`ExportPlugin\ExportPlugin.cs`, `Version`) moves only when the export changes; its version heads the data files it writes.
 
 ## Releasing
 
@@ -99,6 +100,7 @@ dotnet build Launcher\SteambirdsLauncher.csproj -nologo -v q -clp:ErrorsOnly
 
 ```powershell
 dotnet build QuieterPlugin\QuieterPlugin.csproj -c Release -nologo -v q -clp:ErrorsOnly
+dotnet build ExportPlugin\SteambirdsExport.csproj -c Release -nologo -v q -clp:ErrorsOnly
 ```
 
 ```powershell

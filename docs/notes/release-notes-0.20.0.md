@@ -2,7 +2,7 @@
 
 **Status: not released.** English notes for GitHub. Full log: `docs/notes/update-notes-0.20.0.md`.
 
-On top of 0.19.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.45.0**: PLAY installs it.
+On top of 0.19.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.46.0**: PLAY installs it.
 
 ## Thanks
 
@@ -18,12 +18,15 @@ On top of 0.19.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.45.0**: 
 - **Mines:** the blast of the engineer's and the raptor's mines slows the enemies it reaches, more at a higher mine level.
 - **Highlands robots:** the Robot of Unusual Design lays two laser towers when you fly within 15 units of it, and again every 6 seconds, and the mine-laying one lays up to three mines as it flies (from the game's own 2019 scripts).
 - **The Dig:** the Abandoned, Ancient and Legendary Supplies stay shielded until you fly within 5 units of them (the game's own 2019 script), and a shot from further away does nothing.
-- **Squads:** the radar shows your squad, and pilots within reach of each other fly together as the game's own rule says; in a squad the weaker pilots are lifted towards the strongest one near them, no higher than what a plane of the dungeon's or biome's tier has, and the stronger ones are lowered to that tier (the lowering needs the updated plugin). A host can turn it to grouping only or off.
+- **Squads:** the radar shows your squad, and pilots within reach of each other fly together as the game's own rule says; in a squad the weaker pilots are lifted towards the strongest one near them, no higher than what a plane of the dungeon's or biome's tier has, and the stronger ones are lowered to that tier (a chat line tells them by how much). A host can turn it to grouping only or off.
 - **Dungeons:** after the boss of Meowza's Throne or The Three Brothers a carrier opens to the next dungeon of the chain, a host can make a dungeon open only for some minutes of every hour, and in Rebel City the quest arrow points at the carrier of the dungeon your mission needs.
 - **Weekday events:** besides double XP, the day's place gives better loot (one tier up) and more of its own catalysts.
 - **Death:** a new server uses the rule of the game's last build: a plane that crashes stays in the hangar, its items wear one level and half of its upgrades are lost (a host can change every part).
 - **Store:** a daily Sales shelf (four random products at 20% off, a new set every day), a host can plan sales with dates instead, the keys need rank 20 on the server too, and "Buy currency" is on and free.
 - **Social:** each flockmate near you gives your plane up to 10% more XP (50% at most), trades in the open world cost a token, the chat has a speed limit that tells a spammer their lines are being dropped, and a friend can join you with Join Server even in a full open world, dungeon run or Rebel City.
+
+- **A leaner Quieter plugin:** it keeps only what the server cannot do, and nothing of the game's errors or reports goes to the original developer any more. Gone from it: the chat filter switch (the game has its own in Options > Interface), the F6 stall key (use `/stall`) and the unlimited radar (the game's own range is back: 2000 units).
+- **Skill boosts, shields and auras** now work through the game itself, and other pilots see their clouds.
 
 ## Editors
 

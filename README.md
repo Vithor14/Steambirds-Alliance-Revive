@@ -115,6 +115,7 @@ This publishes the server, plugin and launcher into `Launcher\dist`. `Build laun
 | `Launcher\` | WinForms launcher with the map editor, Room editor, Enemy AI and Formation tabs |
 | `Shared\` | Code compiled into more than one project, so the server and the launcher agree |
 | `QuieterPlugin\` | BepInEx plugin for the game client: client fixes and what only the client can do |
+| `ExportPlugin\` | The export mode of `SteambirdsGameFiles.exe`, a plugin in the game only while the tool runs |
 | `GameFiles\` | `SteambirdsGameFiles.exe`: takes the files the server needs from your own copy of the game |
 | `docs\` | Design notes; `docs\notes\` has the update and release notes of every version |
 | `tools\` | Small helper scripts |

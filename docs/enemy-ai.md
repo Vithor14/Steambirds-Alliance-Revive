@@ -157,7 +157,7 @@ code paths, the server's and the simulator's, both are given: they must stay the
   (`SpeechBubbleManager.AddQuickChat`) for its duration (5 s; Wings 3, RallyPremium 8); enemy quick chats are not `isInChat`, so nothing
   goes to the chat panel. `Enemy_Exclamation` (hidden from the players' wheel) is the red "!" of the original enemies, `Enemy_Health` a
   red "+"; A to D are text and RRR is drawn on the screen, so they are left out. The pictures come from the plugin's export mode
-  (`QuieterPlugin\GameFilesExport.Emotes.cs`, `editor-assets\emotes\<id>.png`, `thumbs.json` `emotes`, read by `EditorAssets.EmotePicture`).
+  (`ExportPlugin\GameFilesExport.Emotes.cs`, `editor-assets\emotes\<id>.png`, `thumbs.json` `emotes`, read by `EditorAssets.EmotePicture`).
   The original sent it from server code that is lost: which enemies showed it, and when, is rebuilt from play.
 - **Tracer dots and harmless shots:** the client's `BulletScript.HandleHit` returns at damage 0, so a harmless bullet never meets a
   plane. A mount with no damage never fires unless a state lists it in `harmlessGuns` (ordinary shots) or `tracerGuns`
@@ -483,7 +483,7 @@ links of the server.
   of `multiOffset`, both turned with the unit, then `flashOffset` along the bullet's heading. Range and aim are still measured from the
   unit's center, as on the server.
 - **The pictures come from the player's own game.** A client bullet is a sprite colored by the gradient shader `Sprites/GradientMap`
-  plus particles; none of it can be drawn without the game, so the plugin's export mode draws it (`QuieterPlugin\GameFilesExport.Bullets.cs`):
+  plus particles; none of it can be drawn without the game, so the export mode draws it (`ExportPlugin\GameFilesExport.Bullets.cs`):
   `editor-assets\bullets\<config>~<palette>~<hue>.png` and `editor-assets\fx\<effect>_<frame>.png`, with the numbers in `thumbs.json`
   (`bullets`, `fx`); `units_config.txt` has six more columns on every gun line and a `bulletSpacing` line (`Shared\Bullets\BulletArt.cs`).
   The launcher reads them in `EditorAssets.Shots.cs` and draws in `AiSimShots.cs`; `AiSim` only records which gun fired each bullet and
