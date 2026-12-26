@@ -4,6 +4,10 @@
 
 On top of 0.19.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.45.0**: PLAY installs it.
 
+## Thanks
+
+**Thank you, Zacharias Xenakis ([@Xarishark](https://github.com/Xarishark)).** Under RecompLauncher, players now see only the game's Discord status, not a second one (pull request [#15](https://github.com/Vithor14/Steambirds-Alliance-Revive/pull/15)).
+
 ## Play
 
 - **Enemies use the game's own rules:** slow, confuse, burn and the other status effects now work on them, units that cannot be confused are no longer stunned, new enemies take no damage for a second or two (they glow) and some regenerate.
@@ -40,6 +44,7 @@ On top of 0.19.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.45.0**: 
 - **Three more languages:** the launcher now speaks Spanish, French and Simplified Chinese, the other languages of the game (Settings > General). They were translated with AI: tell us what reads wrong.
 - **Your public IP, when your router is ready:** Server > Network and multiplayer now tries every port of your running server through your router, marks each one open or closed, and adds your public IP to the addresses to share when they are open. No website is asked. (On a router that does not let a PC reach its own public IP it says "not confirmed" and lets you copy the IP.)
 - **"How other players join", redesigned:** the addresses as tiles with a Copy button, a checklist that shows what is still missing, and a title you can click to fold it away (folded, it still shows the address to send).
+- **One Discord status under RecompLauncher:** it no longer adds a status of its own while the game runs (with a RecompLauncher version that reads this setting).
 - **A lighter server tick** in a busy open world: about 40% faster and about fifty times less memory allocated per tick.
 - **The Enemy AI tab opens about half a second faster**, and the checks of the AI and formation files are in Portuguese too.
 

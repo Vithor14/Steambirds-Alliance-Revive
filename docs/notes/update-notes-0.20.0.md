@@ -10,6 +10,10 @@ client against the server, the launcher and the editors. Everything is a direct 
 (`world.json`) or of the dungeons (`dungeons.json`); what is rebuilt without original data says so and starts off. Nothing here was
 played in the game yet: each part was checked with headless harnesses, round trips and the launcher window.
 
+## Thanks
+
+- **Thank you, Zacharias Xenakis ([@Xarishark](https://github.com/Xarishark)).** Pull request [#15](https://github.com/Vithor14/Steambirds-Alliance-Revive/pull/15) keeps RecompLauncher from showing a second Discord status next to the game's own.
+
 ## Enemies: status effects
 
 - **The game's status effects work on enemies** (`Server\Enemies.Status.cs`): Slow and Confuse cut the speed (Confuse also stops the
@@ -381,6 +385,10 @@ played in the game yet: each part was checked with headless harnesses, round tri
 - **Undo and Redo in the Enemy AI tab** (Ctrl+Z, Ctrl+Y, the Edit menu): each open file has its own history, a burst of changes is one step,
   and a file that goes back to what the disk holds is clean again. It follows a behavior file changed from a state, and an AI made from the
   edits of a generic one starts with the generic file as its first undo step. *Revert* still throws every change away.
+- **One Discord status under RecompLauncher:** `recomplauncher.json` declares `handles_discord_presence`, so RecompLauncher (from the
+  version that reads the field) shows no Discord status of its own while the game runs. The launcher's Rich Presence is the only one.
+- **Map field:** the `ambush` block of `maps\dungeon_thief.json` had a Portuguese key, `grupo`; it is `group` now. The server does not read
+  the block yet, so nothing changes in play.
 - **Plugin 1.44.0:** draws the look of an AI state (size, opacity, tint; `QuieterPlugin\EntityLook.cs`). The server's plugin gate for the
   experimental planes stays at 1.43.0, so a 1.43.x client still joins.
 - **Plugin 1.45.0:** switches on the game's own lowering of the stronger pilots of a squad (`squad.shouldNerfByTier`, off in the client) when the
