@@ -75,7 +75,8 @@ Write them in:
 ### 3. The notes
 
 - Read both notes files against `git log`: nothing missing, nothing that did not ship.
-- The release notes are for players: short, what changes for them, and *Updating from* the previous version.
+- The release notes are for players: short, what changes for them, and *Updating from* the previous version. Keep the file
+  under 4,096 characters: the workflow that posts it on Discord cuts the description there. *(reviewed 26/12/2026)*
 - **Launcher translations:** fill the texts that `es.json`, `fr.json` and `zh-CN.json` are missing (`Launcher\lang\README.md`),
   until this reports no errors. A warning is worth reading: it can be a command or a file name that was translated by mistake.
   *(reviewed 25/12/2026)*

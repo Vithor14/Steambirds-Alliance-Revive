@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive 0.20.0
 
-**Status: not released.** English notes for GitHub: `release-notes-0.20.0.md`.
+**Status: released (26/12/2026).** English notes for GitHub: `release-notes-0.20.0.md`.
 
 Base: 0.19.0 (21/12/2026). Client **201219.1413**. Steambirds Quieter **1.46.0**.
 
@@ -12,7 +12,7 @@ played in the game yet: each part was checked with headless harnesses, round tri
 
 ## Thanks
 
-- **Thank you, Zacharias Xenakis ([@Xarishark](https://github.com/Xarishark)).** Pull request [#15](https://github.com/Vithor14/Steambirds-Alliance-Revive/pull/15) keeps RecompLauncher from showing a second Discord status next to the game's own.
+- **Thank you, Zacharias Xenakis ([@Xarishark](https://github.com/Xarishark)).** Pull request [#15](https://github.com/Vithor14/Steambirds-Alliance-Revive/pull/15) keeps RecompLauncher from showing a second Discord status next to the game's own, and tells it that Play opens the launcher and what the PC needs.
 
 ## Enemies: status effects
 
@@ -387,6 +387,8 @@ played in the game yet: each part was checked with headless harnesses, round tri
   edits of a generic one starts with the generic file as its first undo step. *Revert* still throws every change away.
 - **One Discord status under RecompLauncher:** `recomplauncher.json` declares `handles_discord_presence`, so RecompLauncher (from the
   version that reads the field) shows no Discord status of its own while the game runs. The launcher's Rich Presence is the only one.
+- **What RecompLauncher says about the project:** `recomplauncher.json` also declares that Play opens the launcher (`start.opens`) and
+  what the PC needs: Windows 10 or 11, Steam and the game in the library (`system.minimum`, `system.notes`).
 - **Map field:** the `ambush` block of `maps\dungeon_thief.json` had a Portuguese key, `grupo`; it is `group` now. The server does not read
   the block yet, so nothing changes in play.
 - **Plugin 1.44.0:** draws the look of an AI state (size, opacity, tint; `QuieterPlugin\EntityLook.cs`). The server's plugin gate for the
