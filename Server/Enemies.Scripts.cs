@@ -159,7 +159,8 @@ public static partial class Enemies
         }
     }
 
-    private static bool SkipsRoomClear(Enemy enemy) => enemy.Ai != null && enemy.Ai.Brain.ExcludeFromRoomClear;
+    private static bool SkipsRoomClear(Enemy enemy) =>
+        enemy.Wreck || (enemy.Ai != null && enemy.Ai.Brain.ExcludeFromRoomClear);
 
     // Living units of this template that lead themselves. "visit" receives the id, the position and the formation id
     // forced on the type (empty when the AI or the unit binding decided).

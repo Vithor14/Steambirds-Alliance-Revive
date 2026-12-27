@@ -1,5 +1,6 @@
 using System.Globalization;
 using Lidgren.Network;
+using SteambirdsAi;
 
 // A death wreck: the unit that died is removed as usual, and a still, invulnerable stand-in plays instant effects
 // (ClientInstantEffect) until its time runs out, then it is destroyed so the client plays the explosion.
@@ -54,14 +55,67 @@ public static partial class Enemies
         {
             if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return;
             if (!inst.Enemies.TryGetValue(shortId, out Enemy? enemy)) return;
-            enemy.Wreck = true;
-            enemy.Vel = 0f;
-            enemy.Invulnerable = true;
-            float seconds = enemy.Type.DeathSeconds > 0f ? enemy.Type.DeathSeconds : DefaultWreckSeconds;
-            if (enemy.ExpiresAt <= 0) enemy.ExpiresAt = now + seconds;
-            string[] lines = enemy.Type.DeathSequence != null && enemy.Type.DeathSequence.Length > 0
-                ? enemy.Type.DeathSequence : DefaultDeathSequence;
-            QueueEffects(enemy, lines, now);
+            BecomeWreck(enemy, now);
+        }
+    }
+
+    // A *DEATH stand-in already in the room: still, untouchable, the death effects, then gone so the client plays the explosion.
+    private static void BecomeWreck(Enemy enemy, double now)
+    {
+        enemy.Wreck = true;
+        enemy.Vel = 0f;
+        enemy.Invulnerable = true;
+        float seconds = enemy.Type.DeathSeconds > 0f ? enemy.Type.DeathSeconds : DefaultWreckSeconds;
+        if (enemy.ExpiresAt <= 0) enemy.ExpiresAt = now + seconds;
+        string[] lines = enemy.Type.DeathSequence != null && enemy.Type.DeathSequence.Length > 0
+            ? enemy.Type.DeathSequence : DefaultDeathSequence;
+        QueueEffects(enemy, lines, now);
+    }
+
+    // A death line that leaves a *DEATH unit: the wreck of the unit that died, not a fighter.
+    private static bool IsDeathCopy(EnemyType type, string typeName)
+    {
+        if (typeName.EndsWith("DEATH", StringComparison.OrdinalIgnoreCase)) return true;
+        if ((type.Template ?? "").EndsWith("DEATH", StringComparison.OrdinalIgnoreCase)) return true;
+        return (type.Name ?? "").EndsWith("DEATH", StringComparison.OrdinalIgnoreCase);
+    }
+
+    // The type's deathUnit is already named by a death line of its AI: LeaveWreck would put a second wreck on the same spot.
+    private static bool AiLeavesDeathUnit(Enemy enemy)
+    {
+        string unit = (enemy.Type.DeathUnit ?? "").Trim();
+        if (unit.Length == 0 || enemy.Ai == null) return false;
+        foreach (AiSummonEntry line in enemy.Ai.Brain.DeathSummons)
+        {
+            if (line.Unit.Equals(unit, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
+
+    // The living wreck of this template nearest to (x, y), within radius. 0 when there is none. The dungeon puts the death line on it.
+    public static int NearestWreckOfTemplate(NetConnection connection, string template, float x, float y, float radius)
+    {
+        lock (Game.Lock)
+        {
+            if (!instances.TryGetValue(connection.RemoteUniqueIdentifier, out Instance? inst)) return 0;
+            int best = 0;
+            float bestDistance = radius * radius;
+            foreach (Enemy enemy in inst.Enemies.Values)
+            {
+                if (!enemy.Wreck) continue;
+                string name = enemy.Type.Template ?? "";
+                if (name.Length == 0 || name.StartsWith("auto:", StringComparison.OrdinalIgnoreCase)) name = enemy.Type.Name ?? "";
+                if (!name.Equals(template, StringComparison.OrdinalIgnoreCase) &&
+                    !(enemy.Type.Name ?? "").Equals(template, StringComparison.OrdinalIgnoreCase) &&
+                    !enemy.TypeKey.EndsWith("/" + template, StringComparison.OrdinalIgnoreCase))
+                    continue;
+                float dx = enemy.X - x, dy = enemy.Y - y;
+                float distance = dx * dx + dy * dy;
+                if (distance > bestDistance) continue;
+                best = enemy.ShortId;
+                bestDistance = distance;
+            }
+            return best;
         }
     }
 

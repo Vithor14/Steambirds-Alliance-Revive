@@ -261,7 +261,26 @@ public static partial class DungeonServer
                 }
             }
         }
-        Bark(s, barkOn, t.Type, "onDeath");
+        // The wreck the AI left (deathSummons) is the unit the death line is said on, as the map's onDeath wreck was.
+        bool barkLater = false;
+        if (barkOn == t.Id)
+        {
+            int wreck = Enemies.NearestWreckOfTemplate(s.Connection, t.Type + "DEATH", t.X, t.Y, 8f);
+            if (wreck != 0) barkOn = wreck;
+            else if (HasDeathBark(s, t.Type) && data.HasType(t.Type + "DEATH"))
+            {
+                float x = t.X, y = t.Y;
+                string died = t.Type;
+                int fallback = t.Id;
+                barkLater = true;
+                Schedule(s, now + 0.2, "death bark", time =>
+                {
+                    int late = Enemies.NearestWreckOfTemplate(s.Connection, died + "DEATH", x, y, 8f);
+                    Bark(s, late != 0 ? late : fallback, died, "onDeath");
+                });
+            }
+        }
+        if (!barkLater) Bark(s, barkOn, t.Type, "onDeath");
 
         // A boss (or miniboss) takes its periodic summons with it.
         if ((type != null && type.Boss) || extras.Miniboss)

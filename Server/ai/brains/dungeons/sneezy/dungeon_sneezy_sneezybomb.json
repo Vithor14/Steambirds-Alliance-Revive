@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "id": "dungeon_sneezy_sneezybomb",
+  "name": "dungeon_sneezy_sneezybomb",
+  "author": "Vithor14",
+  "madeBy": "assisted",
+  "description": "A mine of SN-Z (sneezybomb). It is thrown forward, tumbling, and shows the orange warning circle (detectionZoneYellow_2, radius about 7) while it flies and while it waits. It arms only after every player has left that circle, and then wears the red jagged ring (enemyEffect_DamageZone_large). A player who flies into the armed circle sets it off: it becomes the blast (sneezyblast). Shot down before that, it just disappears. It never holds the dungeon room open. Reconstruction: the original AI is lost.",
+  "units": ["sneezybomb"],
+  "excludeFromRoomClear": true,
+  "initial": "fly",
+  "states": [
+    {
+      "id": "fly",
+      "move": {"mode": "toss", "duration": 0.6, "distance": 8, "spinRate": 540},
+      "fire": {"enabled": false},
+      "warning": "detectionZoneYellow_2",
+      "warningEvery": 1.9,
+      "transitions": [
+        {"to": "wait", "when": [{"type": "timeInState", "value": 0.65}]}
+      ]
+    },
+    {
+      "id": "wait",
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": false},
+      "warning": "detectionZoneYellow_2",
+      "warningEvery": 1.9,
+      "transitions": [
+        {"to": "armed", "when": [{"type": "playerBeyond", "value": 7}]}
+      ]
+    },
+    {
+      "id": "armed",
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": false},
+      "effect": "enemyEffect_DamageZone_large",
+      "transitions": [
+        {"to": "boom", "when": [{"type": "playerWithin", "value": 7}]}
+      ]
+    },
+    {
+      "id": "boom",
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": false},
+      "becomes": "sneezyblast",
+      "becomesAi": "dungeon_sneezy_sneezyblast"
+    }
+  ]
+}

@@ -28,8 +28,8 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Open world: Imperial Palace | 31 | 29 | 11 | 2 |
 | Open world: Event bosses | 7 | 6 | 6 | 0 |
 | Open world: Tutorial missions | 11 | 6 | 6 | 2 |
-| Dungeon: Iron Lair | 5 | 3 | 1 | 0 |
-| Dungeon: Bomb Factory | 26 | 10 | 2 | 0 |
+| Dungeon: Iron Lair | 5 | 3 | 3 | 0 |
+| Dungeon: Bomb Factory | 26 | 10 | 3 | 0 |
 | Dungeon: Laser Playground | 28 | 21 | 2 | 0 |
 | Dungeon: The Arena | 32 | 11 | 1 | 0 |
 | Dungeon: Home for Special Children | 32 | 23 | 2 | 0 |
@@ -69,7 +69,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Leftover: Tests | 12 | 1 | 0 | 0 |
 | Leftover: Other enemies | 112 | 112 | 4 | 0 |
 | Leftover: Other units | 72 | 0 | 0 | 0 |
-| **Whole game (each unit once)** | **1637** | **860** | **195** | **46** |
+| **Whole game (each unit once)** | **1637** | **860** | **197** | **46** |
 
 ## Open world: City Ruins
 
@@ -409,7 +409,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Dungeon: Iron Lair
 
-`sneezy` - 5 units, 1 of 3 armed units and bosses have an AI.
+`sneezy` - 5 units, 3 of 3 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -417,8 +417,8 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 **Armed units** (2)
 
-- [ ] `bombbossexploderBIG` - The Bomb Maker
-- [ ] `sneezybomb` - SN-Z Beacon
+- [x] `bombbossexploderBIG` - The Bomb Maker - AI `dungeon_sneezy_sneezyblast`
+- [x] `sneezybomb` - SN-Z Beacon - AI `dungeon_sneezy_sneezybomb`
 
 **Unarmed units** (2)
 
@@ -427,7 +427,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Dungeon: Bomb Factory
 
-`bomb` - 26 units, 2 of 10 armed units and bosses have an AI.
+`bomb` - 26 units, 3 of 10 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -437,7 +437,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 - [x] `bombbarrelboom` - Stored Bomb - AI `new_bombbarrelboom_ai`
 - [ ] `bombbossexploder` - The Bomb Maker
-- [ ] `bombbossexploderBIG` - The Bomb Maker
+- [x] `bombbossexploderBIG` - The Bomb Maker - AI `dungeon_sneezy_sneezyblast`
 - [ ] `bomberjetexploder`
 - [ ] `bombfactoryworker` - Factory Worker
 - [ ] `bombguard` - Ammunitions Guard

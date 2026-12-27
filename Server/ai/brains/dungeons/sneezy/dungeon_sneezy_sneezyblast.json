@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "id": "dungeon_sneezy_sneezyblast",
+  "name": "dungeon_sneezy_sneezyblast",
+  "author": "Vithor14",
+  "madeBy": "assisted",
+  "description": "The blast of an SN-Z mine (sneezyblast, template bombbossexploderBIG). It stands still, fires its rings of shots at once, and blows up 1.2 seconds later. It never holds the dungeon room open. Reconstruction: the original AI is lost.",
+  "units": [],
+  "firstShotDelay": 0,
+  "excludeFromRoomClear": true,
+  "initial": "blast",
+  "states": [
+    {
+      "id": "blast",
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": true, "always": true},
+      "transitions": [
+        {"to": "pop", "when": [{"type": "timeInState", "value": 1.2}]}
+      ]
+    },
+    {
+      "id": "pop",
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": false},
+      "selfDestruct": true
+    }
+  ]
+}

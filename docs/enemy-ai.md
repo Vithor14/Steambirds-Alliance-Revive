@@ -115,8 +115,12 @@ code paths, the server's and the simulator's, both are given: they must stay the
 - `deathSummons` (`AiDeathSummon` in the file, `AiBrain.DeathSummons`; `member:` places are dropped with a warning): `Enemies.Remove`
   queues every unit with such lines that dies by damage and is not a wreck (`Instance.DeathSummonsDue`; a vanish, such as a room reset,
   does not), and `Enemies.SummonOnDeath` calls `SummonUnits(..., fromDeath: true)` after `KillOrphanedSummons`: the units are born where
-  it died, in its group and room, with no `Summoner` or `Leader` (the kill-all does not reach them) and aggro on. A map type's
-  `onDeath` / `onContact` still happen too (`AiSim.QueueDeathSummons`, `AiSimUnit.Die` in the simulator).
+  it died, in its group and room, with no `Summoner` or `Leader` (the kill-all does not reach them) and aggro on. The line's
+  `facing` and `turn` set the heading, as on a summon. A `*DEATH` unit left this way becomes a wreck (`BecomeWreck` in
+  `Enemies.Wrecks.cs`: still, death effects, gone after 6 s); `CountNeededToClear` skips wrecks. If the type's `deathUnit` is
+  that same unit, `LeaveWreck` does not add a second one. A map type's `onDeath` / `onContact` still happen too
+  (`AiSim.QueueDeathSummons`, `AiSimUnit.Die` in the simulator). SN-Z leaves `sneezyDEATH` from its AI, facing `same`.
+  *(reviewed 26/12/2026)*
 - `downedState` (`AiBrain.Downed`, `Enemies.GoDown` in `Enemies.Downed.cs`, `AiSimUnit.GoDown`): the first time the health runs out
   the unit goes to that state instead; its bar stays empty and `durationSeconds` stops.
 - `deathGuns` (`Server\Enemies.DeathGuns.cs`, `AiDeathGuns`): the client draws a shot only from a unit it still has, so before taking a

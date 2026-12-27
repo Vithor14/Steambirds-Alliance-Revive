@@ -4,6 +4,11 @@
 
 Base: 0.20.0 (26/12/2026). Client **201219.1413**. Steambirds Quieter **1.46.0**.
 
+## Enemy AI
+
+- **SN-Z leaves its wreck from the AI.** When SN-Z dies, `sneezyDEATH` is left by `deathSummons` of `dungeon_sneezy_sneezy` (and of `orig_190510_sneezy`), on the spot, facing the same way the boss was facing. *Whole AI* > *When it dies* has *Facing* and *Turn* on that line, so the heading can be changed. The map no longer has `onDeath: "sneezyDEATH"` (the death bark stays). A `*DEATH` unit left by a death line is the wreck: still, the death effects, gone after 6 s, and the room does not wait for it.
+- **SN-Z throws its mines forward.** Every 7 seconds (at most 3 alive) the AI `dungeon_sneezy_sneezy` throws one `sneezybomb` 8 units ahead, tumbling, the way the Robo Bomber throws its bombs. The map no longer drops them in place (`periodicSummon` removed). The mine (`dungeon_sneezy_sneezybomb`) shows the orange warning circle `detectionZoneYellow_2` while it flies and while it waits, arms only after every player has left the 7-unit circle, then wears the red jagged ring `enemyEffect_DamageZone_large`. A player who flies into the armed circle turns it into the blast (`dungeon_sneezy_sneezyblast`). Shot down, it just disappears. The mines die with SN-Z.
+
 ## Enemy AI editor
 
 - **Warning effect, like Visual effect.** `SteambirdsGameFiles.exe` now draws a picture of every short effect of the game (`instantEffects`) into `editor-assets\warnings` (export plugin 1.47.0). The *Warning effect* field of a state, and the *Repeated effect* of the whole AI, open the same kind of picker as *Visual effect*: a tile with the picture of each effect, grouped (danger warnings, detection zones, explosions, enemy effects, Raptor mines, maneuvers, other). A sound with no picture stays in the list by name. The simulator draws the picture on the unit for as long as the game shows it, at the size of the picture; a repeated effect sits at its offset on the unit. Changing the warning while the simulator is running plays the new one at once. Run `SteambirdsGameFiles.exe` again after updating to get the pictures; without them the picker still works by name.

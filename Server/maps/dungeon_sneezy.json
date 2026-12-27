@@ -4,7 +4,7 @@
   "id": "dungeon_sneezy",
   "name": "Iron Lair",
   "terrain": "DungeonSneezy",
-  "note": "Iron Lair: the SN-Z fight arena rebuilt from the original description. A donut: a square ring of open floor around a walled square chamber in the middle (4 openings, one per side) where the players spawn. SN-Z flies around the ring forever (route 'ring'), fires slow straight shots, drops big-blast mines, and at half health shields itself for a few seconds while it fires volleys at the player. The cell size, route and rooms are in this file: edit them freely.",
+  "note": "Iron Lair: the SN-Z fight arena rebuilt from the original description. A donut: a square ring of open floor around a walled square chamber in the middle (4 openings, one per side) where the players spawn. SN-Z flies around the ring forever (route 'ring'), fires slow straight shots, throws big-blast mines forward, and at half health shields itself for a few seconds while it fires volleys at the player. The cell size, route and rooms are in this file: edit them freely.",
   "source": "Build 190828.2045: units, names, lines, quests and territory come from the configBinary; the arena and the fight pattern were rebuilt (the file Dungeons/dungeon_* of the build is empty).",
   "key": "key_sneezy",
   "portalItem": "dungeon_sneezy",
@@ -118,19 +118,11 @@
         5
       ],
       "shotRange": 60,
-      "onDeath": "sneezyDEATH",
       "barks": {
         "onDeath": "sneezyDEATH"
       },
-      "periodicSummon": {
-        "type": "sneezybomb",
-        "seconds": 7,
-        "count": 1,
-        "max": 3,
-        "countsForRoomClear": false
-      },
       "ai": "dungeon_sneezy_sneezy",
-      "note": "Circles the ring on the 'ring' route forever. Base: gun 5 (mainphase1_2, slow sprinkler), not homing. Mines every 7 s (max 3). Below 50% health: 8 s shield and the aimed guns 0-2 and 16-18 (limited by maxBulletsPerSecond of dungeons.json). Guns of the SN-Z: 0-2 machine guns, 3/6/13/15 dud, 4-5 mainphase1, 7-12 mainphase2, 14 mainphase3, 16-18 mainphase4, 19-21 finalattack."
+      "note": "Circles the ring on the 'ring' route forever. Base: gun 5 (mainphase1_2, slow sprinkler), not homing. The AI throws one mine forward every 7 s (max 3). Below 50% health: 8 s shield and the aimed guns 0-2 and 16-18 (limited by maxBulletsPerSecond of dungeons.json). Guns of the SN-Z: 0-2 machine guns, 3/6/13/15 dud, 4-5 mainphase1, 7-12 mainphase2, 14 mainphase3, 16-18 mainphase4, 19-21 finalattack."
     },
     "sneezyDEATH": {
       "name": "SN-Z",
@@ -141,20 +133,18 @@
     "sneezybomb": {
       "name": "SN-Z Mine",
       "template": "sneezybomb",
-      "ai": "generic_mine",
+      "ai": "dungeon_sneezy_sneezybomb",
       "aggroRadius": 0,
       "contactRadius": 7,
-      "visualEffect": "detectionZone_1",
       "guns": [
         99
       ],
-      "onContact": "sneezyblast",
-      "note": "Mine dropped by SN-Z: stays where it fell, does nothing and shows its trigger area in red (visualEffect detectionZone_1..3 = ring size; keep it matching contactRadius). It arms itself once no player is inside that area, and then goes off by itself, releasing 'sneezyblast' (the ring of shots), when a player flies into it. Shot down from outside it just disappears (no onDeath)."
+      "note": "Mine thrown forward by SN-Z. The AI flies it, shows the orange warning circle until it arms, then the red jagged ring, and turns it into sneezyblast when a player flies into the armed circle. Shot down it just disappears."
     },
     "sneezyblast": {
       "name": "SN-Z Blast",
       "template": "bombbossexploderBIG",
-      "ai": "generic_turret",
+      "ai": "dungeon_sneezy_sneezyblast",
       "invulnerable": true,
       "aggroRadius": 0,
       "firstShotDelay": 0.0,

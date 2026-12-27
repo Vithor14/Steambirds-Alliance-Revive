@@ -132,6 +132,8 @@ public static partial class Enemies
             fresh.Leader = fromDeath ? null : enemy;
             // Left by a death: it fights at once, like a summon of a live unit that is awake.
             if (fromDeath) fresh.Aggro = true;
+            // A *DEATH unit left where this one died is the wreck: still, the death effects, gone after its time.
+            if (fromDeath && IsDeathCopy(type, typeName)) BecomeWreck(fresh, now);
             summoned.Add(fresh);
         }
         if (summoned.Count == 0) return;

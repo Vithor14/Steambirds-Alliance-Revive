@@ -27,6 +27,13 @@ public static partial class DungeonServer
         Ground.ToWorld(a, b, out x, out y);
     }
 
+    // True when the map type has a line for the moment it dies.
+    private static bool HasDeathBark(Session s, string type)
+    {
+        DungeonMapData.UnitExtras extras = s.Data!.ExtrasOf(type);
+        return extras.Barks != null && extras.Barks.TryGetValue("onDeath", out string? key) && !string.IsNullOrWhiteSpace(key);
+    }
+
     // Bark of the unit type for this moment (barks of the map), on the unit shortId: speech bubble and chat line.
     private static void Bark(Session s, int unitId, string type, string moment)
     {

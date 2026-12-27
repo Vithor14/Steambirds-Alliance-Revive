@@ -76,7 +76,7 @@ public static partial class Enemies
             {
                 enemy.Health = 0f;
                 if (enemy.Team == EnemyTeam && enemy.IsCountable) inst.Kills++;
-                if (!string.IsNullOrWhiteSpace(enemy.Type.DeathUnit)) LeaveWreck(inst, enemy, now, log);
+                if (!string.IsNullOrWhiteSpace(enemy.Type.DeathUnit) && !AiLeavesDeathUnit(enemy)) LeaveWreck(inst, enemy, now, log);
                 Remove(inst, new List<Enemy> { enemy }, ReasonDestroyedByDamage, ResultDamage, now);
                 log("ENEMY", inst.Role + " " + Describe(enemy) + " destroyed at (" + Num(enemy.X) + ", " + Num(enemy.Y) +
                     ") after " + enemy.Shots + " shot(s) | kills: " + inst.Kills +
