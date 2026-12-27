@@ -202,9 +202,81 @@ internal static class ReleaseNotes
         return new Line("", Strip(raw));
     }
 
-    // Drops the markdown the page cannot draw: **bold**, `code` and [label](url).
+    // Drops the asterisks of *italic* text. It runs on a whole notes file too, since a phrase may wrap to the next line. An asterisk
+    // that opens or closes no pair stays ("*.json", "a * b"), and so does everything inside `code`.
+    private static string DropItalics(string text)
+    {
+        var sb = new StringBuilder(text.Length);
+        int closer = -1;
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (text[i] == '`')
+            {
+                int end = text.IndexOf('`', i + 1);
+                if (end > i)
+                {
+                    sb.Append(text, i, end - i + 1);
+                    i = end;
+                    continue;
+                }
+            }
+            if (text[i] == '*')
+            {
+                if (i == closer) continue;
+                if (i + 1 < text.Length && text[i + 1] == '*' && i + 1 != closer)
+                {
+                    sb.Append("**");
+                    i++;
+                    continue;
+                }
+                if (closer < i && i + 1 < text.Length && !char.IsWhiteSpace(text[i + 1]) && (i == 0 || !char.IsLetterOrDigit(text[i - 1])))
+                {
+                    closer = ItalicEnd(text, i);
+                    if (closer > i) continue;
+                }
+            }
+            sb.Append(text[i]);
+        }
+        return sb.ToString();
+    }
+
+    // The asterisk that closes the italics opened at 'open', or -1. The search stops where the paragraph or the list item ends.
+    private static int ItalicEnd(string text, int open)
+    {
+        for (int i = open + 1; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (c == '`')
+            {
+                int end = text.IndexOf('`', i + 1);
+                if (end > i) i = end;
+            }
+            else if (c == '\n')
+            {
+                int next = i + 1;
+                while (next < text.Length && text[next] is ' ' or '\r') next++;
+                if (next >= text.Length || text[next] is '\n' or '#') return -1;
+                if (text[next] is '-' or '*' && next + 1 < text.Length && text[next + 1] == ' ') return -1;
+            }
+            else if (c == '*')
+            {
+                int run = 1;
+                while (i + run < text.Length && text[i + run] == '*') run++;
+                // "**" is bold inside the italics; in "***" the first one closes them.
+                if (run != 2 && !char.IsWhiteSpace(text[i - 1]) && (i + run >= text.Length || !char.IsLetterOrDigit(text[i + run])))
+                    return i;
+                // Another one that could open italics: the first was a lone asterisk ("*.json and *.txt").
+                if (run == 1 && char.IsWhiteSpace(text[i - 1]) && i + 1 < text.Length && !char.IsWhiteSpace(text[i + 1])) return -1;
+                i += run - 1;
+            }
+        }
+        return -1;
+    }
+
+    // Drops the markdown the page cannot draw: **bold**, *italic*, `code` and [label](url).
     internal static string Strip(string text)
     {
+        text = DropItalics(text);
         var sb = new StringBuilder(text.Length);
         for (int i = 0; i < text.Length; i++)
         {
@@ -236,7 +308,7 @@ internal static class ReleaseNotes
     internal static string ToPlain(string markdown)
     {
         var sb = new StringBuilder(markdown.Length);
-        foreach (string raw in markdown.Replace("\r\n", "\n").Split('\n'))
+        foreach (string raw in DropItalics(markdown.Replace("\r\n", "\n")).Split('\n'))
         {
             string line = raw.Trim();
             if (line.StartsWith("### ", StringComparison.Ordinal)) sb.AppendLine(Strip(line[4..]));
@@ -270,6 +342,12 @@ internal static class ReleaseNotes
         Expect(first.Lead == "A lead," && first.Rest == "then the rest with a link and code.",
             "the bold lead keeps its comma and the markdown is stripped, got '" + first.Lead + "' / '" + first.Rest + "'");
         Expect(sample.Sections[0].Lines[1].Lead.Length == 0, "a line with no bold lead has no lead");
+
+        string italics = Strip("A *Hints* tab, **bold *in* it**, *.json and *.txt, a * b, `orig_*` and *one `x*` two*.");
+        Expect(italics == "A Hints tab, bold in it, *.json and *.txt, a * b, orig_* and one x* two.", "italics lose their asterisks, got '" + italics + "'");
+        string wrapped = ToPlain("- see *Start\n  within* here\n- a *lone one\n- next* item");
+        Expect(wrapped.Contains("Start", StringComparison.Ordinal) && !wrapped.Contains("*Start", StringComparison.Ordinal)
+            && wrapped.Contains("*lone", StringComparison.Ordinal), "italics cross a wrapped line but not a list item, got '" + wrapped + "'");
 
         // The notes the exe ships.
         IReadOnlyList<Document> current = Select(null, null);

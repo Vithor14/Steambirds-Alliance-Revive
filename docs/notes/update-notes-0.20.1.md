@@ -19,6 +19,7 @@ Base: 0.20.0 (26/12/2026). Client **201219.1413**. Steambirds Quieter **1.46.0**
 
 ## Launcher
 
+- **Fix:** the welcome page and the update log no longer show the asterisks of italic text (`Launcher\UI\ReleaseNotes.cs`); `--notes-selftest` covers it.
 - **Room editor: Undo after Delete.** *Delete* on the Rooms page still asks first, then removes the room file. *Undo* (or Ctrl+Z) puts the last deleted room back, and *Redo* (or Ctrl+Y, or Ctrl+Shift+Z) deletes it again. The history lasts while the launcher is open. A text box keeps its own Ctrl+Z.
 
 ## Help
