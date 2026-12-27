@@ -23,7 +23,7 @@ On top of 0.19.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.46.0**: 
 
 - A step-by-step **tutorial in every editor**, with animated diagrams and ready-made examples.
 - **Enemy AI:** many more conditions and actions, markers and variables, size, opacity and tint per state, a new weapon list and Undo/Redo.
-- **Map editor:** a *Hints* tab (the game's hints, bubbles and fireworks) and a *Next dungeon* section.
+- **Map editor:** a Hints tab (the game's hints, bubbles and fireworks) and a Next dungeon section.
 
 ## Launcher and server
 
