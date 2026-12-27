@@ -9,6 +9,10 @@ Base: 0.20.0 (26/12/2026). Client **201219.1413**. Steambirds Quieter **1.46.0**
 - **Thank you, Melchi ([@Melchi88](https://github.com/Melchi88)).** Pull request [#16](https://github.com/Vithor14/Steambirds-Alliance-Revive/pull/16) rebuilds the Jinn and Rei fights, adds the Enemy AI options they use, keeps common enemies out of boss arenas, leaves the ground of a killed event boss clear for 5 minutes, plays the wreck prelude, and makes a dungeon key summon a drop ship.
 - **Thank you, Yebin.** Iron Lair's default map is Yebin's community arena, `maps\dungeon_sneezy_by_yebin.json`.
 
+## Quests
+
+- **The First Mission no longer locks Rebel City.** A new pilot still goes from the tutorial to the open world with the mission to destroy 3 Scavenger Convoys, and the third kill still sends them to Rebel City. Before that they can now go back to Rebel City too (*Return to Rebel City*, a death, a new login): the Nexus login no longer sends them back to the world (`Server\Program.Messages.cs`). The mission stays open with its count. The Pilot's Pub and missions 2 to 5 still open only after it.
+
 ## Dungeons
 
 - Iron Lair's default map is Yebin's community arena, `maps\dungeon_sneezy_by_yebin.json`. The project's earlier rebuild stays as `dungeon_sneezy.json`, and a host can still pick it in *Server > Maps and dungeons*. A new install plays Yebin's map. An install that already has `dungeons.json` keeps the map that file names until the host changes it. The SN-Z fight on Yebin's map is the same as on the project's map: the wreck comes from the AI, and the mines are thrown forward.

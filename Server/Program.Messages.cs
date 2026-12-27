@@ -245,14 +245,6 @@ public static partial class Program
             // the quest requirements read (tutorial done, quests finished).
             PlayerQuests.Send(server, connection, null);
 
-            // The first mission is played in the open world. A pilot who reaches the Nexus with it still open (a death,
-            // the menu, a new login) is sent on; the client is waiting to be switched and would sit on a black screen.
-            if (role == RoleNexus && !MapTest.Active && FirstMission.IsActive() && WorldServer.HasRoom() && WorldServer.Available(out _))
-            {
-                SendToWorld(server, connection, "[nexus] the first mission is still open");
-                return;
-            }
-
             // Floor: in the tutorial, the script's plan (rooms, corridors and gates); in the Nexus, the Rebel City.
             // Goes after the welcome, on the same reliable channel (guaranteed order).
             if (role == RoleTutorial)

@@ -70,7 +70,8 @@ talk tells the pilot to teleport to Rebel City.
 
 `Server\Quests\FirstMission.cs` assigns that quest when the walker tutorial is left and the mission is not done yet, sends
 the pilot to the open world, tracks the kills (the same path as a Pub kill goal; the pointer uses it too) and, at 3, plays
-`tut_01_complete` and then switches to the Nexus. Until then a Nexus login is sent back to the world. City Ruins already
+`tut_01_complete` and then switches to the Nexus. The mission does not hold the pilot: Rebel City can be reached before
+the third kill, and the mission stays open with its count. City Ruins already
 keeps two trains and replaces one immediately (`WorldBiomeMinimum`), so the third kill is a convoy that came back; if the
 host set that minimum to 0, the pointer still brings one in on the beach. The later missions, `tut_02` to `tut_05`, are in
 `docs\tutorial-campaign.md` (0.16.0); by default the Pub still opens after `tut_01`. An account that

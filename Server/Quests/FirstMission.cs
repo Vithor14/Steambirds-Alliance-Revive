@@ -11,12 +11,12 @@ using Lidgren.Network;
 //
 // What is rebuilt: the original server assigned the quest and chose the server. Here, leaving the tutorial with this mission
 // still open goes to the open world with tut_01 active (the quest pointer on the nearest convoy). Killing the third one
-// completes it, plays tut_01_complete, and then sends the pilot to the Nexus. Until then a visit to the Nexus is sent back
-// to the world, because the client is waiting on a black screen whenever it asked to leave. Accounts that already finished
-// the walker before this mission existed are left as they are: the chain still counts as done, and they are not pulled back.
-// Playing the tutorial again (or /reset_tutorial) starts the mission. The later tutorial missions (tut_02 to tut_05) are in
-// TutorialCampaign.cs; unless the host says otherwise (quests.json "campaignLocksPub"), finishing this one already opens the
-// Pub.
+// completes it, plays tut_01_complete, and then sends the pilot to the Nexus. The mission does not hold the pilot: Rebel
+// City can be reached before the third kill (the menu, a death, a new login), and the mission stays open with its count.
+// Accounts that already finished the walker before this mission existed are left as they are: the chain still counts as
+// done. Playing the tutorial again (or /reset_tutorial) starts the mission. The later tutorial missions (tut_02 to tut_05)
+// are in TutorialCampaign.cs; unless the host says otherwise (quests.json "campaignLocksPub"), finishing this one already
+// opens the Pub.
 public static class FirstMission
 {
     public const string QuestId = "tut_01";
@@ -112,7 +112,7 @@ public static class FirstMission
         if (!IsActive()) return null;
         int n = Target();
         return "First mission: destroy " + n + " Scavenger Convoy" + (n == 1 ? "" : "s") +
-            " in the City Ruins. Rebel City opens when that is done.";
+            " in the City Ruins. The way back is the menu's Return to Rebel City.";
     }
 
     // A kill was counted (or was already full). True when this call finished the mission: the caller must not send the

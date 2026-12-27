@@ -34,7 +34,7 @@ The client has the data structures (`WorldLayout`, `GroundAssetContainer`, `Terr
    - carriers: on a timer and/or dropped by enemies (see "Dungeon carriers" below). `ServerSendMeThroughPortal` on a carrier sends
      the player to that dungeon, which returns to the Nexus as always.
 6. **Other players:** the relay (`PlayerRelay`, room `world`) already sends every plane to every client, at any distance. The green markers on the ring around the local plane are the client's radar (`Radar`). Outside the Nexus the client hides a player who is not in the squad (`GameClient.IsUnitSquadVisible`) and anyone past `radarPlayerCutoff`, and it caps how many non-friends it draws. The server puts the players of a room in one squad (`Server\Social\Squads.cs`), which is the game's own way past the first filter. The distance cutoff and the cap are the game's own (2000 units, about 20 players; the plugin that lifted them was slimmed down in 1.46.0). A player who is on the screen is still the plane itself. A friend keeps the game's star and a flockmate keeps the game's other color.
-7. **Way out:** the menu's "Return to Rebel City" (`ServerSendMeToNexus`) or `/leave`. While the first mission is open (`tut_01`, kill 3 Scavenger Convoys; `docs/tutorial.md`, `docs/quests.md`) that request is sent back to the world, and the Nexus login is too: Rebel City opens when the mission is done.
+7. **Way out:** the menu's "Return to Rebel City" (`ServerSendMeToNexus`) or `/leave`. It works while the first mission is open too (`tut_01`, kill 3 Scavenger Convoys; `docs/tutorial.md`, `docs/quests.md`): the mission stays open with its count.
 
 ## Island name (`generatedName`)
 

@@ -201,7 +201,7 @@ Code in `Server\World`, doc in `docs/open-world.md`.
 Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/tutorial.md`, `docs/map-script.md`.
 
 - [x] Walker tutorial rebuilt from the Open Beta video (`maps\tutorial_walker.json`); played from start to finish on 23/11
-- [x] After the walker, the open world and First Mission (kill 3 Scavenger Convoys, quest `tut_01`) before Rebel City (`docs/tutorial.md`, `docs/quests.md`)
+- [x] After the walker, the open world and First Mission (kill 3 Scavenger Convoys, quest `tut_01`); Rebel City is open before it is done (`docs/tutorial.md`, `docs/quests.md`)
 - [x] Tutorial script in the map file (`script` section, engine in `Server\Scripting\`)
 - [x] Completed dungeon marked on the account (`/reset_tutorial` undoes it)
 - [x] End of the dungeon: Big Treasure as a DPS chest (`dpsChest`) and the loot of the chests; checked on 23/11
