@@ -33,7 +33,7 @@ The maps are in `Server\maps\dungeon_*.json`. They were generated on 15/11 by Py
 | dungeon_thief | The Vaults | 10 | 59 | 10 | altar of Horus, 3 Security Chiefs, golden key, dropship ambushes |
 | dungeon_space | Super Secret Base | 10 | 58 | 8 | sentinels, ambush room, Omega squadron, Mammoth-1, Doomsday Mechanism |
 | dungeon_temple | Temple of Bast | 10 | 61 | 8 | 2 altar rooms, Bast Statue, High Priestess Tiffany |
-| dungeon_sneezy | Iron Lair | 10 | 67 | 1 | donut arena (rebuilt on 23/11, `docs/dungeon-server.md`): SN-Z circling the ring, big-explosion bombs and a shield phase with bursts at half health |
+| dungeon_sneezy | Iron Lair | 10 | 67 | 2 | spawn room with the storage carrier, then a diamond arena (rebuilt on 26/12 from the fight video, `docs/dungeon-server.md`): SN-Z circling the middle chamber clockwise, big-explosion bombs and a shield phase with bursts at half health |
 | dungeon_arena2 | The Elder Arena | 10 | 65 | 3 | 15 waves, minibosses on the 8th and 15th, Dark Sphinx |
 | dungeon_rescue_by_ulisesvolador | The Dig | 10 | 45 | 11 | drill escort, Deep Leviathan, Stone Worm, Buried Guardian, Legendary Supplies |
 | dungeon_finalboss | Command Center | 10 | 35 | 3 | Viceroy with an incineration countdown, Meowza phase 1, portal to the Three Brothers |

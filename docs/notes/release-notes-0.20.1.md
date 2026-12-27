@@ -4,6 +4,10 @@
 
 On top of 0.20.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.46.0**.
 
+## Game
+
+- Iron Lair now starts in a small room with the storage carrier. SN-Z circles the chamber in the middle of the diamond arena clockwise, as in the original fight.
+
 ## Launcher
 
 - The Enemy AI editor's *Warning effect* now works like *Visual effect*: after you run `SteambirdsGameFiles.exe` again, the list shows a picture of each short effect, and the simulator draws the warning on the unit.

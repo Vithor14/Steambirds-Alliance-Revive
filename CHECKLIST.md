@@ -208,7 +208,7 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/tutorial.md`, `
 - [x] 17 dungeons of 190828 recreated in `maps\dungeon_*.json` (the room layout is in no build)
 - [x] `nextDungeon` (Meowza → Three Brothers → Inner Sanctum): a chain carrier beside the exit one opens a new run of the next map with no key (`dungeons.json` `chainPortals`, Map editor > Next dungeon; 0.20.0)
 - [x] Script (`script`) in the dungeons: the engine runs the same verbs as the tutorial (say, wake, gates, portal and the rest)
-- [x] Iron Lair rebuilt like the original (donut arena, SN-Z on a route)
+- [x] Iron Lair rebuilt like the original (spawn room, diamond arena, SN-Z circling clockwise)
 - [x] Fixes of the 22/11 test (4× smaller maps, `lockBossRooms`, `maxBulletsPerSecond`, chain reaction, Slicer and Bouncer named in the map)
 - [x] Boss phase barks (`bark`) and dungeon loot (`loot_tables\dungeon_*.json` + meowzaDB)
 - [x] Enemies without a weapon in the client (bombs, mines, jets): `generic_kamikaze` and `generic_mine`
