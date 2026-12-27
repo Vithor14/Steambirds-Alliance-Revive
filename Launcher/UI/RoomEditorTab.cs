@@ -4,7 +4,7 @@ namespace SteambirdsLauncher.UI;
 
 // The "Room editor" tab of CREATE: the assets of a procedural dungeon, apart from the Server tab (which only USES dungeons to host a server). A drop-down picks
 // the dungeon (a folder of server\procedural_dungeons); the pages work on it:
-//   Rooms        the sheet of rooms, New room, Copy from a map, Edit, Duplicate, Delete
+//   Rooms        the sheet of rooms, New room, Copy from a map, Edit, Duplicate, Delete, Undo
 //   Dungeon      the creator's settings file (_dungeonassets.json): the look, the limits and the base unit types
 //   Check        the server's own check of the whole dungeon
 //   Preview      a layout made by the generator, with Play test
@@ -176,7 +176,21 @@ internal sealed partial class RoomEditorTab : UserControl
             ShowHelp(0);
             return true;
         }
+        // Undo of a deleted room, except while a text box is being edited: there Ctrl+Z is the text box's own undo.
+        if (!EditingText())
+        {
+            if (keyData == (Keys.Control | Keys.Z) && rooms.UndoDelete()) return true;
+            if ((keyData == (Keys.Control | Keys.Y) || keyData == (Keys.Control | Keys.Shift | Keys.Z)) && rooms.RedoDelete()) return true;
+        }
         return base.ProcessCmdKey(ref message, keyData);
+    }
+
+    // True when the focus is in a control the user types text into.
+    private bool EditingText()
+    {
+        Control? focus = FindForm();
+        while (focus is ContainerControl container && container.ActiveControl != null) focus = container.ActiveControl;
+        return focus is TextBoxBase or NumberBox or NumericUpDown or ComboBox { DropDownStyle: not ComboBoxStyle.DropDownList };
     }
 
     // The pages that cost something (the check, the layout) are made when they are opened.

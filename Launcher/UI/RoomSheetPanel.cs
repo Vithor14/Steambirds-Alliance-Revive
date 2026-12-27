@@ -27,6 +27,8 @@ internal sealed partial class RoomSheetPanel : UserControl
     private readonly ThemedButton editButton;
     private readonly ThemedButton duplicateButton;
     private readonly ThemedButton deleteButton;
+    private readonly ThemedButton undoButton;
+    private readonly ThemedButton redoButton;
     private readonly ThemedButton newButton;
     private readonly ThemedButton copyButton;
     private readonly RoomSheetView sheet;
@@ -91,6 +93,13 @@ internal sealed partial class RoomSheetPanel : UserControl
         editButton = Ui.Button(L.T("Edit..."), (_, _) => EditSelected());
         duplicateButton = Ui.Button(L.T("Duplicate"), (_, _) => DuplicateSelected());
         deleteButton = Ui.Danger(L.T("Delete"), (_, _) => DeleteSelected());
+        undoButton = Ui.Button(L.T("Undo"), (_, _) => UndoDelete());
+        redoButton = Ui.Button(L.T("Redo"), (_, _) => RedoDelete());
+        context.ToolTip.SetToolTip(deleteButton, L.T("Deletes the room file. Undo (Ctrl+Z) puts it back while the launcher is open."));
+        context.ToolTip.SetToolTip(undoButton, L.T("Puts back the last room Delete removed (Ctrl+Z)."));
+        context.ToolTip.SetToolTip(redoButton, L.T("Deletes again the room Undo put back (Ctrl+Y)."));
+        undoButton.Enabled = false;
+        redoButton.Enabled = false;
         ThemedButton reload = Ui.Button(L.T("Reload"), (_, _) => Reload());
         copyButton = Ui.Button(L.T("Copy from a map..."), (_, _) => CopyFromMap());
         context.ToolTip.SetToolTip(copyButton, L.T("Makes a room from an area of a fixed dungeon's map: its floor, its enemies and the unit types they use."));
@@ -108,7 +117,7 @@ internal sealed partial class RoomSheetPanel : UserControl
         typeFilter.SelectedIndex = 0;
         typeFilter.SelectedIndexChanged += (_, _) => sheet.Filter = typeFilter.SelectedIndex <= 0 ? null : (RoomType)(typeFilter.SelectedIndex - 1);
         summary = Ui.Note("");
-        var toolbar = Ui.WrapFlow(newButton, copyButton, typeFilter, view, reload, summary,
+        var toolbar = Ui.WrapFlow(newButton, copyButton, typeFilter, view, reload, undoButton, redoButton, summary,
             Ui.Help(L.T("The rooms of the folder, by type. The generator draws from the rooms in the list that have no error (a room in red is left out until it is fixed). New room asks for the type, the size and the doors; New room and Edit open the room in the Map editor tab (floor, walls, doors, enemies, decoration). A room is a file: copy a whole folder to make another dungeon."),
                 L.T("Rooms of a procedural dungeon")));
         toolbar.Dock = DockStyle.Top;
@@ -260,7 +269,8 @@ internal sealed partial class RoomSheetPanel : UserControl
         limits = ReadLimits();
         entries = ReadRooms();
 
-        string keep = (grid.CurrentRow?.Tag as RoomSummary)?.Path ?? "";
+        string keep = selectAfterReload ?? (grid.CurrentRow?.Tag as RoomSummary)?.Path ?? "";
+        selectAfterReload = null;
         grid.SuspendLayout();
         grid.Rows.Clear();
         foreach (RoomSummary entry in entries)
@@ -299,6 +309,7 @@ internal sealed partial class RoomSheetPanel : UserControl
         var counts = string.Join(", ", Enum.GetValues(typeof(RoomType)).Cast<RoomType>().Select(t => entries.Count(e => e.Type == t && e.Problem.Length == 0) + " " + ProceduralRules.FolderName(t)));
         Ui.SetStatus(summary, dungeon.Length == 0 ? "" : L.F("{0} room(s), {1} in the draw ({2}){3}", entries.Count, entries.Count - bad, counts, bad > 0 ? L.F("; {0} with an error", bad) : ""), bad > 0 ? TextRole.Warn : TextRole.Muted);
         ShowSelected();
+        RefreshUndoButtons();
     }
 
     // Every room file of the dungeon, read and checked once (in parallel: a big dungeon has many), by type in the order of the generator (start, common, loot,
@@ -483,10 +494,12 @@ internal sealed partial class RoomSheetPanel : UserControl
     private void DeleteSelected()
     {
         if (grid.CurrentRow?.Tag is not RoomSummary entry) return;
-        if (!Ui.Confirm(FindForm(), L.F("Delete the room file {0}? This cannot be undone.", Path.GetFileName(entry.Path)))) return;
+        if (!Ui.Confirm(FindForm(), L.F("Delete the room file {0}? Undo (Ctrl+Z) puts it back while the launcher is open.", Path.GetFileName(entry.Path)))) return;
         try
         {
+            string text = TextFiles.ReadKeepingBom(entry.Path, out bool bom);
             File.Delete(entry.Path);
+            RememberDeleted(entry.Path, text, bom);
             Changed?.Invoke();
         }
         catch (Exception e)

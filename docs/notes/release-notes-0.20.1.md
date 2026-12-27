@@ -13,6 +13,8 @@ On top of 0.20.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.46.0**.
 
 - The Enemy AI editor's *Warning effect* now works like *Visual effect*: after you run `SteambirdsGameFiles.exe` again, the list shows a picture of each short effect, and the simulator draws the warning on the unit.
 
+- In the Room editor, *Undo* (Ctrl+Z) puts back a room that *Delete* removed, while the launcher is open.
+
 - The help no longer stops with "Out of memory" while an animated diagram draws a circle that is still almost nothing (the exit of the map editor's dungeon picture, among others).
 
 ## Updating from 0.20.0

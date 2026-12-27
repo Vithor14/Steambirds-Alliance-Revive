@@ -32,12 +32,12 @@ internal static partial class RoomEditorHelp
             "## What the rooms show",
             "The boxes under the buttons add the game's things to the sheet and to the picture on the right: Game floor and walls (the art of the Map editor), Enemy sprites (each enemy turned the way it faces, waves included) and Gates and destroyable walls. Shadow and contrast draws the walls and the gates with the look of the Map editor (View > Floor and wall look), so a gate stands out from the floor and from the walls; the Floor and wall look button beside it has the same sliders, and both pages share them. With all the boxes off the rooms are plain plans. With any of them on, the rooms of the sheet are drawn bigger. The pictures come from the files of the game (SteambirdsGameFiles.exe); without them the enemies are marks and the floor is in plain colors. The choices are kept.",
             "## Buttons",
-            "New room..., Copy from a map..., the type box, List or Sheet and Reload are over the sheet; Edit..., Duplicate and Delete are over the picture of the selected room.",
+            "New room..., Copy from a map..., the type box, List or Sheet, Reload, Undo and Redo are over the sheet; Edit..., Duplicate and Delete are over the picture of the selected room.",
             "- New room... opens a panel on this page. A click on a + frame of the sheet does the same with the type of that row already chosen.",
             "- Copy from a map... makes a room from an area of a fixed dungeon's map.",
             "- Edit... (or a double-click) opens the room in the Map editor, in room mode.",
             "- Duplicate copies the file under a new name.",
-            "- Delete removes the file. It asks first.",
+            "- Delete removes the file. It asks first. Undo (or Ctrl+Z) puts the last deleted room back, and Redo (or Ctrl+Y) deletes it again. That history lasts while the launcher is open.",
             "- Reload reads the folder again.",
             "Changing the dungeon in the box at the top asks first when the Dungeon page has changes that are not saved."),
 
@@ -128,6 +128,7 @@ internal static partial class RoomEditorHelp
             "- Use this seed on the Preview page writes the seed into the server's dungeon table. Save on that table keeps it.",
             "## Keys",
             "- F1: this help. The Help button in the bar does the same.",
+            "- On the Rooms page: Ctrl+Z puts back the last room Delete removed, Ctrl+Y (or Ctrl+Shift+Z) deletes it again. A text box keeps its own Ctrl+Z.",
             "- In the Map editor, while a room is open: Ctrl+S saves the room, Ctrl+Z undoes, and F1 there is the map editor's help. File, Back to the Room editor returns to this tab.",
             "Drag a .json onto the launcher to open it. A room file opens in the Map editor when its path contains procedural_dungeons\\<dungeon>\\<room type>\\. A map, a formation or an AI opens in its own tab. The topic Editing a room says what Save does with a room that came from outside the folder.")
     };
