@@ -4,9 +4,15 @@
 
 On top of 0.20.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.46.0**.
 
+## Thanks
+
+**Thank you, Melchi ([@Melchi88](https://github.com/Melchi88)).** Pull request [#16](https://github.com/Vithor14/Steambirds-Alliance-Revive/pull/16) rebuilds the Jinn and Rei fights, adds the Enemy AI options they use, keeps common enemies out of boss arenas, and makes a dungeon key summon a drop ship.
+
+**Thank you, Yebin.** Iron Lair is played on Yebin's arena (`dungeon_sneezy_by_yebin`).
+
 ## Game
 
-- **Thank you, Yebin.** Iron Lair is played on Yebin's arena (`dungeon_sneezy_by_yebin`). The earlier map stays available. A server that already has its own `dungeons.json` keeps the map that file names until the host picks the new one in *Server > Maps and dungeons*.
+- Iron Lair is played on Yebin's arena (`dungeon_sneezy_by_yebin`). The earlier map stays available. A server that already has its own `dungeons.json` keeps the map that file names until the host picks the new one in *Server > Maps and dungeons*.
 - When SN-Z dies in Iron Lair, the wreck it leaves faces the same way the boss was facing. The heading is on the boss AI (*When it dies*), so it can be changed.
 - SN-Z throws its mines forward. Each mine shows an orange warning circle until it arms, then a red jagged ring, and goes off when a player flies into that ring.
 - **Dungeon keys summon a drop ship:** it comes up under your plane, opens its doors and waits 60 seconds for everybody in the Nexus, then leaves. Fly into it to go to the dungeon.

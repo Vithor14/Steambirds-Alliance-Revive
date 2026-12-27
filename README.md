@@ -86,9 +86,10 @@ Chat commands: [Chat commands.md](Chat%20commands.md).
 Made by the community. Thank you to:
 
 - **Melchi** ([@Melchi88](https://github.com/Melchi88)): Workshop crafting and Pub quests, class ability fixes, the meowzaDB drop
-  rates, the open world in rings with boss arenas and the Meowza island mission, Kai's boss fight and new enemy AI options.
+  rates, the open world in rings with boss arenas and the Meowza island mission, Kai's boss fight, and the Jinn and Rei fights
+  with new enemy AI options.
 - **Ulisesvolador**: the default Nexus (a recreation of Rebel City) and the *Steambirds Alliance Fan Guide*.
-- **Yebin**: the arena of The Urchin's Sea and the Godleader Meowza fights.
+- **Yebin**: the arenas of The Urchin's Sea and Iron Lair, and the Godleader Meowza fights.
 - **Zacharias Xenakis** ([@Xarishark](https://github.com/Xarishark)): RecompLauncher support for the Discord status.
 - **[meowzaDB](https://meowzadb.com/database/)**: the drop rates of the bosses and minibosses.
 - **The fan wikis** (wiki.steambirds.com and Fandom): how the dungeons and bosses worked.
