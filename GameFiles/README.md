@@ -35,7 +35,7 @@ The launcher runs it by itself from its setup window (step 2, *Set up*: `--prepa
    around changes nothing in them. It writes the data files to the
    BepInEx folder (`GameFilesExport.Data.cs`: only in this mode, a normal game session writes none), draws a top view of every floor piece and unit art with the game's own meshes,
    materials and light, plus one frame of every looping visual effect (`statefulEffects`: its particle systems are played for a
-   moment and drawn with the same top camera), every bullet look a gun mount uses and the shot effects (`GameFilesExport.Bullets.cs`, plugin 1.36.0), writes `thumbs.json` and `export_done.txt`, and closes the game 10 seconds later.
+   moment and drawn with the same top camera), one frame of every short warning effect (`instantEffects`, export plugin 1.47.0), every bullet look a gun mount uses and the shot effects (`GameFilesExport.Bullets.cs`, plugin 1.36.0), writes `thumbs.json` and `export_done.txt`, and closes the game 10 seconds later.
 6. Stops the server it started. That server also wrote the item catalog (`server\catalog\`, from the `configBinary` of step 2;
    it writes it at every start), so the catalog is not part of the project. The tool then copies: *(reviewed 21/12/2026)*
 
@@ -45,6 +45,7 @@ The launcher runs it by itself from its setup window (step 2, *Set up*: `--prepa
 | `BepInEx\ground_assets.txt` | `editor-assets\` | map editor (names of the floor pieces) |
 | `ground\*.png`, `units\*.png`, `thumbs.json` | `editor-assets\` | map editor (pictures) |
 | `effects\*.png` (plugin 1.24.0) | `editor-assets\effects\` | effect pickers of the map editor, the Enemy AI tab and the Formation tab |
+| `warnings\*.png` (export plugin 1.47.0) | `editor-assets\warnings\` | the *Warning effect* and *Repeated effect* pickers of the Enemy AI tab, and the pictures the simulator draws on the unit |
 | `emotes\*.png` (plugin 1.34.0) | `editor-assets\emotes\` | the *Icon over the head* list of an AI state (Enemy AI tab): the quick chats the game draws over a unit |
 | `bullets\*.png`, `fx\*.png` (plugin 1.36.0) | `editor-assets\bullets\`, `editor-assets\fx\` | the shots of the Enemy AI simulator: one picture per bullet config, palette and hue, and the frames of the muzzle flash, hit sparks and element trails. Which of them each gun mount uses is in six columns of `units_config.txt` |
 

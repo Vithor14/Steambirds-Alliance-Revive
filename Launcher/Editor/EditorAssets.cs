@@ -268,6 +268,17 @@ internal sealed partial class EditorAssets
     public static IEnumerable<string> EffectChoices() =>
         EffectNames.Count > 0 ? EffectNames : new[] { "detectionZone_1", "detectionZone_2", "detectionZone_3", "tankShield" };
 
+    // The short effects to pick from (Warning effect, Repeated effect): the ones of the game and, without game data, the
+    // striped circles and the other warnings the shipped AIs already name.
+    public static IEnumerable<string> InstantEffectChoices() =>
+        InstantEffectNames.Count > 0 ? InstantEffectNames : new[]
+        {
+            "dangerCircle_1", "dangerCircle_2", "dangerCircle_2_1", "dangerCircle_2_2", "dangerCircle_3",
+            "dangerRect_1", "dangerRect_2", "dangerRect_3",
+            "enemyDashMild", "enemyDashMedium", "enemyDashHot", "enemyDashDeadly",
+            "explosionSmallMuted"
+        };
+
     // The name the game shows for the unit a "template" refers to ("" when the game has no text for it).
     public static string UnitDisplayName(string template)
     {
@@ -388,11 +399,13 @@ internal sealed partial class EditorAssets
                 ReadHalves(document.RootElement, "units", unitHalf);
                 ReadHalves(document.RootElement, "effects", effectHalf);
                 ReadHalves(document.RootElement, "emotes", emoteHalf);
+                ReadWarnings(document.RootElement);
                 ReadShots(document.RootElement);
             }
             HasPictures = groundHalf.Count > 0 || unitHalf.Count > 0 || HasPictureFiles("units") || HasPictureFiles("ground");
             HasEffectPictures = effectHalf.Count > 0 || HasPictureFiles("effects");
             HasEmotePictures = emoteHalf.Count > 0 || HasPictureFiles("emotes");
+            NoteWarningPictures();
         }
         catch
         {

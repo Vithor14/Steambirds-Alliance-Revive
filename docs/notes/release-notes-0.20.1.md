@@ -6,8 +6,12 @@ On top of 0.20.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.46.0**.
 
 ## Launcher
 
+- The Enemy AI editor's *Warning effect* now works like *Visual effect*: after you run `SteambirdsGameFiles.exe` again, the list shows a picture of each short effect, and the simulator draws the warning on the unit.
+
 - The help no longer stops with "Out of memory" while an animated diagram draws a circle that is still almost nothing (the exit of the map editor's dungeon picture, among others).
 
 ## Updating from 0.20.0
+
+Run `SteambirdsGameFiles.exe` again (the launcher's Set Up does it) so the warning-effect pictures are drawn.
 
 The update brings the release's maps, enemy AI, formations, rooms and loot tables. If you changed one of them, your copy goes to `server\_backup\update-<date>`. Your own files, accounts and settings stay.

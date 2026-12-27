@@ -172,6 +172,11 @@ public sealed partial class AiSimUnit
     // Engine plume of the state that is running (darkSmoke or darkSmokeSlow). Empty when the state plays none.
     public string Trail => Dead || Last == null ? "" : Last.Trail;
     public string VisualEffect2 { get; private set; } = "";
+    // Short effect last played on the unit (a state's warning, or the AI's repeated effect) and when it played.
+    public string Warning { get; private set; } = "";
+    public double WarningAt { get; private set; } = -1;
+    public string LoopShown { get; private set; } = "";
+    public double LoopAt { get; private set; } = -1;
     public bool Homing { get; private set; }
     // Icon over the head (a quick chat id, AiCompiledState.Emote) and until when the game would show it.
     public string Emote { get; private set; } = "";

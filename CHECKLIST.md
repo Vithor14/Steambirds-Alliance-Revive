@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 13 | 0 | 0 |
 | 16 | Launcher — Server tab | 23 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 10 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 61 | 0 | 0 |
-| | **Total** | **304** | **4** | **6** |
+| 18 | Editors: maps, AI and formations | 63 | 0 | 0 |
+| | **Total** | **306** | **4** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -371,6 +371,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Visual editor with the game's assets (Map editor tab): floor, walls, points, gates, rooms with enemies, unit types, signs...
 - [x] Editor pictures taken from the game itself (`SteambirdsGameFiles.exe` with the plugin in export mode)
 - [x] Effect picker with a picture of each visual effect (0.10.0, plugin 1.24.0): the AI state's effect and shield look, the Formation shield link and the map editor's unit type; checked in the launcher window
+- [x] Warning effect picker with a picture of each short effect (0.20.1, export plugin 1.47.0): the AI state's warning and the AI's repeated effect; the simulator draws them on the unit; checked in the launcher window
 - [x] Ground asset picker with big pictures, areas and kinds (0.10.0): decoration, single floor pieces and the floor pieces of the map; checked in the launcher window
 - [x] Unit picker with pictures, in-game names and a size from big tiles down to a list (0.10.0): map editor, Formation, open world enemies and the Enemy AI tab; checked in the launcher window
 - [x] Export to the server: saving checks the map; with errors it writes a draft (`"draft": true`)
@@ -395,6 +396,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Formation: ring pieces that move out, the leader's AI state as a trigger and delayed deaths (0.16.0); the Ghost Ship's two rings of Skulls are made with them; checked in the simulator and the launcher window, not played
 - [x] Enemy AI simulator: shots drawn with the game's bullet sprites, element particles, muzzle flash and hit sparks (0.16.0, export with plugin 1.36.0), leaving from the gun mounts; checked in the launcher window, not compared with a fight
 - [x] Enemy AI simulator: visual effect, shield look and engine trail drawn at the size they have in the game (0.17.3); checked in the launcher window
+- [x] Enemy AI simulator: warning effect and repeated effect drawn on the unit (0.20.1); checked in the launcher window
 - [x] Enemy AI and Formation tabs redesigned (0.14.0, revised 0.17.0): context bar, folding panels, state cards, one simulator for both (the Formation tab runs the real AIs), states graph, problems panel, layout remembered; checked in the launcher window
 - [x] Enemy AI and Formation: new generic options (0.14.1): arc move, hold facing, sway, unit swap (`becomes`, also at birth), `turned` and `summonerInState` conditions, formation `killBehind`; the Rhino, Bomb Kitten, Catipede and Pufferfish are made with them (`docs\enemy-ai.md`); checked in the simulator and the launcher window, not played in the game
 - [x] Enemy AI: a summon line can keep its timer when the state is left and entered again (0.15.0, `keepTimer`); off still summons at once on every entry

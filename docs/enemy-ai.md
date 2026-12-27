@@ -140,13 +140,14 @@ code paths, the server's and the simulator's, both are given: they must stay the
   field update, an int16 right after EFFECTSTATE1); `clearEffect` takes both off; `homing` sets `Enemy.Homing`. The launcher picks an effect
   in a window with a picture of each (`Launcher\Editor\AssetPickerBox.cs`; the pictures are drawn by the plugin's export mode, `editor-assets\effects`).
 - **Warnings and effects that repeat:** `warning` (`AiOutput.Warning`) is a short `instantEffects` name sent as `ClientInstantEffect`
-  (58535, whose last field is the scale). The game's striped circles are in `instantEffects`, not `statefulEffects`, and last 1 second,
+  (58535, whose last field is the scale). The launcher picks it in the same kind of window as a visual effect, with a picture of each
+  (`editor-assets\warnings`, export plugin 1.47.0). The game's striped circles are in `instantEffects`, not `statefulEffects`, and last 1 second,
   so they are sent again every `warningEvery`; `warningOn` `corner` plays one at each corner (`AiRuntime.CornerWarning`). `loopEffect`
   (`AiRuntime.Compute`, `Out.LoopEffect`) plays one from the unit's first AI tick on its own clock; `loopEffectX` / `Y` fill the offset
   of `ClientInstantEffect` (x20 on the wire), which the client reads in the unit's own frame (`PlayerHud.ShowInstantStep`:
   `TransformPoint`, then `FollowScript`). The original units did this with a second state machine (`RocketJet`, state `fire_fx_loop`).
   A worn effect such as `grindSparks` cannot be placed by the server (its prefab sits off the flight plane); `QuieterPlugin\EngineSparks.cs`
-  moves it to the unit's engine mount.
+  moves it to the unit's engine mount. *(reviewed 26/12/2026)*
 - **Engine trail:** `trail` `darkSmoke` / `darkSmokeSlow`. The game hangs these plumes on 380 units (`particlePositions`) at z -1.2,
   under the ground, so a dash showed none. The server sets a flag bit the client does not paint (`Shared\Classes\EngineTrails.cs`:
   `0x100000` / `0x200000`) and the plugin (`QuieterPlugin\DashTrail.cs`) plays the plume on the flight plane, pausing the buried
@@ -491,7 +492,10 @@ links of the server.
   pictures the shots are dots. A bullet is never smaller than 8 px, and in the light theme each gets a dark shadow.
 - Looks (`AiSimLooks.cs`): the visual effect a state turns on and the shield look while the shield is up are drawn with the exported
   effect picture (`editor-assets\effects`, `half` in `thumbs.json`), centered on the unit and turned with it. A shield with no look draws
-  no bubble. The engine plume leaves puffs from the unit's `particlePositions` (a unit with no mount of that plume uses `(0, -1)`).
+  no bubble. The warning of the state and the repeated effect of the AI are drawn the same way from `editor-assets\warnings` (`half`,
+  `life` and `turns` in `thumbs.json`) for as long as `life` says, at the repeated effect's offset. A sound with no picture is only named
+  in the log. The engine plume leaves puffs from the unit's `particlePositions` (a unit with no mount of that plume uses `(0, -1)`).
+  *(reviewed 26/12/2026)*
 - Overlay (`AiSimOverlay.cs`): *Ways out* draws the transitions of the current state, *Facing the player* the cone of `facingTarget`
   (and how far off the nose the player is), *Range* the reach of `AiSim.ActiveGuns()` and the area where the player must be for a
   mount to fire (`AiGunAim.FiringHalfWidth`). Every gun has a color, and its bullets are drawn in it.

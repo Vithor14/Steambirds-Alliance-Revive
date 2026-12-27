@@ -82,6 +82,16 @@ public sealed partial class AiSimUnit
             o = runtime.Step(sense);
             StepLook(o);
             ApplyWorldOutput(o);
+            if (o.Warning.Length > 0)
+            {
+                Warning = o.Warning;
+                WarningAt = world.Time;
+            }
+            if (o.LoopEffect.Length > 0)
+            {
+                LoopShown = o.LoopEffect;
+                LoopAt = world.Time;
+            }
             // Every second or so: the log names it once.
             if (o.LoopEffect.Length > 0 && !loopEffectLogged)
             {

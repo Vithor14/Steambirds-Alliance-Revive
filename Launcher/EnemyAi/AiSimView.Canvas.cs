@@ -321,6 +321,17 @@ internal sealed partial class AiSimView
             return u.Unit.Art.Length > 0 && EditorAssets.Current.HasPictures ? EditorAssets.Current.UnitPicture(u.Unit.Art) : null;
         }
 
+        // Local offset of a repeated effect (x right, y in front) turned with the unit. Angle 0 faces +Y, clockwise.
+        private static PointF LoopWorld(AiSimUnit unit, float localX, float localY)
+        {
+            float radians = unit.Rot * MathF.PI / 180f;
+            float forwardX = MathF.Sin(radians);
+            float forwardY = MathF.Cos(radians);
+            float rightX = forwardY;
+            float rightY = -forwardX;
+            return new PointF(unit.X + rightX * localX + forwardX * localY, unit.Y + rightY * localX + forwardY * localY);
+        }
+
         // The leader and the summoned units first, the edited unit on top.
         private void DrawUnits(Graphics g, Theme.Palette p)
         {
@@ -368,6 +379,19 @@ internal sealed partial class AiSimView
                 using (var fill = new SolidBrush(AiSimLookDraw.Tinted(Color.FromArgb(240, 250, 200, 80), u.Look))) g.FillPolygon(fill, nose);
             }
             g.Restore(state);
+
+            // The warning of the state, and the repeated effect of the AI, for as long as the exported picture lasts.
+            // Drawn over the unit so a small burst on the body is still seen; a danger circle still reaches past it.
+            if (AiSimLooks.WarningVisible(u.Warning, u.WarningAt, view.sim.Time))
+                view.looks.DrawWarning(g, u.Warning, at, u.Rot, zoom);
+            if (AiSimLooks.WarningVisible(u.LoopShown, u.LoopAt, view.sim.Time))
+            {
+                float right = u.Brain != null ? u.Brain.LoopEffectX : 0f;
+                float front = u.Brain != null ? u.Brain.LoopEffectY : 0f;
+                PointF worldAt = LoopWorld(u, right, front);
+                PointF loopAt = right == 0f && front == 0f ? at : ToScreen(worldAt.X, worldAt.Y);
+                view.looks.DrawWarning(g, u.LoopShown, loopAt, u.Rot, zoom);
+            }
 
             // A shield look whose picture is missing still shows that the shield is up. An empty look draws no bubble, as in the game.
             if (u.Shielded && shieldLook && !drewLook)
@@ -452,13 +476,17 @@ internal sealed partial class AiSimView
                 TextRenderer.DrawText(g, L.T("behavior") + ": " + sim.Last.State.BehaviorId, Font, new Point(10, y), p.Muted);
                 y += 18;
             }
-            if (sim.Shielded || sim.TotalSummoned > 0 || sim.VisualEffect.Length > 0 || sim.VisualEffect2.Length > 0 || sim.Homing || sim.Main.Trail.Length > 0)
+            bool warningOn = AiSimLooks.WarningVisible(sim.Warning, sim.WarningAt, sim.Time);
+            bool loopOn = AiSimLooks.WarningVisible(sim.LoopShown, sim.LoopAt, sim.Time);
+            if (sim.Shielded || sim.TotalSummoned > 0 || sim.VisualEffect.Length > 0 || sim.VisualEffect2.Length > 0 || sim.Homing || sim.Main.Trail.Length > 0 || warningOn || loopOn)
             {
                 string extra = (sim.Shielded ? L.T("shield up") + "   " : "") +
                     (sim.TotalSummoned > 0 ? L.F("summons alive {0}/{1}", sim.MinionsAlive, sim.TotalSummoned) + "   " : "") +
                     (sim.VisualEffect.Length > 0 ? L.T("effect") + ": " + sim.VisualEffect + "   " : "") +
                     (sim.Main.Trail.Length > 0 ? L.F("engine trail {0}", sim.Main.Trail) + "   " : "") +
                     (sim.VisualEffect2.Length > 0 ? L.F("second effect {0}", sim.VisualEffect2) + "   " : "") +
+                    (warningOn ? L.F("warning {0}", sim.Warning) + "   " : "") +
+                    (loopOn ? L.F("repeated effect {0}", sim.LoopShown) + "   " : "") +
                     (sim.Homing ? L.T("homing bullets") : "");
                 TextRenderer.DrawText(g, extra.TrimEnd(), Font, new Point(10, y), p.Warn);
                 y += 18;
@@ -467,6 +495,11 @@ internal sealed partial class AiSimView
             if (worn.Length > 0 && EditorAssets.Current.EffectPicture(worn) == null)
             {
                 TextRenderer.DrawText(g, L.T("no picture of this effect"), Font, new Point(10, y), p.Muted);
+                y += 18;
+            }
+            if (warningOn && EditorAssets.Current.WarningPicture(sim.Warning) == null)
+            {
+                TextRenderer.DrawText(g, L.T("no picture of this warning"), Font, new Point(10, y), p.Muted);
                 y += 18;
             }
             AiSimUnit? leader = sim.Leader;

@@ -110,7 +110,31 @@ internal sealed class AssetCatalog
         WindowSize = new Size(640, 540)
     };
 
+    // The short effects a state's Warning (or the AI's Repeated effect) may play: every instantEffects name of the game.
+    public static AssetCatalog Warnings { get; } = new AssetCatalog
+    {
+        Key = "warnings",
+        Title = "Pick a warning effect",
+        FilterHint = "Filter warning effects...",
+        Names = EditorAssets.InstantEffectChoices,
+        Picture = name => EditorAssets.Current.WarningPicture(name),
+        GroupOf = InstantEffectCatalog.GroupOf,
+        GroupOrder = InstantEffectCatalog.Groups,
+        Info = name =>
+        {
+            AssetPicture? picture = EditorAssets.Current.WarningPicture(name);
+            string reach = InstantEffectCatalog.ReachText(picture);
+            if (reach.Length > 0) return name + "\n" + reach;
+            return name + "\n" + L.T("no picture of this effect");
+        },
+        HasPictures = () => EditorAssets.Current.HasWarningPictures,
+        NoPicturesHint = "The pictures of the warning effects are not here yet: run SteambirdsGameFiles.exe again (Set Up) and the game draws them. You can still pick by name.",
+        Well = 80,
+        WindowSize = new Size(640, 540)
+    };
+
     // ------------------------------------------------------------------ the ground assets
+
 
     public static readonly string[] GroundKinds = { "Floor", "Walls", "Cliffs", "Decoration", "Props", "Other pieces" };
     public static readonly string[] GroundAreas = { "Open world", "Bosses", "Dungeons", "Rebel City", "Other" };

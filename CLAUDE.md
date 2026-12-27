@@ -161,7 +161,7 @@ Maintained 100% by the community, with some additions and improvements.
   from the server, the telemetry is switched off by `PhantasmBinding.IsTracking`). A normal game session writes no data file. *(reviewed 25/12/2026)*
 - `ExportPlugin\` — the export mode, a BepInEx plugin of its own (`SteambirdsExport.dll`, net46; env `STEAMBIRDS_EXPORT`):
   `SteambirdsGameFiles.exe` puts it in the game only for that run, on the server's map test mode. It is the only place that writes the data
-  files for the server and draws the editor pictures (floor pieces, units, looping visual effects, bullets and shot effects). *(reviewed 25/12/2026)*
+  files for the server and draws the editor pictures (floor pieces, units, looping visual effects, warning effects, bullets and shot effects). *(reviewed 26/12/2026)*
 - `GameFiles\` — `SteambirdsGameFiles.exe` (.NET 8 console): takes configBinary, the plugin's data files and the editor pictures from each
   player's own copy of the game (installs BepInEx + plugin, opens the game once). See its README. `--prepare` is its mode for the launcher's
   setup window (`Launcher\UI\Setup\`).

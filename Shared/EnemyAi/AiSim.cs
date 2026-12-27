@@ -98,6 +98,10 @@ public sealed partial class AiSim
     public int TotalSummoned => Main.TotalSummoned;
     public string VisualEffect => Main.VisualEffect;
     public string VisualEffect2 => Main.VisualEffect2;
+    public string Warning => Main.Warning;
+    public double WarningAt => Main.WarningAt;
+    public string LoopShown => Main.LoopShown;
+    public double LoopAt => Main.LoopAt;
     public bool Homing => Main.Homing;
     public int ShotsFired => Main.ShotsFired;
     public AiOutput? Last => Main.Last;

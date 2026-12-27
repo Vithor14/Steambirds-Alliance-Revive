@@ -44,15 +44,11 @@ internal static partial class AiFields
             Help = "On = this state takes off the visual effects the unit has from an earlier state, the second one too. Gray while Visual effect from here on names one.",
             EnabledWhen = data => Json.Str(data, "effect").Length == 0
         };
-        yield return new FieldSpec("warning", "Warning effect", FieldKind.EditableChoice)
+        yield return new FieldSpec("warning", "Warning effect", FieldKind.Effect)
         {
-            Placeholder = "(none)",
-            Choices = () => WarningCircles.Select(c => c.Id),
-            ChoiceLabel = WarningLabel,
-            PlainIds = true,
-            Writer = (data, value) => WritePlaceTo(data, "warning", value),
-            DropDownWidth = 480,
-            Help = "A short effect of the game (instantEffects) played on the unit when the state starts, and again while it lasts. The list has the striped red circles that warn of a blast; you can type another name. It is only a picture: put it on the state before the one that blows up. Empty = none."
+            EmptyText = "(none)",
+            Catalog = AssetCatalog.Warnings,
+            Help = "A short effect of the game (instantEffects) played on the unit when the state starts, and again while it lasts. Click it to see a picture of each one. It is only a picture: put it on the state before the one that blows up. Empty = none."
         };
         yield return Number("warningEvery", "Warning again every (s)", 1, 0, 60, 0.05,
             "Seconds between two plays. The red circles last 1 second, so 1 or a little less keeps them on. 0 = only when the state starts. Gray while Warning effect is empty or it plays at each corner.",
@@ -84,27 +80,6 @@ internal static partial class AiFields
             Note = _ => AiUnitBase.EngineSmokeText()
         };
         foreach (FieldSpec spec in VisualLook()) yield return spec;
-    }
-
-    // The striped red circles of the game's instantEffects that warn of a blast, and how far each one reaches (the game's own pictures,
-    // measured). Any other name can be typed.
-    private static readonly (string Id, string Radius)[] WarningCircles =
-    {
-        ("dangerCircle_1", "3"), ("dangerCircle_2", "6"), ("dangerCircle_2_1", "6.6"), ("dangerCircle_3", "9"),
-        ("dangerRect_1", ""), ("dangerRect_2", ""), ("dangerRect_3", ""),
-        ("enemyDashMild", ""), ("enemyDashMedium", ""), ("enemyDashHot", ""), ("enemyDashDeadly", "")
-    };
-
-    private static string WarningLabel(string id)
-    {
-        foreach ((string circle, string radius) in WarningCircles)
-        {
-            if (circle != id) continue;
-            if (id.StartsWith("dangerCircle", StringComparison.Ordinal)) return id + "  (" + L.F("Striped red circle that reaches {0} units", radius) + ")";
-            if (id.StartsWith("dangerRect", StringComparison.Ordinal)) return id + "  (" + L.T("Red rectangle ahead of the unit") + ")";
-            return id + "  (" + L.T("Booster sound of a sudden dash or turn, no picture") + ")";
-        }
-        return id;
     }
 
     private static bool WarningUsed(JsonObject data) => Json.Str(data, "warning").Length > 0;

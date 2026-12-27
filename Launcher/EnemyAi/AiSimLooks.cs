@@ -136,6 +136,30 @@ internal sealed class AiSimLooks
         return true;
     }
 
+    // The picture of a short warning (or repeated) effect, centered on "at" and turned with the unit when the game turns it.
+    public bool DrawWarning(Graphics g, string name, PointF at, float rot, float zoom)
+    {
+        if (name.Length == 0) return false;
+        AssetPicture? picture = EditorAssets.Current.WarningPicture(name);
+        if (picture == null) return false;
+        float half = (float)(picture.Half * zoom);
+        if (half < 0.5f || half > 4000f) return false;
+        GraphicsState state = g.Save();
+        g.TranslateTransform(at.X, at.Y);
+        if (EditorAssets.Current.WarningTurns(name)) g.RotateTransform(rot);
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        g.DrawImage(picture.Image, -half, -half, half * 2f, half * 2f);
+        g.Restore(state);
+        return true;
+    }
+
+    // True while the picture of a short effect played at "playedAt" is still on the unit.
+    public static bool WarningVisible(string name, double playedAt, double now)
+    {
+        if (name.Length == 0 || playedAt < 0) return false;
+        return now + 1e-6 >= playedAt && now - playedAt < EditorAssets.Current.WarningLife(name);
+    }
+
     private void Emit(string plume, Emitter emitter, float x, float y, double now)
     {
         bool slow = plume == EngineTrails.DarkSmokeSlow;

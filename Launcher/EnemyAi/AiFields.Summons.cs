@@ -262,13 +262,11 @@ internal static partial class AiFields
         };
         yield return Number("durationSeconds", "Lives only (s)", 0, 0, 3600, 0.5,
             "The unit blows up by itself this many seconds after it wakes up: no XP and no loot, and it still leaves the units of When it dies. 0 = it lives until it is shot down.");
-        yield return new FieldSpec("loopEffect", "Repeated effect", FieldKind.EditableChoice)
+        yield return new FieldSpec("loopEffect", "Repeated effect", FieldKind.Effect)
         {
-            Placeholder = "(none)",
-            Choices = () => new[] { "explosionSmallMuted" },
-            PlainIds = true,
-            Writer = (data, value) => WritePlaceTo(data, "loopEffect", value),
-            Help = "A short effect of the game (instantEffects) played on the unit when it wakes up and again and again while it lives, in every state and together with the states' own Warning effect. explosionSmallMuted is a small burst of fire with no sound of its own: the jet of Kai's spear missiles. You can type another name. Empty = none."
+            EmptyText = "(none)",
+            Catalog = AssetCatalog.Warnings,
+            Help = "A short effect of the game (instantEffects) played on the unit when it wakes up and again and again while it lives, in every state and together with the states' own Warning effect. Click it to see a picture of each one. explosionSmallMuted is a small burst of fire with no sound of its own: the jet of Kai's spear missiles. Empty = none."
         };
         yield return Number("loopEffectEvery", "Repeated effect every (s)", 1, 0.1, 60, 0.05,
             "Seconds between two plays of the repeated effect, counted from the moment the unit wakes up: a change of state does not start it over. Gray while Repeated effect is empty.",

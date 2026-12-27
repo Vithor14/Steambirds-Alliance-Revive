@@ -570,5 +570,7 @@ public sealed partial class AiRuntime
         summonAt = new double[next.States[index].Summons.Length];
         for (int i = 0; i < summonAt.Length; i++) summonAt[i] = double.MaxValue;
         if (!next.States[index].Shield) shieldUntil = 0.0;
+        // An edit that adds or changes the warning must play it on the next tick: the clock of the old state may be idle.
+        warnAt = next.States[index].Warning.Length > 0 ? 0.0 : double.MaxValue;
     }
 }

@@ -51,6 +51,10 @@ public sealed partial class AiSimUnit
         shieldEffect = "";
         VisualEffect = "";
         VisualEffect2 = "";
+        Warning = "";
+        WarningAt = -1;
+        LoopShown = "";
+        LoopAt = -1;
         Homing = false;
         Vel = AiMotion.BirthSpeed(Brain == null ? null : StartStateOf(Brain, startState),
             (Unit.VelMin + Unit.VelMax) * 0.5f * Math.Max(0.01f, Tuning.SpeedMult));
@@ -118,6 +122,10 @@ public sealed partial class AiSimUnit
         PublishShield();
         VisualEffect = "";
         VisualEffect2 = "";
+        Warning = "";
+        WarningAt = -1;
+        LoopShown = "";
+        LoopAt = -1;
         Homing = false;
         bornAt = world.Time;
         ResetGuns();
@@ -261,6 +269,10 @@ public sealed partial class AiSimUnit
         diesAt = -1;
         Dead = true;
         Exploded = exploded;
+        Warning = "";
+        WarningAt = -1;
+        LoopShown = "";
+        LoopAt = -1;
         Vel = 0f;
         DiedAt = world.Time;
         respawnAt = world.Time + 1.5;
