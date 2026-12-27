@@ -6,6 +6,8 @@ On top of 0.20.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.46.0**.
 
 ## Game
 
+- **Thank you, Yebin.** Iron Lair is played on Yebin's arena (`dungeon_sneezy_by_yebin`). The earlier map stays available. A server that already has its own `dungeons.json` keeps the map that file names until the host picks the new one in *Server > Maps and dungeons*.
+
 - When SN-Z dies in Iron Lair, the wreck it leaves faces the same way the boss was facing. The heading is on the boss AI (*When it dies*), so it can be changed.
 - SN-Z throws its mines forward. Each mine shows an orange warning circle until it arms, then a red jagged ring, and goes off when a player flies into that ring.
 

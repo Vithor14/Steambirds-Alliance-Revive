@@ -4,6 +4,10 @@
 
 Base: 0.20.0 (26/12/2026). Client **201219.1413**. Steambirds Quieter **1.46.0**.
 
+## Dungeons
+
+- **Thank you, Yebin.** Iron Lair's default map is Yebin's community arena, `maps\dungeon_sneezy_by_yebin.json`. The project's earlier rebuild stays as `dungeon_sneezy.json`, and a host can still pick it in *Server > Maps and dungeons*. A new install plays Yebin's map. An install that already has `dungeons.json` keeps the map that file names until the host changes it. The SN-Z fight on Yebin's map is the same as on the project's map: the wreck comes from the AI, and the mines are thrown forward.
+
 ## Enemy AI
 
 - **SN-Z leaves its wreck from the AI.** When SN-Z dies, `sneezyDEATH` is left by `deathSummons` of `dungeon_sneezy_sneezy` (and of `orig_190510_sneezy`), on the spot, facing the same way the boss was facing. *Whole AI* > *When it dies* has *Facing* and *Turn* on that line, so the heading can be changed. The map no longer has `onDeath: "sneezyDEATH"` (the death bark stays). A `*DEATH` unit left by a death line is the wreck: still, the death effects, gone after 6 s, and the room does not wait for it.

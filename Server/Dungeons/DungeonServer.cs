@@ -266,7 +266,7 @@ public static partial class DungeonServer
             if (friendRun != null) wanted = friendRun.Entry.Type;
             else if (friendWhy.Length > 0) log("DUNGEON", "[dungeon] " + PlayerSessions.NameOf(connection) + " could not join the friend: " + friendWhy);
             DungeonCatalog.Entry entry = DungeonCatalog.Find(wanted) ?? DungeonCatalog.FirstOpen() ?? DungeonCatalog.All().FirstOrDefault() ??
-                new DungeonCatalog.Entry { Type = "DungeonSneezy", Map = "dungeon_sneezy", Name = "Iron Lair" };
+                new DungeonCatalog.Entry { Type = "DungeonSneezy", Map = "dungeon_sneezy_by_yebin", Name = "Iron Lair" };
             if (wanted == null)
                 log("DUNGEON", "[dungeon] connection with no requested dungeon (no carrier and no /dungeon): goes " + entry.Label);
 

@@ -50,13 +50,13 @@
   "dungeons": [
     {
       "type": "DungeonSneezy",
-      "map": "dungeon_sneezy",
+      "map": "dungeon_sneezy_by_yebin",
       "name": "Iron Lair",
       "enabled": true,
       "inNexus": true,
       "healthMultiplier": 1.0,
       "opensAt": "",
-      "note": "Rebuilt 23/11: a donut arena. SN-Z circles the ring forever, fires homing shots, drops big-blast bombs and at half health shields itself for 8 s while it fires volleys at the player."
+      "note": "Default map: Yebin's community arena (dungeon_sneezy_by_yebin). The project's earlier rebuild stays as dungeon_sneezy. SN-Z circles the ring, throws mines forward, and at half health shields itself for 8 s while it fires volleys at the player."
     },
     {
       "type": "DungeonBomb",

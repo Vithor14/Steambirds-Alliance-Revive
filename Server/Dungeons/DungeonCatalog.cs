@@ -534,7 +534,7 @@ public static partial class DungeonCatalog
         switch (type.ToLowerInvariant())
         {
             case "dungeonbomb": return "dungeon_bomb";
-            case "dungeonsneezy": return "dungeon_sneezy";
+            case "dungeonsneezy": return "dungeon_sneezy_by_yebin";
             case "dungeonobstacle": return "dungeon_obstacle";
             case "dungeonarena1": return "dungeon_arena";
             case "dungeonarena2": return "dungeon_arena2";
@@ -563,7 +563,7 @@ public static partial class DungeonCatalog
         {
             Dungeons = new List<Entry>
             {
-                new Entry { Type = "DungeonSneezy", Map = "dungeon_sneezy", Name = "Iron Lair" },
+                new Entry { Type = "DungeonSneezy", Map = "dungeon_sneezy_by_yebin", Name = "Iron Lair" },
                 new Entry { Type = "DungeonBomb", Map = "dungeon_bomb", Name = "Bomb Factory" }
             }
         };
