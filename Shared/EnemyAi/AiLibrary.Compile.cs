@@ -53,6 +53,7 @@ public sealed partial class AiLibrary
             DeathBark = (file.DeathBark ?? "").Trim(),
             DeathBarkPortrait = (file.DeathBarkPortrait ?? "").Trim(),
             ExplodeOnDespawn = file.ExplodeOnDespawn,
+            HomeLimit = float.IsFinite(file.HomeLimit) ? Math.Max(0f, file.HomeLimit) : 0f,
             FirstShotDelay = file.FirstShotDelay.HasValue ? Math.Max(0f, file.FirstShotDelay.Value) : null,
             DurationSeconds = Math.Max(0f, file.DurationSeconds),
             LoopEffect = (file.LoopEffect ?? "").Trim(),
@@ -85,6 +86,7 @@ public sealed partial class AiLibrary
                 LockTarget = s.LockTarget,
                 Despawn = s.Despawn,
                 DespawnSummons = s.DespawnSummons,
+                DespawnSummonsUnit = s.DespawnSummons ? (s.DespawnSummonsUnit ?? "").Trim() : "",
                 Heal = Math.Clamp(s.Heal, 0f, 1f),
                 Message = s.Message ?? "",
                 Bark = s.Bark ?? "",
@@ -198,6 +200,8 @@ public sealed partial class AiLibrary
                         problems.Add(AiProblem.Of(false, where + ", state " + s.Id, "condition {0}: max is smaller than value", c.Type));
                     if (c.Type == "signaled" && (c.Signal ?? "").Trim().Length == 0)
                         problems.Add(AiProblem.Of(false, where + ", state " + s.Id, "condition signaled: no signal is named, so it is never true"));
+                    if (c.Type == "summonInState" && (c.State ?? "").Trim().Length == 0)
+                        problems.Add(AiProblem.Of(false, where + ", state " + s.Id, "condition summonInState: no state is named, so it is never true"));
                     if (c.Type == "visited" && brain.IndexOf((c.State ?? "").Trim()) < 0)
                         problems.Add(AiProblem.Of(true, where + ", state " + s.Id, "condition visited: \"{0}\" is not a state of this AI, so it is never true", c.State));
                     if (c.Type == "siblingWithin" && c.Value <= 0f)
@@ -221,6 +225,16 @@ public sealed partial class AiLibrary
         brain.NeedsSummonCount = brain.States.Any(st => st.Summons.Length > 0 || st.Transitions.Any(tr => tr.When.Any(c => c.Type == "summonsAtMost")));
         brain.LocksTarget = brain.States.Any(st => st.LockTarget);
         brain.NeedsPace = brain.States.Any(st => st.Move.KeepPace);
+        // despawnSummonsUnit names a unit no line of this AI summons: nothing would ever vanish (a typo, or a unit renamed). A piece of the
+        // formation (member:) may be that unit, so a member line keeps it quiet.
+        bool memberLines = brain.States.Any(st => st.Summons.Any(l => AiSummonEntry.IsMemberPlace(l.Place)));
+        foreach (AiCompiledState st in brain.States)
+        {
+            if (!st.DespawnSummons || st.DespawnSummonsUnit.Length == 0 || memberLines) continue;
+            if (!brain.States.Any(other => other.Summons.Any(l => st.DespawnsSummon(l.Unit))))
+                problems.Add(AiProblem.Of(false, where + ", state " + st.Id,
+                    "despawnSummonsUnit \"{0}\" is not a unit this AI summons: nothing vanishes", st.DespawnSummonsUnit));
+        }
         FinishCombat(brain);
         CompileCrowd(file, brain, problems, where);
         CompileTargeting(file, brain, problems, where);

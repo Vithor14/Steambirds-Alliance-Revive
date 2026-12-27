@@ -90,6 +90,8 @@ public sealed partial class WorldSettings
     public float BossArenaMinDistance { get; set; } = 150f;
     // No ordinary enemy group spawns closer than this to the sides of a boss arena, or of a live event boss's (WorldServer.Sites.cs).
     public float BossArenaSafeZone { get; set; } = SteambirdsShared.WorldFileEnsure.BossArenaSafeZoneDefault;
+    // Ordinary enemies that come closer than this to the arena of a living boss turn around and leave (WorldServer.KeepOut.cs). 0 = off.
+    public float BossArenaFleeDistance { get; set; } = SteambirdsShared.WorldFileEnsure.BossArenaFleeDistanceDefault;
     public Dictionary<string, ArenaSettings> BossArenaBosses { get; set; } = new Dictionary<string, ArenaSettings>(StringComparer.OrdinalIgnoreCase);
 
     // Island mission ("Kill N remaining bosses guarding Meowza"): every boss the zones keep whose unit tier is at least
@@ -110,6 +112,8 @@ public sealed partial class WorldSettings
     public float EventBossCheckSeconds { get; set; } = 300f;
     public int EventBossMaxAlive { get; set; } = 1;
     public float EventBossLifetimeSeconds { get; set; } = 1800f;
+    // How long the ground of a killed event boss stays clear of new enemies and bosses (WorldServer.EventQuiet.cs). 0 = off.
+    public float EventBossQuietSeconds { get; set; } = SteambirdsShared.WorldFileEnsure.EventBossQuietSecondsDefault;
     // An event boss is known to every player at any distance (its arrow on the radar), past enemies.viewRadius.
     public bool EventBossAlwaysVisible { get; set; } = true;
     // While an event boss is alive, the quest pointer of every player in the world shows the nearest one, before the active quest.
@@ -286,11 +290,13 @@ public static partial class WorldSettingsFile
         s.BossArenaSize = Math.Clamp(s.BossArenaSize, 24f, 240f);
         s.BossArenaMinDistance = Math.Clamp(s.BossArenaMinDistance, 0f, 600f);
         s.BossArenaSafeZone = Math.Clamp(s.BossArenaSafeZone, SteambirdsShared.WorldFileEnsure.BossArenaSafeZoneMin, 300f);
+        s.BossArenaFleeDistance = Math.Clamp(s.BossArenaFleeDistance, 0f, 300f);
         s.MeowzaGuardMinTier = Math.Clamp(s.MeowzaGuardMinTier, 1, 10);
         s.EventBossChance = Math.Clamp(s.EventBossChance, 0f, 1f);
         s.EventBossCheckSeconds = Math.Clamp(s.EventBossCheckSeconds, 10f, 86400f);
         s.EventBossMaxAlive = Math.Clamp(s.EventBossMaxAlive, 0, 8);
         s.EventBossLifetimeSeconds = s.EventBossLifetimeSeconds <= 0f ? 0f : Math.Clamp(s.EventBossLifetimeSeconds, 60f, 86400f);
+        s.EventBossQuietSeconds = Math.Clamp(s.EventBossQuietSeconds, 0f, 3600f);
         s.EventBossList = (s.EventBossList ?? new List<WorldSettings.EventBossEntry>()).Where(b => b != null && !string.IsNullOrWhiteSpace(b.Boss)).ToList();
         foreach (WorldSettings.EventBossEntry entry in s.EventBossList)
         {

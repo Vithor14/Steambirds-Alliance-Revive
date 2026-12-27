@@ -61,6 +61,12 @@ public sealed partial class AiCompiledState
     public bool Despawn;
     // AiStateFile.DespawnSummons / Heal (the fraction, 0 to 1), applied when the state starts.
     public bool DespawnSummons;
+    // AiStateFile.DespawnSummonsUnit: only the summons of that unit go. Empty = all of them.
+    public string DespawnSummonsUnit = "";
+    // True when entering this state sends a summon of that unit (its summon line's "unit") away. One rule for the server, the
+    // simulator and the runtime's caps.
+    public bool DespawnsSummon(string? unit) =>
+        DespawnSummons && (DespawnSummonsUnit.Length == 0 || string.Equals(DespawnSummonsUnit, (unit ?? "").Trim(), StringComparison.OrdinalIgnoreCase));
     public float Heal;
     // AiStateFile.AdjustHealth (a signed fraction of the maximum health, 0 = none) and SetHealth (a fraction, -1 = not set), applied when
     // the state starts, SetHealth first.
@@ -179,6 +185,8 @@ public sealed partial class AiBrain
     public string DeathBarkPortrait = "";
     // Sent away by its summoner's despawnSummons, the unit blows up instead of vanishing (AiBrainFile.ExplodeOnDespawn).
     public bool ExplodeOnDespawn;
+    // AiBrainFile.HomeLimit: the half side of the square around home the unit stays in. 0 = none.
+    public float HomeLimit;
     // The state the unit goes to instead of dying the first time its health runs out (AiBrainFile.DownedState). -1 = it dies.
     public int Downed = -1;
     // Seconds before the first shot after the unit wakes up. Null = the unit type's own.

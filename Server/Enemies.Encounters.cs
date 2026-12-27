@@ -130,7 +130,7 @@ public static partial class Enemies
                     float a = (baseAngle + i * 360f / count) * Rad;
                     x = group.X.Value + MathF.Sin(a) * r;
                     y = group.Y.Value + MathF.Cos(a) * r;
-                    ConfineTo(inst.DefaultArea, false, ref x, ref y, DestMargin);
+                    ConfineTo(inst.DefaultArea, InOpenWorld(inst), ref x, ref y, DestMargin);
                 }
                 else
                 {
@@ -139,7 +139,9 @@ public static partial class Enemies
                 }
 
                 Enemy? enemy = CreateEnemy(inst, group.Type, type, x, y, true, now, log);
-                if (enemy != null) added2.Add(enemy);
+                if (enemy == null) continue;
+                enemy.FreeRoam |= InOpenWorld(inst);
+                added2.Add(enemy);
             }
         }
 
@@ -250,7 +252,7 @@ public static partial class Enemies
         enemy.MaxTurn = (model.Turn > 1f ? model.Turn : 120f) * Positive(type.TurnMultiplier);
 
         // With a capsule (useSpawnDuration) the client shows the launch capsule for spawnDuration seconds.
-        double spawn = model.Capsule ? Math.Max(0.5f, model.SpawnDuration) : 0.3;
+        double spawn = SteambirdsAi.AiBirth.Sleep(model.Capsule ? Math.Max(0.01f, model.SpawnDuration) : 0f);
         enemy.ActiveAt = now + spawn;
         bool hasState = enemy.Ai != null && enemy.Ai.Brain.Initial >= 0 && enemy.Ai.Brain.Initial < enemy.Ai.Brain.States.Length;
         enemy.Vel = model.Capsule ? 0f : SteambirdsAi.AiMotion.BirthSpeed(hasState ? enemy.Ai!.State : null, (enemy.VelMin + enemy.VelMax) * 0.5f);
@@ -276,6 +278,11 @@ public static partial class Enemies
         return enemy;
     }
 
+    // The open world has no room: what a chat command or a wave makes there roams freely, else the arena square of enemies.json would
+    // hold it at the middle of the map. The flag goes on the unit, not on its type (a dungeon can use the same type); the pieces of its
+    // formation take it from the leader.
+    private static bool InOpenWorld(Instance inst) => inst.Role.Trim('[', ']') == WorldServer.Role;
+
     private static void PositionNearPlayer(Instance inst, float angleDegrees, float distance, out float x, out float y)
     {
         float cx = inst.HasPlayer ? inst.PlayerX : config.Arena.CenterX;
@@ -285,7 +292,7 @@ public static partial class Enemies
         float a = angleDegrees * Rad;
         x = cx + MathF.Sin(a) * distance;
         y = cy + MathF.Cos(a) * distance;
-        ConfineTo(inst.DefaultArea, false, ref x, ref y, DestMargin);
+        ConfineTo(inst.DefaultArea, InOpenWorld(inst), ref x, ref y, DestMargin);
     }
 
     private static void ConfineToArena(ref float x, ref float y, float margin)

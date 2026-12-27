@@ -7,17 +7,27 @@ On top of 0.20.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.46.0**.
 ## Game
 
 - **Thank you, Yebin.** Iron Lair is played on Yebin's arena (`dungeon_sneezy_by_yebin`). The earlier map stays available. A server that already has its own `dungeons.json` keeps the map that file names until the host picks the new one in *Server > Maps and dungeons*.
-
 - When SN-Z dies in Iron Lair, the wreck it leaves faces the same way the boss was facing. The heading is on the boss AI (*When it dies*), so it can be changed.
 - SN-Z throws its mines forward. Each mine shows an orange warning circle until it arms, then a red jagged ring, and goes off when a player flies into that ring.
+- **Dungeon keys summon a drop ship:** it comes up under your plane, opens its doors and waits 60 seconds for everybody in the Nexus, then leaves. Fly into it to go to the dungeon.
+- **Common enemies stay out of the boss fights:** in the open world, near a living boss's arena they turn around and fly away.
+- **Time to loot:** after an event boss is killed, no enemy or boss spawns near its arena for 5 minutes.
+- **Boss deaths:** bosses that leave a wreck play the game's light-beam prelude before the final explosion.
+- **Bosses fly where they mean to:** a boss is no longer shoved off its way by the units it summoned.
+- **Jinn** is rebuilt as four shielded phases: his Flame Disc and its small discs, Holy Serpents, Jinn Infernos, then a burn window after each disc is destroyed.
+- **Rei** is rebuilt as a shielded loop that runs four times: Defence Orbs, storm clouds, the Defence Grid, shield planes and lightning bolts.
+
+## Editors
+
+- **Enemy AI:** *Only vanish* lets a state send away the summons of one unit only, and *Stays near home* keeps a unit on its ground.
 
 ## Launcher
 
 - The Enemy AI editor's *Warning effect* now works like *Visual effect*: after you run `SteambirdsGameFiles.exe` again, the list shows a picture of each short effect, and the simulator draws the warning on the unit.
-
 - In the Room editor, *Undo* (Ctrl+Z) puts back a room that *Delete* removed, while the launcher is open.
-
 - The help no longer stops with "Out of memory" while an animated diagram draws a circle that is still almost nothing (the exit of the map editor's dungeon picture, among others).
+- `world.json` `bossArenaFleeDistance` and `eventBossQuietSeconds`, and `dungeons.json` `keyCarrierSeconds` are new settings; older files get them by themselves.
+- `/maxstats` puts the stat upgrades of your current plane at its class caps. `/enemy`, `/spawn`, `/guntest`, `/wreck` and the waves now place units around your plane in the open world.
 
 ## Updating from 0.20.0
 

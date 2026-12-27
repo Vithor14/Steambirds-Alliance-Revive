@@ -190,10 +190,15 @@ public static partial class Enemies
             Now = now, Dt = dt, LastHitAt = enemy.LastDamagedAt, LastHealedAt = enemy.LastHealedAt,
             SummonsAlive = ai.Brain.NeedsSummonCount ? CountSummons(inst, enemy, "", "") : 0,
             CountMatching = ai.Brain.NeedsSummonCount ? enemy.SummonCounter : null,
+            SummonInState = enemy.SummonStateCheck,
             HasSummoner = enemy.Summoner != null && inst.Enemies.ContainsKey(enemy.Summoner.ShortId),
             SummonerX = enemy.Summoner?.X ?? 0f, SummonerY = enemy.Summoner?.Y ?? 0f, SummonerRot = enemy.Summoner?.Rot ?? 0f,
+            HasSummonerSummoner = enemy.Summoner?.Summoner != null && inst.Enemies.ContainsKey(enemy.Summoner.ShortId) &&
+                inst.Enemies.ContainsKey(enemy.Summoner.Summoner.ShortId),
+            SummonerSummonerX = enemy.Summoner?.Summoner?.X ?? 0f, SummonerSummonerY = enemy.Summoner?.Summoner?.Y ?? 0f,
             CountSiblings = enemy.SiblingCounter,
             SiblingDistance = enemy.SiblingGap,
+            SiblingPlaces = enemy.SiblingSpots,
             SummonerState = enemy.Summoner != null && inst.Enemies.ContainsKey(enemy.Summoner.ShortId) ? enemy.Summoner.Ai?.State.Id ?? "" : "",
             SummonerDied = SummonerIsGone(inst, enemy),
             HasSpot = enemy.HasSpot, SpotX = enemy.SpotX, SpotY = enemy.SpotY,
@@ -222,7 +227,7 @@ public static partial class Enemies
                 if (entered.Emote.Length > 0) ShowEmote(inst, enemy, entered.Emote);
                 if (entered.Homing.HasValue) enemy.Homing = entered.Homing.Value;
                 // Before the summons of this tick are made (below), so a state can send its old escort away and call a new one.
-                if (entered.DespawnSummons) DoomSummons(inst, enemy);
+                if (entered.DespawnSummons) DoomSummons(inst, enemy, entered);
                 if (entered.Heal > 0f && enemy.MaxHp > 0f)
                 {
                     enemy.LastHealedAt = now;
@@ -321,6 +326,8 @@ public static partial class Enemies
         public Func<string, int>? SiblingCounter;
         public Func<string, float>? SiblingGap;
         public Func<string, string, int>? SummonCounter;
+        public Func<string, string, bool>? SummonStateCheck;
+        public Func<IReadOnlyList<(float X, float Y, int Order)>>? SiblingSpots;
         // The units alive in the instance that this one summoned or brought into its formation (their Summoner is this unit). SetSummoner
         // puts a unit here and Remove takes it out, so counting a summoner's units reads this set and not every unit of the instance.
         public HashSet<Enemy>? Summoned;
@@ -335,6 +342,8 @@ public static partial class Enemies
         enemy.SiblingCounter = name => CountSiblings(inst, enemy, name);
         enemy.SiblingGap = name => SiblingDistance(inst, enemy, name);
         enemy.SummonCounter = (unit, role) => CountSummons(inst, enemy, unit, role);
+        enemy.SummonStateCheck = (unit, state) => SummonInState(inst, enemy, unit, state);
+        enemy.SiblingSpots = () => SiblingPlaces(inst, enemy);
     }
 
     // A unit made by another one (a summon, a piece of its formation): its summoner knows it from now on, until it leaves the instance.
@@ -355,6 +364,18 @@ public static partial class Enemies
             alive++;
         }
         return alive;
+    }
+
+    // A live summon of this unit (of that unit name; "" = any) has its AI in that state (the summonInState condition).
+    private static bool SummonInState(Instance inst, Enemy enemy, string unit, string state)
+    {
+        foreach (Enemy other in inst.Enemies.Values)
+        {
+            if (!ReferenceEquals(other.Summoner, enemy) || other.Wreck) continue;
+            if (unit.Length > 0 && !other.SummonUnit.Equals(unit, StringComparison.OrdinalIgnoreCase)) continue;
+            if (string.Equals(other.Ai?.State.Id ?? "", state, StringComparison.Ordinal)) return true;
+        }
+        return false;
     }
 
     // The unit was summoned and its summoner is no longer in the room, or is only a wreck playing its death (the summonerDead condition).

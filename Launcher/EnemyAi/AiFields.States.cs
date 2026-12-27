@@ -100,7 +100,13 @@ internal static partial class AiFields
         };
         yield return new FieldSpec("despawnSummons", "Its summons vanish", FieldKind.Bool)
         {
-            Help = "When the state starts, every unit this one summoned (in any state) and that is still alive disappears, shielded or not: no explosion, no XP, no loot, and their death guns do not fire. Summons of this same state come after, and the ones that went do not count for its limits. The Slave Driver sends its workers away this way before it runs, and Kai clears its field when its Hydrosphere breaks."
+            Help = "When the state starts, every unit this one summoned (in any state) and that is still alive disappears, shielded or not: no explosion, no XP, no loot, and their death guns do not fire. Only vanish below can limit it to one unit. Summons of this same state come after, and the ones that went do not count for its limits. The Slave Driver sends its workers away this way before it runs, and Kai clears its field when its Hydrosphere breaks."
+        };
+        yield return new FieldSpec("despawnSummonsUnit", "Only vanish", FieldKind.UnitTree)
+        {
+            OnChanged = (_, _, _) => { },
+            Help = "Only the summons of this unit vanish (the Unit of their summon line); the others stay, such as the shots a boss summons as units. Jinn sends his Holy Serpents (raijinminion) away at each change of phase while his fire keeps flying. Empty = every summon vanishes. Gray while Its summons vanish is off.",
+            EnabledWhen = data => Json.Bool(data, "despawnSummons")
         };
         foreach (FieldSpec spec in CombatStart()) yield return spec;
         yield return FieldSpec.Header("While it lasts");
@@ -176,8 +182,8 @@ internal static partial class AiFields
         yield return new FieldSpec("not", "Not (the opposite)", FieldKind.Bool) { Help = "The condition is true when it is NOT met." };
         yield return new FieldSpec("state", "State it is about", FieldKind.Text)
         {
-            Help = "summonerInState: the name of the state of the summoner's AI this condition waits for (the Bomb Kitten's bombs wait for its state \"aim\"). visited: the state of this AI that must have started before (Kai's breakpoints use \"not\" with it). Gray for every other condition.",
-            EnabledWhen = data => Json.Str(data, "type") is "summonerInState" or "visited"
+            Help = "summonerInState: the name of the state of the summoner's AI this condition waits for (the Bomb Kitten's bombs wait for its state \"aim\"). summonInState: the name of the state of a summon's AI. visited: the state of this AI that must have started before (Kai's breakpoints use \"not\" with it). Gray for every other condition.",
+            EnabledWhen = data => Json.Str(data, "type") is "summonerInState" or "summonInState" or "visited"
         };
         yield return new FieldSpec("signal", "Signal", FieldKind.Text)
         {
@@ -186,8 +192,8 @@ internal static partial class AiFields
         };
         yield return new FieldSpec("unit", "Count only this unit", FieldKind.Text)
         {
-            Help = "summonsAtMost, siblingsAtMost and siblingWithin: only summons of this unit name. Empty = every unit. Gray for every other condition.",
-            EnabledWhen = data => Json.Str(data, "type") is "summonsAtMost" or "siblingsAtMost" or "siblingWithin" || UsesUnit(Json.Str(data, "type"))
+            Help = "summonsAtMost, summonInState, siblingsAtMost and siblingWithin: only summons of this unit name. Empty = every unit. Gray for every other condition.",
+            EnabledWhen = data => Json.Str(data, "type") is "summonsAtMost" or "summonInState" or "siblingsAtMost" or "siblingWithin" || UsesUnit(Json.Str(data, "type"))
         };
         yield return new FieldSpec("role", "Count only this role", FieldKind.Text)
         {

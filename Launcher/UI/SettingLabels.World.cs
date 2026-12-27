@@ -87,6 +87,8 @@ internal static partial class SettingLabels
             "% Info Arenas are placed at least this far apart, when the zone has room.");
         labels["bossArenaSafeZone"] = new SettingInfo("Safe zone around boss arenas",
             "% Shield No ordinary enemy group appears closer than this to a boss arena (also a live event boss's), 12 to 300 units.");
+        labels["bossArenaFleeDistance"] = new SettingInfo("Distance at which common enemies flee a boss arena",
+            "Ordinary enemies that come closer than this to the arena of a living world boss or event boss, in units, stop chasing, turn around and fly straight away from it (0 to 300). 0 = off: they follow you into the fight.");
         labels["meowzaGuardMinTier"] = new SettingInfo("Lowest tier of Meowza's guards",
             "The island mission asks players to defeat the bosses guarding Meowza.\n" +
             "% Info Every boss of this tier or higher (1 to 10) is a guard; each counts once.\n" +
@@ -133,6 +135,8 @@ internal static partial class SettingLabels
             "% Info No new one appears while this many are alive.");
         labels["eventBossLifetimeSeconds"] = new SettingInfo("Event boss stays for (seconds)",
             "% Clock An event boss nobody kills leaves after this long, once no player is near. **0** = stays until killed.");
+        labels["eventBossQuietSeconds"] = new SettingInfo("Event boss ground stays clear for (seconds)",
+            "After an event boss is killed, no enemy or boss spawns near its arena for this long, and ordinary enemies still keep out of it (0 to 3600). With no arena of its own, the place it died counts. 0 = they come back at once.");
         labels["eventBossAlwaysVisible"] = new SettingInfo("Event bosses seen from anywhere",
             "% Eye **On:** every pilot knows an event boss at any distance, so its arrow is on the radar at once.\n" +
             "% Cross **Off:** only within the normal view radius.");

@@ -45,6 +45,11 @@ public sealed partial class AiBrainFile
     // XP, no loot, no death guns and no death summons (Kai's spear missiles when its triangle phase starts). False = it vanishes.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool ExplodeOnDespawn { get; set; }
+    // The unit never goes farther than this many units from where it was born, along x or along y: a square of twice this side around
+    // home, whatever its state does and whatever chases or pushes it (an event boss on the arena painted under it: Jinn, 24 = the
+    // 48-unit arena). The open world's arena square and a dungeon room still hold it too. 0 = no limit of its own.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float HomeLimit { get; set; }
     // The resistance ladder of the original bosses (the DynamicBossDifficulty machine that 26 units had in the 2018 scripts): the more players are near the unit,
     // the less damage it takes. It multiplies the damageTaken of the state the unit is in. Missing = no ladder.
     public AiCrowdResistance? CrowdResistance { get; set; }

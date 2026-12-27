@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 13 | 0 | 0 |
 | 16 | Launcher — Server tab | 23 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 10 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 63 | 0 | 0 |
-| | **Total** | **306** | **4** | **6** |
+| 18 | Editors: maps, AI and formations | 67 | 0 | 0 |
+| | **Total** | **310** | **4** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -78,7 +78,7 @@ The client brings the **data** (the server reads the 1953 files of the `configBi
 - [x] Hangar slots (`hangarSlots` + store `store_hangar`)
 - [x] Retire a plane (`12153`: removes the plane, pays the pilot XP and the currency)
 - [x] XP boost (`planexpboost`, `48944`)
-- [x] Permanent plane upgrades (`_accumulatedItems` and `Permanents_`, kept per plane and sent with the inventory)
+- [x] Permanent plane upgrades (`_accumulatedItems` and `Permanents_`, kept per plane and sent with the inventory); `/maxstats` puts those of the current plane at the class caps (not played yet)
 - [ ] 🟡 Pre-release classes Big Bird and Angler (host gives `playerclass_bigbird` / `playerclass_angler`; only games with plugin 1.43.0 join while one is in use): Angler's anchor does nothing (a stub in the game data)
 
 ## 3. Pilot, permadeath and progression
@@ -182,11 +182,11 @@ Code in `Server\World`, doc in `docs/open-world.md`.
 - [x] The Open world map draws what the settings do (safe zone, spawn sites per biome, reach at the mouse, world edge, carrier distance; 0.14.1, checked in the launcher window)
 - [x] Enemies of each biome editable (Server > Open world > Enemies of each biome: exact groups, AI, formation and minimum alive per enemy; `world-enemies.json`)
 - [x] Biome boss and carrier requested from the launcher's map (right click)
-- [x] Boss arenas: each world boss's own hidden region of the game stamped in its zone, the boss spawns there (`WorldArenas`, `bossArenas`); size, spot and walls rebuilt; safe zone without spawns around them (`bossArenaSafeZone`)
+- [x] Boss arenas: each world boss's own hidden region of the game stamped in its zone, the boss spawns there (`WorldArenas`, `bossArenas`); size, spot and walls rebuilt; safe zone without spawns around them (`bossArenaSafeZone`); common enemies flee the arena of a living boss (`bossArenaFleeDistance`)
 - [x] View radius of the enemies (`enemies.viewRadius`)
 - [x] Other players as green radar markers, within the game's own distance cutoff and cap, in every map (dungeons too) through the squads the server sends (`Server\Social\Squads.cs`, `docs/open-world.md`)
 - [x] Safe zone at spawn (`spawn.safeZoneRadius`) and teleport (`12006`, heard when the client finishes one)
-- [x] Event bosses and popup set pieces (EventBossesConfig, PopupSetpieceConfig): Kraken, Race Boss, White Spider, Kaiju, Raijin, Lightning Boss and Treasure Ship appear on a chance, announced and shown by the quest pointer; Kai, Jinn and Rei on an arena painted under them (`world.json` `eventBosses`; the game's `island` config is empty, so the list is rebuilt)
+- [x] Event bosses and popup set pieces (EventBossesConfig, PopupSetpieceConfig): Kraken, Race Boss, White Spider, Kaiju, Raijin, Lightning Boss and Treasure Ship appear on a chance, announced and shown by the quest pointer; Kai, Jinn and Rei on an arena painted under them; the ground of a killed one stays clear for 5 minutes (`eventBossQuietSeconds`) (`world.json` `eventBosses`; the game's `island` config is empty, so the list is rebuilt)
 - [ ] Quest set pieces (QuestSetpieceConfig: the `SP_5XHMT_*` units of the thief, ice, fire and arena entrances)
 - [x] Island quest: shown again (plugin 1.29.0), guards of Meowza counted (tier 7+ kept bosses), quest pointer to the nearest guard, trip to Meowza, and `54199` Completed sent when the Meowza fight is won (the client shows New and Failed by itself)
 - [x] Scheduled events: start and end announced, `/events`, double XP and a superior salvage (one tier more, catalysts twice as likely, one more unit) in the zone or dungeon of the weekday; the game's own list (UGUIUpcomingEventsList) is built by the client from its config and shows no news today (the newest entry is from 2019; 0.20.0)
@@ -215,7 +215,7 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/tutorial.md`, `
 - [x] Mission Transport (`12000`/`12001`): lists the open dungeons as missions
 - [x] Nexus collision (`collisions` of the map) and the ClientMapInfo of the dungeon terrains
 - [x] Storage carrier before the boss (prefab 21, `buildings` of a dungeon map; `docs/dungeon-server.md`): the dungeon server sends and removes it, the map editor places it
-- [x] Entering a dungeon: carriers of the Nexus and the world, `key_*` keys, the Pain Idol's carrier and `/dungeon NAME`
+- [x] Entering a dungeon: carriers of the Nexus and the world, `key_*` keys (a drop ship comes up, waits 60 s and leaves; 0.20.1), the Pain Idol's carrier and `/dungeon NAME`
 - [ ] 🟡 Thief ambush (`ambush` of `dungeon_thief.json`): the server does not read it yet
 - [x] Procedural dungeons (`procedural_dungeons\<folder>`, the switch, folder, seed and Reroll of Server > Maps and dungeons): generator, assembler, checkpoints by room, `/room 3b2`, preview with Play test, the host's file and the creator's file, scripts in rooms, fog of war, and a closed carrier when the folder cannot generate. The script of a room is edited in the Script tab of the room mode (section 18)
 - [x] Procedural dungeon settings in two files: `_dungeonassets.json` (creator: look, unit types, limits) and `_dungeonhost.json` (host: AI and formation of the units, gates, shape of the dungeon), merged by `DungeonFiles`; per-room changes to a unit type (`typeOverrides`) except the host's fields; checked on 100 layouts, not played
@@ -420,6 +420,10 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Help window with a search box in every editor (0.15.0): F1 in the Map editor, Room editor, Enemy AI, Formation and Settings > Units; every word must match, F3 moves through the matches
 - [x] Map editor lists (0.15.1): drag a list taller, Move up / Move down and Sort by name on every list (not where the order counts), Export fields to the clipboard and Import fields from another map (Add or Replace, one undo step); checked in the launcher window
 - [x] Map editor: grids, guides and snapping (0.19.0): grid layers that can stop at the walls, rulers with guide lines, wall guides, snap to guides, objects and walls, Measure, presets; checked in the launcher window
+- [x] Enemy AI: summons of one unit only vanish (`despawnSummonsUnit`) and a unit held near home (`homeLimit`) (0.20.1); checked in the simulator and the real window
+- [x] Enemy AI: a locked orbit spread over an arc (`arc`, a C) and following a center that moves (0.20.1); checked in the simulator and the real window
+- [x] Enemy AI: a locked orbit that closes at a pace and turns faster as it closes (`closeRate`, `revolveTo`), `summonerWithin` and `summonInState` (0.20.1); checked in the simulator and the real window
+- [x] Enemy AI: a path that arrives in a set time (`arriveSeconds`) and a locked orbit fixed on the map (`absolute`, `around` `summonerSummoner`) (0.20.1); checked in the simulator and the real window
 - [x] Enemy AI: the original combat vocabulary (0.20.0): damage taken per state and crowd resistance, adjust and set health, damage and arc conditions, random ways out, fire now, sound, buffs, think time, move limits
 - [x] Enemy AI: world awareness (0.20.0): markers, variables, words between units (a map script hears the ones told to the entrances and exits), units and family near, players with a buff near, packs of states, the original `goinghome` states
 - [x] Enemy AI: the look of a state (0.20.0): bullet speed and reach, and size, opacity and tint painted by plugin 1.44.0 (not played); radar name and turret aim already work in the stock game

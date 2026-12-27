@@ -227,6 +227,9 @@ public static partial class Enemies
         // reaches WakeRadius (0 = only by the script or by a hit) or someone in the group takes a hit.
         public bool Asleep;
         public float WakeRadius;
+        // Flying out of a boss fight, and asleep since it got out of one (Enemies.KeepOut.cs).
+        public bool Fleeing;
+        public bool Resting;
         // Freezing units far from every pilot (Enemies.Freeze.cs). Frozen: it stands still and thinks and shoots nothing. AwakeSince: when it last became
         // awake (-1 = not counted yet, or asleep). FarSince: since when no pilot has been near its family (-1 = one is). HitAwakeUntil: a hit keeps its
         // family awake until then. NearPass: on a family root, the pass of UpdateFreezing in which a pilot was within the distance of one of its units.
@@ -351,6 +354,13 @@ public static partial class Enemies
         // Units by cell of 4 units, rebuilt each AI tick (Enemies.Near.cs). Lists are reused.
         public readonly Dictionary<long, List<Enemy>> Near = new Dictionary<long, List<Enemy>>();
         public bool NearReady;
+
+        // The boss fights ordinary enemies keep out of (Enemies.KeepOut.cs).
+        public IReadOnlyList<KeepOutZone> KeepOut = NoZones;
+        public float KeepOutDistance;
+        public IReadOnlySet<string> KeepOutExempt = NoGroups;
+        public IReadOnlySet<string> KeepOutRoamingBosses = NoGroups;
+        public float KeepOutWakeRadius;
     }
 
     // Position of one player of the instance, with the velocity estimated from samples (lead aim).

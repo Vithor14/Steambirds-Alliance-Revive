@@ -1,0 +1,35 @@
+// Jinn Inferno (raijinthunderball), stages 3B and 4A of raijin_ai: a ball of fire. Jinn summons three at once in phase 3 (p3b_summon) and six in phase 4 (p4a_spin). The unit has no body in the game (its prefab is invisible): what the pilots see are its two rings of shots.
+//   INFERNO_LIFETIME 9 s       timeInState
+//   INFERNO_SPEED 4            the unit's own top speed (speed 1)
+//   INFERNO_TURN_RATE 0.52     radians a second (30 degrees): turnMult 3 on the unit's own 10 degrees a second. At 4 units a second its tightest
+//                              circle is 7.6 units, so it overshoots a pilot who turns inside it.
+{
+  "format": 1,
+  "id": "raijinthunderball_ai",
+  "name": "raijinthunderball_ai",
+  "author": "Melchi88",
+  "madeBy": "assisted",
+  "description": "Jinn's Inferno, a ball of fire: three at once come out of him in phase 3, six in phase 4. It cannot be destroyed, fires both its guns all the time and flies after the nearest pilot at a constant 4 units a second, turning so slowly that it overshoots one who dodges. It burns out after 9 seconds, or at once when his shield drops. Reconstruction: the original AI is not in the game files.",
+  "firstShotDelay": 0,
+  "units": [
+    "raijinthunderball"
+  ],
+  "initial": "chase",
+  "states": [
+    {
+      "id": "chase",
+      "move": { "mode": "approach", "speed": 1, "lead": 0, "turnMult": 3 },
+      "fire": { "enabled": true, "guns": [ 0, 1 ], "always": true },
+      "shield": true,
+      "transitions": [
+        { "to": "vanish", "when": [ { "type": "summonerDead" } ] },
+        { "to": "vanish", "when": [ { "type": "timeInState", "value": 9 } ] }
+      ]
+    },
+    // No explosion and no loot. The shots it fired fly on.
+    {
+      "id": "vanish",
+      "despawn": true
+    }
+  ]
+}

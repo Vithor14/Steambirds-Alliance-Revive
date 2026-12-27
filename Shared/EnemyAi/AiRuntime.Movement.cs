@@ -42,6 +42,10 @@ public sealed partial class AiRuntime
                 cx = s.SummonerX;
                 cy = s.SummonerY;
                 return s.HasSummoner;
+            case "summonersummoner":
+                cx = s.SummonerSummonerX;
+                cy = s.SummonerSummonerY;
+                return s.HasSummonerSummoner;
             case "home":
                 cx = s.HomeX;
                 cy = s.HomeY;
@@ -57,16 +61,110 @@ public sealed partial class AiRuntime
         }
     }
 
+    // The same, for a locked orbit with absolute: where the center was when the first of these states in a row started.
+    private bool FixedCenter(AiMove m, in AiSense s, out float cx, out float cy)
+    {
+        if (float.IsNaN(fixedCenterX))
+        {
+            if (!OrbitCenter(m.Around, s, out cx, out cy)) return false;
+            fixedCenterX = cx;
+            fixedCenterY = cy;
+        }
+        cx = fixedCenterX;
+        cy = fixedCenterY;
+        return true;
+    }
+
+    // path with arriveSeconds: where the unit has to be "elapsed" seconds into the state, going from where it was when the state started
+    // through every point at one even pace.
+    private void TimedPathPoint(AiMove m, List<AiPoint> points, in AiSense s, float elapsed, out float x, out float y)
+    {
+        float length = 0f, fromX = pathFromX, fromY = pathFromY;
+        foreach (AiPoint point in points)
+        {
+            PathPoint(m, point, s, out float px, out float py);
+            length += AiMath.Distance(fromX, fromY, px, py);
+            fromX = px;
+            fromY = py;
+        }
+        x = fromX;
+        y = fromY;
+        if (elapsed >= m.ArriveSeconds) return;
+        float left = length * Math.Max(0f, elapsed) / m.ArriveSeconds;
+        fromX = pathFromX;
+        fromY = pathFromY;
+        foreach (AiPoint point in points)
+        {
+            PathPoint(m, point, s, out float px, out float py);
+            float leg = AiMath.Distance(fromX, fromY, px, py);
+            if (left <= leg && leg > 0.0001f)
+            {
+                x = fromX + (px - fromX) * left / leg;
+                y = fromY + (py - fromY) * left / leg;
+                return;
+            }
+            left -= leg;
+            fromX = px;
+            fromY = py;
+        }
+    }
+
+    // orbit lock with arc: this unit's place on the arc, relative to baseRot (as lockAngle). The unit and the other units of the same
+    // unit its summoner summoned share "arc" degrees of the circle, evenly from end to end, in the order they go round it now. Counted
+    // once, when the state starts. On the summoner's body (no revolve) the gap that is left is centered behind the center (180 degrees
+    // from baseRot). On a circle that revolves the arc is centered where the group is now, and the order is counted round from one unit
+    // of the group (the first in Order), not from a fixed heading: the units of a group may start the state a tick apart and they
+    // revolve meanwhile, so a fixed heading could fall between two of them for one and not for the other, and two would take one place.
+    // "byOrder" (a fixed center with no revolve): the places go by the order the units were summoned in, whatever their headings, because
+    // units still circling something else beside the center pass each other as seen from it, and two that count a moment apart could take
+    // one place.
+    private static float ArcSlot(float arc, float myAngle, AiSense s, float ox, float oy, float baseRot, bool revolves, bool byOrder)
+    {
+        static float Wrap(float a) { a %= 360f; return a < 0f ? a + 360f : a; }
+        var group = new List<(float Angle, int Order)> { (myAngle, 0) };
+        foreach ((float x, float y, int order) in s.SiblingPlaces?.Invoke() ?? Array.Empty<(float, float, int)>())
+            group.Add((AiMath.Heading(ox, oy, x, y) - baseRot, order));
+        int count = group.Count;
+        float step = count > 1 ? arc / (count - 1) : 0f;
+        if (!revolves && byOrder)
+        {
+            int before = 0;
+            foreach (var g in group) if (g.Order < 0) before++;
+            return AiMath.NormalizeAngle(180f + (360f - arc) / 2f + (count > 1 ? before * step : arc / 2f));
+        }
+        if (!revolves)
+        {
+            float mine = Wrap(myAngle - 180f);
+            int behind = 0;
+            foreach (var g in group) if (Wrap(g.Angle - 180f) < mine) behind++;
+            return AiMath.NormalizeAngle(180f + (360f - arc) / 2f + (count > 1 ? behind * step : arc / 2f));
+        }
+        float anchor = group[0].Angle;
+        int first = 0;
+        foreach (var g in group) if (g.Order < first) { first = g.Order; anchor = g.Angle; }
+        float myOffset = Wrap(myAngle - anchor), sum = 0f;
+        int rank = 0;
+        foreach (var g in group)
+        {
+            float offset = Wrap(g.Angle - anchor);
+            sum += offset;
+            if (offset < myOffset) rank++;
+        }
+        float middle = anchor + sum / count;
+        return AiMath.NormalizeAngle(middle + (rank - (count - 1) / 2f) * step);
+    }
+
     // The place a wander move wanders around: "player", "summoner", "leader" or "home". Empty (and anything else) is home, the way wander
     // always worked. When that place is not there this tick (no player, the summoner or the leader is gone) it is home too.
     private void WanderCenter(string? around, in AiSense s, out float cx, out float cy)
     {
         if (AiCatalog.IsMarkerAround(around) && MarkerCenter(around!, s, out cx, out cy)) return;
         string kind = (around ?? "").Trim().ToLowerInvariant();
-        if ((kind == "player" && s.HasTarget) || (kind == "summoner" && s.HasSummoner) || (kind == "leader" && s.HasLeader))
+        if ((kind == "player" && s.HasTarget) || (kind == "summoner" && s.HasSummoner) || (kind == "summonersummoner" && s.HasSummonerSummoner) || (kind == "leader" && s.HasLeader))
         {
             if (kind == "player") { cx = s.TargetX; cy = s.TargetY; }
             else if (kind == "summoner") { cx = s.SummonerX; cy = s.SummonerY; }
+            else if (kind == "summonersummoner") { cx = s.SummonerSummonerX; cy = s.SummonerSummonerY; }
             else { cx = s.LeaderX; cy = s.LeaderY; }
             return;
         }

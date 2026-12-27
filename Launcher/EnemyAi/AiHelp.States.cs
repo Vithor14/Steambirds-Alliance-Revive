@@ -23,6 +23,7 @@ internal static partial class AiHelp
             "- Blows up without its death guns: that blast fires none of the guns fired on death and leaves none of the units of When it dies.",
             "- Leaves the game when it starts: the unit itself vanishes before it shoots, with no explosion, no XP, no loot and no wreck, and its death guns do not fire. A leader takes its formation along. For a unit that flew off the map, or Kai's small bubbles.",
             "- Its summons vanish: when the state starts, every unit this one summoned and that is still alive disappears, shielded or not, with no explosion, no XP and no loot. Summons of this same state come after, and the ones that went do not count for its limits (the Slave Driver's workers, Kai when its Hydrosphere breaks).",
+            "- Only vanish: with Its summons vanish on, only the summons of this unit go and the others stay, such as the shots a boss summons as units (Jinn's Holy Serpents go at each change of phase, his fire flies on). Empty means every summon goes.",
             "- Health given back (0-1): the health the unit gets back when the state starts, as a fraction of its maximum (1 is all of it).",
             "- Chat message: text shown in the game chat to the players when the state starts.",
             "- Speech (bark key): key of a speech line of the client, said by the unit when the state starts.",

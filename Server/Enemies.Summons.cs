@@ -9,7 +9,7 @@ public static partial class Enemies
     private static bool LifetimeOver(Enemy enemy, double now)
     {
         float life = enemy.Ai?.Brain.DurationSeconds ?? 0f;
-        if (life <= 0f || enemy.Downed || enemy.Asleep || enemy.Wreck || now < enemy.ActiveAt) return false;
+        if (life <= 0f || enemy.Downed || (enemy.Asleep && !enemy.Resting) || enemy.Wreck || now < enemy.ActiveAt) return false;
         if (enemy.LifeStartedAt < 0) enemy.LifeStartedAt = now;
         return now >= enemy.LifeStartedAt + life;
     }
@@ -226,11 +226,13 @@ public static partial class Enemies
 
     // A state with "despawnSummons" started: everything the unit has summoned so far goes away. Only marked here, before the state's own
     // summons are made: the caller is going through the room's units. KillDoomed takes them at the end of the same tick.
-    private static void DoomSummons(Instance inst, Enemy summoner)
+    // With despawnSummonsUnit only the summons of that unit go (AiCompiledState.DespawnsSummon): a boss's shots stay.
+    private static void DoomSummons(Instance inst, Enemy summoner, AiCompiledState state)
     {
         foreach (Enemy other in summoner.Summoned ?? NoUnits)
         {
             if (other.Wreck) continue;   // one still firing its death guns goes too
+            if (!state.DespawnsSummon(other.SummonUnit)) continue;
             other.Doomed = true;
             other.RingSlot = -1;   // its place on a ring is free for the units the state summons
         }

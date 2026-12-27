@@ -58,9 +58,10 @@ public sealed partial class AiSim
     // A state with despawnSummons: what the unit summoned and is still alive vanishes, with no death and nothing left behind; a unit
     // whose AI has explodeOnDespawn blows up instead, with no death guns. Same rule as the server (Enemies.DoomSummons, KillDoomed).
     // Returns how many went.
-    internal int DespawnSummons(AiSimUnit by)
+    // With despawnSummonsUnit only the summons of that unit go (AiCompiledState.DespawnsSummon).
+    internal int DespawnSummons(AiSimUnit by, AiCompiledState state)
     {
-        List<AiSimUnit> gone = units.Where(u => !u.Dead && !u.IsMain && ReferenceEquals(u.Summoner, by)).ToList();
+        List<AiSimUnit> gone = units.Where(u => !u.Dead && !u.IsMain && ReferenceEquals(u.Summoner, by) && state.DespawnsSummon(u.SummonUnit)).ToList();
         foreach (AiSimUnit u in gone)
         {
             u.RingSlot = -1;   // its place on a ring is free for the units the state summons

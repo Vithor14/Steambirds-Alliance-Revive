@@ -159,6 +159,10 @@ public static partial class Program
                     // The players on the portals this server made (ClientReceivePortalUpdate), when a number changed.
                     PortalCounts.Update(server, Clock.Elapsed.TotalSeconds);
 
+                    // The drop ships of the dungeon keys: doors open, countdown over, gone (KeyCarriers).
+                    if (role == RoleNexus)
+                        KeyCarriers.Update(server, Clock.Elapsed.TotalSeconds, Log);
+
                     // Sale stalls: the signs follow who sees each vendor; a stall whose vendor is gone closes.
                     SaleStalls.Update(server, Clock.Elapsed.TotalSeconds, Log);
 

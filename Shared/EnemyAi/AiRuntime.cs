@@ -30,14 +30,23 @@ public struct AiSense
     // (unit, role) -> how many of those summons are alive. Empty unit and empty role means all of them.
     // Null when the caller did not count: a filtered condition then uses SummonsAlive.
     public Func<string, string, int>? CountMatching;
+    // (unit, state) -> whether a live summon of this one (of that unit; "" = any) has its AI in that state now: the summonInState condition.
+    public Func<string, string, bool>? SummonInState;
     // The unit that summoned this one, when it is still alive (orbit "around": "summoner").
     public bool HasSummoner;
     public float SummonerX, SummonerY, SummonerRot;
+    // The unit that summoned that one, when both are still alive (orbit "around": "summonerSummoner").
+    public bool HasSummonerSummoner;
+    public float SummonerSummonerX, SummonerSummonerY;
     // siblingsAtMost: other live units this unit's summoner summoned (argument: only that summon type; "" = any).
     public Func<string, int>? CountSiblings;
     // siblingWithin: how far the nearest other live unit its summoner summoned is, center to center (argument: only that summon type;
     // "" = any). A unit gone down (downedState) does not count. float.MaxValue when there is none.
     public Func<string, float>? SiblingDistance;
+    // orbit lock with arc: where the other live units its summoner summoned of the same unit as this one are (a unit gone down does not
+    // count). Order is a stable order of the units, as a difference to this one's (below 0 = it comes before this one): every unit of the
+    // group sees the same order, whenever it asks. Null or empty when there are none.
+    public Func<IReadOnlyList<(float X, float Y, int Order)>>? SiblingPlaces;
     // The id of the state the summoner's AI is in now ("" = it has none): the summonerInState condition.
     public string SummonerState;
     // The unit was summoned and its summoner is dead or gone (HasSummoner is false for that too, and for a unit nobody summoned):
@@ -245,8 +254,9 @@ public sealed partial class AiRuntime
         }
     }
     private double shieldUntil;
-    // True while a state with DespawnSummons starts: its lines do not count the units that are about to go.
-    private bool cleanSlate;
+    // While a state with DespawnSummons starts, that state: its lines do not count the units that are about to go (with
+    // DespawnSummonsUnit, only the lines of that unit). Null otherwise.
+    private AiCompiledState? cleanSlate;
     // When the state's short effect (Warning) plays next.
     private double warnAt;
     // When the AI's repeated effect (LoopEffect) plays next. No state starts it over.
@@ -282,11 +292,21 @@ public sealed partial class AiRuntime
     // orbit lock: the radius and the time when that slot was taken (Revolve, CloseSeconds count from them).
     private float lockRadius;
     private double lockedAt;
+    // orbit lock with arc: how far the slot moves from where the unit was when the state started to its place on the arc, in
+    // closeSeconds (at once without them).
+    private float lockArcShift;
+    // orbit lock: where the center was last tick, to follow a center that moves (NaN = not seen yet in this state).
+    private float lockCenterX = float.NaN, lockCenterY;
+    // orbit lock with no revolve: the summoner's heading last tick, to follow a body that turns (lockBaseRot).
+    private float lockBaseRot = float.NaN;
     private float lastSummonerRot = float.NaN;
     // The states that have started at least once in the unit's life (the visited condition).
     private readonly HashSet<string> statesStarted = new(AiCatalog.StateIdComparer);
     // path with frame "entry": where the unit was and the way it pointed when the state started.
     private float pathFromX, pathFromY, pathFromRot;
+    // orbit lock with absolute: where the center was when the first such state in a row started (NaN = not taken yet), and around what.
+    private float fixedCenterX = float.NaN, fixedCenterY;
+    private string fixedAround = "";
     private float summonerTurn = 1f;
     // arc: the heading the unit is flying on, and the side it turns to. hold: the heading it turns to (NaN = none yet).
     private float arcHeading = float.NaN;
@@ -455,6 +475,8 @@ public sealed partial class AiRuntime
         stepPhase = 0;
         cornerDropped = false;
         lockAngle = float.NaN;
+        lockCenterX = float.NaN;
+        lockBaseRot = float.NaN;
         lastSummonerRot = float.NaN;
         summonerTurn = 1f;
         arcHeading = float.NaN;
@@ -467,6 +489,9 @@ public sealed partial class AiRuntime
         pathFromX = s.X;
         pathFromY = s.Y;
         pathFromRot = s.Rot;
+        string fixedNow = state.Move.Mode == "orbit" && state.Move.Lock && state.Move.Absolute ? (state.Move.Around ?? "").Trim().ToLowerInvariant() : "";
+        if (fixedNow.Length == 0 || fixedNow != fixedAround) fixedCenterX = float.NaN;
+        fixedAround = fixedNow;
         // A state that locks keeps the player of the state before it, when that one locked too (they are this tick's target).
         LockedPlayer = state.LockTarget && s.HasTarget ? s.TargetKey : null;
         Out.EnteredStates.Add(state);
@@ -510,10 +535,10 @@ public sealed partial class AiRuntime
         // A line with KeepTimer remembers that clock: leaving and coming back does not summon at once and does not start it over.
         // DespawnSummons: what it summoned so far goes away first (the caller does it, Out.EnteredStates), so none of it counts for a cap here,
         // and what a state passed through this very tick asked for never comes.
-        cleanSlate = state.DespawnSummons;
-        if (cleanSlate) Out.Summons.Clear();
+        cleanSlate = state.DespawnSummons ? state : null;
+        if (cleanSlate != null) Out.Summons.RemoveAll(order => state.DespawnsSummon(order.Type));
         ArmSummons(state, now, s);
-        cleanSlate = false;
+        cleanSlate = null;
 
         Roll(state);
         EnterCombat(state, s);

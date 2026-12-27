@@ -9,11 +9,11 @@ public sealed partial class AiCondition
     public float Value { get; set; }
     // timeInState: the time is random between value and max.
     public float? Max { get; set; }
-    // summonsAtMost: count only the summons of this unit name. Empty = every summon.
+    // summonsAtMost and summonInState: only the summons of this unit name. Empty = every summon.
     public string Unit { get; set; } = "";
     // summonsAtMost: count only the summons with this role (a formation piece or a summon line). Empty = every role.
     public string Role { get; set; } = "";
-    // summonerInState: the id of the state the summoner has to be in. visited: the state of this AI that must have started before.
+    // summonerInState: the id of the state the summoner has to be in. summonInState: the one a summon has to be in. visited: the state of this AI that must have started before.
     // Empty never matches.
     public string State { get; set; } = "";
     // signaled: the word the unit's formation has to be telling it (a signal link). Empty never matches.
@@ -90,6 +90,9 @@ public sealed partial class AiStateFile
     // before it runs away, Kai when its Hydrosphere breaks).
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool DespawnSummons { get; set; }
+    // With DespawnSummons: only the summons of this unit go (the summon line's "unit", case ignored); the others stay, the shots a boss
+    // summons as units among them (Jinn's minions go at each change of phase, his Infernos fly on). Empty = every summon goes.
+    public string? DespawnSummonsUnit { get; set; }
     // Health the unit gets back when the state starts, as a fraction of its maximum (1 = all of it). 0 = none.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public float Heal { get; set; }

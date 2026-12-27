@@ -114,7 +114,9 @@ public static partial class Enemies
                     {
                         PositionNearPlayer(inst, angle + i * (360f / count), 20f, out float x, out float y);
                         Enemy? enemy = CreateEnemy(inst, key, type, x, y, false, now, log);
-                        if (enemy != null) added2.Add(enemy);
+                        if (enemy == null) continue;
+                        enemy.FreeRoam |= InOpenWorld(inst);
+                        added2.Add(enemy);
                     }
                     SendSpawns(inst, added2, now);
                     Reply(inst, added2.Count > 0

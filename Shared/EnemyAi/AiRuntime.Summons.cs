@@ -8,7 +8,7 @@ public sealed partial class AiRuntime
     {
         if ((line.Unit.Length == 0 && !AiSummonEntry.IsMemberPlace(line.Place)) || line.Count <= 0) return true;
         if (line.NeedsPlayer && !PlayerFits(line, s)) return false;
-        if (line.Max > 0 && !cleanSlate)
+        if (line.Max > 0 && cleanSlate?.DespawnsSummon(line.Unit) != true)
         {
             int alive = s.CountMatching != null ? s.CountMatching(line.Unit, line.Role) : s.SummonsAlive;
             if (alive >= line.Max) return true;

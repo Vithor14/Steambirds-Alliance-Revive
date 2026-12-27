@@ -115,6 +115,13 @@ internal static partial class AiFields
 
     private static bool OrbitLocked(JsonObject data) => ModeOf(data) == "orbit" && Json.Bool(Json.ObjOrNull(data, "move"), "lock");
 
+    private static bool OrbitCloses(JsonObject data)
+    {
+        if (!OrbitLocked(data)) return false;
+        JsonObject? move = Json.ObjOrNull(data, "move");
+        return Json.Num(move, "revolve") > 0 && (Json.Num(move, "closeSeconds") > 0 || Json.Num(move, "closeRate") > 0);
+    }
+
     // Spin is the orbit direction, and the way a shape turns. Grid picks the side itself.
     private static bool StepsOrOrbitSpin(JsonObject data)
     {
@@ -138,7 +145,7 @@ internal static partial class AiFields
     private static bool ConditionReadsValue(JsonObject data)
     {
         string type = Json.Str(data, "type");
-        return type is not ("always" or "hasTarget" or "summonerInState" or "summonerDead" or "hitInState" or "signaled" or "visited" or "routeDone" or "receive");
+        return type is not ("always" or "hasTarget" or "summonerInState" or "summonInState" or "summonerDead" or "hitInState" or "signaled" or "visited" or "routeDone" or "receive");
     }
 
     // The weapon fields are read only while the unit shoots ("enabled" is on when it is missing, as in the file reader).

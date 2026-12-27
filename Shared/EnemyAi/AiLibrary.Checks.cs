@@ -195,12 +195,24 @@ public sealed partial class AiLibrary
             if (shape.Length > 0 && !AiCatalog.IsStepShape(shape))
                 problems.Add(AiProblem.Of(true, where, "unknown step shape \"{0}\"", shape));
         }
-        if ((move.Revolve != 0f || move.CloseSeconds != 0f) && (!move.Lock || move.Mode != "orbit" || (move.Around ?? "").Trim() is "" or "player"))
-            problems.Add(AiProblem.Of(false, where, "revolve and closeSeconds are only read by an orbit with lock around the summoner, the leader or home"));
+        bool locked = move.Lock && move.Mode == "orbit" && (move.Around ?? "").Trim() is not ("" or "player");
+        if ((move.Revolve != 0f || move.CloseSeconds != 0f || move.CloseRate != 0f || move.RevolveTo != 0f) && !locked)
+            problems.Add(AiProblem.Of(false, where, "revolve, revolveTo, closeSeconds and closeRate are only read by an orbit with lock around the summoner, the leader or home"));
+        if (move.CloseRate < 0f || move.RevolveTo < 0f) problems.Add(AiProblem.Of(false, where, "negative closeRate or revolveTo: 0 is used"));
+        if (move.CloseRate > 0f && move.CloseSeconds > 0f) problems.Add(AiProblem.Of(false, where, "closeRate and closeSeconds together: closeRate is used"));
+        if (move.RevolveTo > 0f && (move.Revolve <= 0f || (move.CloseRate <= 0f && move.CloseSeconds <= 0f)))
+            problems.Add(AiProblem.Of(false, where, "revolveTo needs revolve, and closeRate or closeSeconds, above 0"));
         if (move.Revolve < 0f) problems.Add(AiProblem.Of(false, where, "negative revolve: 0 is used, spin gives the side"));
         if (move.CloseSeconds < 0f) problems.Add(AiProblem.Of(false, where, "negative closeSeconds: 0 is used"));
-        if (move.Steady && (!move.Lock || move.Mode != "orbit" || move.CloseSeconds <= 0f))
-            problems.Add(AiProblem.Of(false, where, "steady is only read by an orbit with lock and closeSeconds above 0"));
+        if (move.Steady && (!move.Lock || move.Mode != "orbit" || (move.CloseSeconds <= 0f && move.CloseRate <= 0f)))
+            problems.Add(AiProblem.Of(false, where, "steady is only read by an orbit with lock and closeSeconds or closeRate above 0"));
+        if (move.Arc != 0f && (!move.Lock || move.Mode != "orbit" || (move.Around ?? "").Trim() is "" or "player"))
+            problems.Add(AiProblem.Of(false, where, "arc is only read by an orbit with lock around the summoner, the leader or home"));
+        if (move.Arc < 0f || move.Arc >= 360f) problems.Add(AiProblem.Of(false, where, "arc below 0 or of 360 and more: the whole circle is used"));
+        if (move.ArriveSeconds < 0f) problems.Add(AiProblem.Of(false, where, "negative arriveSeconds: 0 is used"));
+        if (move.ArriveSeconds > 0f && move.Mode != "path") problems.Add(AiProblem.Of(false, where, "arriveSeconds is only read by a path"));
+        if (move.Absolute && move.Mode == "orbit" && !locked)
+            problems.Add(AiProblem.Of(false, where, "absolute on an orbit is only read with lock around the summoner, its summoner, the leader or home"));
         if (move.Accel < 0f) problems.Add(AiProblem.Of(false, where, "negative accel: the usual rule is used"));
         if (!string.IsNullOrWhiteSpace(move.Frame))
         {

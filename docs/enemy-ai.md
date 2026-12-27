@@ -41,6 +41,8 @@ The screens of the two editor tabs and their decisions are in `docs/enemy-ai-ux-
   `EnteredStates`, `UseBuiltin`, `ShieldOn`, `Summons`...). One runtime per unit; transitions that chain in one tick (a hit that
   crosses two health limits) put every state entered in `EnteredStates` and every summon in `Summons`. Anything a condition or a move
   needs to know comes in through `AiSense`, which the server (`Enemies.Brains.cs`) and the simulator (`AiSim.cs`, `AiSimUnit.cs`) both fill. *(reviewed 21/12/2026)*
+- **A new unit sleeps before its first AI step** (`AiBirth`, shared by both): 0.3 s, or until its launch pod lands; 0.55 s after a `becomes`.
+  Meanwhile it shows the look and the shield of its first state and does nothing else. *(reviewed 26/12/2026)*
 - `AiMath.cs`: `AiMotion` (turn limit, acceleration, slides, `Thrown`, `BirthSpeed`: the server's flight code, shared) and `AiGunAim`
   (aim, range, firing arcs). `AiGunConfig.cs` / `AiGunPattern.cs`, `AiGunTurns.cs`, `AiDeathGuns.cs`, `AiTracers.cs`: gun patterns, turns, death guns and tracer dots.
 - `AiSim.cs` (with `AiSim.Types.cs`: the gun, bullet and effect records; `AiSim.Summons.cs`; `AiSim.Step.cs`: the tick; `AiSim.Formation.cs`) and `AiSimUnit.cs` (with `AiSimUnit.Life.cs`, `.Step.cs` and `.Guns.cs`, and the `Combat`, `Look`, `UnitData` and `World` parts): the headless arena (enemies + a scripted player + bullets). Guns repeat `Enemies.Fire`. *(reviewed 21/12/2026)*
@@ -59,7 +61,7 @@ The screens of the two editor tabs and their decisions are in `docs/enemy-ai-ux-
   unknown id is logged once and the built-in `behavior` runs. `TypeFlight(type)` is the flight the first state names (it tells idle,
   fixed, mine, kamikaze and route units apart).
 - `Think` with a brain: `BrainStep` runs the state machine and does what the states ask; `mode = "brain"` takes its destination and
-  speed, and the common code (separation between enemies, room limits, `AiMotion.Steer`) still runs after it. `Hold` makes it a
+  speed, and the common code (separation between enemies, which skips what the unit itself summoned, room limits, `AiMotion.Steer`) still runs after it. `Hold` makes it a
   turret. A state with the `builtin` move hands the flight to the old switch of `Think` (`FlightMode`), with `speedMult` on the
   unit's speed and the type's `aggroRadius` deciding the wake-up, exactly as without an AI.
 - Fire: the state's `fire` overrides enabled, guns (`GunAllowed`), rate, range and aim lead. `aggroRadius` is ignored: `Aggro` = a live
@@ -103,6 +105,10 @@ code paths, the server's and the simulator's, both are given: they must stay the
   summons as the state starts, so the caps and `summonsAtMost` count from zero. `despawn` removes the unit itself the same way
   (`Enemies.Despawn`; `TakeDespawned` keeps a dungeon from counting a kill). Many explosions at once cost frame rate, so prefer these.
   `Enemies.RemoveStrandedSummons` takes away a summon whose summoner is gone once no player is within `despawnRadius`.
+- `despawnSummonsUnit` limits `despawnSummons` to the summons of one unit (`AiCompiledState.DespawnsSummon`, the one rule for
+  `Enemies.DoomSummons`, `AiSim.DespawnSummons` and the runtime's caps: only the lines of that unit skip their `max`, and only the queued
+  orders of that unit are dropped), so a boss sends its minions away at a change of phase while the shots it summoned as units fly on
+  (Jinn, `raijin_ai`). `AiLibrary` warns when no line of the AI summons that unit.
 - `comesAlone`: `WorldServer.SpawnSite` places the leader without its group (not when the host set `counts`). `heal` is applied for
   every state entered, before that tick's summons.
 
@@ -264,17 +270,41 @@ without them runs as before). What each field does in the **stock client** (buil
   within 0.3 units) is given up after twice its leg time plus 0.75 s (`pathLegDeadline`), so a path never sticks.
 - `orbit` with `lock`: `revolve`, `closeSeconds` and `steady` (`AiMath.SpiralAt`: the share of the spiral's length gone is the share
   of `closeSeconds` gone, so the speed is one; the place is aimed one tick ahead, `AiRuntime.SteadyLead`, so the unit does not brake
-  before the end and goes into the next move without a stop). `move.accel` and `topSpeed` set how fast it gains and loses speed;
+  before the end and goes into the next move without a stop). `arc` (0.20.1): when the slot is taken, `AiRuntime.ArcSlot` ranks the unit
+  among the other live units of the same summon unit and summoner (`AiSense.SiblingPlaces`, filled by `Enemies.Brains.cs` and `AiSim`)
+  by their angle round the center counted from the gap, and gives it its share of the arc, end to end, with the gap centered behind the
+  center (on a circle that revolves the order is counted from the sibling first in `Order`, the `ShortId` on the server, and the arc is
+  centered on the group, because units that start the state a tick apart see the group turned by a tick and a fixed heading could split
+  them two ways); the slot moves there in `closeSeconds` (`lockArcShift`). A locked orbit also aims at where its center will be after the lead
+  (the center's speed from its last two ticks, `lockCenterX`), so units on a center that flies no longer trail it by its speed x 0.25 s
+  (the Ambassador's cats, Jinn's small Flame Discs); a jump of more than 60 units a second counts as none. A place on the summoner's body (no `revolve`) is also aimed where the body will
+  have turned after the lead (the summoner's turn rate from its last two ticks, `lockBaseRot`; above 720 degrees a second counts as none),
+  so it does not trail a boss that turns (Jinn's Flame Disc, the Ambassador's cats, Meowza's health nodes). `move.accel` and `topSpeed` set how fast it gains and loses speed;
   `AiMotion.BirthSpeed` gives a unit the speed of its first state at birth. `spinBelow` turns `spinRate` off while the health fraction is above it.
   `faceOffset` (degrees clockwise from the line that goes out of the center through the unit; 0 means the default 90, across the line;
   180 faces the center, 360 straight out) turns where a locked orbit points; `faceForward` wins over it. The AI editor has it as
   *Facing offset (degrees)* next to *Face the way it circles*. *(reviewed 22/12/2026)*
+- `orbit` with `lock`, `closeRate` and `revolveTo` (0.20.1): `closeRate` is turned into a time when the slot is taken (the gap from where the
+  unit is to `distance`, over the rate), and everything that reads `closeSeconds` reads that time. The slot is taken again at each state's
+  start from where the unit is, so a run of states with the same numbers flies as one (Jinn's Flame Disc blinks its weak spot over four
+  such states). `revolveTo` is `AiMath.Turned`: the degrees gone after a time, for a turn that goes evenly from `revolve` to it over that
+  time. *(reviewed 23/12/2026)*
+- `orbit` with `lock` and `absolute` (0.20.1): `AiRuntime.FixedCenter` takes the center once and `Enter` keeps it while the states that follow are
+  the same kind around the same place, so a launch and a hold share it. With `arc` and no `revolve`, `ArcSlot` hands the places out by summon
+  order, not by heading: units that circle something beside the center pass each other as seen from it, and two that count a moment apart
+  could take one place. `around` `summonerSummoner` reads `AiSense.SummonerSummonerX` / `Y`. *(reviewed 24/12/2026)*
+- `path` with `arriveSeconds` (0.20.1): each tick `TimedPathPoint` says where the unit has to be at its end and the speed is set to get there,
+  aiming a little farther along so the client is sent the flight's real speed. The step that reaches the end stops the unit; a state that
+  follows and has to stand exactly there can be the same path with 0.1 s (Jinn's salvo). *(reviewed 24/12/2026)*
 - `toss`: `AiRuntime` flies once from where the unit is to a spot in `duration` seconds, easing out; the runtime gives the exact
   position (`AiOutput.Thrown`) and the caller applies it with `AiMotion.Thrown`: no steering, separation or walls, and the client gets the
   flight's own heading (`Enemy.Course`). The spot is the summon line's `to` (a formation point measured from the summoner at the moment
   of the summon: `AiSense.HasSpot`), else `distance` along `facing`. A unit whose AI starts with `toss` pushes nobody.
 - `becomes` / `becomesAi` / `becomesState`: `Server\Enemies.Become.cs` (same short id, a vanished kill, the unit hidden 0.25 s, then
   spawned again as the new unit) and `AiSim.ApplyBecome` (through `AiSim.BrainResolver`). As the first state it is a swap at birth.
+- `homeLimit` (whole AI) holds the unit inside a square of half side `homeLimit` around where it was born (`AiMath.HoldNearHome`):
+  `Enemies.Ai.cs` clamps the destination after the arena and room limits and the position after the step, before the free-roam return,
+  so it holds in the open world too (the 48-unit ground painted under an event boss); the simulator does the same in `AiSimUnit`.
 - `leavePlace`: a formation piece flies the state's move by itself; the server moves it in `Enemies.Think` like a unit of its own
   (`LeftFormationPlace`), the simulator in `AiSimUnit.LeftPlace`. A `hold` state is not pushed off its heading by the units around it.
 - `lockTarget`: `AiRuntime` tests the transition for every live player (`AiSense.Players`, filled only for an AI that locks) and keeps
@@ -282,7 +312,7 @@ without them runs as before). What each field does in the **stock client** (buil
   ends when the state is left or the player falls or leaves; going to another locking state keeps the player. The simulator has one player.
 - Conditions that read the world: `outsideRoom` reads `AiSense.RoomOutside` (the server: the unit's room rectangle; the simulator: a
   30 by 30 square around its birth point), `outsideArena` the arena square of `enemies.json` (`arena`, 40 around the world's middle;
-  in the simulator, 40 around where the unit was born), `summonerBeyond` measures from the summoner wherever it stands (use it in the
+  in the simulator, 40 around where the unit was born), `summonerBeyond` (and `summonerWithin`, its other side) measures from the summoner wherever it stands (use it in the
   open world, where `outsideArena` is fixed around the middle, not around the boss), `routeDone` is `Enemy.RouteDone` in `AiSense.RouteDone`
   (the simulator leaves it false), `keepPace` reads the drill's speed (`AiSense.PaceSpeed`), `visited` is a lookup of
   `AiRuntime.statesStarted`, which holds every state that ever started.

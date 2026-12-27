@@ -169,6 +169,7 @@ internal static class AiSimOverlay
             "siblingWithin" => L.F("another summon closer than {0}", v) + AiFields.SummonFilter(c.Type, c.Unit, c.Role),
             "legsDone" => L.F("dashes done at least {0}", v),
             "outsideArena" => L.F("at least {0} past the arena edge", v),
+            "summonerWithin" => L.F("within {0} of its summoner", v),
             "summonerBeyond" => L.F("farther than {0} from its summoner", v),
             "chance" => L.F("chance {0} per second", v),
             _ => EditorWords(c)

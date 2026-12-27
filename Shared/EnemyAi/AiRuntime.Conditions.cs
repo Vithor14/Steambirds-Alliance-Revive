@@ -119,6 +119,9 @@ public sealed partial class AiRuntime
             case "outsideArena":
                 result = s.ArenaOutside >= value;
                 break;
+            case "summonerWithin":
+                result = s.HasSummoner && AiMath.Distance(s.X, s.Y, s.SummonerX, s.SummonerY) <= value;
+                break;
             case "summonerBeyond":
                 result = s.HasSummoner && AiMath.Distance(s.X, s.Y, s.SummonerX, s.SummonerY) > value;
                 break;
@@ -166,6 +169,9 @@ public sealed partial class AiRuntime
                 break;
             case "summonerInState":
                 result = s.HasSummoner && c.State.Length > 0 && string.Equals(s.SummonerState ?? "", c.State, StringComparison.Ordinal);
+                break;
+            case "summonInState":
+                result = c.State.Length > 0 && s.SummonInState != null && s.SummonInState(c.Unit, c.State);
                 break;
             case "summonerDead":
                 result = s.SummonerDied;

@@ -126,8 +126,10 @@ public static partial class Enemies
                 if (vanished) (leaving ??= new List<Enemy>()).Add(enemy);
                 continue;
             }
-            if (!enemy.Arriving) Fire(inst, enemy, now, log);
-            if (enemy.Type.DrawsHarmlessGuns) DrawHarmlessGuns(inst, enemy, now);
+            // A unit that flees from a boss fight does not shoot or blow up.
+            bool peaceful = enemy.Fleeing || enemy.Resting;
+            if (!enemy.Arriving && !peaceful) Fire(inst, enemy, now, log);
+            if (enemy.Type.DrawsHarmlessGuns && !peaceful) DrawHarmlessGuns(inst, enemy, now);
 
             // Bombs ("kamikaze") and mines ("mine"): a player inside the contact radius blows them up (no XP, no loot: the
             // bomb used itself). A mine does nothing until it is armed: that happens once no player is inside its radius.
@@ -141,7 +143,7 @@ public static partial class Enemies
                 if (inside && (enemy.Behavior == "kamikaze" || enemy.Armed)) blows = true;
             }
             // The same, for an AI file: a state with "contact.explodeRadius" or "selfDestruct" asks for it.
-            else if (enemy.Ai != null && !enemy.Asleep && now >= enemy.ActiveAt && enemy.Ai.Out.Explode)
+            else if (enemy.Ai != null && !enemy.Asleep && !peaceful && now >= enemy.ActiveAt && enemy.Ai.Out.Explode)
                 blows = true;
 
             if (target != null)

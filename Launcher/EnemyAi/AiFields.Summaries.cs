@@ -32,7 +32,8 @@ internal static partial class AiFields
         if (Json.Bool(state, "selfDestruct") && Json.Bool(state, "noDeathGuns")) parts.Add(L.T("no death guns"));
         if (Json.Bool(state, "lockTarget")) parts.Add(L.T("locks on one player"));
         if (Json.Bool(state, "despawn")) parts.Add(L.T("leaves"));
-        if (Json.Bool(state, "despawnSummons")) parts.Add(L.T("summons vanish"));
+        if (Json.Bool(state, "despawnSummons"))
+            parts.Add(Json.Str(state, "despawnSummonsUnit").Length > 0 ? L.F("{0} summons vanish", Json.Str(state, "despawnSummonsUnit")) : L.T("summons vanish"));
         if (Json.Num(state, "heal") > 0) parts.Add(L.F("heals {0}", Json.Num(state, "heal").ToString("0.##", CultureInfo.InvariantCulture)));
         parts.AddRange(CombatSummary(state));
         if (Json.Str(state, "becomes").Length > 0) parts.Add(L.F("becomes {0}", Json.Str(state, "becomes")));
@@ -167,7 +168,7 @@ internal static partial class AiFields
         string label = option == null ? type : L.T(option.Label);
         string text = label;
         if (DescribeWorldCondition(condition, label) is { } worldText) text = worldText;
-        else if (type is "summonerInState" or "visited")
+        else if (type is "summonerInState" or "summonInState" or "visited")
         {
             string wanted = Json.Str(condition, "state").Trim();
             text += " " + (wanted.Length == 0 ? "?" : "\"" + wanted + "\"");

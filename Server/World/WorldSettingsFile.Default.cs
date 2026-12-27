@@ -98,6 +98,9 @@ public static partial class WorldSettingsFile
   ""eventBossCheckSeconds"": 300,
   ""eventBossMaxAlive"": 1,
   ""eventBossLifetimeSeconds"": 1800,
+  // eventBossQuietSeconds: after an event boss is killed its ground stays clear this long: no enemy or boss spawns within
+  // bossArenaSafeZone of it and ordinary enemies still keep out (0 to 3600; 0 = they come back at once).
+  ""eventBossQuietSeconds"": 300,
   // eventBossAlwaysVisible: every player knows an event boss at any distance (its arrow on the radar), past enemies.viewRadius.
   ""eventBossAlwaysVisible"": true,
   // eventBossGuidance: while an event boss is alive, the quest pointer (edge of the screen, with its picture and distance) shows

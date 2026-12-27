@@ -4,6 +4,20 @@ using SteambirdsAi;
 // Enemy AI files: finding the unit types and brains that other files refer to.
 public static partial class Enemies
 {
+    // orbit arc: where the other live units of the same summon unit as this one, made by its summoner, are (not the ones gone down).
+    private static List<(float X, float Y, int Order)> SiblingPlaces(Instance inst, Enemy enemy)
+    {
+        var places = new List<(float X, float Y, int Order)>();
+        if (enemy.Summoner == null) return places;
+        foreach (Enemy other in inst.Enemies.Values)
+        {
+            if (ReferenceEquals(other, enemy) || !ReferenceEquals(other.Summoner, enemy.Summoner) || other.Downed || other.DiesAt >= 0) continue;
+            if (!other.SummonUnit.Equals(enemy.SummonUnit, StringComparison.OrdinalIgnoreCase)) continue;
+            places.Add((other.X, other.Y, other.ShortId - enemy.ShortId));
+        }
+        return places;
+    }
+
     // The one AI in ai\brains\world whose units list names this template (the Ambassador for ufo, the Inquisitor for
     // highmountainhunter). Null when none do, or when more than one does: the host picks among those in the launcher.
     // finishedOnly: AIs that are not finished are passed over (world.json enemies.readyOnly).

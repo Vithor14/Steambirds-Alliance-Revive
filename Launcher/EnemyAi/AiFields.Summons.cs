@@ -277,6 +277,8 @@ internal static partial class AiFields
         yield return Number("loopEffectY", "Repeated effect in front", 0, -30, 30, 0.05,
             "Where on the unit the repeated effect plays: units in front of the center (negative = behind). Kai's spear missile has its engine at -1.55. It turns with the unit. Gray while Repeated effect is empty.",
             data => Json.Str(data, "loopEffect").Length > 0);
+        yield return Number("homeLimit", "Stays near home (units)", 0, 0, 500, 1,
+            "The unit never goes farther than this from where it was born, along the map's x or y: a square twice this wide around that point, in every state, whatever it chases and whatever pushes it. For an event boss on the arena painted under it (Jinn: 20 keeps him on his 48-unit arena). The open world's limits and a dungeon room still hold it too. 0 = no limit of its own.");
         yield return new FieldSpec("excludeFromRoomClear", "Does not count to clear the room", FieldKind.Bool)
         {
             Help = "On = a dungeon room never waits for this unit: the room is cleared, and its next wave comes, while it is still alive. For the shooter that a bomb leaves where it died, or a decoy. Map scripts still count it in its group."

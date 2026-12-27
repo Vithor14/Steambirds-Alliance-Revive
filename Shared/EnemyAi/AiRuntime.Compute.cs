@@ -85,50 +85,81 @@ public sealed partial class AiRuntime
         switch (m.Mode)
         {
             case "orbit":
-                if (OrbitCenter(m.Around, s, out float ox, out float oy))
+                bool lockedOrbit = m.Lock && m.Around.Length > 0 && !m.Around.Equals("player", StringComparison.OrdinalIgnoreCase);
+                bool fixedCenter = lockedOrbit && m.Absolute;
+                if (fixedCenter ? FixedCenter(m, s, out float ox, out float oy) : OrbitCenter(m.Around, s, out ox, out oy))
                 {
-                    if (m.Lock && m.Around.Length > 0 && !m.Around.Equals("player", StringComparison.OrdinalIgnoreCase))
+                    if (lockedOrbit)
                     {
                         // A fixed place on the circle, turning with the summoner's body.
                         bool revolves = m.Revolve > 0f;
                         float side = m.Spin < 0 ? -1f : 1f;
-                        float baseRot = !revolves && m.Around.Equals("summoner", StringComparison.OrdinalIgnoreCase) && s.HasSummoner ? s.SummonerRot : 0f;
+                        bool onBody = !revolves && !fixedCenter && m.Around.Equals("summoner", StringComparison.OrdinalIgnoreCase) && s.HasSummoner;
+                        float baseRot = onBody ? s.SummonerRot : 0f;
                         float radius = Math.Max(1f, m.Distance);
                         if (float.IsNaN(lockAngle))
                         {
                             lockAngle = AiMath.NormalizeAngle(AiMath.Heading(ox, oy, s.X, s.Y) - baseRot);
                             lockRadius = AiMath.Distance(s.X, s.Y, ox, oy);
                             lockedAt = s.Now;
+                            lockArcShift = m.Arc > 0f && m.Arc < 360f ? AiMath.AngleDifference(lockAngle, ArcSlot(m.Arc, lockAngle, s, ox, oy, baseRot, revolves, fixedCenter)) : 0f;
                         }
                         // The speed below is four times the gap, so a moving place is aimed at a quarter of a second ahead of itself: the
                         // unit then flies right on it. An even pace (steady) aims one tick ahead instead, so the unit does not slow down
                         // before the end of the spiral and goes on into the next move without a stop.
-                        bool steady = m.Steady && m.CloseSeconds > 0f;
+                        // Seconds the circle takes to reach Distance: closeRate gives the pace, closeSeconds the time.
+                        float closeOver = m.CloseRate > 0f ? Math.Abs(radius - lockRadius) / m.CloseRate : Math.Max(0f, m.CloseSeconds);
+                        float revolveTo = m.RevolveTo > 0f ? m.RevolveTo : m.Revolve;
+                        float RevolvedBy(float time) => revolves ? side * AiMath.Turned(closeOver > 0f ? m.Revolve : revolveTo, revolveTo, closeOver, time) : 0f;
+                        bool steady = m.Steady && closeOver > 0f;
                         float lead = steady ? SteadyLead : 0.25f;
-                        float elapsed = (float)(s.Now - lockedAt) + (revolves || m.CloseSeconds > 0f ? lead : 0f);
+                        float elapsed = (float)(s.Now - lockedAt) + (revolves || closeOver > 0f ? lead : 0f);
                         float slot;
                         if (steady)
                         {
-                            // One speed all along the spiral: the share of its length gone is the share of CloseSeconds gone.
-                            float sweep = revolves ? side * m.Revolve * m.CloseSeconds : 0f;
-                            float along = AiMath.SpiralAt(lockRadius, radius, sweep, Math.Min(1f, elapsed / m.CloseSeconds));
+                            // One speed all along the spiral: the share of its length gone is the share of its time gone.
+                            float sweep = RevolvedBy(closeOver);
+                            float along = AiMath.SpiralAt(lockRadius, radius, sweep, Math.Min(1f, elapsed / closeOver));
                             radius = lockRadius + (radius - lockRadius) * along;
-                            slot = baseRot + lockAngle + sweep * along;
+                            slot = baseRot + lockAngle + lockArcShift * along + sweep * along;
                         }
                         else
                         {
-                            if (m.CloseSeconds > 0f) radius = lockRadius + (radius - lockRadius) * Math.Min(1f, elapsed / m.CloseSeconds);
-                            slot = baseRot + lockAngle + (revolves ? side * m.Revolve * elapsed : 0f);
+                            float closed = closeOver > 0f ? Math.Min(1f, elapsed / closeOver) : 1f;
+                            if (closeOver > 0f) radius = lockRadius + (radius - lockRadius) * closed;
+                            slot = baseRot + lockAngle + lockArcShift * closed + RevolvedBy(elapsed);
                         }
-                        o.TargetX = ox + MathF.Sin(slot * AiMath.Rad) * radius;
-                        o.TargetY = oy + MathF.Cos(slot * AiMath.Rad) * radius;
+                        // A center that moves (a summoner that flies) is followed where it will be when the unit gets there, so the
+                        // unit does not trail it by its speed x the lead. A jump (a teleport, a new center) is not a speed.
+                        float centerVX = 0f, centerVY = 0f;
+                        if (!float.IsNaN(lockCenterX) && s.Dt > 0f)
+                        {
+                            centerVX = (ox - lockCenterX) / s.Dt;
+                            centerVY = (oy - lockCenterY) / s.Dt;
+                            if (centerVX * centerVX + centerVY * centerVY > 60f * 60f) centerVX = centerVY = 0f;
+                        }
+                        lockCenterX = ox;
+                        lockCenterY = oy;
+                        // A place on the body of a summoner that turns is aimed where the body will be when the unit gets there too,
+                        // so the unit does not trail it by the turn x the lead (a disc held behind a boss that turns to the pilot).
+                        if (onBody)
+                        {
+                            if (!float.IsNaN(lockBaseRot) && s.Dt > 0f)
+                            {
+                                float turnRate = AiMath.AngleDifference(lockBaseRot, baseRot) / s.Dt;
+                                if (Math.Abs(turnRate) <= 720f) slot += turnRate * lead;
+                            }
+                            lockBaseRot = baseRot;
+                        }
+                        o.TargetX = ox + centerVX * lead + MathF.Sin(slot * AiMath.Rad) * radius;
+                        o.TargetY = oy + centerVY * lead + MathF.Cos(slot * AiMath.Rad) * radius;
                         float gap = AiMath.Distance(s.X, s.Y, o.TargetX, o.TargetY);
                         o.TargetVel = Math.Min(top * Math.Max(0.1f, m.FarSpeed ?? Math.Max(speed, 0.6f)), gap / lead);
                         o.Slide = true;
                         if (revolves)
                         {
                             // Along the circle, the way it goes (faceForward), or with faceOffset from the line out of the center.
-                            float at = slot - side * m.Revolve * 0.25f;
+                            float at = m.RevolveTo > 0f && !steady ? slot - RevolvedBy(elapsed) + RevolvedBy(Math.Max(0f, elapsed - lead)) : slot - side * m.Revolve * 0.25f;
                             o.FaceRot = AiMath.NormalizeAngle(at + (m.FaceForward || m.FaceOffset == 0f ? 90f * side : m.FaceOffset));
                         }
                         else if (m.FaceForward)
@@ -170,6 +201,22 @@ public sealed partial class AiRuntime
                     o.TargetX = forwardX;
                     o.TargetY = forwardY;
                     o.TargetVel = 0f;
+                    break;
+                }
+                if (m.ArriveSeconds > 0f && s.Dt > 0f)
+                {
+                    // On time: this tick's step ends where the unit has to be by then. It aims a little farther along, so it keeps its speed
+                    // (the client draws the flight from it) until the step that reaches the end, which stops it there.
+                    float due = (float)(s.Now - enteredAt) + s.Dt;
+                    if (due >= m.ArriveSeconds - 0.001f) due = m.ArriveSeconds;
+                    TimedPathPoint(m, points!, s, due, out float dueX, out float dueY);
+                    TimedPathPoint(m, points!, s, due + 0.25f, out o.TargetX, out o.TargetY);
+                    o.TargetVel = AiMath.Distance(s.X, s.Y, dueX, dueY) / s.Dt * (due >= m.ArriveSeconds ? 1.01f : 1f);
+                    o.TopSpeed = Math.Max(0.1f, o.TargetVel);
+                    o.Accel = 100000f;
+                    o.Slide = true;
+                    if (pathFacing.Length == 0 && o.SpinRate == 0f)
+                        o.FaceRot = o.TargetVel > 0.01f ? AiMath.Heading(s.X, s.Y, o.TargetX, o.TargetY) : s.Rot;
                     break;
                 }
                 if (pathIndex >= count) pathIndex = m.Loop ? 0 : count - 1;

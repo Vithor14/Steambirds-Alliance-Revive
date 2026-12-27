@@ -149,6 +149,19 @@ public sealed partial class AiSim
         return count;
     }
 
+    // summonInState: a live summon of "by" (of that unit) has its AI in that state. Same as the server.
+    internal bool SummonInState(AiSimUnit by, string unit, string state)
+    {
+        foreach (AiSimUnit u in units)
+        {
+            if (u.Dead || !ReferenceEquals(u.Summoner, by)) continue;
+            if (u.Role != AiSimUnit.RoleSummon && u.Role != AiSimUnit.RolePart) continue;
+            if (unit.Length > 0 && !u.SummonUnit.Equals(unit, StringComparison.OrdinalIgnoreCase)) continue;
+            if (string.Equals(u.StateId, state, StringComparison.Ordinal)) return true;
+        }
+        return false;
+    }
+
     // siblingWithin: the nearest other live summon of the same summoner (of that type), not one gone down. Same as the server.
     internal float SiblingDistance(AiSimUnit who, string unit)
     {
@@ -161,6 +174,21 @@ public sealed partial class AiSim
             best = Math.Min(best, AiMath.Distance(who.X, who.Y, u.X, u.Y));
         }
         return best;
+    }
+
+    // orbit arc: where the other live units of the same summon unit as this one, made by its summoner, are (not the ones gone down).
+    internal List<(float X, float Y, int Order)> SiblingPlaces(AiSimUnit who)
+    {
+        var places = new List<(float X, float Y, int Order)>();
+        int mine = units.IndexOf(who);
+        if (who.Summoner == null) return places;
+        foreach (AiSimUnit u in units)
+        {
+            if (u.Dead || u.Downed || ReferenceEquals(u, who) || !ReferenceEquals(u.Summoner, who.Summoner)) continue;
+            if (!u.SummonUnit.Equals(who.SummonUnit, StringComparison.OrdinalIgnoreCase)) continue;
+            places.Add((u.X, u.Y, units.IndexOf(u) - mine));
+        }
+        return places;
     }
 
     internal int CountSiblings(AiSimUnit who, string unit)

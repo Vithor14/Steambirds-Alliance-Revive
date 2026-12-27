@@ -39,6 +39,7 @@ internal static partial class AiHelp
             "- Delay of the first shot (s): seconds between waking up and the first shot. Empty means the unit type's own delay (1.5 s unless the map or enemies.json says otherwise). 0 shoots at once.",
             "- Lives only (s): the unit blows up by itself that many seconds after it wakes up, with no XP and no loot. 0 means it lives until it is shot down.",
             "- Repeated effect: a short effect played on the unit over and over in every state, every Repeated effect every seconds, at the point of the unit the two fields below it say. It does not use up the Warning effect of a state. Click the field to see a picture of each effect. Kai's spear missiles play small bursts of fire (explosionSmallMuted) at their tail this way. The simulator draws the picture on the unit.",
+            "- Stays near home (units): the unit never goes farther than this from where it was born, along x or y, in every state and whatever pushes it: a square twice this wide. For an event boss on its painted arena (Jinn). 0 means no limit of its own.",
             "- Does not count to clear the room: a dungeon room is cleared, and calls its next wave, without waiting for this unit. Map scripts still count it in its group.",
             "## When it dies: units left on the spot",
             "- Each line is a unit created where this one dies: shot down, blown up (Explodes within, Blows up when it starts), out of time (Lives only) or killed with its leader. Nothing is left when the unit only vanishes (a room reset or a restart).",

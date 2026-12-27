@@ -52,11 +52,15 @@ public sealed partial class AiSimUnit
             HasLeader = hasLeader, LeaderX = hasLeader ? Leader!.X : 0f, LeaderY = hasLeader ? Leader!.Y : 0f,
             Now = world.Time, Dt = dt, LastHitAt = lastHitAt, LastHealedAt = lastHealedAt, SummonsAlive = world.CountSummons(this),
             CountMatching = (unit, role) => world.CountMatching(this, unit, role),
+                SummonInState = (unit, state) => world.SummonInState(this, unit, state),
             HasSummoner = Summoner != null && !Summoner.Dead,
             SummonerX = Summoner != null ? Summoner.X : 0f, SummonerY = Summoner != null ? Summoner.Y : 0f,
             SummonerRot = Summoner != null ? Summoner.Rot : 0f,
+                HasSummonerSummoner = Summoner is { Dead: false, Summoner.Dead: false },
+                SummonerSummonerX = Summoner?.Summoner?.X ?? 0f, SummonerSummonerY = Summoner?.Summoner?.Y ?? 0f,
             CountSiblings = name => world.CountSiblings(this, name),
             SiblingDistance = name => world.SiblingDistance(this, name),
+                SiblingPlaces = () => world.SiblingPlaces(this),
             SummonerState = Summoner != null && !Summoner.Dead ? Summoner.StateId : "",
             SummonerDied = Summoner != null && Summoner.Dead,
             HasSpot = HasSpot, SpotX = SpotX, SpotY = SpotY, Signals = Signals,
@@ -70,6 +74,8 @@ public sealed partial class AiSimUnit
 
     private void StepBody(float dt)
     {
+        // A new unit sleeps for a moment, as on the server: no AI, flight or guns.
+        if (Sleeping) return;
         AiSense sense = Sense(dt);
         bool hasTarget = sense.HasTarget;
         float velMax = sense.VelMax;
@@ -128,7 +134,7 @@ public sealed partial class AiSimUnit
                     if (entered.Homing.HasValue) Homing = entered.Homing.Value;
                     if (entered.DespawnSummons)
                     {
-                        int gone = world.DespawnSummons(this);
+                        int gone = world.DespawnSummons(this, entered);
                         if (gone > 0) Log(Msg.F("{0} summon(s) vanish", gone));
                     }
                     if (entered.Heal > 0f)
@@ -169,8 +175,8 @@ public sealed partial class AiSimUnit
                 Die(true);
                 return;
             }
-            // The AI's durationSeconds, counted from the moment the unit wakes (0.3 s after it is born, as on the server).
-            if (Brain != null && Brain.DurationSeconds > 0f && !Downed && world.Time >= bornAt + 0.3 + Brain.DurationSeconds)
+            // The AI's durationSeconds, counted from the moment the unit wakes (AiBirth, as on the server).
+            if (Brain != null && Brain.DurationSeconds > 0f && !Downed && world.Time >= activeAt + Brain.DurationSeconds)
             {
                 Log(Msg.F("lived its {0} s", Brain.DurationSeconds.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)));
                 Die(true);
@@ -216,11 +222,14 @@ public sealed partial class AiSimUnit
             if (o.MinSpeed > 0f) velMin = Math.Min(o.MinSpeed, velMax);
             if (o.TurnRate > 0f) maxTurn = o.TurnRate;
             float turn = Math.Max(maxTurn * Math.Max(0.05f, o.TurnMult), o.MinTurn);
+            float homeLimit = Brain?.HomeLimit ?? 0f;
+            AiMath.HoldNearHome(ref o.TargetX, ref o.TargetY, HomeX, HomeY, homeLimit);
             if (o.Slide)
                 AiMotion.Slide(ref X, ref Y, ref Rot, ref Vel, out _, o.TargetX, o.TargetY, o.Hold ? 0f : o.TargetVel, velMax, turn,
                     AiMotion.ScaledSpin(o.SpinRate, o.TurnMult, Tuning.TurnMult), o.FaceRot, dt, o.Accel);
             else
                 AiMotion.Steer(ref X, ref Y, ref Rot, ref Vel, o.TargetX, o.TargetY, o.TargetVel, velMin, velMax, turn, o.Hold, dt, o.Accel);
+            AiMath.HoldNearHome(ref X, ref Y, HomeX, HomeY, homeLimit);
         }
 
         Fire(o, hasTarget);
