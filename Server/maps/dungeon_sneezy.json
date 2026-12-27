@@ -4,11 +4,8 @@
   "id": "dungeon_sneezy",
   "name": "Iron Lair",
   "terrain": "DungeonSneezy",
-  "note": "Iron Lair, rebuilt from the original SN-Z fight video. The players start in a small room with the storage carrier and fly into a diamond arena. A closed chamber stands in the middle. SN-Z circles that chamber clockwise, about one lap in 78 seconds, on the ring route. Crate piles sit on the ring, off the route. The fight itself is the same reconstruction as before: slow straight shots, mines, and a shield at half health.",
-  "source": "Build 190828.2045: units, names, lines, quests and territory come from the configBinary. The arena, the spawn room and the route were rebuilt from the original fight video (Boss 7: SN-Z). The Dungeons/dungeon_* file of the build is empty.",
-  "author": "Yebin",
-  "madeBy": "assisted",
-  "description": "Iron Lair arena and SN-Z route rebuilt from the original fight video, starting from Yebin's community map.",
+  "note": "Iron Lair: the SN-Z fight arena rebuilt from the original description. A donut: a square ring of open floor around a walled square chamber in the middle (4 openings, one per side) where the players spawn. SN-Z flies around the ring forever (route 'ring'), fires slow straight shots, drops big-blast mines, and at half health shields itself for a few seconds while it fires volleys at the player. The cell size, route and rooms are in this file: edit them freely.",
+  "source": "Build 190828.2045: units, names, lines, quests and territory come from the configBinary; the arena and the fight pattern were rebuilt (the file Dungeons/dungeon_* of the build is empty).",
   "key": "key_sneezy",
   "portalItem": "dungeon_sneezy",
   "exit": {
@@ -17,7 +14,7 @@
   },
   "territory": 67,
   "floor": {
-    "wallsOnEdges": false,
+    "wallsOnEdges": true,
     "voidMargin": 4,
     "voidTerritory": 74,
     "drawingPieces": [
@@ -25,139 +22,83 @@
       28963,
       64648
     ],
-    "pieceWeights": {
-      "58814": 1,
-      "28963": 1,
-      "64648": 1
-    },
     "drawing": {
-      "siStart": -36,
-      "sjStart": -36,
+      "siStart": -12,
+      "sjStart": -12,
       "legend": ". free floor, # wall, - no floor. First line = last sj row (the back).",
       "lines": [
-        "----------------########################################",
-        "----------------########################################",
-        "----------------##................###.................##",
-        "----------------##.###............###............###..##",
-        "----------------##.###............###............###..##",
-        "----------------##.###...........................###..##",
-        "----------------##....................................##",
-        "----------------##....................................##",
-        "----------------##....................................##",
-        "----------------##....................................##",
-        "----------------##....................................##",
-        "----------------##....................................##",
-        "----------------##....................................##",
-        "----------------##....................................##",
-        "----------------##............############............##",
-        "----------------##............############............##",
-        "----------------##............##........##.........#####",
-        "----------------##.###........##........##.........#####",
-        "----------------##.###........##........##.........#####",
-        "----------------##.###........##........##............##",
-        "----------------##............##........##............##",
-        "----------------##............##........##............##",
-        "----------------##............##........##............##",
-        "----------------##............##........##............##",
-        "----------------##............############............##",
-        "----------------##............############............##",
-        "----------------##....................................##",
-        "----------------##....................................##",
-        "----------------##....................................##",
-        "----------------##....................................##",
-        "----------------##....................................##",
-        "----------------##....................................##",
-        "----------------##....................................##",
-        "----------------##.###................................##",
-        "----------------##.###.............###............###.##",
-        "----------------##.###.............###............###.##",
-        "----------------##.................###............###.##",
-        "###############.......................................##",
-        "###############....#####################################",
-        "##.................#####################################",
-        "##.................-------------------------------------",
-        "##...............##-------------------------------------",
-        "##...............##-------------------------------------",
-        "##...............##-------------------------------------",
-        "##...............##-------------------------------------",
-        "##...............##-------------------------------------",
-        "##...............##-------------------------------------",
-        "##...............##-------------------------------------",
-        "##...............##-------------------------------------",
-        "##...............##-------------------------------------",
-        "##...............##-------------------------------------",
-        "##...............##-------------------------------------",
-        "##...............##-------------------------------------",
-        "##...............##-------------------------------------",
-        "###################-------------------------------------",
-        "###################-------------------------------------"
+        "########################",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#.......##....##.......#",
+        "#.......#......#.......#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#.......#......#.......#",
+        "#.......##....##.......#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "#......................#",
+        "########################"
       ]
     },
     "pieces": []
   },
   "decor": [],
-  "buildings": [
-    {
-      "prefab": 21,
-      "name": "storage carrier",
-      "u": -73.5,
-      "v": -88.5,
-      "rot": 315
-    }
-  ],
+  "buildings": [],
   "spawn": {
-    "u": -82.5,
-    "v": -82.5,
-    "rot": 0
+    "u": 0.0,
+    "v": 0.0,
+    "rot": 315
   },
   "points": {
     "boss": {
-      "u": 26.5,
-      "v": 26.5,
+      "u": 0.0,
+      "v": 22.5,
       "rot": 90,
-      "note": "SN-Z starts at the top of the ring and flies clockwise"
+      "note": "SN-Z starts at the top of the ring"
     },
     "portal": {
-      "u": -88.5,
-      "v": -76.5,
+      "u": 0.0,
+      "v": -7.5,
       "rot": 0,
-      "note": "exit carrier, in the spawn room, appears when SN-Z dies"
+      "note": "exit carrier (appears when SN-Z dies), inside the middle chamber"
     }
   },
   "groups": {},
   "areas": {
-    "spawn": {
-      "minU": -108.0,
-      "maxU": -51.0,
-      "minV": -108.0,
-      "maxV": -51.0
-    },
     "arena": {
-      "minU": -60.0,
-      "maxU": 60.0,
-      "minV": -60.0,
-      "maxV": 60.0
+      "minU": -34.5,
+      "maxU": 34.5,
+      "minV": -34.5,
+      "maxV": 34.5
     }
   },
-  "lines": {},
+  "lines": {
+    "arena": -36.0
+  },
   "values": {
     "maxBulletsPerSecond": 10,
     "tier": 10
   },
   "checkpoints": [
     {
-      "name": "spawn",
-      "activeAtV": -112.5,
-      "u": -82.5,
-      "v": -82.5,
-      "rot": 0
-    },
-    {
       "name": "arena",
-      "activeAtV": -54.0,
-      "u": -42.0,
-      "v": -42.0,
-      "rot": 0
+      "activeAtV": -36.0,
+      "u": 0.0,
+      "v": 0.0,
+      "rot": 315
     }
   ],
   "gates": [],
@@ -169,6 +110,7 @@
       "template": "sneezy",
       "boss": true,
       "route": "ring",
+      "speedMultiplier": 1.6,
       "firstShotDelay": 2.0,
       "fireRateMultiplier": 0.7,
       "homingBullets": false,
@@ -188,7 +130,7 @@
         "countsForRoomClear": false
       },
       "ai": "dungeon_sneezy_sneezy",
-      "note": "Circles the ring clockwise on the ring route at its own speed (3). One lap is about 78 seconds, as in the original fight video. Base: gun 5 (mainphase1_2, slow sprinkler), not homing. Mines every 7 s (max 3). Below 50% health: 8 s shield and the aimed guns 0-2 and 16-18 (limited by maxBulletsPerSecond). Guns of the SN-Z: 0-2 machine guns, 3/6/13/15 dud, 4-5 mainphase1, 7-12 mainphase2, 14 mainphase3, 16-18 mainphase4, 19-21 finalattack."
+      "note": "Circles the ring on the 'ring' route forever. Base: gun 5 (mainphase1_2, slow sprinkler), not homing. Mines every 7 s (max 3). Below 50% health: 8 s shield and the aimed guns 0-2 and 16-18 (limited by maxBulletsPerSecond of dungeons.json). Guns of the SN-Z: 0-2 machine guns, 3/6/13/15 dud, 4-5 mainphase1, 7-12 mainphase2, 14 mainphase3, 16-18 mainphase4, 19-21 finalattack."
     },
     "sneezyDEATH": {
       "name": "SN-Z",
@@ -207,7 +149,7 @@
         99
       ],
       "onContact": "sneezyblast",
-      "note": "Mine dropped by SN-Z: stays where it fell, does nothing and shows its trigger area in red (visualEffect detectionZone_1..3 = ring size; keep it matching contactRadius). It arms itself once no player is inside that area, and then goes off by itself, releasing sneezyblast (the ring of shots), when a player flies into it. Shot down from outside it just disappears (no onDeath)."
+      "note": "Mine dropped by SN-Z: stays where it fell, does nothing and shows its trigger area in red (visualEffect detectionZone_1..3 = ring size; keep it matching contactRadius). It arms itself once no player is inside that area, and then goes off by itself, releasing 'sneezyblast' (the ring of shots), when a player flies into it. Shot down from outside it just disappears (no onDeath)."
     },
     "sneezyblast": {
       "name": "SN-Z Blast",
@@ -219,7 +161,7 @@
       "shotRange": 999,
       "excludeFromRoomClear": true,
       "durationSeconds": 1.2,
-      "note": "The blast of a mine: two rings of 16 shots (fast and wide, slow and near) from where the bomb went off. Lives 1.2 s."
+      "note": "The blast of a beacon: two rings of 16 shots (fast and wide, slow and near) from where the bomb went off. Lives 1.2 s."
     }
   },
   "encounters": [
@@ -227,13 +169,14 @@
       "room": "arena",
       "area": "arena",
       "wakes": "onEnter",
+      "line": "arena",
       "enemies": [
         {
           "type": "sneezy",
           "pos": [
             {
-              "u": 26.5,
-              "v": 26.5,
+              "u": 0.0,
+              "v": 22.5,
               "rot": 90
             }
           ]
@@ -248,132 +191,100 @@
   "routes": {
     "ring": [
       {
-        "u": 26.5,
-        "v": 26.5
+        "u": 0.0,
+        "v": 22.5
       },
       {
-        "u": 31.2,
-        "v": 20.8
+        "u": 11.4,
+        "v": 22.1
       },
       {
-        "u": 34.6,
-        "v": 14.4
+        "u": 15.9,
+        "v": 20.9
       },
       {
-        "u": 36.8,
-        "v": 7.3
+        "u": 18.9,
+        "v": 18.9
       },
       {
-        "u": 37.5,
+        "u": 20.9,
+        "v": 15.9
+      },
+      {
+        "u": 22.1,
+        "v": 11.4
+      },
+      {
+        "u": 22.5,
         "v": 0.0
       },
       {
-        "u": 36.8,
-        "v": -7.3
+        "u": 22.1,
+        "v": -11.4
       },
       {
-        "u": 34.6,
-        "v": -14.4
+        "u": 20.9,
+        "v": -15.9
       },
       {
-        "u": 31.2,
-        "v": -20.8
+        "u": 18.9,
+        "v": -18.9
       },
       {
-        "u": 26.5,
-        "v": -26.5
+        "u": 15.9,
+        "v": -20.9
       },
       {
-        "u": 20.8,
-        "v": -31.2
-      },
-      {
-        "u": 14.4,
-        "v": -34.6
-      },
-      {
-        "u": 7.3,
-        "v": -36.8
+        "u": 11.4,
+        "v": -22.1
       },
       {
         "u": 0.0,
-        "v": -37.5
+        "v": -22.5
       },
       {
-        "u": -7.3,
-        "v": -36.8
+        "u": -11.4,
+        "v": -22.1
       },
       {
-        "u": -14.4,
-        "v": -34.6
+        "u": -15.9,
+        "v": -20.9
       },
       {
-        "u": -20.8,
-        "v": -31.2
+        "u": -18.9,
+        "v": -18.9
       },
       {
-        "u": -26.5,
-        "v": -26.5
+        "u": -20.9,
+        "v": -15.9
       },
       {
-        "u": -31.2,
-        "v": -20.8
+        "u": -22.1,
+        "v": -11.4
       },
       {
-        "u": -34.6,
-        "v": -14.4
-      },
-      {
-        "u": -36.8,
-        "v": -7.3
-      },
-      {
-        "u": -37.5,
+        "u": -22.5,
         "v": -0.0
       },
       {
-        "u": -36.8,
-        "v": 7.3
+        "u": -22.1,
+        "v": 11.4
       },
       {
-        "u": -34.6,
-        "v": 14.4
+        "u": -20.9,
+        "v": 15.9
       },
       {
-        "u": -31.2,
-        "v": 20.8
+        "u": -18.9,
+        "v": 18.9
       },
       {
-        "u": -26.5,
-        "v": 26.5
+        "u": -15.9,
+        "v": 20.9
       },
       {
-        "u": -20.8,
-        "v": 31.2
-      },
-      {
-        "u": -14.4,
-        "v": 34.6
-      },
-      {
-        "u": -7.3,
-        "v": 36.8
-      },
-      {
-        "u": -0.0,
-        "v": 37.5
-      },
-      {
-        "u": 7.3,
-        "v": 36.8
-      },
-      {
-        "u": 14.4,
-        "v": 34.6
-      },
-      {
-        "u": 20.8,
-        "v": 31.2
+        "u": -11.4,
+        "v": 22.1
       }
     ]
   }

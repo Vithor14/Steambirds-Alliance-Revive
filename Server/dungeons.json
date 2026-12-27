@@ -56,7 +56,7 @@
       "inNexus": true,
       "healthMultiplier": 1.0,
       "opensAt": "",
-      "note": "Rebuilt 26/12 from the fight video: spawn room, diamond arena, SN-Z circles the middle chamber clockwise, drops mines and at half health shields itself for 8 s while it fires volleys at the player."
+      "note": "Rebuilt 23/11: a donut arena. SN-Z circles the ring forever, fires homing shots, drops big-blast bombs and at half health shields itself for 8 s while it fires volleys at the player."
     },
     {
       "type": "DungeonBomb",
