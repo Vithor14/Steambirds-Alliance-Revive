@@ -117,6 +117,10 @@ internal sealed partial class AiTab : Panel
             UpdateLeft();
         };
         PerfLog.Time("fill the unit list", () => FillUnits(false));
+        VisibleChanged += (_, _) =>
+        {
+            if (Visible) RecolorUnitList();
+        };
         SetUpHelp();
     }
 
@@ -248,7 +252,7 @@ internal sealed partial class AiTab : Panel
     {
         // A file that was saved is what the disk holds: Undo back to it makes it clean again.
         foreach (AiDoc saved in HistoryDocs().Where(d => !d.Dirty && !d.IsNew)) history.Saved(saved);
-        unitList.Set(unitGroups, HasAiFile, choice?.Label ?? "", HasPersonalAi);
+        ShowUnitList(choice?.Label ?? "");
         if (typesPanel.Visible) typesPanel.Reload();
         UpdateHeader();
     }

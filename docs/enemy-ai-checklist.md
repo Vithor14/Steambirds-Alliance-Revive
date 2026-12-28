@@ -5,7 +5,7 @@ Written by `tools/make_ai_checklist.py` from `Server/unit-origins.json` (where a
 the types of the dungeon maps and `Server/enemies.json`. Run it again after making AIs; do not tick boxes by hand.
 
 - `[x]` a non-generic AI is made for the unit: an AI file that lists it in `units`, a map or `enemies.json` type that runs one, or a formation that gives it one.
-  The unit is then green in the Enemy AI tab. `[ ]` the unit runs a generic AI or none (a unit of the open world with no entry in the host's list runs the default AI of Settings > Units, `generic_chase` until the host picks another).
+  In the Enemy AI tab it is green once that AI (or, without one, the formation it leads) is marked ready. `[ ]` the unit runs a generic AI or none (a unit of the open world with no entry in the host's list runs the default AI of Settings > Units, `generic_chase` until the host picks another).
 - **leads formation** the unit is the leader of that formation file (`Server/ai/formations`).
 - **part of formation** the unit is one of the pieces another unit brings (shields, a chain, escorts): its own AI is the formation's, not a file of its own.
 - *Walls and scenery* and *unarmed units* rarely need an AI; they are listed so no unit of the game is missing. A unit that is in several places is listed in each.

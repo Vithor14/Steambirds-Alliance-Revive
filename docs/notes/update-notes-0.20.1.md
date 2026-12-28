@@ -29,6 +29,7 @@ Base: 0.20.0 (26/12/2026). Client **201219.1413**. Steambirds Quieter **1.46.0**
 
 ## Enemy AI editor
 
+- **Green in the unit list now means ready.** A unit is drawn green when the *Ready* column of *Settings > Units* says yes: the AI made for it or, without one, the formation it leads is marked finished. Before, green meant that the unit had an AI of its own, finished or not. A file saved in the Formation tab or marked in *Settings > Units* recolors the list when you come back to the tab.
 - **Warning effect, like Visual effect.** `SteambirdsGameFiles.exe` now draws a picture of every short effect of the game (`instantEffects`) into `editor-assets\warnings` (export plugin 1.47.0). The *Warning effect* field of a state, and the *Repeated effect* of the whole AI, open the same kind of picker as *Visual effect*: a tile with the picture of each effect, grouped (danger warnings, detection zones, explosions, enemy effects, Raptor mines, maneuvers, other). A sound with no picture stays in the list by name. The simulator draws the picture on the unit for as long as the game shows it, at the size of the picture; a repeated effect sits at its offset on the unit. Changing the warning while the simulator is running plays the new one at once. Run `SteambirdsGameFiles.exe` again after updating to get the pictures; without them the picker still works by name.
 
 ## Launcher

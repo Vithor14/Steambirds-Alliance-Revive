@@ -90,6 +90,7 @@ internal static class UnitLists
     private const long RecheckMilliseconds = 1500;
     private static AiLibrary? brains;
     private static List<FormationFile>? formationFiles;
+    private static AiCreditIndex? credits;
     private static string filesSignature = "";
     private static long filesCheckedAt;
     private static bool filesStale = true;
@@ -108,6 +109,15 @@ internal static class UnitLists
         filesSignature = signature;
         brains = null;
         formationFiles = null;
+        credits = null;
+    }
+
+    // Which files were made for which unit and which are ready, as Settings > Units lists them. The same object comes back until a
+    // file changes.
+    public static AiCreditIndex Credits()
+    {
+        CheckFiles();
+        return credits ??= AiCreditIndex.Load(LauncherPaths.AiFolder);
     }
 
     // The AIs that fit this unit or type id: made for it first, then the generic ones.

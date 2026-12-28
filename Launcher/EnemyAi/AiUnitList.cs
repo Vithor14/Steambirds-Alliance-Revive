@@ -7,7 +7,7 @@ namespace SteambirdsLauncher.EnemyAi;
 // The unit picker shared by the Enemy AI tab (docked on the left), the pop-up window of the other editors and the enemy list of the
 // open world: an AssetBrowser over UnitCatalog. Folders come from AiUnitOrigins: Dungeons > each dungeon, World > each biome, Generic,
 // All game units. A unit that lives in several places is listed in each. A unit with no AI file is drawn in a different color; on the
-// Enemy AI tab a unit that already has its own AI (not a generic one) is drawn green.
+// Enemy AI tab a unit whose AI is ready (Settings > Units) is drawn green.
 // The tiles go from big pictures down to a plain list (Ctrl + wheel, + and -); docked, the list starts as a list.
 internal sealed class AiUnitList : UserControl
 {
@@ -40,8 +40,8 @@ internal sealed class AiUnitList : UserControl
     public string[] PathOf(AiUnitChoice? unit) => catalog?.PathOfUnit(unit) ?? Array.Empty<string>();
 
     // Rebuilds the list from these groups. The unit with this label stays selected, and choosing it does not raise Chosen.
-    // personal, when given, paints those units green: they already have an AI of their own (not a generic one).
-    public void Set(List<AiUnitGroup> groups, Func<AiUnitChoice, bool> hasAi, string currentLabel, Func<AiUnitChoice, bool>? personal = null)
+    // ready, when given, paints those units green: their AI is finished.
+    public void Set(List<AiUnitGroup> groups, Func<AiUnitChoice, bool> hasAi, string currentLabel, Func<AiUnitChoice, bool>? ready = null)
     {
         if (browser != null)
         {
@@ -49,7 +49,7 @@ internal sealed class AiUnitList : UserControl
             Controls.Remove(browser);
             browser.Dispose();
         }
-        catalog = new UnitCatalog(groups, hasAi, personal, key, compact ? 0 : 96);
+        catalog = new UnitCatalog(groups, hasAi, ready, key, compact ? 0 : 96);
         browser = new AssetBrowser(catalog.Catalog, false, compact) { Hint = hint };
         AiUnitChoice? wanted = currentLabel.Length == 0 ? null : groups.SelectMany(g => g.AllUnits()).FirstOrDefault(u => u.Label == currentLabel);
         currentChoice = wanted;

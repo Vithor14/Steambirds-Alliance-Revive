@@ -27,6 +27,7 @@ On top of 0.20.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.46.0**.
 
 ## Editors
 
+- **Enemy AI:** the unit list shows in green the units whose AI is ready (the *Ready* column of *Settings > Units*).
 - **Enemy AI:** *Only vanish* lets a state send away the summons of one unit only, and *Stays near home* keeps a unit on its ground.
 
 ## Launcher

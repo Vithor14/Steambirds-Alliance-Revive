@@ -22,7 +22,7 @@ internal sealed class UnitCatalog
     private readonly List<Entry> entries = new List<Entry>();
     private readonly Dictionary<AiUnitChoice, string> ids = new Dictionary<AiUnitChoice, string>();
 
-    public UnitCatalog(List<AiUnitGroup> groups, Func<AiUnitChoice, bool> hasAi, Func<AiUnitChoice, bool>? personal, string key, int defaultWell)
+    public UnitCatalog(List<AiUnitGroup> groups, Func<AiUnitChoice, bool> hasAi, Func<AiUnitChoice, bool>? ready, string key, int defaultWell)
     {
         foreach (AiUnitGroup top in groups)
         {
@@ -48,7 +48,7 @@ internal sealed class UnitCatalog
             {
                 AiUnitChoice? choice = ChoiceOf(id);
                 if (choice == null) return TextRole.Normal;
-                if (personal != null && personal(choice)) return TextRole.Good;
+                if (ready != null && ready(choice)) return TextRole.Good;
                 return hasAi(choice) ? TextRole.Normal : TextRole.Warn;
             },
             FilterText = id => FilterOf(id),

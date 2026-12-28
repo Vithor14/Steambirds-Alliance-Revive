@@ -42,7 +42,7 @@ internal static partial class AiHelp
             "The Kind box keeps one kind of unit. Any armed unit hides the units that have no guns (walls, scenery, units that only fly). Any kind, the default, lists every unit of the game, like the other unit lists. + and - (or Ctrl and the wheel) change the size of the pictures, down to a list.",
             "A unit the game gives engine smoke (darkSmoke or darkSmokeSlow, the plume behind a dash) shows it under its name. The bar at the top says the same for the unit that is open, or that it has none.",
             "## Green",
-            "A unit written in green already has its own AI: a file made for it, not one of the generic AIs.",
+            "A unit written in green has a ready AI: the Ready column of Settings > Units says yes for the AI made for it or, without one, for the formation it leads.",
             "## Units in another color",
             "A unit written in a different color has no AI file. Click any unit to fly it. Its own AI opens in the editor.",
             "## Enemy types",

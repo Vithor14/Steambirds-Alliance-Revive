@@ -20,6 +20,8 @@ internal sealed partial class AiTab
     private bool leftWanted = true;
     private bool leftDecided;
     private bool leftForced;
+    // The AI files the unit list was last coloured from (UnitLists.Credits).
+    private AiCreditIndex listCredits = new AiCreditIndex();
 
     private Control BuildLeft()
     {
@@ -39,7 +41,7 @@ internal sealed partial class AiTab
             }
         };
         leftSwitch.SelectedIndexChanged += ShowLeftTab;
-        HelpButton legend = Ui.Help(L.T("Green: the unit already has its own AI (not a generic one). Another color: the unit has no AI file. Any other unit runs the AI its type or its folder gives it.\n\nClick a unit to fly it in the simulator; its AI opens in the editor. The Kind box has \"Any armed unit\" to hide the walls, the scenery and the units with no guns."),
+        HelpButton legend = Ui.Help(L.T("Green: the unit's AI is ready, as the Ready column of Settings > Units says (the AI made for it, or without one the formation it leads). Another color: the unit has no AI file. Any other unit runs the AI its type or its folder gives it.\n\nClick a unit to fly it in the simulator; its AI opens in the editor. The Kind box has \"Any armed unit\" to hide the walls, the scenery and the units with no guns."),
             L.T("Units"));
         legend.Anchor = AnchorStyles.Right;
         var collapse = new ThemedButton { Glyph = "", Compact = true, Kind = ButtonKind.Quiet, Tip = L.T("Hide the left panel (Ctrl+B)") };
@@ -173,7 +175,7 @@ internal sealed partial class AiTab
         AiUnitChoice? pick = find == null ? null : list.FirstOrDefault(find);
         pick ??= wanted.Length > 0 && byLabel.TryGetValue(wanted, out AiUnitChoice? same) ? same : DefaultChoice(list);
         bool sameUnit = pick != null && pick.Label == choice?.Label;
-        PerfLog.Time("unit list rows", () => unitList.Set(unitGroups, HasAiFile, pick?.Label ?? "", HasPersonalAi));
+        PerfLog.Time("unit list rows", () => ShowUnitList(pick?.Label ?? ""));
         PerfLog.Time("load the first unit", () => ApplyChoice(pick, keepState && sameUnit));
     }
 
@@ -193,12 +195,21 @@ internal sealed partial class AiTab
     // True when the unit's own AI file exists (a unit written in another color in the list has none).
     private bool HasAiFile(AiUnitChoice unit) => unit.OwnAi.Length > 0 && store.Find(AiKind.Brain, unit.OwnAi) != null;
 
-    // True when that file is one made for the unit, not a generic AI (drawn green in the list).
-    private bool HasPersonalAi(AiUnitChoice unit)
+    // True when the unit says "yes" in the Ready column of Settings > Units (drawn green in the list).
+    private bool HasReadyAi(AiUnitChoice unit) => unit.UnitName.Length > 0 && listCredits.Of(unit.UnitName).Primary is { Ready: true };
+
+    private void ShowUnitList(string currentLabel)
     {
-        if (unit.OwnAi.Length == 0 || unit.OwnAi.StartsWith("generic_", StringComparison.OrdinalIgnoreCase)) return false;
-        AiDoc? doc = store.Find(AiKind.Brain, unit.OwnAi);
-        return doc != null && doc.LoadError == null && !AiLibrary.IsGenericOrigin(doc.Origin);
+        listCredits = UnitLists.Credits();
+        unitList.Set(unitGroups, HasAiFile, currentLabel, HasReadyAi);
+    }
+
+    // A formation saved in the Formation tab, or marked in Settings > Units, does not go through the AI store: the list is coloured
+    // again on the way back to this tab.
+    private void RecolorUnitList()
+    {
+        UnitLists.Forget();
+        if (!ReferenceEquals(listCredits, UnitLists.Credits())) ShowUnitList(choice?.Label ?? "");
     }
 
     // Puts a unit in the simulator. What was loaded on the previous unit goes away (an unsaved file stays unsaved).
