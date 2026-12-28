@@ -171,6 +171,15 @@ internal sealed partial class MapEditorTab
     // The references to an AI or a formation inside the open map (see AiReferences). apply false only counts them.
     private int ReplaceReferencesInMap(JsonRefReplacer replacer, bool apply)
     {
+        // A room shows the AI and the formation of its dungeon's host file, which is listed on its own: the copy on screen follows,
+        // without counting it or marking the room as changed (a room file never stores them).
+        if (session.Document.Room != null)
+        {
+            if (!apply || JsonStringRefs.Replace(session.Document.Root, replacer) == 0) return 0;
+            foreach (EditorPage page in pageList) stalePages.Add(page);
+            ReloadVisiblePage();
+            return 0;
+        }
         if (!apply) return JsonStringRefs.Replace(session.Document.Root.DeepClone(), replacer);
         session.Checkpoint();
         int count = JsonStringRefs.Replace(session.Document.Root, replacer);

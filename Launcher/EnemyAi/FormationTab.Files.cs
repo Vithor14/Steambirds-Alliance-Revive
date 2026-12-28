@@ -366,8 +366,11 @@ internal sealed partial class FormationTab
     private void Delete()
     {
         if (current == null) return;
-        if (MessageBox.Show(FindForm(), L.F("Move \"{0}\" to the backup folder?", current.Id), L.T("Delete"),
-                MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
+        string question = L.F("Move \"{0}\" to the backup folder?", current.Id);
+        // The same places a rename would change.
+        List<RefUse> uses = AiReferences.Find(RefKind.Formation, current.Id, aiStore);
+        if (uses.Count > 0) question += "\n\n" + L.F("It is used in:\n{0}\nThose places will name a formation that no longer exists, and their units come without it.", AiReferences.Describe(uses));
+        if (MessageBox.Show(FindForm(), question, L.T("Delete"), MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
         dirtyIds.Remove(current.Id);
         store.Delete(current);
         current = null;

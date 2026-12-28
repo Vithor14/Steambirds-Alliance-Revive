@@ -167,7 +167,7 @@ function Find-Conflicts($info, $others) {
 
 # ---------------------------------------------------------------- references to an AI, formation or map by its id
 
-# The same places the launcher's rename follows (Launcher\EnemyAi\AiReferences.cs), and becomesAi.
+# The same places the launcher's rename follows (Launcher\EnemyAi\AiReferences.cs).
 function Get-ReferencePattern($kind, $id) {
     $name = [regex]::Escape($id)
     switch ($kind) {

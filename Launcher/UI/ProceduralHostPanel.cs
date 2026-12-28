@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using SteambirdsLauncher.Core;
 using SteambirdsLauncher.Editor;
+using SteambirdsLauncher.EnemyAi;
 
 namespace SteambirdsLauncher.UI;
 
@@ -62,7 +63,12 @@ internal sealed class ProceduralHostPanel : UserControl
         void ShowLink() => roomEditorButton.Visible = context.CreateLoaded;
         ShowLink();
         context.CreateLoadedChanged += ShowLink;
-        Disposed += (_, _) => context.CreateLoadedChanged -= ShowLink;
+        AiReferences.Renamed += OnReferencesRenamed;
+        Disposed += (_, _) =>
+        {
+            context.CreateLoadedChanged -= ShowLink;
+            AiReferences.Renamed -= OnReferencesRenamed;
+        };
         SetEnabled(false);
         FillDungeons("");
     }
@@ -252,6 +258,15 @@ internal sealed class ProceduralHostPanel : UserControl
         DungeonFields.NormalizeDirection(root);
         BuildTabs();
         MarkDirty();
+    }
+
+    // An AI or a formation file was renamed: the settings held here follow (the file on disk already did), or the next Save would
+    // write the old name back.
+    private void OnReferencesRenamed(RefKind kind, string oldId, string newId)
+    {
+        if (root == null || AiReferences.Replace(root, kind, oldId, newId) == 0) return;
+        units.Rebind(root);
+        previewStale = true;
     }
 
     // ------------------------------------------------------------------ the preview

@@ -147,11 +147,15 @@ internal sealed partial class AiTab
     private void OnTypeChosen(string id)
     {
         AiUnitChoice? unit = byLabel.Values.FirstOrDefault(c => c.InEnemiesJson && c.TypeId.Equals(id, StringComparison.OrdinalIgnoreCase));
-        // A type that Settings > Units keeps out of the Generic folder is still the type of enemies.json: it goes into the simulator.
-        unit ??= AiUnits.EnemyTypes(System.IO.Path.Combine(LauncherPaths.ServerFolder, "enemies.json"))
-            .FirstOrDefault(c => c.TypeId.Equals(id, StringComparison.OrdinalIgnoreCase));
+        unit ??= TypeOfEnemiesJson(id);
         if (unit != null) OnUnitChosen(unit);
     }
+
+    // A type of enemies.json read from the file itself. The list of units may not have it (the Generic folder only takes the types
+    // of the units Settings > Units calls generic), and it is still a type that flies in the simulator.
+    private static AiUnitChoice? TypeOfEnemiesJson(string id) =>
+        AiUnits.EnemyTypes(System.IO.Path.Combine(LauncherPaths.ServerFolder, "enemies.json"))
+            .FirstOrDefault(c => c.TypeId.Equals(id, StringComparison.OrdinalIgnoreCase));
 
     // ------------------------------------------------------------------ the unit
 
@@ -173,7 +177,10 @@ internal sealed partial class AiTab
             building = false;
         }
         AiUnitChoice? pick = find == null ? null : list.FirstOrDefault(find);
-        pick ??= wanted.Length > 0 && byLabel.TryGetValue(wanted, out AiUnitChoice? same) ? same : DefaultChoice(list);
+        pick ??= wanted.Length > 0 && byLabel.TryGetValue(wanted, out AiUnitChoice? same) ? same : null;
+        // The type in the simulator may be one the list does not have: it stays (its label changes when its AI does).
+        if (pick == null && force == null && choice?.InEnemiesJson == true) pick = TypeOfEnemiesJson(choice.TypeId);
+        pick ??= DefaultChoice(list);
         bool sameUnit = pick != null && pick.Label == choice?.Label;
         PerfLog.Time("unit list rows", () => ShowUnitList(pick?.Label ?? ""));
         PerfLog.Time("load the first unit", () => ApplyChoice(pick, keepState && sameUnit));

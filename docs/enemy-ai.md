@@ -563,11 +563,15 @@ What the screens look like is in `Launcher\README.md` and `docs/enemy-ai-ux-rede
   from the open-world list (`WorldEnemiesPage.LoadInAiEditor`, whose callbacks call `SetUnitAi` so the pick lands in `world-enemies.json`),
   both through `EnemyAiEditors.Current.Edit(...)` → `AiTab.OpenType`.
 - **Renaming keeps references.** `AiTab.RenameCurrent` and `FormationTab.Rename` ask `AiReferences.Find` what names the file, then
-  `AiReferences.Rename` changes it. Text files (`enemies.json`, `world-enemies.json`, `formations.json`, every map, every formation file) go
-  through `JsonStringRefs.Replace`, which rewrites only the string values at known paths (`types.*.ai`, `types.*.formation`,
-  `regions.*.ai.*`, `regions.*.formations.*`, `leader.ai`, `members[].ai`, `states[].summons[].ai`, `states[].summonAi`, `formation`, the
-  `point:<formation>/...` places) and keeps comments and layout. The AI files change in the launcher's own list, the map open in the
-  editor in memory (`EnemyAiEditors.OpenMapReplace`, with a checkpoint for undo). Renaming or deleting an AI that a type of `enemies.json` uses warns first.
+  `AiReferences.Rename` changes it. Text files (`enemies.json`, `world-enemies.json`, `formations.json`, `unit-origins.json`, every map,
+  every formation file and the `_dungeonhost.json` of every procedural dungeon) go through `JsonStringRefs.Replace`, which rewrites only the
+  string values at known paths (`types.*.ai`, `types.*.formation`, `regions.*.ai.*`, `regions.*.formations.*`, `options.defaultAi`,
+  `units.*.ai`, `leader.ai`, `leaderAi`, `members[].ai`, `states[].summons[].ai`, `states[].summonAi`, `states[].becomesAi`,
+  `deathSummons[].ai`, `formation`, the `point:<formation>/...` places, `to` included) and keeps comments and layout. The AI and behavior
+  files change in the launcher's own list (a file that changes is written again in the editor's format, without its comments), the map
+  open in the editor in memory (`EnemyAiEditors.OpenMapReplace`, with a checkpoint for undo). A tab that holds its own copy of a file
+  follows `AiReferences.Renamed` (formations, the enemies of the biomes, Server > Maps and dungeons > Procedural). Renaming an AI or a
+  formation that something uses asks first, and deleting either one lists every place that uses it (the same `Find`). *(reviewed 27/12/2026)*
 - **Unsaved files:** the AI and formation stores are owned by `MainForm`, so unsaved files survive a language change (the tabs are
   built again). *Save all* and closing or updating the launcher open `UnsavedFilesForm` with every unsaved AI, behavior and formation;
   a file that cannot be written keeps the launcher open.

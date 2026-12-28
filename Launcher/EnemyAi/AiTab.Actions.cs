@@ -175,16 +175,7 @@ internal sealed partial class AiTab
         LoadPicked();
     }
 
-    // The enemy types of enemies.json that run an AI file (those are told to change if the file goes away or changes id).
-    private IEnumerable<string> TypesUsing(AiDoc doc)
-    {
-        if (doc.Kind != AiKind.Brain) return Enumerable.Empty<string>();
-        return byLabel.Values.Where(c => c.IsType && c.Label.StartsWith(L.T("type") + ":", StringComparison.Ordinal) &&
-                                         string.Equals(c.OwnAi, doc.Id, StringComparison.OrdinalIgnoreCase)).Select(c => c.TypeId).ToList();
-    }
-
-    // The name of an AI is its file name. Renaming keeps everything that points to the file pointing to it: the unit types of
-    // enemies.json and of every map, the enemies of the open world, the formations and the AIs that summon it.
+    // The name of an AI is its file name. Renaming keeps everything that points to the file pointing to it (AiReferences).
     private void RenameCurrent()
     {
         if (picked == null) return;
@@ -292,8 +283,8 @@ internal sealed partial class AiTab
         string extra = picked.Kind == AiKind.Behavior && store.UsedBy(picked).Any()
             ? "\n\n" + L.F("These AIs use it and will have a state with a missing behavior: {0}", string.Join(", ", store.UsedBy(picked)))
             : "";
-        List<string> types = TypesUsing(picked).ToList();
-        if (types.Count > 0) extra += "\n\n" + L.F("The enemy types {0} (enemies.json) use this AI and will fall back to their normal behavior.", string.Join(", ", types));
+        List<RefUse> uses = picked.Kind == AiKind.Brain ? AiReferences.Find(RefKind.Brain, picked.Id, store, picked) : new List<RefUse>();
+        if (uses.Count > 0) extra += "\n\n" + L.F("It is used in:\n{0}\nThose places will name an AI that no longer exists, and their units fall back to the built-in behavior.", AiReferences.Describe(uses));
         if (!Ui.Confirm(this, L.F("Delete \"{0}\"?\n\nThe file goes to server\\_backup, it is not lost for good.", picked.Id) + extra)) return;
         try
         {
