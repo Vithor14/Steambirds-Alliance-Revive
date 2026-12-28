@@ -86,11 +86,12 @@ internal sealed partial class AiSimView
         canvas.Invalidate();
     }
 
-    // The formation was edited: the pieces follow at once and the test goes on.
+    // The formation was edited: the pieces follow at once and the test goes on. Dragging a point of the arena edits it at
+    // every move of the mouse.
     public void RefreshFormation()
     {
         sim.SyncFormation();
-        canvas.Invalidate();
+        canvas.Redraw();
     }
 
     // The states (or the start state) changed: they run again from the start.

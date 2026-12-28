@@ -10,6 +10,8 @@ using Lidgren.Network;
 //   { "id": "...", "action": "boss",    "x": 120.5, "y": -300 }     the boss of the region under that point, awake, at that point
 //   { "id": "...", "action": "boss",    "x": 120.5, "y": -300, "boss": "gargantua" }   ... that boss of the region instead
 //                                                                        (a boss comes with its parts and minions)
+//   { "id": "...", "action": "eventboss", "boss": "raijin" }         that event boss, where /eventboss would put it ("" = any)
+//   { "id": "...", "action": "eventboss", "boss": "raijin", "x": 120.5, "y": -300 }   ... at that point, with its arena
 //   { "id": "...", "action": "carrier", "dungeon": "DungeonBomb" }   a dungeon carrier at a random free place
 //   { "id": "...", "action": "carrier", "dungeon": "DungeonBomb", "x": 120.5, "y": -300 }   ... next to that point
 //
@@ -117,6 +119,8 @@ public static partial class WorldServer
         {
             case "boss":
                 return SpawnBoss(s, handle, request, now, log, out message);
+            case "eventboss":
+                return SpawnRequestedEventBoss(s, handle, request, now, log, out message);
             case "carrier":
                 return SpawnCarrier(s, request, now, log, out message);
             default:

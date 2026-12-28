@@ -22,7 +22,9 @@ public static partial class WorldServer
             Sites = s.Sites.Count,
             ActiveSites = s.Sites.Count(x => x.Active),
             EnemiesAlive = s.Sites.Sum(x => x.Units.Count),
-            SitesCleared = s.Kills
+            SitesCleared = s.Kills,
+            EventBosses = WorldSettingsFile.Current.EventBossList.Select(e => e.Boss).Where(b => Enemies.FindUnit(b) != null)
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToList()
         };
 
         foreach (NetConnection connection in Connected(s))

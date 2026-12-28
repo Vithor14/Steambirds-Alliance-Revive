@@ -181,7 +181,7 @@ Code in `Server\World`, doc in `docs/open-world.md`.
 - [x] Server > Open world page of the launcher: map per zone with players and carriers; tested on 22/11
 - [x] The Open world map draws what the settings do (safe zone, spawn sites per biome, reach at the mouse, world edge, carrier distance; 0.14.1, checked in the launcher window)
 - [x] Enemies of each biome editable (Server > Open world > Enemies of each biome: exact groups, AI, formation and minimum alive per enemy; `world-enemies.json`)
-- [x] Biome boss and carrier requested from the launcher's map (right click)
+- [x] Biome boss, event boss and carrier requested from the launcher's map (right click; a button for a carrier or an event boss)
 - [x] Boss arenas: each world boss's own hidden region of the game stamped in its zone, the boss spawns there (`WorldArenas`, `bossArenas`); size, spot and walls rebuilt; safe zone without spawns around them (`bossArenaSafeZone`); common enemies flee the arena of a living boss (`bossArenaFleeDistance`)
 - [x] View radius of the enemies (`enemies.viewRadius`)
 - [x] Other players as green radar markers, within the game's own distance cutoff and cap, in every map (dungeons too) through the squads the server sends (`Server\Social\Squads.cs`, `docs/open-world.md`)

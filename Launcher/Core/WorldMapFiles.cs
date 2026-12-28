@@ -164,6 +164,8 @@ public sealed class WorldLiveData
     public int SitesCleared { get; set; }
     public List<PlayerInfo> Players { get; set; } = new List<PlayerInfo>();
     public List<CarrierInfo> Carriers { get; set; } = new List<CarrierInfo>();
+    // The event bosses the server can create (units of eventBossList).
+    public List<string> EventBosses { get; set; } = new List<string>();
 
     public static string FilePath => LauncherPaths.ServerFile("world-live.json");
 

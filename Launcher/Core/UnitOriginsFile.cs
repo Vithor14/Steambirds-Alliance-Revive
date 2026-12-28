@@ -453,7 +453,8 @@ internal sealed class UnitOriginsFile
         for (int n = from; n <= to; n++) yield return prefix + n;
     }
 
-    private static IEnumerable<string> EventBossNames()
+    // The units world.json's eventBossList names (none when the file has no list).
+    public static IEnumerable<string> EventBossNames()
     {
         var found = new List<string>();
         string path = LauncherPaths.ServerFile("world.json");

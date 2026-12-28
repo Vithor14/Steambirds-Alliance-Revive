@@ -121,9 +121,10 @@ public static partial class WorldServer
         TrySpawnEventBoss(s, handle, players, settings, null, now, log, out _);
     }
 
-    // Picks a boss of the list and a place and creates it. "only" forces one boss (the /eventboss command). Returns false and says why.
+    // Picks a boss of the list and a place and creates it. "only" forces one boss (the /eventboss command, the world map). "at" is
+    // the place the host chose on the world map: the boss appears there, whatever the zone. Returns false and says why.
     private static bool TrySpawnEventBoss(Session s, NetConnection handle, List<(NetConnection Connection, float X, float Y)> players,
-        WorldSettings settings, string? only, double now, Action<string, string> log, out string message)
+        WorldSettings settings, string? only, double now, Action<string, string> log, out string message, (float X, float Y)? at = null)
     {
         message = "";
         if (players.Count == 0 || s.Map == null)
@@ -152,6 +153,15 @@ public static partial class WorldServer
         WorldData.Region? region = null;
         WorldSettings.EventBossEntry? chosen = null;
         float x = 0f, y = 0f;
+        if (at.HasValue)
+        {
+            if (!FindOpenNear(s.Map, at.Value.X, at.Value.Y, 10f, 36f, out x, out y) || (region = s.Map.RegionOfPoint(x, y)) == null)
+            {
+                message = "no free land near that point (water, a canyon or walls)";
+                return false;
+            }
+            chosen = candidates[random.Next(candidates.Count)];
+        }
         var pool = new List<WorldSettings.EventBossEntry>(candidates);
         while (pool.Count > 0 && region == null)
         {
@@ -331,6 +341,29 @@ public static partial class WorldServer
             log("COMMAND", "[world] /eventboss " + (only ?? "") + ": " + (ok ? message : "refused, " + message));
             return true;
         }
+    }
+
+    // The world map of the launcher (WorldServer.Requests.cs): that boss of the list ("" = any), at the point the host clicked,
+    // or where /eventboss would put it.
+    private static bool SpawnRequestedEventBoss(Session s, NetConnection handle, Request request, double now, Action<string, string> log,
+        out string message)
+    {
+        WorldSettings settings = WorldSettingsFile.Current;
+        string? only = string.IsNullOrWhiteSpace(request.Boss) ? PickAny(settings) : request.Boss.Trim();
+        EventBossRun? alive = s.EventBosses.FirstOrDefault(r => r.Boss.Equals(only, StringComparison.OrdinalIgnoreCase));
+        if (alive != null)
+        {
+            message = "'" + alive.Boss + "' is already in the world, in " + alive.Zone + ".";
+            return false;
+        }
+        (float X, float Y)? at = request.X.HasValue && request.Y.HasValue ? (request.X.Value, request.Y.Value) : null;
+        bool ok = TrySpawnEventBoss(s, handle, Players(s), settings, only, now, log, out message, at);
+        message = ok ? message + "." : "No event boss: " + message + ".";
+        // Like /eventboss: the quest pointer of the host's own game turns to it, so the host can teleport there.
+        if (ok)
+            foreach (NetConnection connection in Connected(s).Where(c => PlayerSessions.Of(c)?.FromThisPc == true).ToList())
+                PointAtCalledBoss(s, handle, connection, now);
+        return ok;
     }
 
     // The player who typed /eventboss: the quest pointer turns to the new boss at once, whatever their active quest, so the squad leader

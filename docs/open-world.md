@@ -458,14 +458,17 @@ Launcher: Server > Open world > **Enemies** tab (spawn numbers) and **Enemies of
 - **Bosses with units attached.** Formations live in `Server\ai\formations\` (see `docs/enemy-ai.md`). `shield_convoy` is the train (`trainA01`, cars, tip): everyone but the tip is shielded while the tip lives, with no `tankShield` bubble, and the tip's death kills the convoy. `shield_convoy_2` is the same leader with a short body: the cars are shielded while the head lives, and the head's death destroys the convoy. It is not bound to the unit, so the bound form stays `shield_convoy`; the biome's form list is what spawns the second one. `sergeant_pup` locks four pods in a row; the leader wears `enemyShieldZone_1` (the small purple enemy bubble; `tankShield` is the player tank) until the last pod dies, then `world_podleader` goes to Alone (`summonsAtMost` with `role` `pod`). `five_star` puts five `fivestar` on a pentagon around `fivestarleader` (place `points`, motion `patrol`: a straight line to the next vertex, a pause while they turn, then the next). The pentagon does not turn with the leader, and each star flies to the next vertex at its own speed. If the leader dies they keep walking it around that spot. The leader runs `spin_ignore` (it stays, turns slowly and shoots at any distance). This replaces the random escorts of that world group. A unit with a formation always comes with it, whatever its AI (0.17.0), from any place in a group. The biome list turns it off with *No formation* (`"formations": {"<unit>": ["none"]}`, the AI is kept) or with an AI picked for the unit. What a formation of the group is born with is not picked as an escort too, and a group with no leader that holds a train's cars is that train (the Ghost Train, a head and five cars; `trainB03` of the same group is not part of it and does not fly alone). With amounts set by the host, a piece nobody gave an amount stays out. The pieces leave with their group when the players fly away. An old `formations.json` next to the server is still imported. Reconstruction: spacing 1.7, the pod slots and the ring radius are ours.
 - **Ambassador.** A BOS number that contains two boss-marked units (Solaris and the Ambassador) becomes two bosses. A part joins the boss whose name shares the longest start (at least 3 characters); the rest stay with the strongest. The boss AI is the host's pick, else the formation bound to the unit, else the first AI in `ai\brains\world` whose `units` list names that template (`ambassador` for `ufo`), else `generic_chase`. `deathUnit` is `<template>DEATH` when that unit exists (`ufoDEATH`). The spawn ring skips templates the boss AI summons itself (the cats and the diplomat). `ambassador_body` is not used by this fight.
 - **Requests from the launcher.** Right click on the map (a cross marks the point): *Spawn boss here* (submenu with the bosses of the biome
-  under the mouse, each with how many parts come along, the biome's boss marked) and *Spawn dungeon carrier here* (submenu with the active
-  dungeons of `dungeons.json`); the *Spawn dungeon* button creates a carrier at a random place. The
-  launcher writes `world-requests\<id>.json` (`{ id, action: boss|carrier, x, y, dungeon, boss }`); the world server reads the folder twice per
-  second, does it, deletes the file and writes the answer to `world-request-result.json` (`{ id, ok, message }`), which the launcher shows. The
-  boss appears awake at the point (or at the closest free land within 36 units) and its parts and minions on a ring of 9 to 15 units around
-  it, all in one group `boss:<id>` (up to 30 parts); the carrier stays `carriers.lifetimeSeconds` next to
-  the point (ignores `maxAtOnce`; a closed dungeon is refused). It needs a player in the open world: the server creates enemies and
-  carriers on a player's connection, so with nobody inside (or only the world built in advance) the answer says so.
+  under the mouse, each with how many parts come along, the biome's boss marked), *Spawn dungeon carrier here* (submenu with the active
+  dungeons of `dungeons.json`) and *Spawn event boss here* (submenu with the bosses of `eventBossList`, which the server lists in
+  `world-live.json`); the *Spawn dungeon* and *Spawn event boss* buttons do the same at a place the server picks. The
+  launcher writes `world-requests\<id>.json` (`{ id, action: boss|carrier|eventboss, x, y, dungeon, boss }`); the world server reads the folder
+  twice per second, does it, deletes the file and writes the answer to `world-request-result.json` (`{ id, ok, message }`), which the launcher
+  shows. A biome boss appears awake at the point (or at the closest free land within 36 units) and its parts and minions on a ring of 9 to 15
+  units around it, all in one group `boss:<id>` (up to 30 parts); the carrier stays `carriers.lifetimeSeconds` next to
+  the point (ignores `maxAtOnce`; a closed dungeon is refused). An event boss is a real one (*Event bosses and popup set pieces*, below): at
+  the point it takes no notice of its zones, with no point it goes where `/eventboss` would put it, and the quest pointer of the host's own
+  game turns to it. It needs a player in the open world: the server creates enemies and carriers on a player's connection, so with nobody
+  inside (or only the world built in advance) the answer says so. *(reviewed 27/12/2026)*
 
 ## The notice `54199` of the island mission
 
@@ -528,6 +531,7 @@ and how often is rebuilt. The minor set-piece bosses are the bosses each zone ke
   own spawns are not held back, and a boss that leaves on its own holds nothing. `/worldinfo` shows the seconds left. Not in the original
   game. `WorldServer.EventQuiet.cs`. *(reviewed 21/12/2026)*
 - `/eventboss [unit]` (the host's PC only, inside the world) calls one now, ignoring the chance and the events; `/worldinfo` lists the ones alive.
+  The launcher's world map calls one too (*Requests from the launcher*, above).
   When no fitting zone has a free spot near the players, a boss asked for this way is placed in any fitting zone of the world
   (`FindEventBossSpotAnywhere`, the same checks without the distance to the players). The quest pointer of the player who typed it turns to the boss at once (`ClientChooseGuidanceTarget`), whatever their active quest (the
   first mission and the tutorial missions included) and whatever `eventBossGuidance` says, until no event boss is alive

@@ -418,8 +418,8 @@ public static class WorldRequests
 
     public static string Folder => LauncherPaths.ServerFile(FolderName);
 
-    // "boss" at a point ("boss": that boss of the biome; null: the biome's boss), or "carrier" of a dungeon type (at a point, or at a
-    // random place when x and y are null). Returns the id.
+    // "boss" at a point ("boss": that boss of the biome; null: the biome's boss), "eventboss" (boss: a unit of eventBossList)
+    // or "carrier" of a dungeon type. The last two take a point, or a place the server picks when x and y are null. Returns the id.
     public static string Send(string action, float? x, float? y, string? dungeon, string? boss = null)
     {
         string id = DateTime.Now.ToString("yyyyMMddHHmmssfff") + "-" + Random.Shared.Next(1000, 9999);

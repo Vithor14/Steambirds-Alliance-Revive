@@ -27,10 +27,12 @@ On top of 0.20.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.46.0**.
 
 - **AI in one step:** a new unit type of a map starts with *Use this unit's default AI*, what *Settings > Units* shows for the unit. Hosts of procedural dungeons have the same choice.
 - **Enemy AI:** the unit list shows in green the units whose AI is ready. *Warning effect* has a picture of each effect, and the simulator draws it. *Only vanish* and *Stays near home* are new.
+- **Simulator:** dragging the mouse no longer freezes the test, which showed with the heavy bosses.
 - **Room editor:** *Undo* (Ctrl+Z) puts back a room that *Delete* removed.
 
 ## Launcher and server
 
+- **World map:** *Spawn event boss* (button and right click) calls Jinn, Rei, Kraken and the other event bosses, to try them.
 - The help no longer stops with "Out of memory" on some animated diagrams, and the welcome page shows no stray asterisks.
 - New settings: `bossArenaFleeDistance` and `eventBossQuietSeconds` (`world.json`), `keyCarrierSeconds` (`dungeons.json`). Older files get them by themselves.
 - `/maxstats` puts the stat upgrades of your plane at its class caps. `/enemy`, `/spawn` and the waves now place units around your plane in the open world.

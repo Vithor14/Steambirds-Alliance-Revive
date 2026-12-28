@@ -29,6 +29,9 @@ Base: 0.20.0 (26/12/2026). Client **201219.1413**. Steambirds Quieter **1.46.0**
 
 ## Enemy AI editor
 
+- **Fix: dragging in the simulator no longer stops the test.** With a heavy fight, such as Jinn or Rei, moving the pilot with the mouse froze
+  everything until the button was let go: each move repainted the scene, and the repaints left the test's timer no turn. While a test plays,
+  its own tick draws it now (`Launcher\EnemyAi\AiSimView.Canvas.cs`); dragging an arena point in the Formation tab works the same way.
 - **Map editor: "Use this unit's default AI".** The AI field of a unit type has this choice, and a new type starts with it (`"ai": "unit_default"`),
   so a map maker picks no AI unit by unit. It runs what **Settings > Units** shows for the unit, decided when the unit is born: the AI picked for it in
   *Default AI*, else the leader AI of the formation it leads, else the first AI of *Own AI* (finished first, then world, dungeons, original), else the
@@ -219,6 +222,10 @@ Base: 0.20.0 (26/12/2026). Client **201219.1413**. Steambirds Quieter **1.46.0**
   places by hand are not held back. `/worldinfo` shows the seconds left.
 - `world.json` `eventBossQuietSeconds` (default 300, 0 to 3600, 0 = off) sets the time; it is in Server > Open world > World settings too and
   applies at once. An older `world.json` gets the key by itself. Not in the original game.
+- **Event bosses can be called from the world map.** *Server > Open world > Map* has a **Spawn event boss** button (the boss appears near the
+  players, like `/eventboss`) and **Spawn event boss here** on the right click (at that point, whatever the zone). Both list the bosses of
+  `eventBossList` with the names the game shows: Jinn is `raijin`, Rei is `thunderboss`. The quest pointer of the host's own game turns to
+  the boss, so the squad leader can teleport to it. It needs the server running and a player in the open world. Not played in the game yet.
 
 ## Boss deaths
 

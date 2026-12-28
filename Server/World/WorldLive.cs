@@ -62,6 +62,8 @@ public static class WorldLive
         public int SitesCleared { get; set; }
         public List<PlayerInfo> Players { get; set; } = new List<PlayerInfo>();
         public List<CarrierInfo> Carriers { get; set; } = new List<CarrierInfo>();
+        // The units of eventBossList the server can create: the world map's "Spawn event boss" menu.
+        public List<string> EventBosses { get; set; } = new List<string>();
     }
 
     public static string MapPath => Path.Combine(Directory.GetCurrentDirectory(), MapFileName);

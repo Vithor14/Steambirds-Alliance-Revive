@@ -50,6 +50,15 @@ internal sealed partial class AiSimView
             MinimumSize = new Size(120, 120);
         }
 
+        // For what comes over and over while the button is held (a drag, an edit made by dragging). A test that plays is drawn
+        // by its tick alone: the tick is a window timer, which Windows serves after the mouse and after painting, so a repaint
+        // for every move of a drag, with a scene that takes longer to draw than the mouse takes to move again (a big boss),
+        // leaves the timer no turn and the test stands still until the button is let go. A paused test has no tick to draw it.
+        public void Redraw()
+        {
+            if (!view.toolbar.Playing) Invalidate();
+        }
+
         private PointF ToScreen(float x, float y) => new PointF(Width / 2f + panX + (x - camX) * zoom, Height / 2f + panY - (y - camY) * zoom);
 
         private PointF ToWorld(float px, float py) => new PointF((px - Width / 2f - panX) / zoom + camX, -(py - Height / 2f - panY) / zoom + camY);
@@ -110,7 +119,7 @@ internal sealed partial class AiSimView
                 FormationMouseMove(e);
             }
             lastMouse = e.Location;
-            if (e.Button != MouseButtons.None) Invalidate();
+            if (e.Button != MouseButtons.None) Redraw();
             base.OnMouseMove(e);
         }
 

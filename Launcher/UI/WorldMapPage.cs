@@ -62,11 +62,14 @@ internal sealed class WorldMapPage : UserControl
         var spawnDungeon = Ui.Button(L.T("Spawn dungeon") + " ▾", null);
         spawnDungeon.Click += (_, _) => ShowDungeonMenu(spawnDungeon, null);
         context.ToolTip.SetToolTip(spawnDungeon, L.T("Opens a dungeon carrier at a random place of the open world. To choose the place, right click the map."));
-        actionStatus = Ui.Note(L.T("Right click the map to spawn the boss of that biome or a dungeon carrier there."));
-        HelpButton mapHelp = Ui.Help(L.T("The open world as the server built it, with the players on it. With the server stopped, it shows the last map, or a preview of a new seed.\n% Restart **Reroll world** writes a new seed: built at once when nobody is in the world.\n% Pin **Spawn dungeon** opens a carrier somewhere. **Right click** the map to choose the place, or to spawn the boss of that biome.\n% Eye The checkboxes draw the safe zone, spawn sites, reach, edge and arenas. The **Reach** circles follow the pointer.\n% Info The tabs beside the map: **Legend** (players and carriers), **Enemies**, **World settings** and **Difficulty**.\n[The open world in the help](#world)"),
+        var spawnEventBoss = Ui.Button(L.T("Spawn event boss") + " ▾", null);
+        spawnEventBoss.Click += (_, _) => ShowEventBossMenu(spawnEventBoss);
+        context.ToolTip.SetToolTip(spawnEventBoss, L.T("Calls an event boss (Jinn, Rei, Kraken...) near the players of the open world, like /eventboss. To choose the place, right click the map."));
+        actionStatus = Ui.Note(L.T("Right click the map to spawn a boss or a dungeon carrier there."));
+        HelpButton mapHelp = Ui.Help(L.T("The open world as the server built it, with the players on it. With the server stopped, it shows the last map, or a preview of a new seed.\n% Restart **Reroll world** writes a new seed: built at once when nobody is in the world.\n% Pin **Spawn dungeon** opens a carrier somewhere. **Right click** the map to choose the place, or to spawn the boss of that biome.\n% Lightning **Spawn event boss** calls Jinn, Rei, Kraken and the other event bosses.\n% Eye The checkboxes draw the safe zone, spawn sites, reach, edge and arenas. The **Reach** circles follow the pointer.\n% Info The tabs beside the map: **Legend** (players and carriers), **Enemies**, **World settings** and **Difficulty**.\n[The open world in the help](#world)"),
             L.T("The map"));
         mapHelp.Margin = new Padding(8, 8, 3, 3);
-        FlowLayoutPanel actions = HelpIds.Mark(Ui.WrapFlow(rerollButton, rerollStatus, spawnDungeon, mapHelp, actionStatus), "actions");
+        FlowLayoutPanel actions = HelpIds.Mark(Ui.WrapFlow(rerollButton, rerollStatus, spawnDungeon, spawnEventBoss, mapHelp, actionStatus), "actions");
         actions.Dock = DockStyle.Top;
         actionStatus.Margin = new Padding(8, 7, 3, 3);
         view.MapRightClicked += OnMapRightClicked;
@@ -687,6 +690,10 @@ internal sealed class WorldMapPage : UserControl
         FillDungeonItems(dungeonItem.DropDownItems, world);
         menu.Items.Add(dungeonItem);
 
+        var eventItem = new ToolStripMenuItem(L.T("Spawn event boss here")) { Enabled = land };
+        if (land) FillEventBossItems(eventItem.DropDownItems, world);
+        menu.Items.Add(eventItem);
+
         view.Mark(world);
         menu.Closed += (_, _) => view.Mark(null);
         menu.Show(view, screen);
@@ -722,6 +729,35 @@ internal sealed class WorldMapPage : UserControl
             DungeonCatalogFile.Dungeon captured = dungeon;
             var item = new ToolStripMenuItem(label);
             item.Click += (_, _) => Ask("carrier", world, captured.Type, L.F("Dungeon carrier of {0}", label));
+            items.Add(item);
+        }
+    }
+
+    // The button "Spawn event boss": the boss appears near the players.
+    private void ShowEventBossMenu(Control anchor)
+    {
+        var menu = new ContextMenuStrip { Renderer = new EditorRenderer() };
+        FillEventBossItems(menu.Items, null);
+        menu.Show(anchor, new Point(0, anchor.Height));
+    }
+
+    // The server's list while somebody is in the world, else world.json's (nothing can be asked then anyway).
+    private void FillEventBossItems(ToolStripItemCollection items, PointF? world)
+    {
+        List<string> bosses = freshLive?.EventBosses.Count > 0 ? freshLive.EventBosses : UnitOriginsFile.EventBossNames().ToList();
+        if (bosses.Count == 0)
+        {
+            items.Add(new ToolStripMenuItem(L.T("world.json names no event boss")) { Enabled = false });
+            return;
+        }
+        if (EditorAssets.Current.Folder.Length == 0) EditorAssets.Load(context.GameFolder);
+        foreach (string unit in bosses)
+        {
+            string shown = EditorAssets.UnitDisplayName(unit);
+            string label = shown.Length > 0 ? shown + " (" + unit + ")" : unit;
+            string captured = unit;
+            var item = new ToolStripMenuItem(label);
+            item.Click += (_, _) => Ask("eventboss", world, null, label, captured);
             items.Add(item);
         }
     }

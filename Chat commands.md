@@ -163,7 +163,7 @@ Open world server (port 1114, terrain `Basic`, settings in `world.json`). The Ne
 | `/world` | anywhere | Goes to the open world (builds the map if nobody is in it) |
 | `/worldinfo` | anywhere | Seed, players, spawn sites with enemies, enemy density and enemies per player, your position, region and elevation, the carriers, the event bosses alive and the ground of killed ones that is still kept clear |
 | `/carrier [NAME]` | in the world | Puts a dungeon carrier of an open dungeon next to you (to test; with no name, the first open dungeon without one). A dungeon never has two carriers |
-| `/eventboss [UNIT]` | in the world, host's PC | Calls an event boss of `eventBossList` now (to test; with no unit, a random one), ignoring the chance and the events it needs. When no fitting zone is near the players it appears in any fitting zone of the world. Your quest pointer turns to it at once, whatever your active quest, so the squad leader can teleport to it (the client's teleport to the quest target) |
+| `/eventboss [UNIT]` | in the world, host's PC | Calls an event boss of `eventBossList` now (to test; with no unit, a random one; the launcher's world map does it too), ignoring the chance and the events it needs. When no fitting zone is near the players it appears in any fitting zone of the world. Your quest pointer turns to it at once, whatever your active quest, so the squad leader can teleport to it (the client's teleport to the quest target) |
 | `/events` | anywhere | The scheduled events running now and the next four (UTC) |
 
 The way back is the menu's "Return to Rebel City" (or `/leave`).
