@@ -78,22 +78,11 @@ internal sealed class AiCreditIndex
         index.ReadBrains(AiLibrary.BrainsPath(aiFolder));
         index.ReadBehaviors(AiLibrary.BehaviorsPath(aiFolder));
         index.ReadFormations(aiFolder);
+        // The order "use this unit's default AI" goes by too (AiLibrary.OwnAisOf): the first is the one the column shows.
         foreach (UnitCredits unit in index.units.Values)
-        {
-            unit.Ais.Sort((a, b) =>
-            {
-                int order = b.Ready.CompareTo(a.Ready);
-                if (order == 0) order = FolderRank(a.Folder).CompareTo(FolderRank(b.Folder));
-                return order != 0 ? order : StringComparer.OrdinalIgnoreCase.Compare(a.Id, b.Id);
-            });
-        }
+            unit.Ais.Sort((a, b) => AiLibrary.CompareOwn(a.Ready, a.Folder, a.Id, b.Ready, b.Folder, b.Id));
         return index;
     }
-
-    private static int FolderRank(string folder) =>
-        folder.Equals(AiCatalog.WorldFolder, StringComparison.OrdinalIgnoreCase) ? 0
-        : folder.StartsWith(AiCatalog.DungeonsFolder, StringComparison.OrdinalIgnoreCase) ? 1
-        : folder.Equals(AiCatalog.OriginalFolder, StringComparison.OrdinalIgnoreCase) ? 2 : 3;
 
     private static IEnumerable<(string Path, string Id, string Folder)> JsonFiles(string root)
     {

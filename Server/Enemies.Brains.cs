@@ -59,9 +59,10 @@ public static partial class Enemies
     }
 
     // A formation named on the type overrides an AI picked here or anywhere else: the leader runs the AI saved on
-    // that formation. Otherwise the one the type names ("ai"). A type with no AI and a behavior other than chase
-    // gets generic_<behavior>. Chase, or no AI at all, gets the default AI of Settings > Units. null only when
-    // that file is missing (then the built-in flight runs).
+    // that formation. Otherwise the one the type names ("ai"), where "unit_default" stands for what Settings > Units shows for
+    // its unit (Shared\Units\UnitAiChoice.cs). A type with no AI and a behavior other than chase gets generic_<behavior>.
+    // Chase, or no AI at all, gets the default AI of Settings > Units. null only when that file is missing (then the built-in
+    // flight runs).
     private static string? EffectiveAi(EnemyType type)
     {
         string formationId = (type.Formation ?? "").Trim();
@@ -70,7 +71,12 @@ public static partial class Enemies
             string leaderAi = (Formations.Library.Get(formationId)?.LeaderAi ?? "").Trim();
             if (leaderAi.Length > 0) return leaderAi;
         }
-        if (!string.IsNullOrWhiteSpace(type.Ai)) return type.Ai;
+        if (SteambirdsShared.UnitAiChoice.IsUnitDefault(type.Ai))
+        {
+            string ofUnit = SteambirdsShared.UnitAiChoice.Resolve(type.Template, type.Formation, aiLibrary, Formations.Library);
+            if (aiLibrary.Brains.ContainsKey(ofUnit)) return ofUnit;
+        }
+        else if (!string.IsNullOrWhiteSpace(type.Ai)) return type.Ai;
         // An old or community type with no AI keeps the generic AI of a behavior other than chase (idle walls, fixed turrets).
         // Chase, or no behavior at all, is the default AI of Settings > Units (generic_chase until the host picks another).
         string behavior = (type.Behavior ?? "").Trim();
@@ -84,6 +90,10 @@ public static partial class Enemies
         string fallback = "generic_" + NormalizeBehavior(type.Behavior);
         return aiLibrary.Brains.ContainsKey(fallback) ? fallback : null;
     }
+
+    // The AI a type stands for when another AI is about to take its place: "unit_default" by the file it means now, so a summon
+    // or a formation piece that asks for that same file keeps the whole type.
+    private static string NamedAi(EnemyType type) => SteambirdsShared.UnitAiChoice.IsUnitDefault(type.Ai) ? EffectiveAi(type) ?? "" : type.Ai;
 
     // The first real game unit of a template ("a|auto:weak|b" is a).
     private static string FirstTemplate(string? template)
@@ -453,7 +463,7 @@ public static partial class Enemies
         foreach (KeyValuePair<string, EnemyType> pair in config.Types)
         {
             string id = pair.Value.Ai;
-            if (id.Length > 0 && aiLibrary.Get(id) == null)
+            if (id.Length > 0 && !SteambirdsShared.UnitAiChoice.IsUnitDefault(id) && aiLibrary.Get(id) == null)
                 log("ENEMY", "enemies.json: the type '" + pair.Key + "' uses the AI '" + id + "', which does not exist");
         }
     }

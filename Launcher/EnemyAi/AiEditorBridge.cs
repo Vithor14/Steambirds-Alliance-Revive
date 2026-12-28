@@ -30,7 +30,7 @@ internal sealed class AiEditorBridge : IEnemyAiEditor
     public IEnumerable<string> Validate(string typeName, JsonObject unitType)
     {
         string id = Json.Str(unitType, EnemyAiEditors.AiField).Trim();
-        if (id.Length > 0 && store.Find(AiKind.Brain, id) == null)
+        if (id.Length > 0 && !SteambirdsShared.UnitAiChoice.IsUnitDefault(id) && store.Find(AiKind.Brain, id) == null)
             yield return L.F("The unit type \"{0}\" uses the AI \"{1}\", which is not in the ai folder (the server will use its normal behavior).", typeName, id);
     }
 }

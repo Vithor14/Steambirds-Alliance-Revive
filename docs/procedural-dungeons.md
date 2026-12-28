@@ -61,9 +61,9 @@ server read, and takes it apart again for the launcher's forms). A field in the 
 | `doors.gateType` (the unit that closes a gate) | `generator`: the direction of the route, `mainPath`, `minibosses`, `lootRooms`, `trophyRooms`, `branches`, `corridors` (`chance`, `oneTile`), `loops` (`min`, `max`, `touching`, `reconnectChance`) |
 | `generator`: `minRoomTiles`, `maxRoomTiles`, `maxExtentTiles`, the search limits, `corridors` (`straightMax`, `lMax`, `zMax`, `maxBends`), `loops.maxTiles` | |
 
-Every value is optional (the defaults are `Shared\Procedural\DungeonSettings.cs`). A type with no AI or formation in the host's file runs the generic chase, and
-*Check dungeon* says so. The AI of a unit is never per room: it is chosen once per dungeon in Server > Maps and dungeons > Procedural. What a room may change is the rest of the
-type (`typeOverrides`).
+Every value is optional (the defaults are `Shared\Procedural\DungeonSettings.cs`). A type with no AI or formation in the host's file runs the default AI of Settings > Units (`generic_chase` until the host picks another), and
+*Check dungeon* says so. `"ai": "unit_default"` (*Use this unit's default AI*, 0.20.1) names no file: the unit runs what Settings > Units shows for it (`docs/map-format.md`). The AI of a unit is never per room: it is chosen once per dungeon in Server > Maps and dungeons > Procedural. What a room may change is the rest of the
+type (`typeOverrides`). *(reviewed 27/12/2026)*
 
 ## What the generator makes
 
@@ -113,7 +113,7 @@ the drill follows one route, so that row stays a map file (`DungeonRescue` in `P
 
 The **Procedural** tab is the host's side of a dungeon (`_dungeonhost.json`, its own *Save* and *Restore defaults*; a drop-down picks the dungeon): *Route*,
 *Side rooms*, *Corridors and loops*, *Gates* (a slider: no gates, boss and minibosses, some at random, every room), *Units* (the AI or the formation of each
-unit type; below the table, as text, what the unit leaves when it dies and what it summons) and *Preview* (the layout drawn tile by tile with the numbers of
+unit type, with *Use this unit's default AI* among the AIs; below the table, as text, what the unit leaves when it dies and what it summons) and *Preview* (the layout drawn tile by tile with the numbers of
 the checkpoints, corridors, loops, gates and route, the list of rooms, the real map, zoom and move with the mouse, *Play test this layout*). *Restore
 defaults* puts back the release's file, or the gates and the shape of the dungeon to the generator's defaults. The creator's file is never written from here.
 

@@ -632,6 +632,9 @@ editor (template and summon pickers), the enemies of a biome (*Add enemy*) and t
 - **Default AI**, from the last choice to the first: a unit's own `ai` in this file, else `options.defaultAi`. A formation's leader AI, a
   type's `ai` and, in the open world, the host's biome pick and the AI made for the unit all come before it. A dungeon type with an empty
   AI, a summon with none, the Combat Sim and `/enemy` of a game unit with no AI made for it use it. `Shared\Units\DefaultUnitAi.cs` reads it for the server and the launcher.
+- **A map type with `"ai": "unit_default"`** (the map editor's *Use this unit's default AI*) takes, of what this page shows: the unit's own `ai` of this file, the
+  leader AI of the formation it leads, the first of *Own AI* (`AiLibrary.OwnAisOf`), `options.defaultAi`. A formation named on the type still comes first.
+  `Shared\Units\UnitAiChoice.cs`, used by the server and the launcher. *(reviewed 27/12/2026)*
 - **Crowd resistance** (`resistance`, `resistanceRadius`; `options.resistanceRadius`, 30): the share of each hit a unit takes when many pilots
   are near it (`docs/enemies.md`, *Crowd resistance*). `resistance` is `none`, `original` (the game's ladder) or a formula of `x`, the pilots
   near the unit (`Shared\Units\ResistanceFormula.cs`); a unit with no `resistance` falls back to its AI file's ladder and then to the

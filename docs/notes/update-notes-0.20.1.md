@@ -29,6 +29,15 @@ Base: 0.20.0 (26/12/2026). Client **201219.1413**. Steambirds Quieter **1.46.0**
 
 ## Enemy AI editor
 
+- **Map editor: "Use this unit's default AI".** The AI field of a unit type has this choice, and a new type starts with it (`"ai": "unit_default"`),
+  so a map maker picks no AI unit by unit. It runs what **Settings > Units** shows for the unit, decided when the unit is born: the AI picked for it in
+  *Default AI*, else the leader AI of the formation it leads, else the first AI of *Own AI* (finished first, then world, dungeons, original), else the
+  default AI of the page. It follows the game unit when that changes and the AIs added later. The server, the simulator and the editor share one rule
+  (`Shared\Units\UnitAiChoice.cs`). The host of a **procedural dungeon** has the same choice in the *AI* column of **Server > Maps and dungeons >
+  Procedural > Units** (hold the mouse on the cell to see which AI it gives); an empty cell still means the default AI of the page. Maps already saved keep the AI they name. Eight dungeon bosses (`bombboss`, `iceboss`, `octopus`,
+  `smokeboss`, `bansheeleader5`, `sneezy`, `turbineking`, `tut_05_navileader`) get the converted original AI (a finished file) from it rather
+  than their dungeon's unreviewed batch one: pick the other in *Default AI*, or mark it finished, to change that.
+  A server older than 0.20.1 does not know the word and flies such a unit with its built-in behavior.
 - **Green in the unit list now means ready.** A unit is drawn green when the *Ready* column of *Settings > Units* says yes: the AI made for it or, without one, the formation it leads is marked finished. Before, green meant that the unit had an AI of its own, finished or not. A file saved in the Formation tab or marked in *Settings > Units* recolors the list when you come back to the tab.
 - **Warning effect, like Visual effect.** `SteambirdsGameFiles.exe` now draws a picture of every short effect of the game (`instantEffects`) into `editor-assets\warnings` (export plugin 1.47.0). The *Warning effect* field of a state, and the *Repeated effect* of the whole AI, open the same kind of picker as *Visual effect*: a tile with the picture of each effect, grouped (danger warnings, detection zones, explosions, enemy effects, Raptor mines, maneuvers, other). A sound with no picture stays in the list by name. The simulator draws the picture on the unit for as long as the game shows it, at the size of the picture; a repeated effect sits at its offset on the unit. Changing the warning while the simulator is running plays the new one at once. Run `SteambirdsGameFiles.exe` again after updating to get the pictures; without them the picker still works by name.
 

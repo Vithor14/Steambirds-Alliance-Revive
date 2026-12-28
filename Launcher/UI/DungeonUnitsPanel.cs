@@ -4,6 +4,7 @@ using SteambirdsLauncher.Core;
 using SteambirdsLauncher.Editor;
 using SteambirdsLauncher.EnemyAi;
 using SteambirdsProcedural;
+using SteambirdsShared;
 
 namespace SteambirdsLauncher.UI;
 
@@ -52,7 +53,7 @@ internal sealed class DungeonUnitsPanel : UserControl
         if (hostSide)
         {
             grid.Columns.Add(new DataGridViewComboBoxColumn { Name = "formation", HeaderText = L.T("Formation"), Width = 190, FlatStyle = FlatStyle.Flat, DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton });
-            grid.Columns.Add(new DataGridViewComboBoxColumn { Name = "ai", HeaderText = L.T("AI"), Width = 210, FlatStyle = FlatStyle.Flat, DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton });
+            grid.Columns.Add(new DataGridViewComboBoxColumn { Name = "ai", HeaderText = L.T("AI"), Width = 240, FlatStyle = FlatStyle.Flat, DisplayStyle = DataGridViewComboBoxDisplayStyle.DropDownButton });
         }
         grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "rooms", HeaderText = L.T("Rooms"), Width = 70, ReadOnly = true });
         grid.CurrentCellDirtyStateChanged += (_, _) =>
@@ -68,7 +69,7 @@ internal sealed class DungeonUnitsPanel : UserControl
         addButton = Ui.Button(L.T("Add unit..."), (_, _) => AddUnit());
         removeButton = Ui.Button(L.T("Remove the selected unit"), (_, _) => RemoveUnit());
         Label help = Ui.Wrapping(hostSide
-            ? L.T("What each unit type of the dungeon does, the same in every room. A unit that has a formation always comes with it, whatever its AI is. Formation: empty = the unit's own; an id = that one (the leader runs the AI saved on it); none = the unit comes alone. AI: empty = the default AI of Settings > Units. What a unit leaves when it dies and what it summons are in the text below. The base types (id, name, game unit, health, guns...) are the creator's, in the Room editor.")
+            ? L.T("What each unit type of the dungeon does, the same in every room. A unit that has a formation always comes with it, whatever its AI is. Formation: empty = the unit's own; an id = that one (the leader runs the AI saved on it); none = the unit comes alone. AI: \"Use this unit's default AI\" = what Settings > Units shows for the unit (hold the mouse on the cell to see which); empty = the default AI of that page. What a unit leaves when it dies and what it summons are in the text below. The base types (id, name, game unit, health, guns...) are the creator's, in the Room editor.")
             : L.T("The base unit types the rooms of this dungeon may name; a room may change any field of a type except the host's (the AI, the formation, what it leaves when it dies, what it summons: the host chooses them in Server > Procedural). The number of rooms says how many rooms name each type."), 900, gray: true);
         help.Dock = DockStyle.Top;
 
@@ -155,7 +156,11 @@ internal sealed class DungeonUnitsPanel : UserControl
                 row.Cells["name"].Value = StringOf(type, "name");
                 row.Cells["template"].Value = StringOf(type, "template");
                 row.Cells["rooms"].Value = roomsUsing.GetValueOrDefault(pair.Key);
-                if (hostSide) FillChoices(row, StringOf(type, "formation"), StringOf(type, "ai"));
+                if (hostSide)
+                {
+                    FillChoices(row, StringOf(type, "formation"), StringOf(type, "ai"));
+                    SetAiTip(row, type);
+                }
             }
         }
         finally
@@ -200,13 +205,26 @@ internal sealed class DungeonUnitsPanel : UserControl
 
         var aiCell = new DataGridViewComboBoxCell { FlatStyle = FlatStyle.Flat };
         aiCell.Items.Add("");
+        aiCell.Items.Add(UnitDefaultText);
         var ais = UnitLists.Applicable(unit).Select(a => a.Id).ToList();
         foreach (string id in ais) aiCell.Items.Add(id);
-        if (ai.Length > 0 && !ais.Contains(ai, StringComparer.OrdinalIgnoreCase)) aiCell.Items.Add(ai);
+        bool unitDefault = UnitAiChoice.IsUnitDefault(ai);
+        if (!unitDefault && ai.Length > 0 && !ais.Contains(ai, StringComparer.OrdinalIgnoreCase)) aiCell.Items.Add(ai);
         row.Cells["ai"] = aiCell;
-        aiCell.Value = ai;
+        aiCell.Value = unitDefault ? UnitDefaultText : ai;
 
         SetAiAvailable(row, !Names(formation));
+    }
+
+    // What the AI cell shows for "ai": "unit_default", which names no file.
+    private static string UnitDefaultText => L.T("Use this unit's default AI");
+
+    // The AI that "use this unit's default AI" stands for now, told on the cell.
+    private static void SetAiTip(DataGridViewRow row, JsonObject type)
+    {
+        row.Cells["ai"].ToolTipText = UnitAiChoice.IsUnitDefault(StringOf(type, "ai"))
+            ? L.F("This type uses its unit's default AI, which is now \"{0}\".", UnitDefaultAiLookup.Of(StringOf(type, "template"), StringOf(type, "formation")))
+            : "";
     }
 
     // A formation named by id: the leader runs its AI, so the AI cell is off. Empty and "none" leave the AI to the host.
@@ -249,7 +267,8 @@ internal sealed class DungeonUnitsPanel : UserControl
             case "template": Set("template", Cell("template")); break;
             case "formation":
                 Set("formation", Cell("formation"));
-                if (Names(Cell("formation")))
+                // The formation's leader AI is what runs, so a picked AI goes; "use this unit's default AI" names no file and stays.
+                if (Names(Cell("formation")) && !UnitAiChoice.IsUnitDefault(StringOf(type, "ai")))
                 {
                     type.Remove("ai");
                     filling = true;
@@ -257,8 +276,12 @@ internal sealed class DungeonUnitsPanel : UserControl
                     filling = false;
                 }
                 SetAiAvailable(row, !Names(Cell("formation")));
+                SetAiTip(row, type);
                 break;
-            case "ai": Set("ai", Cell("ai")); break;
+            case "ai":
+                Set("ai", Cell("ai") == UnitDefaultText ? UnitAiChoice.UnitDefault : Cell("ai"));
+                SetAiTip(row, type);
+                break;
             default: return;
         }
         ShowSelectedText();

@@ -61,6 +61,17 @@ public static class DefaultUnitAi
         }
     }
 
+    // The AI picked on the unit's row in Settings > Units, "" when it follows the page default.
+    public static string Picked(string? unit)
+    {
+        _ = Current; // reads the file again when it changed
+        if (string.IsNullOrWhiteSpace(unit)) return "";
+        lock (Gate)
+        {
+            return byUnit.TryGetValue(unit.Trim(), out string? id) ? id : "";
+        }
+    }
+
     // True when "ai" is empty or is the default AI now in force (the open world stores no AI in that case).
     public static bool IsDefault(string? ai) =>
         string.IsNullOrWhiteSpace(ai) || ai.Trim().Equals(Current, StringComparison.OrdinalIgnoreCase);

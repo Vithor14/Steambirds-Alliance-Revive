@@ -61,6 +61,7 @@ internal static partial class UnitOriginsHelp
             "=> [Show the Default AI box](show:units/default)",
             "Every unit shows its default AI already selected, in the Default AI column: gray when it follows the default of the page, white when one was picked for that unit. Click the arrow of a cell (or use the panel, or right click > Default AI for several units) to pick another: the AIs made for the unit, then the generic ones.",
             "- A dungeon type whose AI is empty uses the AI of that unit. A type that already names an AI keeps that AI.",
+            "- A map type set to Use this unit's default AI (what a new type gets in the map editor) takes the first of these: the AI picked for the unit on this page, the leader AI of the formation it leads, the first AI in Own AI, the default of the page.",
             "- A summon with no AI of its own, a Combat Sim wave unit and /enemy of a game unit with no AI made for it use it.",
             "- The open world has its own place to pick an AI: Server > Open world > Enemies of each biome. When nothing is picked there, the unit still uses the formation bound to it, else the AI made for it, and only then the AI of Settings > Units.",
             "Changing it saves at once. The server reads the file again by itself."),

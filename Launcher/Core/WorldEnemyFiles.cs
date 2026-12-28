@@ -185,7 +185,7 @@ public sealed class WorldEnemyFiles
     private static FormationLibrary? defaultFormations;
     private static string defaultSignature = "";
 
-    private static (AiLibrary Brains, FormationLibrary Formations) DefaultSources()
+    internal static (AiLibrary Brains, FormationLibrary Formations) DefaultSources()
     {
         string folder = LauncherPaths.AiFolder;
         string signature = AiLibrary.Signature(folder);

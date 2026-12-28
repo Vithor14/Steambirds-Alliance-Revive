@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 13 | 0 | 0 |
 | 16 | Launcher — Server tab | 23 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 10 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 67 | 0 | 0 |
-| | **Total** | **310** | **4** | **6** |
+| 18 | Editors: maps, AI and formations | 68 | 0 | 0 |
+| | **Total** | **311** | **4** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -380,6 +380,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Map editor: Shielded gate tool (a gate of invulnerable boxes, the unit type made by itself) and Storage carrier tool; checked in the editor window
 - [x] Map editor: several enemies selected at once, their room picked from a list, *Auto rooms* by position and enemies of no room (`freeEnemies`, server included); checked with a scripted run of the editor, not played
 - [x] Map and room editors: Destroyable box and Shielded box tools (one box of the dungeon's wall per click); checked in the editor window, not played (the shield was not seen in game)
+- [x] Map editor: *Use this unit's default AI* (`ai: "unit_default"`, what a new unit type gets; also a choice for the host of a procedural dungeon): the AI or formation Settings > Units shows for the unit, one rule for the server and the launcher (0.20.1)
 - [x] Map editor: invisible collision rectangles can be created, moved, resized and edited in Points; not tested in the game
 - [x] Map editor: Selection tab for the enemies selected on the map, there only while some are (0.17.0); checked in the editor window with a script, not played
 - [x] World floor of a map (`floor.worldTile`, 0.10.0): the server still reads it; the editor sets a ground by picking a terrain now

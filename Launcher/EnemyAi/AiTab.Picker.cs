@@ -156,7 +156,8 @@ internal sealed partial class AiTab
     {
         if (mapType == null || mapChoice == null || choice == null || doc.Kind != AiKind.Brain) return false;
         if (!ReferenceEquals(choice, mapChoice) && !string.Equals(choice.Label, mapChoice.Label, StringComparison.Ordinal)) return false;
-        if (string.Equals(Json.Str(mapType, EnemyAiEditors.AiField).Trim(), doc.Id, StringComparison.OrdinalIgnoreCase)) return false;
+        // Resolved: a type that uses its unit's default keeps saying so while the AI picked is the one that stands for.
+        if (string.Equals(EnemyAiEditors.ResolvedAiOf(mapType), doc.Id, StringComparison.OrdinalIgnoreCase)) return false;
         mapBefore?.Invoke();
         string formation = Json.Str(mapType, "formation").Trim();
         mapType[EnemyAiEditors.AiField] = doc.Id;

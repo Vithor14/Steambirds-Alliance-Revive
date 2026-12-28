@@ -133,7 +133,7 @@ internal static class AiUnits
     // of the label: "type" for enemies.json, "map type" for a type of the map being edited.
     public static AiUnitChoice FromType(string key, JsonObject type, string kind)
     {
-        string ai = Json.Str(type, "ai").Trim();
+        string ai = EnemyAiEditors.ResolvedAiOf(type);
         string behavior = EnemyAiEditors.FlightOf(type);
         GameUnit? unit = Resolve(Json.Str(type, "template"));
         string name = Json.Str(type, "name");

@@ -7,7 +7,8 @@ namespace SteambirdsLauncher.Editor;
 // A unit type of a map ("types") picks its AI with "ai": "<id>", the id (file name) of a file of the server's ai\brains
 // folder (inside generic, world or dungeons/<name>). The AI itself is not in the map: it lives in its own file, so it can be edited, shared and loaded on its own,
 // and the same AI can serve many maps. The server reads the field; without it (or with an id that does not exist) the unit
-// gets the generic AI of the type's old "behavior" (chase when it has none).
+// gets the generic AI of the type's old "behavior" (chase when it has none). "unit_default" names no file: it is what
+// Settings > Units shows for the unit (Shared\Units\UnitAiChoice.cs).
 internal interface IEnemyAiEditor
 {
     string DisplayName { get; }
@@ -50,11 +51,20 @@ internal static class EnemyAiEditors
             .Where(o => o.Length > 0 && !o.StartsWith("auto:", StringComparison.OrdinalIgnoreCase)).ToList();
     }
 
-    // The unit type names an AI file.
+    // The unit type names an AI file, or asks for its unit's default one.
     public static bool HasAi(JsonObject unitType) => Json.Str(unitType, AiField).Trim().Length > 0;
 
-    // The AI every new unit type gets: the default AI of Settings > Units (generic_chase until the host picks another).
-    public static string DefaultAi => SteambirdsShared.DefaultUnitAi.Current;
+    // "Use this unit's default AI": what a new unit type gets.
+    public static bool UsesUnitDefault(JsonObject? unitType) =>
+        unitType != null && SteambirdsShared.UnitAiChoice.IsUnitDefault(Json.Str(unitType, AiField));
+
+    // The AI file a unit type really names: its "ai", or what "use this unit's default AI" stands for now.
+    public static string ResolvedAiOf(JsonObject? unitType)
+    {
+        if (unitType == null) return "";
+        if (!UsesUnitDefault(unitType)) return Json.Str(unitType, AiField).Trim();
+        return SteambirdsLauncher.Core.UnitDefaultAiLookup.Of(Json.Str(unitType, "template"), Json.Str(unitType, "formation"));
+    }
 
     // The built-in flight a unit type stands for: its old "behavior" field, or the one of a generic AI (generic_idle = idle).
     // "" = none (an AI of its own).
@@ -63,7 +73,7 @@ internal static class EnemyAiEditors
         if (unitType == null) return "";
         string behavior = Json.Str(unitType, "behavior").Trim();
         if (behavior.Length > 0) return behavior;
-        string ai = Json.Str(unitType, AiField).Trim();
+        string ai = ResolvedAiOf(unitType);
         return ai.StartsWith("generic_", StringComparison.OrdinalIgnoreCase) ? ai.Substring("generic_".Length).ToLowerInvariant() : "";
     }
 }

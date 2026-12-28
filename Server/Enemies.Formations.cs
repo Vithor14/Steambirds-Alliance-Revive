@@ -154,7 +154,7 @@ public static partial class Enemies
 
     private static string Variant(string key, EnemyType type, string ai, bool freeRoam, float healthMult)
     {
-        if (ai.Length == 0 || string.Equals(type.Ai, ai, StringComparison.OrdinalIgnoreCase)) return key;
+        if (ai.Length == 0 || string.Equals(NamedAi(type), ai, StringComparison.OrdinalIgnoreCase)) return key;
         string alt = key + "~" + ai;
         if (GetEnemyType(alt) == null)
         {

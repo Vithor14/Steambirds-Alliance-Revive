@@ -144,7 +144,7 @@ internal static partial class MapEditorHelp
             "- Attacks another unit: a unit type it goes for instead of the players. With one chosen, say how much it hurts it, in points of health or as a percentage of its health.",
             "- Escort missions, and Built-in behaviors (chase, escort and patrol), with the preferred distance and how close a pilot must come: closed until you open them, or already open when the type uses them.",
             "## Enemy AI tab",
-            "A unit that has a formation always comes with it, whatever its AI is. Formation (the first field): empty = the unit's own; an id = that one, and the leader runs the AI saved on it, so the AI field turns off; none = the unit comes alone. Load unit in the AI editor is off while a formation with no leader AI is named. Empty AI means the generic chase AI.",
+            "A unit that has a formation always comes with it, whatever its AI is. Formation (the first field): empty = the unit's own; an id = that one, and the leader runs the AI saved on it, so the AI field turns off; none = the unit comes alone. Load unit in the AI editor is off while a formation with no leader AI is named. AI (the second field): a new type starts with Use this unit's default AI, which runs what Settings > Units shows for the unit (the AI picked for it, else its formation, else its own AI, else the page default), so a map needs no AI picked unit by unit. Empty AI means the default AI of Settings > Units.",
             "## Death and summons tab",
             "- Leaves: the unit type that appears where this one died (wreckage, a reward chest, a ring of bullets).",
             "- Then comes: types that are born one after the other when the one before dies.",

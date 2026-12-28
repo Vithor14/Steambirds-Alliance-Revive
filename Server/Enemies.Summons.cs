@@ -50,7 +50,7 @@ public static partial class Enemies
                 log("ENEMY", "the AI of '" + enemy.TypeKey + "' summons the type '" + typeName + "', which does not exist");
             return;
         }
-        if (order.Ai.Length > 0 && !string.Equals(type.Ai, order.Ai, StringComparison.OrdinalIgnoreCase))
+        if (order.Ai.Length > 0 && !string.Equals(NamedAi(type), order.Ai, StringComparison.OrdinalIgnoreCase))
         {
             string alt = key + "~" + order.Ai;
             if (GetEnemyType(alt) == null)

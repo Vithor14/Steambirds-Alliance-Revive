@@ -58,10 +58,12 @@ internal sealed partial class UnitTypesPage : EditorPage
 
         types.ItemSelected += item =>
         {
-            // A formation named on the type wins over its AI: drop the AI so the two are not both set.
+            // A formation named on the type wins over its AI: drop the AI so the two are not both set ("use this unit's default AI"
+            // names no file, so it stays for when the formation is taken off).
             if (item?.Data != null
                 && NamedFormation(item.Data).Length > 0
-                && Json.Str(item.Data, EnemyAiEditors.AiField).Trim().Length > 0)
+                && Json.Str(item.Data, EnemyAiEditors.AiField).Trim().Length > 0
+                && !EnemyAiEditors.UsesUnitDefault(item.Data))
             {
                 Session.Checkpoint();
                 item.Data.Remove(EnemyAiEditors.AiField);
@@ -140,10 +142,13 @@ internal sealed partial class UnitTypesPage : EditorPage
         yield return new FieldSpec(EnemyAiEditors.AiField, "AI (file)", FieldKind.EditableChoice)
         {
             Placeholder = "(the generic chase AI)",
-            Choices = () => EnemyAiEditors.Current?.ApplicableBrainIds(EnemyAiEditors.UnitNamesOf(CurrentType)) ?? Enumerable.Empty<string>(),
-            ChoiceLabel = id => UnitLists.AiText(string.Join("|", EnemyAiEditors.UnitNamesOf(CurrentType)), id),
+            Choices = () => new[] { SteambirdsShared.UnitAiChoice.UnitDefault }
+                .Concat(EnemyAiEditors.Current?.ApplicableBrainIds(EnemyAiEditors.UnitNamesOf(CurrentType)) ?? Enumerable.Empty<string>()),
+            ChoiceLabel = id => SteambirdsShared.UnitAiChoice.IsUnitDefault(id)
+                ? L.T("Use this unit's default AI")
+                : UnitLists.AiText(string.Join("|", EnemyAiEditors.UnitNamesOf(CurrentType)), id),
             EnabledWhen = type => NamedFormation(type).Length == 0,
-            Help = "Id of an AI file of the server's ai\\brains folder. The list shows the AIs made for this unit first, then the generic ones. Empty = the unit gets the generic chase AI. The AI never takes the formation away. This field turns off while a formation is named above."
+            Help = "\"Use this unit's default AI\" (what a new type gets) runs what Settings > Units shows for the unit: the AI picked for it there, else the formation it leads, else its own AI, else the default AI of that page. Or pick a file of the server's ai\\brains folder (the ones made for this unit come first, then the generic ones). Empty = the default AI of Settings > Units. The AI never takes the formation away. This field turns off while a formation is named above."
         };
     }
 
@@ -189,7 +194,7 @@ internal sealed partial class UnitTypesPage : EditorPage
                 }
             }
         }
-        if (named) type.Remove(EnemyAiEditors.AiField);
+        if (named && !EnemyAiEditors.UsesUnitDefault(type)) type.Remove(EnemyAiEditors.AiField);
         UpdateAiState();
     }
 
@@ -240,7 +245,7 @@ internal sealed partial class UnitTypesPage : EditorPage
         {
             aiState.Text = L.F("This type brings the formation \"{0}\" ({1} piece(s)).", formation, members);
             string leaderAi = LeaderAiOf(formation);
-            string kept = Json.Str(type, EnemyAiEditors.AiField).Trim();
+            string kept = EnemyAiEditors.ResolvedAiOf(type);
             if (leaderAi.Length > 0)
                 aiState.Text += " " + L.F("The AI field is off. This formation overrides it, and the leader runs \"{0}\".", leaderAi);
             else if (kept.Length > 0)
@@ -251,7 +256,9 @@ internal sealed partial class UnitTypesPage : EditorPage
         else
         {
             string behavior = Json.Str(type, "behavior");
-            aiState.Text = EnemyAiEditors.HasAi(type)
+            aiState.Text = EnemyAiEditors.UsesUnitDefault(type)
+                ? L.F("This type uses its unit's default AI, which is now \"{0}\".", EnemyAiEditors.ResolvedAiOf(type))
+                : EnemyAiEditors.HasAi(type)
                 ? L.F("This type uses the AI \"{0}\".", Json.Str(type, EnemyAiEditors.AiField))
                 : behavior.Length > 0
                     ? L.F("This type has no AI. It keeps the built-in behavior \"{0}\" of the map (not edited here). Pick an AI above, or open the AI editor, to control how it moves and shoots.", behavior)
@@ -272,7 +279,7 @@ internal sealed partial class UnitTypesPage : EditorPage
     {
         try
         {
-            return FormationLibrary.Load(LauncherPaths.AiFolder).Of(Json.Str(type, "formation"), Json.Str(type, EnemyAiEditors.AiField),
+            return FormationLibrary.Load(LauncherPaths.AiFolder).Of(Json.Str(type, "formation"), EnemyAiEditors.ResolvedAiOf(type),
                 "", Json.Str(type, "template"));
         }
         catch (IOException)
@@ -352,7 +359,8 @@ internal sealed partial class UnitTypesPage : EditorPage
         {
             ["name"] = shown.Length > 0 ? shown : name,
             ["template"] = known ? name : "",
-            [EnemyAiEditors.AiField] = known ? SteambirdsShared.DefaultUnitAi.For(name) : EnemyAiEditors.DefaultAi
+            // Follows the unit, also when the game unit is picked or changed later.
+            [EnemyAiEditors.AiField] = SteambirdsShared.UnitAiChoice.UnitDefault
         };
     }
 
