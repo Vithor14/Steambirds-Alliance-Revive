@@ -56,6 +56,10 @@ FileList.txt
 # Launcher release zip and its build folder: output of "Build launcher release.ps1" (goes to GitHub Releases, never to git)
 /Release/
 
+# Release Tools (maintainer only): its data holds settings, script logs, the built program, the web view's profile and
+# later the video analysis, which shows the game's art
+/ReleaseTools/data/
+
 # Launcher: output of "Build launcher.ps1" (executables, accounts, logs and local settings)
 /Launcher/build/
 /Launcher/dist/

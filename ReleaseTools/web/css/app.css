@@ -1,0 +1,39 @@
+/* what the program adds to the prototype's styles */
+.brand{text-decoration:none;color:inherit}
+.brand img{width:34px;height:34px;flex:none}
+
+/* screens of later phases */
+.nav.soon{opacity:.55}.nav.soon:hover,.nav.soon[aria-current=page]{opacity:1}
+.nav em.phase{font:400 11px/16px var(--body);background:none;box-shadow:inset 0 0 0 1px #3B3248;color:#8F86A0;padding:0 6px}
+.nav[aria-current=page] em.phase{background:none}
+@media (max-width:1240px){.nav em.phase{display:none}}   /* the narrow rail has no room for it: the tooltip says the phase */
+.rel.soon ol,.card.soon,section.soon .card{opacity:.5}
+.rngnote{font-size:12.5px;margin-top:10px}
+.soonnote{font-size:12.5px;color:var(--faint);text-align:center;margin-top:10px}
+.soon-h{margin-top:22px}
+.soonpage{height:100%;align-content:center;max-width:520px;margin:0 auto}.soonpage h2{color:var(--text);font-size:20px}
+
+/* console */
+.st .spin,svg.ic.spin{animation:spin 1.1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.cerr{display:flex;align-items:center;gap:10px;width:100%;padding:8px 22px;background:#2A1519;color:#FF8A7E;font-size:13px;text-align:left;border-bottom:1px solid #3A1D22;flex:none}
+.cerr:hover{background:#35191E}.cerr .trunc{flex:1}.cerr .muted{white-space:nowrap;color:#B8908B}   /* the console is dark in both themes */
+.cb .ln.hit{background:rgba(255,138,126,.2);border-radius:3px}
+.cb{user-select:text}
+.cask form.ans{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cask .field{width:260px;background:#14101B;box-shadow:inset 0 0 0 1px #3B3248}.cask .field input{color:#EEE8DD}
+.status i.bar.wait b{width:35%!important;animation:slide 1.4s ease-in-out infinite}@keyframes slide{0%{transform:translateX(-110%)}100%{transform:translateX(300%)}}
+.status .tag.hot{background:var(--accent);color:var(--ink)}
+
+/* home */
+.home .need .st{flex:none}.home button.need{width:100%;text-align:left}.home button.need:hover{background:var(--alt)}
+
+/* the preview before sending */
+.pv .kv{margin:12px 0 4px}.pv h3{font-size:14.5px;margin:16px 0 6px}
+.pvw,.pvf{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:13px}
+.pvw li{display:grid;grid-template-columns:auto minmax(0,auto) minmax(0,1fr);gap:10px;align-items:center;padding:7px 10px;border-radius:7px;background:var(--alt)}
+.pvw li.bad>svg{color:var(--bad)}.pvw li.warn>svg{color:var(--warn)}.pvw .lk{font-size:12.5px}
+.pvw+.tgl{margin-top:10px}
+.pvf{max-height:220px;overflow:auto;background:var(--input);border-radius:8px;padding:6px 8px}
+.pvf li{display:flex;gap:10px;align-items:center;min-width:0}.pvf .tag{flex:none;width:68px;justify-content:center}.pvf .lk{font-size:12.5px;min-width:0}
+.pvf .tag.new{color:var(--good)}.pvf .tag.deleted{color:var(--bad)}
+.pv .cm{max-height:220px;overflow:auto}

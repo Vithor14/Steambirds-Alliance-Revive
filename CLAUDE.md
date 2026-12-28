@@ -3,8 +3,8 @@
 Last reviewed: 20/12/2026.
 
 > Talk to the user (Vithor) in **Brazilian Portuguese**.
-> Code identifiers, comments, READMEs, docs, update notes and maps in **English only**. The one Portuguese text of the project is the
-> launcher translation (`Launcher\lang\pt-BR.json`).
+> Code identifiers, comments, READMEs, docs, update notes and maps in **English only**. The only Portuguese texts of the project are
+> two translations: the launcher's (`Launcher\lang\pt-BR.json`) and the Release Tools window's (`ReleaseTools\lang\pt-BR.json`).
 
 ## What this project is
 
@@ -82,6 +82,7 @@ Maintained 100% by the community, with some additions and improvements.
 | **Release and players** | |
 | `docs/recomplauncher.md` | RecompLauncher support: `recomplauncher.json`, the setup step `SteambirdsGameFiles.exe --prepare`, the release layout |
 | `docs/releasing.md` | the release recipe: start of a cycle, credits, notes, checks, zip, push, publish |
+| `docs/release-tools.md` | Release Tools, the maintainer's window: the scripts as buttons, the push preview, what later phases add, how it is built |
 | `docs/adding-content-to-the-release.md` | how maps, rooms, AI, loot tables and settings get into the release zip, how to make a map the default |
 | `docs/radmin-vpn-guide.md` | player-facing guide: install Radmin VPN, join the `Steambirds_Revive` network, host or join a server |
 | `docs/pending-analysis.md` | what the game's data has and nothing here builds or explains yet (dungeons of later builds, rules of the original server), to analyze later |
@@ -165,6 +166,11 @@ Maintained 100% by the community, with some additions and improvements.
 - `GameFiles\` — `SteambirdsGameFiles.exe` (.NET 8 console): takes configBinary, the plugin's data files and the editor pictures from each
   player's own copy of the game (installs BepInEx + plugin, opens the game once). See its README. `--prepare` is its mode for the launcher's
   setup window (`Launcher\UI\Setup\`).
+- `ReleaseTools\` — `SteambirdsReleaseTools.exe`, the maintainer's tool window (.NET 8 with a WebView2 page), opened by
+  `Open release tools.ps1`: the root `.ps1` as buttons with a console; later phases add differences, defaults, video reading and
+  publishing. **It never goes into a release** (`Build launcher release.ps1` refuses it). Its texts are English in the code,
+  translated in `ReleaseTools\lang\pt-BR.json`; its data (settings, run logs, the built program) is in `ReleaseTools\data\`,
+  git-ignored. It links `Launcher\Core\TextFiles.cs`. See `docs/release-tools.md`. *(reviewed 28/12/2026)*
 - `Branding\` — project logo and square emblem (SVG, PNG, ICO), our own drawing in the style of the original logo (`Branding\README.md`).
   Never copy the game's own logo into the repo.
 - `tools\` — `make_map_maker_helper.py` (generates the Map Maker catalog maps in `Server\maps`, `docs/map-format.md`) and
@@ -192,6 +198,7 @@ dotnet build Launcher\SteambirdsLauncher.csproj -nologo -v q -clp:ErrorsOnly
 dotnet build QuieterPlugin\QuieterPlugin.csproj -c Release -nologo -v q -clp:ErrorsOnly
 dotnet build ExportPlugin\SteambirdsExport.csproj -c Release -nologo -v q -clp:ErrorsOnly
 dotnet build GameFiles\SteambirdsGameFiles.csproj -nologo -v q -clp:ErrorsOnly
+dotnet build ReleaseTools\SteambirdsReleaseTools.csproj -nologo -v q -clp:ErrorsOnly
 ```
 
 - Build only the projects you touched.
@@ -220,10 +227,12 @@ The user's scripts are **interactive** (`Read-Host`). Do not run them yourself u
 - `Build plugin.ps1` — builds the plugin and copies it into the game's `BepInEx\plugins`.
 - `Build launcher release.ps1` — builds `Release\SteambirdsLauncher-<version>-win-x64.zip` for GitHub Releases (launcher,
   server, `SteambirdsGameFiles.exe`, plugin, `recomplauncher.json`, host settings and data folders in `server\defaults\`; refuses to zip game files,
-  accounts or logs; writes `server\defaults\release-content.txt`; stops on an AI file with no origin). Before the build it lists how `Launcher\dist\server` differs from `Server\` (maps, AI, loot tables, procedural dungeons, host settings) and which of those files git has not committed. A new host settings file of `Server\` has to be added to `$hostSettingFiles` in the script.
+  accounts, logs or the Release Tools; writes `server\defaults\release-content.txt`; stops on an AI file with no origin). Before the build it lists how `Launcher\dist\server` differs from `Server\` (maps, AI, loot tables, procedural dungeons, host settings) and which of those files git has not committed. A new host settings file of `Server\` has to be added to `$hostSettingFiles` in the script.
 - `Push to GitHub.ps1 "message"` — runs `Build launcher.ps1 -ForPush` first (a failed build stops it), then commits on `main` and pushes `main`. If another branch is checked out, it switches to `main` first and refuses to run while that branch has commits `main` does not. It never creates or pushes another branch. *(reviewed 21/12/2026)*
 - `pull from github.ps1` — updates local `main` from GitHub (`pull --rebase`), stashing uncommitted changes and putting them back. It never commits or pushes.
-- `Clean project.ps1` — removes build output, logs, duplicate copies and other garbage (`-WhatIf` only lists them).
+- `Clean project.ps1` — removes build output, logs, duplicate copies and other garbage (`-DryRun` only lists them).
+- `Open release tools.ps1` — builds the Release Tools when their code changed and opens them. It asks nothing unless the build
+  fails.
 
 The server is run and the game opened from the launcher (Server and Client tabs; the old `Run server.ps1`, `Run game.ps1`
 and `Build server release.ps1` were removed; some code comments still mention them). Server output and game logs go to
@@ -236,7 +245,7 @@ In-game testing is done by the user. When they report a test, read `server-repor
 ## Rules
 
 - **English only** for identifiers, comments, logs, READMEs, `docs\`, update notes and maps (the ids, names and notes inside them too).
-  The one Portuguese text of the project is the launcher's translation (`Launcher\lang\pt-BR.json`). The update notes of
+  The only Portuguese texts are the translations `Launcher\lang\pt-BR.json` and `ReleaseTools\lang\pt-BR.json`. The update notes of
   0.5.0 to 0.9.0 keep the Portuguese half they were released with; from 0.10.0 on they are English only. There is no
   compatibility layer for the old Portuguese names: files, folders, map fields and plugin data written by older versions are not read.
   Every launcher text goes through `L.T(...)` / `L.F(...)` and needs its entry in `pt-BR.json` and `_template.json`.

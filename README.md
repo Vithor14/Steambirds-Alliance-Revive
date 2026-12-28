@@ -79,6 +79,7 @@ Chat commands: [Chat commands.md](Chat%20commands.md).
 | `Shared\` | Code that the server, the launcher and the tools have in common |
 | `QuieterPlugin\` | BepInEx plugin for the game: client fixes and what only the client can do |
 | `ExportPlugin\`, `GameFiles\` | `SteambirdsGameFiles.exe`, which takes the files the server needs from your copy of the game |
+| `ReleaseTools\` | The maintainer's window for building and checking releases; not part of a release ([what it does](docs/release-tools.md)) |
 | `docs\`, `tools\` | Design notes and version notes; helper scripts |
 
 ## Credits

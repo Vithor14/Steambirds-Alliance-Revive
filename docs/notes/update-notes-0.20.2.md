@@ -15,3 +15,5 @@ Base: 0.20.1 (27/12/2026). Client **201219.1413**. Steambirds Quieter **1.46.0**
 ## Maintainer tools
 
 - New `Sync content.ps1`, and the same window in `Build launcher.ps1`. Maps, rooms, AI and loot tables made or changed in the launcher can be sent into the project, replacing or deleting the previous file; deletions and renames made in the launcher are seen too.
+- New **Release Tools** (`ReleaseTools\`, opened with `Open release tools.ps1`; never part of a release): a window with the scripts of the project root as buttons and their output in a console, their questions as Yes/No buttons, a preview of what *Push to GitHub.ps1* will send that points out game files, passwords, large files and forgotten copies, and a start page with what needs you. The screens for differences, default settings, videos and publishing come later (`docs/release-tools.md`).
+- `Build launcher release.ps1` stops if Release Tools is in the zip; `Clean project.ps1` removes its build output.

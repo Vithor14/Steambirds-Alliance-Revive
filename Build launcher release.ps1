@@ -382,7 +382,8 @@ function ShowDistAgainstServer() {
 
 # ---------------------------------------------------------------- game files check
 
-# Files that belong to the game or to the players and must never be in a public zip.
+# Files that belong to the game or to the players and must never be in a public zip, and the maintainer's Release Tools
+# (ReleaseTools\), which never ship.
 function FindForbiddenFiles($folder) {
     $forbiddenNames = @("configBinary", "ground_assets.txt", "thumbs.json", "item_catalog.json", "item_catalog.md",
         "account.json", "inventory.json", "acceptances.json", "launcher.json", "server-report.txt", "discord.json", "discord-status.json")
@@ -393,7 +394,7 @@ function FindForbiddenFiles($folder) {
         $relative = $file.FullName.Substring($folder.Length).TrimStart('\')
         $parts = $relative.Split('\')
         $badFolder = @($parts | Select-Object -SkipLast 1 | Where-Object { $forbiddenFolders -contains $_ }).Count -gt 0
-        $badName = ($forbiddenNames -contains $file.Name) -or ($file.Name -like "*_config.txt") -or ($file.Name -like "*.missing.json")
+        $badName = ($forbiddenNames -contains $file.Name) -or ($file.Name -like "*_config.txt") -or ($file.Name -like "*.missing.json") -or ($file.Name -like "SteambirdsReleaseTools*")
         $badExtension = $forbiddenExtensions -contains $file.Extension.ToLowerInvariant()
         $badDll = ($file.Extension -ieq ".dll") -and ($relative -ine "plugin\QuieterPlugin.dll") -and ($relative -ine "plugin\SteambirdsExport.dll")
         if ($badFolder -or $badName -or $badExtension -or $badDll) { $found += $relative }

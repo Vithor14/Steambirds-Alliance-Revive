@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Release Tools: the maintainer's program (scripts, differences, defaults, publishing, video analysis).
+       It lives in the repository and never ships: no release script publishes it, and "Build launcher release.ps1" stops if
+       its files reach the package. Open it with "Open release tools.ps1" at the root. -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>SteambirdsReleaseTools</AssemblyName>
+    <RootNamespace>SteambirdsReleaseTools</RootNamespace>
+    <ApplicationIcon>..\Branding\icon.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- data\ is the program's own folder at run time (built copy, settings, logs, web view profile): not source -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);data\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+  </ItemGroup>
+
+  <!-- the package also brings the WPF control, which this program does not use and which raises MSB3277 -->
+  <Target Name="DropWebView2Wpf" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <!-- code of the launcher, used as it is -->
+    <Compile Include="..\Launcher\Core\TextFiles.cs" Link="Launcher\TextFiles.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Scripts\wrap.ps1" LogicalName="wrap.ps1" />
+    <Content Include="web\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="lang\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\Branding\icon.svg" Link="web\img\emblem.svg" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
