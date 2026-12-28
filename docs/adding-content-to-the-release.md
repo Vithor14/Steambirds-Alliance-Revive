@@ -15,15 +15,26 @@ Written on 03/12/2026. When this note and `Build launcher release.ps1` disagree,
 | `Launcher\dist\server\` | Your testing copy. The launcher's editors write here. Never published |
 | `server\defaults\` (inside the zip) | Where the release puts everything a player may change |
 
-Something made in the launcher is in `dist` only. **Copy it to `Server\`** or it does not ship:
+Something made in the launcher is in `dist` only. **Send it to `Server\`** or it does not ship: run `Sync content.ps1`
+(or `Build launcher.ps1`, which opens the same window) and pick the action for each file. *(reviewed 27/12/2026)*
 
-```powershell
-Copy-Item C:\Steambirds\Launcher\dist\server\maps\my_map.json C:\Steambirds\Server\maps\
-```
+| Status in the window | What it means | What it offers |
+|---|---|---|
+| New in test | only `dist` has it | copy to the project, delete from the test copy |
+| New in test, clashes | the project has another copy: the same name, the same unit (AI, formation), the same room id or a map of the same place | also *copy and delete the previous* (references follow the new name) and *replace the previous, keeping its name* |
+| Changed in test | you edited it in the launcher | copy to the project, or take the project's copy back |
+| Changed in project / in both | the project moved on | take the project's copy, or copy yours over it |
+| Deleted in test | you deleted or renamed it in the launcher | delete it from the project too, or restore it |
+| Removed in project | the project removed or renamed it | delete it from the test copy, or copy it back |
 
-`Build launcher.ps1` creates a file in `dist` when it is missing. When a file already there differs from `Server\`, the
-build opens a window with the differences and asks, for each file, whether to keep the dist version or take the project's
-(the dist copy goes to `dist\server\_backup` first). Closing the window keeps every dist version.
+A file the project added is copied to `dist` by itself. *Apply suggested* only copies what has one safe answer and never
+deletes. Closing the window changes nothing, and every file that is overwritten or removed goes to `dist\server\_backup`
+first. The window warns when a file you copy uses one that stays only in `dist`, when an AI file has no `madeBy` and when
+`dungeons.json` uses a map you are about to delete. *(reviewed 27/12/2026)*
+
+Every change it makes in `Server\` gets a line in `docs\notes\pending-notes.md`, for the notes of the next version
+(`docs/releasing.md`). "Deleted in test" is only seen from the second run on: the first one records what both sides have
+(`dist\server\content-sync.json`). *(reviewed 27/12/2026)*
 
 `Build launcher release.ps1` prints the comparison before it compiles, and again at the end. For `maps`, `ai`,
 `loot_tables` and `procedural_dungeons` it lists what is only in `dist`, what differs (the zip keeps the `Server\` copy,

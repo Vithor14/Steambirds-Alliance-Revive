@@ -19,10 +19,14 @@ Done as soon as the previous version is out, so the welcome page of a test build
 1. Bump `<Version>` in `Launcher\SteambirdsLauncher.csproj`.
 2. Create `docs\notes\update-notes-x.y.z.md` (the full log) and `docs\notes\release-notes-x.y.z.md` (the short text), both with the
    line `**Status: not released.**` near the top. A build of that version shows them on its welcome page, marked in progress.
-3. Change the version lines: `CLAUDE.md` (*Where things stand* and the "in progress" rule) and the status line of `CHECKLIST.md`.
-4. While the version is worked on, every change to the game, the server, the launcher or the editors gets a line in the update
+3. Move the lines of `docs\notes\pending-notes.md` (what changed since the last notes: the content window of
+   `Sync content.ps1` and `Build launcher.ps1` adds one for each file it changes in `Server\`) into both new files, in
+   players' words for the release notes, and delete them there. Do the same with lines added during the cycle before
+   closing it. *(reviewed 27/12/2026)*
+4. Change the version lines: `CLAUDE.md` (*Where things stand* and the "in progress" rule) and the status line of `CHECKLIST.md`.
+5. While the version is worked on, every change to the game, the server, the launcher or the editors gets a line in the update
    notes, and in the release notes when players notice it. Docs-only changes get none.
-5. If the cycle grows into a bigger release (a patch `0.18.1` that becomes `0.19.0`), rename both notes files and change the
+6. If the cycle grows into a bigger release (a patch `0.18.1` that becomes `0.19.0`), rename both notes files and change the
    version in the places above.
 
 A change to the plugin bumps its version too: `QuieterPlugin\QuieterPlugin.cs` (`Version` and the change comment),

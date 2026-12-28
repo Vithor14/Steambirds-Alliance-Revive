@@ -1,0 +1,565 @@
+﻿# The content sync of "Build launcher.ps1" and "Sync content.ps1", which dot-source this file and content_window.ps1.
+# It compares Server\ (what the push and the release take) with Launcher\dist\server (what your launcher runs and writes),
+# asks in a window what to do with each difference, does it, and notes what changed in Server\ for the next release notes
+# (docs\notes\pending-notes.md). It is not run by itself. The caller provides Say.
+#
+# What it remembers: dist\server\content-sync.json holds, for each file, the version both sides last agreed on. With it
+# (and git's history) it tells who changed a file, and a file you deleted in the launcher from a file the project added.
+# Nothing is lost: every file it replaces or removes is copied to dist\server\_backup\<date> first (project files under
+# _backup\<date>\project).
+# Saved as UTF-8 with BOM: Windows PowerShell reads a file without one in the ANSI code page.
+
+# One byte per character, so that a text edit keeps every other byte of the file as it was.
+$script:latin = [System.Text.Encoding]::GetEncoding(28591)
+
+# ---------------------------------------------------------------- reading
+
+# The git blob id of a file with LF line endings: equal to another file, or to a version in git's history, when only the
+# line endings differ.
+function Get-ContentHash($path) {
+    $body = $script:latin.GetBytes($script:latin.GetString([System.IO.File]::ReadAllBytes($path)).Replace("`r`n", "`n"))
+    $head = $script:latin.GetBytes("blob $($body.Length)`0")
+    $sha = [System.Security.Cryptography.SHA1]::Create()
+    try {
+        [void]$sha.TransformBlock($head, 0, $head.Length, $null, 0)
+        [void]$sha.TransformFinalBlock($body, 0, $body.Length)
+        return ([System.BitConverter]::ToString($sha.Hash) -replace '-', '').ToLowerInvariant()
+    }
+    finally { $sha.Dispose() }
+}
+
+# The content files have comments and may have trailing commas, which Windows PowerShell cannot read: both go, strings stay.
+function Read-ContentJson($path) {
+    try {
+        $text = [System.IO.File]::ReadAllText($path) -replace '("(?:\\.|[^"\\])*")|//[^\r\n]*|/\*[\s\S]*?\*/', '$1'
+        $text = $text -replace '("(?:\\.|[^"\\])*")|,(?=\s*[\]}])', '$1'
+        return $text | ConvertFrom-Json
+    }
+    catch { return $null }
+}
+
+# The folders of Server\ whose files are compared: those without code, except what is generated from the game or written
+# by the server. A new data folder is picked up by itself.
+function Get-ContentFolders($projectFolder) {
+    $ignore = @("bin", "obj", "Properties", "client-uploads", "death-clips", ".vs", "_backup", "accounts", "maptest", "data", "catalog", "logs")
+    Get-ChildItem -LiteralPath $projectFolder -Directory |
+        Where-Object { ($ignore -notcontains $_.Name) -and -not (Get-ChildItem -LiteralPath $_.FullName -Filter "*.cs" -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1) } |
+        ForEach-Object { $_.Name }
+}
+
+# The .json files of the content folders under one side, as paths relative to it.
+function Get-ContentPaths($base) {
+    foreach ($folder in $script:sync.Folders) {
+        $dir = Join-Path $base $folder
+        if (-not (Test-Path -LiteralPath $dir)) { continue }
+        Get-ChildItem -LiteralPath $dir -Filter "*.json" -File -Recurse -ErrorAction SilentlyContinue |
+            ForEach-Object { $_.FullName.Substring($base.Length).TrimStart('\') } |
+            Where-Object { $_ -notmatch '(^|\\)_backup\\' }
+    }
+}
+
+# The settings files of the root of Server\ that are compared (never the ones with secrets or written for one PC only).
+function Get-SettingNames($projectFolder) {
+    $never = @("appsettings.json", "appsettings.Development.json", "flocks.json", "discord.json", "discord-status.json")
+    Get-ChildItem -LiteralPath $projectFolder -Filter "*.json" -File |
+        Where-Object { $never -notcontains $_.Name } | ForEach-Object { $_.Name }
+}
+
+# Every version git knows of the compared files, and the one of HEAD. Empty without git.
+function Get-GitContent {
+    $git = @{ Past = @{}; Head = @{} }
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return $git }
+    $paths = @($script:sync.Folders | ForEach-Object { "Server/$_" }) + "Server/*.json"
+    $log = @(& git -C $script:sync.Root -c core.quotepath=false log --format= --raw --no-abbrev --no-renames HEAD -- @paths 2>$null)
+    foreach ($line in $log) {
+        if ($line -match '^:\d+ \d+ ([0-9a-f]{40}) ([0-9a-f]{40}) \S+\t(.+)$') {
+            $key = $matches[3]
+            if (-not $git.Past.ContainsKey($key)) { $git.Past[$key] = New-Object 'System.Collections.Generic.HashSet[string]' }
+            [void]$git.Past[$key].Add($matches[1])
+            [void]$git.Past[$key].Add($matches[2])
+        }
+    }
+    foreach ($line in @(& git -C $script:sync.Root -c core.quotepath=false ls-tree -r HEAD -- Server 2>$null)) {
+        if ($line -match '^\d+ blob ([0-9a-f]{40})\t(.+)$') { $git.Head[$matches[2]] = $matches[1] }
+    }
+    return $git
+}
+
+# False for what git ignores (state files the server writes): those never ship.
+function Test-Shippable($rel) {
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return $true }
+    & git -C $script:sync.Root check-ignore -q ("Server/" + $rel.Replace('\', '/')) 2>$null
+    return $LASTEXITCODE -ne 0
+}
+
+function Read-SyncState($path) {
+    $state = @{}
+    if (Test-Path -LiteralPath $path) {
+        try {
+            $json = [System.IO.File]::ReadAllText($path) | ConvertFrom-Json
+            foreach ($property in $json.files.PSObject.Properties) { $state[$property.Name] = [string]$property.Value }
+        }
+        catch { Say "  WARNING: $path could not be read; it starts again." Yellow }
+    }
+    return $state
+}
+
+function Write-SyncState($path, $state) {
+    $files = [ordered]@{}
+    foreach ($key in @($state.Keys | Sort-Object)) { $files[$key] = $state[$key] }
+    $json = [pscustomobject]@{ about = "Written by tools\content_sync.ps1: the version of each file that Server\ and dist\server last agreed on."; files = $files }
+    [System.IO.File]::WriteAllText($path, ($json | ConvertTo-Json -Depth 3))
+}
+
+# ---------------------------------------------------------------- what a file is, and which project files it clashes with
+
+function Get-ContentKind($rel) {
+    if ($rel -like 'ai\brains\*') { return "AI" }
+    if ($rel -like 'ai\formations\*') { return "formation" }
+    if ($rel -like 'ai\behaviors\*') { return "behavior" }
+    if ($rel -like 'maps\*') { return "map" }
+    if ($rel -like 'procedural_dungeons\*\_dungeon*') { return "dungeon settings" }
+    if ($rel -like 'procedural_dungeons\*') { return "room" }
+    if ($rel -like 'loot_tables\*') { return "loot table" }
+    return "settings file"
+}
+
+function Get-ContentInfo($rel, $path) {
+    $json = Read-ContentJson $path
+    $kind = Get-ContentKind $rel
+    $id = [System.IO.Path]::GetFileNameWithoutExtension($rel)
+    if (($kind -eq "room" -or $kind -eq "loot table") -and $json.id) { $id = [string]$json.id }
+    $units = @()
+    if ($kind -eq "AI" -and $json.units) { $units = @($json.units) }
+    if ($kind -eq "formation" -and $json.bindToUnit -and $json.leader.unit) { $units = @($json.leader.unit) }
+    [pscustomobject]@{
+        Rel = $rel; Kind = $kind; Id = $id; Folder = (Split-Path -Parent $rel); Units = $units
+        Terrain = [string]$json.terrain; Title = [string]$json.name; Author = [string]$json.author; MadeBy = [string]$json.madeBy
+        Valid = ($null -ne $json)
+    }
+}
+
+# The files of $others that are another copy of the same thing as $info, the closest first.
+function Find-Conflicts($info, $others) {
+    $found = @()
+    foreach ($other in $others) {
+        if ($other.Kind -ne $info.Kind -or $other.Rel -eq $info.Rel) { continue }
+        $why = $null
+        $close = $false
+        if ($info.Kind -eq "map") {
+            if ($info.Terrain -and $other.Terrain -eq $info.Terrain) { $why = "a map of the same place ($($info.Terrain))" }
+        }
+        elseif ($info.Kind -eq "room" -or $info.Kind -eq "dungeon settings") {
+            if ($other.Rel.Split('\')[1] -eq $info.Rel.Split('\')[1]) {
+                if ($other.Id -eq $info.Id) { $why = "the same id"; $close = $true }
+                elseif ($info.Kind -eq "room" -and $info.Title -and $other.Folder -eq $info.Folder -and $other.Title -eq $info.Title) { $why = "a room with the same name" }
+            }
+        }
+        elseif ($other.Id -eq $info.Id) { $why = "the same name, in another folder"; $close = $true }
+        elseif ($info.Units.Count -gt 0 -and ($info.Kind -eq "formation" -or $other.Folder -eq $info.Folder)) {
+            $shared = @($other.Units | Where-Object { $info.Units -contains $_ })
+            if ($shared.Count -gt 0) { $why = "the same unit ($($shared -join ', '))" }
+        }
+        if ($why) { $found += [pscustomobject]@{ Rel = $other.Rel; Id = $other.Id; Why = $why; Close = $close } }
+    }
+    return @($found | Sort-Object @{ Expression = { -not $_.Close } }, Rel)
+}
+
+# ---------------------------------------------------------------- references to an AI, formation or map by its id
+
+# The same places the launcher's rename follows (Launcher\EnemyAi\AiReferences.cs), and becomesAi.
+function Get-ReferencePattern($kind, $id) {
+    $name = [regex]::Escape($id)
+    switch ($kind) {
+        "AI" { return '(?i)("(?:ai|becomesAi|summonAi|leaderAi)"\s*:\s*")' + $name + '(?=")' }
+        "formation" { return '(?i)("formation"\s*:\s*"|"point:)' + $name + '(?=["/])' }
+        "behavior" { return '(?i)("behavior"\s*:\s*")' + $name + '(?=")' }
+        "map" { return '(?i)("(?:map|nexusMap|tutorialMap)"\s*:\s*")' + $name + '(?=")' }
+    }
+    return $null
+}
+
+# The text with every reference to $oldId pointing at $newId.
+function Edit-References($text, $rel, $kind, $oldId, $newId) {
+    $pattern = Get-ReferencePattern $kind $oldId
+    if (-not $pattern) { return $text }
+    $text = $text -replace $pattern, ('${1}' + $newId)
+    # The open world's lists (dist only) write them as values inside "ai": { unit: id } and "formations": { unit: id }.
+    if ($rel -eq "world-enemies.json" -and ($kind -eq "AI" -or $kind -eq "formation")) {
+        $block = if ($kind -eq "AI") { '"ai"\s*:\s*\{[^{}]*\}' } else { '"formations"\s*:\s*\{[^{}]*\}' }
+        $value = '(?i)([:\[,]\s*")' + [regex]::Escape($oldId) + '(?="(?!\s*:))'
+        $text = [regex]::Replace($text, $block, [System.Text.RegularExpressions.MatchEvaluator] { param($m) $m.Value -replace $value, ('${1}' + $newId) })
+    }
+    return $text
+}
+
+# The files of one side that name this id, as relative paths.
+function Find-ReferenceFiles($base, $kind, $id) {
+    if (-not (Get-ReferencePattern $kind $id)) { return @() }
+    $rels = @(Get-ContentPaths $base) + @(Get-ChildItem -LiteralPath $base -Filter "*.json" -File | ForEach-Object { $_.Name })
+    foreach ($rel in $rels) {
+        $text = $script:latin.GetString([System.IO.File]::ReadAllBytes((Join-Path $base $rel)))
+        if ($text.IndexOf($id, [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
+        if ((Edit-References $text $rel $kind $id ($id + "_x")) -cne $text) { $rel }
+    }
+}
+
+# ---------------------------------------------------------------- finding the differences
+
+function New-ContentItem($rel, $state, $git) {
+    $item = [pscustomobject]@{
+        Relative = $rel; Project = (Join-Path $script:sync.Project $rel); Test = (Join-Path $script:sync.Test $rel)
+        Kind = (Get-ContentKind $rel); State = $state; Shippable = (Test-Shippable $rel); Info = $null
+        Actions = @("keep"); Suggested = "keep"; Action = "keep"; Conflicts = @(); Previous = $null
+        EditedSince = $false; AlsoNew = @(); Needs = @()
+    }
+    $from = if (Test-Path -LiteralPath $item.Test) { $item.Test } else { $item.Project }
+    $item.Info = Get-ContentInfo $rel $from
+    if ($state -eq "RemovedInProject") {
+        $key = "Server/" + $rel.Replace('\', '/')
+        $item.EditedSince = $git.Past.ContainsKey($key) -and -not $git.Past[$key].Contains((Get-ContentHash $item.Test))
+    }
+    return $item
+}
+
+# Copies the files the project added into dist, and returns what needs an answer.
+function Find-ContentDifferences {
+    $sync = $script:sync
+    $git = Get-GitContent
+    $state = $sync.State
+    $settings = @(Get-SettingNames $sync.Project)
+    $paths = @{}
+    foreach ($rel in @(Get-ContentPaths $sync.Project)) { $paths[$rel] = $true }
+    foreach ($rel in @(Get-ContentPaths $sync.Test)) { $paths[$rel] = $true }
+    foreach ($name in $settings) { $paths[$name] = $true }
+    foreach ($known in @($state.Keys)) { if (-not $paths.ContainsKey($known)) { $state.Remove($known) } }
+
+    $items = New-Object System.Collections.Generic.List[object]
+    $new = 0
+    $unchanged = 0
+    foreach ($rel in @($paths.Keys | Sort-Object)) {
+        $project = Join-Path $sync.Project $rel
+        $test = Join-Path $sync.Test $rel
+        $inProject = Test-Path -LiteralPath $project
+        $inTest = Test-Path -LiteralPath $test
+        $key = "Server/" + $rel.Replace('\', '/')
+        $base = $state[$rel]
+        if ($inProject -and $inTest) {
+            $p = Get-ContentHash $project
+            $t = Get-ContentHash $test
+            if ($p -eq $t) { $state[$rel] = $p; $unchanged++; continue }
+            if ($base -eq $p) { $who = "TestChanged" }
+            elseif ($base -eq $t -or ($git.Past.ContainsKey($key) -and $git.Past[$key].Contains($t))) { $who = "ProjectChanged"; if (-not $base) { $state[$rel] = $t } }
+            elseif ($base) { $who = "BothChanged" }
+            elseif ($git.Head[$key] -eq $p) { $who = "TestChanged"; $state[$rel] = $p }
+            else { $who = "BothChanged" }
+            $items.Add((New-ContentItem $rel $who $git))
+        }
+        elseif ($inProject) {
+            # A setting the test copy lost is simply made again; a content file that was there was deleted in the launcher.
+            if ($base -and (Get-ContentKind $rel) -ne "settings file") { $items.Add((New-ContentItem $rel "DeletedInTest" $git)); continue }
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $test) | Out-Null
+            Copy-Item -LiteralPath $project -Destination $test -Force
+            $state[$rel] = Get-ContentHash $test
+            $new++
+        }
+        elseif ($inTest -and (Get-ContentKind $rel) -ne "settings file") {
+            $who = if ($base -or $git.Past.ContainsKey($key)) { "RemovedInProject" } else { "NewInTest" }
+            $items.Add((New-ContentItem $rel $who $git))
+        }
+    }
+
+    Set-ContentChoices $items
+    return [pscustomobject]@{ Items = $items.ToArray(); New = $new; Unchanged = $unchanged }
+}
+
+# The clashes of the new files, the actions each item offers and the one "Apply suggested" picks (it only copies, never
+# deletes).
+function Set-ContentChoices($items) {
+    $fresh = @($items | Where-Object { $_.State -eq "NewInTest" })
+    if ($fresh.Count -gt 0) {
+        $kinds = @($fresh | ForEach-Object { $_.Kind } | Sort-Object -Unique)
+        $others = @(Get-ContentPaths $script:sync.Project | Where-Object { $kinds -contains (Get-ContentKind $_) } |
+            ForEach-Object { Get-ContentInfo $_ (Join-Path $script:sync.Project $_) })
+        foreach ($item in $fresh) {
+            $item.Conflicts = @(Find-Conflicts $item.Info $others)
+            if ($item.Conflicts.Count -gt 0) { $item.Previous = $item.Conflicts[0].Rel }
+            if ($item.Kind -ne "map") { $item.AlsoNew = @(Find-Conflicts $item.Info @($fresh | ForEach-Object { $_.Info })) }
+        }
+        # A file of yours that names a new one: copying it without that one would leave the project pointing at nothing.
+        foreach ($item in @($items | Where-Object { @("TestChanged", "BothChanged", "NewInTest") -contains $_.State })) {
+            $text = [System.IO.File]::ReadAllText($item.Test)
+            $item.Needs = @($fresh | Where-Object {
+                $pattern = Get-ReferencePattern $_.Kind $_.Info.Id
+                $_.Relative -ne $item.Relative -and $pattern -and $text -match $pattern
+            })
+        }
+    }
+    foreach ($item in $items) {
+        switch ($item.State) {
+            "NewInTest" {
+                $item.Actions = @("keep", "toProject")
+                if ($item.Conflicts.Count -gt 0) { $item.Actions += @("replaceRemove", "replaceInto") }
+                else { $item.Suggested = "toProject" }
+                $item.Actions += "removeTest"
+            }
+            "RemovedInProject" { $item.Actions = @("keep", "removeTest", "toProject") }
+            "DeletedInTest" { $item.Actions = @("keep", "restore", "removeProject") }
+            default {
+                $item.Actions = @("keep", "useProject")
+                if ($item.Shippable) {
+                    $item.Actions += "toProject"
+                    if ($item.State -eq "TestChanged" -and $item.Kind -ne "settings file") { $item.Suggested = "toProject" }
+                    if ($item.State -eq "ProjectChanged") { $item.Suggested = "useProject" }
+                }
+            }
+        }
+    }
+}
+
+# What the window says about one item, above its content. A line that starts with "WARNING" stands out.
+function Get-ItemNotes($item) {
+    switch ($item.State) {
+        "TestChanged" { "You changed this in your testing copy. The project still has the older version." }
+        "ProjectChanged" { "The project changed since your testing copy got this file." }
+        "BothChanged" { "Both copies changed, or there is no record of which did. Read the diff: the side you overwrite goes to _backup." }
+        "NewInTest" { "Only your testing copy has this file: the push and the release do not take it yet." }
+        "RemovedInProject" { "The project had this file and removed or renamed it. Delete it from the test copy, unless you want it back." }
+        "DeletedInTest" { "You deleted or renamed this in your testing copy. The project still has it, so players keep getting it." }
+    }
+    if ($item.EditedSince) { "You changed it after the project removed it." }
+    if (-not $item.Shippable) { "The server writes this file by itself and it never ships." }
+    elseif ($item.Kind -eq "settings file") { "A settings file in the project is the default of new installs: check the diff for values that are only yours." }
+    if ($item.Kind -ne "settings file" -and -not $item.Info.Valid) { "WARNING: this file could not be read as JSON." }
+    if (@("AI", "formation", "behavior") -contains $item.Kind -and $item.Info.Valid -and -not $item.Info.MadeBy -and $item.State -ne "DeletedInTest") {
+        'WARNING: no "madeBy". The release build stops on this file until it says how it was made.'
+    }
+    foreach ($need in $item.Needs) {
+        "WARNING: this file uses $($need.Relative), which only your testing copy has. Copy that one too."
+    }
+    if ($item.AlsoNew.Count -gt 0) {
+        "WARNING: another new file of yours is for the same thing:"
+        foreach ($other in $item.AlsoNew) { "    $($other.Rel)" }
+    }
+    if ($item.Conflicts.Count -gt 0) {
+        "WARNING: the project already has another copy of this:"
+        foreach ($other in $item.Conflicts) { "    $($other.Rel)  -  $($other.Why)" }
+        $previous = $item.Conflicts | Where-Object { $_.Rel -eq $item.Previous } | Select-Object -First 1
+        if ($previous -and $previous.Id -ne $item.Info.Id) {
+            $uses = @(Find-ReferenceFiles $script:sync.Project $item.Kind $previous.Id)
+            if ($uses.Count -gt 0) {
+                "`"Copy and delete the previous`" also points these at the new name: $($uses -join ', ')"
+                if ($uses -contains "dungeons.json") {
+                    "WARNING: dungeons.json uses the previous map. Keeping its name is safer: a renamed map needs a RenamedMaps"
+                    "entry (Shared\Defaults\DungeonListDefaults.Renames.cs) or old installs lose it."
+                }
+            }
+        }
+    }
+    if ($item.State -eq "DeletedInTest") {
+        $uses = @(Find-ReferenceFiles $script:sync.Project $item.Kind $item.Info.Id)
+        if ($uses.Count -gt 0) { "WARNING: the project still uses `"$($item.Info.Id)`" in: $($uses -join ', ')" }
+    }
+}
+
+# ---------------------------------------------------------------- doing it
+
+# Copies the file a change is about to overwrite or remove. The first copy of a run is the one kept.
+function Backup-ContentFile($side, $rel) {
+    $path = Join-Path $script:sync.$side $rel
+    if (-not (Test-Path -LiteralPath $path)) { return }
+    $folder = $script:sync.Backup
+    if ($side -eq "Project") { $folder = Join-Path $folder "project" }
+    $copy = Join-Path $folder $rel
+    if (Test-Path -LiteralPath $copy) { return }
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $copy) | Out-Null
+    Copy-Item -LiteralPath $path -Destination $copy -Force
+}
+
+function Set-ContentFile($side, $rel, [byte[]]$bytes) {
+    Backup-ContentFile $side $rel
+    $path = Join-Path $script:sync.$side $rel
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null
+    [System.IO.File]::WriteAllBytes($path, $bytes)
+}
+
+function Remove-ContentFile($side, $rel) {
+    Backup-ContentFile $side $rel
+    $path = Join-Path $script:sync.$side $rel
+    if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
+}
+
+function Rename-References($side, $kind, $oldId, $newId) {
+    $base = $script:sync.$side
+    foreach ($rel in @(Find-ReferenceFiles $base $kind $oldId)) {
+        $text = $script:latin.GetString([System.IO.File]::ReadAllBytes((Join-Path $base $rel)))
+        Set-ContentFile $side $rel $script:latin.GetBytes((Edit-References $text $rel $kind $oldId $newId))
+        Say "    $side\${rel}: now points at $newId"
+    }
+}
+
+# A line of docs\notes\pending-notes.md for a change made in Server\: one line per file, with the net effect of the
+# changes since the last release notes.
+function Add-ContentNote($verb, $info, $extra) {
+    $path = Join-Path $script:sync.Root "docs\notes\pending-notes.md"
+    $lines = New-Object System.Collections.Generic.List[string]
+    if (Test-Path -LiteralPath $path) { $lines.AddRange([string[]][System.IO.File]::ReadAllLines($path)) }
+    else {
+        $lines.Add("# Waiting for the notes of the next version")
+        $lines.Add("")
+        $lines.Add("What changed in the project since the last release notes. ``tools\content_sync.ps1`` adds a line for each file it changes")
+        $lines.Add("in ``Server\``. At the start of the next cycle these lines move into that version's update notes and release notes")
+        $lines.Add("(``docs/releasing.md``) and leave this file.")
+        $lines.Add("")
+    }
+    $mark = ' <!--(\w+) ' + [regex]::Escape($info.Rel) + '-->$'
+    for ($i = $lines.Count - 1; $i -ge 0; $i--) {
+        if ($lines[$i] -notmatch $mark) { continue }
+        $was = $matches[1]
+        $lines.RemoveAt($i)
+        # Added and removed again since the last notes: nothing to tell.
+        if ($was -eq "added" -and $verb -eq "removed") { [System.IO.File]::WriteAllLines($path, $lines.ToArray()); return }
+        if ($was -eq "added") { $verb = "added" }
+        elseif ($was -eq "removed" -and $verb -eq "added") { $verb = "changed" }
+    }
+    $details = @()
+    if ($info.Units.Count -gt 0) { $details += "unit " + ($info.Units -join ", ") }
+    if (($info.Kind -eq "map" -or $info.Kind -eq "room") -and $info.Title) { $details += "`"$($info.Title)`"" }
+    if ($info.Kind -eq "room" -or $info.Kind -eq "dungeon settings") { $details += $info.Rel.Split('\')[1] }
+    if ($info.Author) { $details += "by $($info.Author)" + $(if ($info.MadeBy) { ", $($info.MadeBy)" }) }
+    if ($extra) { $details += $extra }
+    $about = if ($details.Count -gt 0) { " (" + ($details -join "; ") + ")" } else { "" }
+    $title = (Get-Culture).TextInfo.ToTitleCase($verb)
+    $lines.Add("- $title the $($info.Kind) ``$($info.Id)``$about. <!--$verb $($info.Rel)-->")
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null
+    [System.IO.File]::WriteAllLines($path, $lines.ToArray())
+}
+
+function Invoke-ContentAction($item) {
+    $sync = $script:sync
+    $state = $sync.State
+    $rel = $item.Relative
+    switch ($item.Action) {
+        { $_ -eq "useProject" -or $_ -eq "restore" } {
+            Set-ContentFile "Test" $rel ([System.IO.File]::ReadAllBytes($item.Project))
+            $state[$rel] = Get-ContentHash $item.Project
+            Say "  project -> test copy: $rel"
+        }
+        "toProject" {
+            $verb = if (Test-Path -LiteralPath $item.Project) { "changed" } else { "added" }
+            Set-ContentFile "Project" $rel ([System.IO.File]::ReadAllBytes($item.Test))
+            $state[$rel] = Get-ContentHash $item.Test
+            if ($item.Shippable) { Add-ContentNote $verb $item.Info $null }
+            Say "  copied into the project: Server\$rel"
+        }
+        "removeTest" {
+            Remove-ContentFile "Test" $rel
+            $state.Remove($rel)
+            Say "  deleted from the test copy: $rel"
+        }
+        "removeProject" {
+            Remove-ContentFile "Project" $rel
+            $state.Remove($rel)
+            Add-ContentNote "removed" $item.Info $null
+            Say "  deleted from the project: Server\$rel"
+        }
+        "replaceRemove" {
+            $previous = $item.Previous
+            if (-not (Test-Path -LiteralPath (Join-Path $sync.Project $previous))) { Say "  WARNING: skipped $rel, $previous is already gone." Yellow; return }
+            $old = Get-ContentInfo $previous (Join-Path $sync.Project $previous)
+            Set-ContentFile "Project" $rel ([System.IO.File]::ReadAllBytes($item.Test))
+            Remove-ContentFile "Project" $previous
+            Remove-ContentFile "Test" $previous
+            $state[$rel] = Get-ContentHash $item.Test
+            $state.Remove($previous)
+            Say "  copied into the project: Server\$rel (deleted the previous, $previous)"
+            if ($old.Id -ne $item.Info.Id) {
+                Rename-References "Project" $item.Kind $old.Id $item.Info.Id
+                Rename-References "Test" $item.Kind $old.Id $item.Info.Id
+            }
+            Add-ContentNote "removed" $old $null
+            $replaces = if ($old.Id -ne $item.Info.Id) { "replaces ``$($old.Id)``" } else { "moved from $($old.Folder)" }
+            Add-ContentNote "added" $item.Info $replaces
+        }
+        "replaceInto" {
+            $previous = $item.Previous
+            if (-not (Test-Path -LiteralPath (Join-Path $sync.Project $previous))) { Say "  WARNING: skipped $rel, $previous is already gone." Yellow; return }
+            $old = Get-ContentInfo $previous (Join-Path $sync.Project $previous)
+            $text = $script:latin.GetString([System.IO.File]::ReadAllBytes($item.Test))
+            if ($old.Id -ne $item.Info.Id) {
+                # The content takes the previous file's name: its own id, its name when that is the id, and its embedded behaviors.
+                $new = [regex]::Escape($item.Info.Id)
+                $text = $text -replace ('(?i)("(?:id|name)"\s*:\s*")' + $new + '(?=")'), ('${1}' + $old.Id)
+                if ($item.Kind -eq "AI") { $text = $text -replace ('(?i)("(?:id|behavior)"\s*:\s*")' + $new + '(?=_)'), ('${1}' + $old.Id) }
+            }
+            $bytes = $script:latin.GetBytes($text)
+            Set-ContentFile "Project" $previous $bytes
+            Set-ContentFile "Test" $previous $bytes
+            Remove-ContentFile "Test" $rel
+            $state[$previous] = Get-ContentHash (Join-Path $sync.Project $previous)
+            Say "  put into the previous file: Server\$previous (from $rel)"
+            if ($old.Id -ne $item.Info.Id) { Rename-References "Test" $item.Kind $item.Info.Id $old.Id }
+            Add-ContentNote "changed" (Get-ContentInfo $previous (Join-Path $sync.Project $previous)) $null
+        }
+    }
+}
+
+# ---------------------------------------------------------------- the whole run
+
+# Compares the two sides, asks in the window and applies the answers. Closing the window changes nothing in either side
+# (the files the project added are copied into dist before it opens, as the build always did).
+function Sync-ServerContent($root, $projectFolder, $testFolder, $backupFolder, $continueText) {
+    $statePath = Join-Path $testFolder "content-sync.json"
+    New-Item -ItemType Directory -Force -Path $testFolder | Out-Null
+    $script:sync = @{
+        Root = $root
+        Project = $projectFolder.TrimEnd('\')
+        Test = $testFolder.TrimEnd('\')
+        Backup = $backupFolder
+        # The known folders are compared even when only the testing copy has them yet.
+        Folders = @(@(Get-ContentFolders $projectFolder) + @("maps", "ai", "loot_tables", "procedural_dungeons") | Sort-Object -Unique)
+        State = Read-SyncState $statePath
+    }
+
+    $found = Find-ContentDifferences
+    $items = @($found.Items)
+    Say ("  content: {0} new file(s) copied into dist, {1} identical, {2} with something to decide" -f $found.New, $found.Unchanged, $items.Count)
+    if ($items.Count -gt 0) {
+        if (Show-ContentWindow $items $continueText) {
+            # Replacements first: they rewrite references that a later copy then carries to the other side.
+            foreach ($action in "replaceInto", "replaceRemove", "removeProject", "removeTest", "restore", "toProject", "useProject") {
+                foreach ($item in @($items | Where-Object { $_.Action -eq $action })) {
+                    # A replacement may already have taken this file away on both sides.
+                    if (-not (Test-Path -LiteralPath $item.Project) -and -not (Test-Path -LiteralPath $item.Test)) { continue }
+                    try { Invoke-ContentAction $item }
+                    catch { Say "  WARNING: $($item.Relative): $($_.Exception.Message)" Yellow }
+                }
+            }
+        }
+        else {
+            foreach ($item in $items) { $item.Action = "keep" }
+            Say "  Content window closed: nothing was changed."
+        }
+        $left = @($items | Where-Object { $_.Action -eq "keep" -and ((Test-Path -LiteralPath $_.Project) -or (Test-Path -LiteralPath $_.Test)) })
+        if ($left.Count -gt 0) {
+            Say "  Left as they were:" Yellow
+            foreach ($item in $left) { Say ("    {0}  ({1})" -f $item.Relative, (Get-StateLabel $item)) }
+        }
+        $changed = @($items | Where-Object { @("toProject", "replaceRemove", "replaceInto", "removeProject") -contains $_.Action })
+        if ($changed.Count -gt 0) { Say "  Server\ changed and is not committed yet. The notes for it are in docs\notes\pending-notes.md." Yellow }
+    }
+    Write-SyncState $statePath $script:sync.State
+}
+
+function Get-StateLabel($item) {
+    if (-not $item.Shippable) { return "Server state file" }
+    switch ($item.State) {
+        "TestChanged" { return "Changed in test" }
+        "ProjectChanged" { return "Changed in project" }
+        "BothChanged" { return "Changed in both" }
+        "NewInTest" { if ($item.Conflicts.Count -gt 0) { return "New in test, clashes" } return "New in test" }
+        "RemovedInProject" { return "Removed in project" }
+        "DeletedInTest" { return "Deleted in test" }
+    }
+    return $item.State
+}

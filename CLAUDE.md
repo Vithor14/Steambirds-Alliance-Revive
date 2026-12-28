@@ -171,6 +171,8 @@ Maintained 100% by the community, with some additions and improvements.
 - `tools\` — `make_map_maker_helper.py` (generates the Map Maker catalog maps in `Server\maps`, `docs/map-format.md`) and
   `make_ai_checklist.py` (writes `docs\enemy-ai-checklist.md`). Run them with `python -I`. The scripts that made the logo, the 17 dungeon
   maps and the meowzaDB loot files were removed: the files they wrote are the source now (they are in git history).
+  `content_sync.ps1` (compare and apply) and `content_window.ps1` (the window) are dot-sourced by `Build launcher.ps1` and
+  `Sync content.ps1`. *(reviewed 27/12/2026)*
 - `docs\` — the design notes (table above), `docs\notes\` the version notes. `Release\` — output of `Build launcher release.ps1` (gitignored).
 - `decompilado\` — decompiled client (Assembly-CSharp and firstpass). Reference only, very large, gitignored:
   **search it** (`rg` / `Select-String`), never read whole folders. (On the maintainer's PC the folders are still named
@@ -208,11 +210,14 @@ checks above are still yours. *(reviewed 21/12/2026)*
 The user's scripts are **interactive** (`Read-Host`). Do not run them yourself unless the user asks, or the session hangs:
 
 - `Build launcher.ps1` — publishes server and launcher (self-contained, ReadyToRun, not compressed) into `Launcher\dist`, copies maps, data,
-  configs and the plugin. Log: `Launcher\build\build.log`. Maps, rooms, AI files, loot tables and settings are **created**
-  in `dist\server` when missing. When a file already there differs from `Server\`, the build opens a window with the
-  differences and asks, for each file, whether dist keeps its version or takes the project's (the dist copy goes to
-  `dist\server\_backup` first). Closing the window keeps every dist version. Only the generated `data\` and `catalog\`
-  and the READMEs still follow the newer file.
+  configs and the plugin. Log: `Launcher\build\build.log`. Maps, rooms, AI files, loot tables and settings go through the
+  **content window** (below): a file the project added is copied to `dist`, every other difference is asked. Only the
+  generated `data\` and `catalog\` and the READMEs still follow the newer file. *(reviewed 27/12/2026)*
+- `Sync content.ps1` — the content window without a build. For each difference it offers: use the project's copy, copy
+  yours into `Server\`, replace or delete the previous file (same unit, map of the same place...), restore, delete or
+  leave it. Closing it changes nothing; whatever it overwrites or removes goes to `dist\server\_backup` first, and what it
+  changes in `Server\` is listed in `docs\notes\pending-notes.md`. It remembers what both sides agreed on in
+  `dist\server\content-sync.json`. *(reviewed 27/12/2026)*
 - `Build plugin.ps1` — builds the plugin and copies it into the game's `BepInEx\plugins`.
 - `Build launcher release.ps1` — builds `Release\SteambirdsLauncher-<version>-win-x64.zip` for GitHub Releases (launcher,
   server, `SteambirdsGameFiles.exe`, plugin, `recomplauncher.json`, host settings and data folders in `server\defaults\`; refuses to zip game files,
