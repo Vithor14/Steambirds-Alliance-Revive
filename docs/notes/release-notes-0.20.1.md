@@ -21,6 +21,7 @@ On top of 0.20.0. Client **201219.1413**. Plugin **Steambirds Quieter 1.46.0**.
 - **Time to loot:** after an event boss is killed, no enemy or boss spawns near its arena for 5 minutes.
 - **Boss deaths:** bosses that leave a wreck play the game's light-beam prelude before the final explosion.
 - **Bosses fly where they mean to:** a boss is no longer shoved off its way by the units it summoned.
+- **Klaxon, Defense Bug and Poison Farmer use their own AI:** in the open world they ran a plain chase unless the host had picked one. The Poison Farmer now releases Defense Bugs. The same goes for a Scavenger Scanner or a Riflepup that appears without its leader.
 - **Jinn** is rebuilt as four shielded phases: his Flame Disc and its small discs, Holy Serpents, Jinn Infernos, then a burn window after each disc is destroyed.
 - **Rei** is rebuilt as a shielded loop that runs four times: Defence Orbs, storm clouds, the Defence Grid, shield planes and lightning bolts.
 

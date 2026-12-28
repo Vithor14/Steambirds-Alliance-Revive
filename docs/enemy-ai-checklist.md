@@ -77,10 +77,10 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 **Armed units** (12)
 
-- [x] `fivestar` - Scavenger Scanner - AI `fivestar_ai`, `world_formation_turret` - **part of formation** `five_star`
+- [x] `fivestar` - Scavenger Scanner - AI `fivestar_ai` - **part of formation** `five_star`
 - [x] `fivestarleader` - Scavenger Scanner - AI `world_fivestar_leader` - **leads formation** `five_star`
 - [x] `hunter` - Dead City Pirate - AI `hunter_ai`
-- [x] `spotter` - Klaxon - AI `klaxon_spotter_ai`, `new_spotter_ai`
+- [x] `spotter` - Klaxon - AI `klaxon_spotter_ai`
 - [x] `starfighter` - Drone - AI `starfighter_drone_ai_3` - **part of formation** `scavenger_drone_leader`
 - [x] `starfighterleader` - Scavenger Drone - AI `new_starfighterleader_ai` - **leads formation** `scavenger_drone_leader`
 - [x] `tailtrain02` - Shield Convoy - AI `world_formation_turret` - **part of formation** `shield_convoy`, `shield_convoy_2`
@@ -124,7 +124,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [x] `lasership` - Irish Setter - AI `lasership_ai` - **part of formation** `laser_setter`
 - [x] `lasershipleader` - Setter Master - AI `lasershipleader_ai` - **leads formation** `laser_setter`
 - [x] `ninjaA` - Bomb Kitten - AI `ninjaa_ai`
-- [x] `pod` - Riflepup - AI `formation_sergeant_pup_pod1`, `world_formation_turret` - **part of formation** `sergeant_pup`
+- [x] `pod` - Riflepup - AI `formation_sergeant_pup_pod1` - **part of formation** `sergeant_pup`
 - [x] `podleader` - Pug Sergeant - AI `world_podleader` - **leads formation** `sergeant_pup`
 - [x] `unicorn` - Rhino - AI `unicorn_ai`
 
@@ -138,8 +138,8 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [x] `centipede01` - Catipede - AI `centipede_ai` - **leads formation** `centipede`
 - [ ] `centipede02` - Catipede - AI in its formation: `generic_orbit_leader` - **part of formation** `centipede`
 - [ ] `centipede03` - Catipede - AI in its formation: `generic_orbit_leader` - **part of formation** `centipede`
-- [x] `navi` - Defense Bug - AI `navi_defense_bugai`, `new_navi_ai`
-- [x] `navileader` - Poison Farmer - AI `new_navileader_ai`, `poison_farmer_navileader_ai`
+- [x] `navi` - Defense Bug - AI `navi_defense_bugai`
+- [x] `navileader` - Poison Farmer - AI `poison_farmer_navileader_ai`
 - [x] `willowisp` - Poison Sprayer - AI `willowisp_ai`
 
 **Unarmed units** (1)

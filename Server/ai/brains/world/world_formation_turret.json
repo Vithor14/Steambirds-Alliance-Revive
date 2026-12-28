@@ -13,5 +13,5 @@
       "fire": { "enabled": true }
     }
   ],
-  "units": ["pod", "tailtrain01", "tailtrain02", "tailtrain03", "trainA02", "fivestar", "ufosaucer", "ufosaucermini", "sweeperminion"]
+  "units": ["tailtrain01", "tailtrain02", "tailtrain03", "trainA02", "ufosaucer", "ufosaucermini", "sweeperminion"]
 }
