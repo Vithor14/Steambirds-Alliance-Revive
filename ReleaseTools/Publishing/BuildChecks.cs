@@ -3,10 +3,11 @@ using System.Diagnostics;
 namespace SteambirdsReleaseTools.Publishing;
 
 // Step 4 of the recipe (docs\releasing.md): the five builds and the four self-tests of the launcher, one after another, with
-// one button. The commands are the recipe's own.
+// one button. The commands are the recipe's own. This program is built too: it uses some of the launcher's files, so a change
+// there can break it (it does not go into the release, so that only warns).
 internal static class BuildChecks
 {
-    private sealed record Check(string Id, string Label, string[] Command, string? SelfTest = null);
+    private sealed record Check(string Id, string Label, string[] Command, string? SelfTest = null, bool Soft = false);
 
     private static string[] Build(string project, params string[] more) => ["build", project, .. more, "-nologo", "-v", "q", "-clp:ErrorsOnly"];
 
@@ -17,13 +18,14 @@ internal static class BuildChecks
         new("plugin", JobItem.K("Build: game plugin"), Build(@"QuieterPlugin\QuieterPlugin.csproj", "-c", "Release")),
         new("export", JobItem.K("Build: exporter"), Build(@"ExportPlugin\SteambirdsExport.csproj", "-c", "Release")),
         new("gamefiles", JobItem.K("Build: game files tool"), Build(@"GameFiles\SteambirdsGameFiles.csproj")),
+        new("releasetools", JobItem.K("Build: this program"), Build(@"ReleaseTools\SteambirdsReleaseTools.csproj"), Soft: true),
         new("notes", JobItem.K("Launcher test: notes"), [], "--notes-selftest"),
         new("controller", JobItem.K("Launcher test: controller"), [], "--controller-selftest"),
         new("selfupdate", JobItem.K("Launcher test: update"), [], "--self-update-selftest"),
         new("quieter", JobItem.K("Launcher test: plugin settings"), [], "--quieter-config-selftest"),
     ];
 
-    // The nine as the screen shows them before any run.
+    // The ten as the screen shows them before any run.
     public static List<JobItem> Empty() => All.Select(c => new JobItem { Id = c.Id, Label = c.Label }).ToList();
 
     public static async Task Run(PublishJob job, AppPaths paths, PublishState state, string version)
@@ -57,6 +59,7 @@ internal static class BuildChecks
             item.Log = log.Length > 0 ? log : null;
             if (result.Ok) job.Set(item, "ok", JobItem.K("Passed in {0} s."), Math.Ceiling(item.Seconds).ToString("0"));
             else if (result.TimedOut) job.Set(item, "fail", JobItem.K("It did not finish in time."));
+            else if (check.Soft) job.Set(item, "warn", JobItem.K("The release does not need it: {0}"), FirstError(result.Output));
             else job.Set(item, "fail", "{0}", FirstError(result.Output));
         }
 

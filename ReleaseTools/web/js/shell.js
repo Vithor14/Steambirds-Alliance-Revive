@@ -1,7 +1,5 @@
 /* shell: navigation, search, notices (from the prototype's shell.js) */
 const NAV = [['home', 'Home', 'home'], null, 'Version', ['scripts', 'Scripts', 'term'], ['differences', 'Differences', 'diff'], ['defaults', 'Defaults', 'slid'], ['publish', 'Publish', 'up'], null, 'Videos', ['videos', 'Videos', 'film'], ['units', 'Units', 'unit'], ['zones', 'Zones', 'map'], ['queue', 'Queue', 'queue'], ['truth', 'Ground truth', 'target']];
-/* screens that are not there yet, and the phase each arrives in */
-const SOON = { zones: 6 };
 const PAGES = {};                                    // name -> {name, nav, title, actions, html, after, patch, refresh, onQueue, key, leave}
 const page = (n, o) => PAGES[n] = o;
 let R = { page: 'home', arg: '', q: {} };
@@ -30,7 +28,7 @@ function side() {
   const cur = PAGES[R.page]?.nav || R.page, b = badges();
   $('.side').innerHTML = `<a class="brand" href="#/home" aria-label="Release Tools, ${t('Home')}"><img src="img/emblem.svg" alt=""><div><b>Release Tools</b><span class="num">${S.version ? t('{0} in progress', esc(S.version)) : ''}</span></div></a>` +
     NAV.map(n => n === null ? '' : typeof n === 'string' ? `<h2>${t(n)}</h2>` :
-      `<button class="nav ${n[0] in SOON ? 'soon' : ''}" data-go="${n[0]}" title="${t(n[1])}${n[0] in SOON ? ' · ' + t('arrives in phase {0}', SOON[n[0]]) : ''}" ${cur === n[0] ? 'aria-current="page"' : ''}>${ic(n[2])}<span>${t(n[1])}</span>${n[0] in SOON ? `<em class="phase">${t('phase {0}', SOON[n[0]])}</em>` : b[n[0]] ? `<em>${nf(b[n[0]])}</em>` : ''}</button>`).join('') +
+      `<button class="nav" data-go="${n[0]}" title="${t(n[1])}" ${cur === n[0] ? 'aria-current="page"' : ''}>${ic(n[2])}<span>${t(n[1])}</span>${b[n[0]] ? `<em>${nf(b[n[0]])}</em>` : ''}</button>`).join('') +
     `<div class="grow"></div><button class="nav" data-go="settings" title="${t('Settings')}" ${cur === 'settings' ? 'aria-current="page"' : ''}>${ic('gear')}<span>${t('Settings')}</span></button><button class="nav" data-act="theme" title="${t('Switch between light and dark')}">${ic(dark() ? 'sun' : 'moon')}<span>${dark() ? t('Light theme') : t('Dark theme')}</span></button>`;
 }
 
@@ -131,7 +129,7 @@ ACT.palette = () => {
   const draw = () => {
     const q = fold(i.value.trim()), hit = s => q.split(/\s+/).every(w => fold(s).includes(w)), out = [];
     const g = (title, l) => l.length && out.push([title, l]);
-    g(t('Screens'), [...NAV.filter(Array.isArray), ['settings', 'Settings', 'gear']].filter(n => hit(t(n[1]) + ' ' + n[1])).slice(0, q ? 4 : 10).map(n => ({ h: `${ic(n[2])}<span>${t(n[1])}</span>${n[0] in SOON ? `<span class="muted">${t('phase {0}', SOON[n[0]])}</span>` : ''}`, f: () => go(n[0]) })));
+    g(t('Screens'), [...NAV.filter(Array.isArray), ['settings', 'Settings', 'gear']].filter(n => hit(t(n[1]) + ' ' + n[1])).slice(0, q ? 4 : 10).map(n => ({ h: `${ic(n[2])}<span>${t(n[1])}</span>`, f: () => go(n[0]) })));
     if (q) {
       g(t('Units'), (VD.units || []).filter(u => u.n && hit(u.n + ' ' + u.id)).sort((a, b) => moments(b) - moments(a)).slice(0, 7).map(u => ({
         h: `${pt(u, 30)}<span class="trunc">${esc(u.n)} <span class="mono faint">${esc(u.id)}</span></span><span class="muted">${moments(u) ? `${tn(seen(u).length, '{0} video', '{0} videos')}, ${tn(moments(u), '{0} moment', '{0} moments')}` : t('not seen yet')}</span>`,

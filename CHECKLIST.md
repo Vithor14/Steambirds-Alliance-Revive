@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 29/12/2026** — launcher **0.20.2** closed 29/12/2026, Steambirds Quieter plugin **1.46.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). Its notes are `docs\notes\update-notes-0.20.2.md` and `release-notes-0.20.2.md` (`docs\releasing.md`). The six projects (`Server`, `Launcher`, `QuieterPlugin`, `ExportPlugin`, `GameFiles`, `ReleaseTools`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 29/12/2026** — launcher **0.20.2** in progress, Steambirds Quieter plugin **1.46.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). Its notes are `docs\notes\update-notes-0.20.2.md` and `release-notes-0.20.2.md` (`docs\releasing.md`). The six projects (`Server`, `Launcher`, `QuieterPlugin`, `ExportPlugin`, `GameFiles`, `ReleaseTools`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done (built; a playtest nobody asked for does not keep it open) · `- [ ] 🟡` partial (it is in the code, but a named piece is still missing or the answer is empty) · `- [ ]` missing.
 
@@ -27,12 +27,12 @@
 | 11 | Combat Sim | 5 | 0 | 0 |
 | 12 | Server switching | 5 | 0 | 0 |
 | 13 | Audio, interface and extras | 7 | 0 | 0 |
-| 14 | Code and repository | 9 | 1 | 0 |
+| 14 | Code and repository | 10 | 0 | 0 |
 | 15 | Base launcher — Client tab (intermediate goal) | 13 | 0 | 0 |
 | 16 | Launcher — Server tab | 23 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 10 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 68 | 0 | 0 |
-| | **Total** | **311** | **5** | **6** |
+| 18 | Editors: maps, AI and formations | 69 | 0 | 0 |
+| | **Total** | **313** | **4** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -307,7 +307,7 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Discord community: invite in `README.md`, in `CONTRIBUTING.md` and in the launcher
 - [x] Game files outside GitHub: `SteambirdsGameFiles.exe` takes the `configBinary`, the plugin `.txt` files and the editor pictures from each player's copy of the game
 - [x] The first run explains itself: the export runs on the map test server (terrain catalog map, test pilot, accounts untouched), and the game's chat says it will be slow, shows the progress and closes the game (14/12)
-- [ ] 🟡 Release Tools, the maintainer's window, never released (`docs/release-tools.md`): the scripts (with their options), the differences, the release's default settings, reading gameplay videos (videos, queue, analysis, units; videos edited from cuts are left out), the ground truth of a recording (`/truth`, each AI scored), a closer look at a unit with its package for Claude Code, and publishing a release (the recipe's steps checked, install and update proofs, `gh`, the next cycle) work; zones are not built yet
+- [x] Release Tools, the maintainer's window, never released (`docs/release-tools.md`): the scripts (with their options), the differences, the release's default settings, reading gameplay videos (videos, queue, analysis, units; videos edited from cuts are left out), the ground truth of a recording (`/truth`, each AI scored), a closer look at a unit with its package for Claude Code, publishing a release (the recipe's steps checked, install and update proofs, `gh`, the next cycle), and the zones (coverage, skipping one, map outlines from the radar, the video index)
 
 ## 15. Base launcher — Client tab (intermediate goal)
 
@@ -387,6 +387,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] World floor of a map (`floor.worldTile`, 0.10.0): the server still reads it; the editor sets a ground by picking a terrain now
 - [x] Map editor: Appearance rebuilt (0.13.0): terrain table with filters, a terrain applies at once (Ctrl+Z), floor piece frequencies (`floor.pieceWeights`); checked in the launcher window, not played
 - [x] Map editor: View > Floor and wall look (0.13.0): fog tint on the floor, wall contrast, shadow, outline and light edge; checked in the launcher window
+- [x] Map editor: View > Tracing image (a picture under the walls to trace over; a Release Tools outline paints its floor and walls; 0.20.2), checked in the editor window
 - [x] Map editor: rotation of decorations and buildings; enemies and encounters per map (`types`, `encounters`)
 - [x] Map editor: Script tab (0.13.0): rules (conditions and actions picked from lists of what the map has), spawns, stages, speakers, the completion rule and the `/step` jumps; renaming a rule, group, id, gate, point, area, line, room or unit type changes the script too; Check script; room mode edits a room's script; checked in the editor window
 - [x] Map Maker maps (`map_maker_floors`, `_decor`, `_enemies`, `_effects`, `_terrain`): catalogs of pieces, decorations, enemies, effects and terrains

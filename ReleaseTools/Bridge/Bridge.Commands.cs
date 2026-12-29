@@ -23,6 +23,7 @@ internal sealed partial class Bridge
             case "theme": _form.ApplyTheme(Flag(args, "dark")); return true;
             case "open": return Open(Text(args, "what"), Text(args, "path"));
             case "link": MainForm.OpenLink(Text(args, "url")); return true;
+            case "openAi": return OpenAiInLauncher(Text(args, "id"), Text(args, "unit"));
             case "differences": return await _differences.Report();
             case "diffApply": return await ApplyDifferences(args);
             case "diffUndo": NoScriptRunning(); return await _differences.Undo(Text(args, "stamp"));

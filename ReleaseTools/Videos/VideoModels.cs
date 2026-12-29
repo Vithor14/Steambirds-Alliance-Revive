@@ -76,6 +76,7 @@ internal sealed class VideoConfig
     public bool SkipLoading { get; set; } = true;
     public bool SkipOutside { get; set; } = true;
     public bool SkipEdited { get; set; } = true;    // videos edited from cuts are left out before they are read
+    public List<string> SkipPlaces { get; set; } = [];   // place ids whose fights are not read (ZoneSkip.cs)
     public int SkipSeconds { get; set; } = 15;      // 10 to 20: the triage looks at one frame in this many seconds
     public string Model { get; set; } = "helium";   // helium or lite: the first choice
     public bool TwoReaders { get; set; } = true;    // the other model reads another video of the queue at the same time

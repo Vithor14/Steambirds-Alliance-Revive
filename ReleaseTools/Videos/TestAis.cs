@@ -36,7 +36,9 @@ internal sealed record AiPreset(string Id, string Name, string Url, string Key, 
 {
     public static readonly AiPreset[] All =
     [
-        new("ollama", "Ollama", "http://localhost:11434", "", "qwen3-vl:8b", 4, 1, 0, Local: true),
+        // qwen3-vl:8b itself thinks before it answers, which takes many times longer: the "instruct" one does not. Two
+        // pictures a request (a photo sheet and one frame): a small model mixes up the frames of a larger one.
+        new("ollama", "Ollama", "http://localhost:11434", "", "qwen3-vl:8b-instruct", 2, 1, 0, Local: true),
         new("other", "Other service", "", "other", "", 4, 1, 10),
     ];
 

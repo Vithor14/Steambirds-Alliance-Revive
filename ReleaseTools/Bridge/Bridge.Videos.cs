@@ -32,7 +32,8 @@ internal sealed partial class Bridge
 
     private sealed record Summary(
         List<object> Scenes, List<string> Units, List<string> Places, int Need, string Source, bool Checked, bool Complete,
-        double Fight, double Skip, List<(string Unit, Seen Where)> Seen, string Version, int Step, ReadingUsage Usage);
+        double Fight, double Skip, List<(string Unit, Seen Where)> Seen, string Version, int Step, ReadingUsage Usage, bool Left,
+        Corrections? Fixed);
 
     private void StartVideos()
     {
@@ -72,6 +73,7 @@ internal sealed partial class Bridge
     private void StopVideos()
     {
         foreach (var sync in _syncs.Values) sync.Stop.Cancel();
+        _outline?.Stop.Cancel();
         _reader.Dispose();
         _gemini.Dispose();
         _youtube.Dispose();
@@ -120,8 +122,12 @@ internal sealed partial class Bridge
             case "keys": return KeyStatus();
             case "keySet": return SetKey(Text(args, "name"), Text(args, "key"));
             case "keyTest": return await TestKey(Text(args, "name"));
-            case "closePlan" or "closeStart" or "closeCancel" or "closeDelete" or "closeReport" or "packInfo" or "packMake":
+            case "closePlan" or "closeStart" or "closeCancel" or "closeDelete" or "closeRestore" or "closeReport" or "packInfo" or "packMake":
                 return await CloseUps(command, args);
+            case "indexPreview": return VideoIndexFile(false);
+            case "indexWrite": return VideoIndexFile(true);
+            case "outlineInfo" or "outlineBuild" or "outlineCancel" or "outlineOpen" or "outlinePath":
+                return await Outline(command, args);
             default: return await Trials(command, args);
         }
     }
@@ -175,7 +181,7 @@ internal sealed partial class Bridge
                 st = status, reading = summary == null ? null : new
                 {
                     summary.Scenes, summary.Units, summary.Places, summary.Need, summary.Source, summary.Checked, summary.Complete,
-                    summary.Fight, summary.Skip, summary.Version, summary.Step, summary.Usage, hand = hand != null,
+                    summary.Fight, summary.Skip, summary.Version, summary.Step, summary.Usage, summary.Left, hand = hand != null,
                 },
             });
         }
@@ -197,23 +203,28 @@ internal sealed partial class Bridge
         if (_summaries.TryGetValue((video.Id, reference), out var kept) && kept.Stamp == stamp) return kept.Data;
         var reading = _videos.LoadReading(video.Id, reference);
         if (reading == null) return null;
-        var view = Analysis.Build(reading, video, _units, _barks, out _);
+        var config = _videos.Config;
+        var view = Analysis.Build(reading, video, _units, _barks, out _, config);
+        // Stretches left when the reading ended and no longer skipped: a zone read again, or a kind of scene.
+        var left = !reference && reading.Finished != null && Reader.Pending(reading, video.Duration, config).Count > 0;
         var data = new Summary(
             view.Scenes.Select(s => (object)new
             {
-                s.S, s.Pl, s.A, s.B,
+                s.S, s.Pl, s.A, s.B, s.Off,
                 u = view.Frames.Where(f => f.T >= s.A && f.T < s.B).SelectMany(f => f.G.Select(g => g.I)).GroupBy(i => i, StringComparer.OrdinalIgnoreCase)
                     .OrderByDescending(g => g.Count()).Select(g => g.Key).Take(4).ToList(),
             }).ToList(),
             view.Species.Select(s => s.I).ToList(),
             view.Frames.Where(f => f.S == "luta" && f.Pl.Length > 0).Select(f => f.Pl).GroupBy(p => p).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList(),
             view.Need.Count, view.Source, view.Checked, view.Complete, view.Fight, view.Skip,
-            view.Species.Select(s => (s.I, new Seen(video.Id, s.Best, s.Max, s.Named, s.Run))).ToList(), view.GameVersion, view.Step, view.Usage);
+            view.Species.Select(s => (s.I, new Seen(video.Id, s.Best, s.Max, s.Named, s.Run))).ToList(), view.GameVersion, view.Step, view.Usage, left,
+            reference ? null : Corrections.Of(reading));
         _summaries[(video.Id, reference)] = (stamp, data);
         return data;
     }
 
-    private IEnumerable<object> PlaceData() => _places.All.Select(p => (object)new { key = p.Key, name = p.Name, color = p.Color, kind = p.Kind, bg = _backgrounds.Url(p) });
+    private IEnumerable<object> PlaceData() =>
+        _places.All.Select(p => (object)new { key = p.Key, name = p.Name, color = p.Color, kind = p.Kind, bg = _backgrounds.Url(p), map = _places.HasMap(p) });
 
     private object UnitData()
     {
@@ -504,10 +515,15 @@ internal sealed partial class Bridge
     {
         var config = args.GetProperty("config").Deserialize<VideoConfig>(new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
                      ?? throw new InvalidOperationException("No settings.");
+        var shown = SkipSettings(_videos.Config);
         _videos.SaveConfig(config);
+        // What is skipped changes how the readings are summed up.
+        if (SkipSettings(_videos.Config) != shown) _summaries.Clear();
         _reader.Retry();
         return _videos.Config;
     }
+
+    private static string SkipSettings(VideoConfig c) => $"{c.SkipNexus} {c.SkipMenu} {c.SkipLoading} {c.SkipOutside} {string.Join(',', c.SkipPlaces)}";
 
     // --- one reading ------------------------------------------------------------------------------------
 
@@ -516,7 +532,7 @@ internal sealed partial class Bridge
         var video = _videos.Find(id) ?? throw new InvalidOperationException(Strings.T("This video is not on the list."));
         var (reading, reference) = _videos.ViewReading(id);
         if (reading == null) return new { video = VideoHead(video), view = (ViewReading?)null };
-        var view = Analysis.Build(reading, video, _units, _barks, out var numbered);
+        var view = Analysis.Build(reading, video, _units, _barks, out var numbered, _videos.Config);
         if (numbered) _videos.ChangeReading(id, reference, kept => { kept.Numbers = reading.Numbers; return kept; });
         // With a reading by hand next to the AI's: the score of the AI's own answer, and what the hand one has at each moment.
         object? compare = null, truth = null;
@@ -552,7 +568,7 @@ internal sealed partial class Bridge
         var video = _videos.Find(id) ?? throw new InvalidOperationException(Strings.T("This video is not on the list."));
         var (current, reference) = _videos.ViewReading(id);
         if (current == null) throw new InvalidOperationException(Strings.T("This video has no reading."));
-        var view = Analysis.Build(current, video, _units, _barks, out _);
+        var view = Analysis.Build(current, video, _units, _barks, out _, _videos.Config);
         var op = Text(args, "op");
         var requeue = false;
 

@@ -48,6 +48,11 @@ function pbProject(d) {
   if (p.checklist?.version !== v) off.push('CHECKLIST.md');
   items.push(off.length ? ['warn', t('The version {0} is not in every place', v), t('Missing in: {0}', off.map(esc).join(', '))]
     : ['ok', t('Version {0} in the launcher, the notes, CLAUDE.md and CHECKLIST.md', v)]);
+  // the zip script stops on an AI, behavior or formation that does not say how it was made
+  const ai = p.ai;
+  items.push(ai.without.length ? ['warn', tn(ai.without.length, '{0} AI file does not say how it was made', '{0} AI files do not say how they were made'),
+    ai.without.slice(0, 4).map(f => `<span class="mono">${esc(f)}</span>`).join('<br>') + (ai.without.length > 4 ? '<br>…' : '') + '<br>' + t('Say it in the launcher (Settings > Units > AI files): the zip script stops on them.')]
+    : ['ok', t('All {0} AI, behavior and formation files say how they were made', nf(ai.total))]);
   if (PB.fetched && !PB.fetched.ok) items.push(['warn', t('The tags could not be fetched from GitHub'), esc(PB.fetched.error || '')]);
   if (d.published) items.push(['warn', t('{0} is already published', v), t('Open the next cycle in step 9.')]);
   const warn = items.find(i => i[0] === 'warn');
@@ -84,6 +89,9 @@ function pbCredits(d) {
 }
 
 const released = note => note.status?.startsWith('released');
+const notedDay = note => (note.status?.match(/\((\d\d\/\d\d\/\d{4})\)/) || [])[1] || '';   // "released (29/12/2026)."
+const two = n => String(n).padStart(2, '0');
+const isoDay = d => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;   // what a date field holds
 
 function pbNotes(d) {
   const n = d.notes, r = n.release, u = n.update, items = [];
@@ -106,7 +114,8 @@ function pbNotes(d) {
     state: warn ? 'warn' : done ? 'ok' : 'todo',
     summary: warn ? stripTags(warn[1]) : done ? t('Ready') : t('Waits for the date'),
     items,
-    actions: [done ? null : { label: t("Put today's date"), act: 'pbDate', ic: 'ok' },
+    // the button stays once the date is in, to change it or take it off
+    actions: [{ label: done ? t('Change the date') : t("Put today's date"), act: 'pbDate', ic: done ? 're' : 'ok', quiet: done },
       n.translations.some(x => x.errors) ? { label: t('Copy the translation request'), act: 'pbTranslate', ic: 'copy' } : null,
       { label: t('Open the notes'), act: 'openFile', x: r.file, ic: 'folder' }],
     peek: r.exists ? `<h3>${t('How players will read it')}</h3><div class="md card" lang="en">${mdown(n.releaseText)}</div>` : '',
@@ -116,17 +125,20 @@ function pbNotes(d) {
 function pbTests(d) {
   const job = PB.job?.kind === 'checks' && (PB.job.running || PB.job.error) ? PB.job : null;
   const list = job ? job.items : d.checks.items;
-  const items = list.map(i => [i.state, t(i.label), fill(i.detail, i.args), i.log && i.state === 'fail' ? pbLog(i.log) : '']);
-  const failed = list.filter(i => i.state === 'fail').length, ok = list.every(i => i.state === 'ok'), stale = !job && d.checks.stale;
+  const items = list.map(i => [i.state, t(i.label), fill(i.detail, i.args), i.log && (i.state === 'fail' || i.state === 'warn') ? pbLog(i.log) : '']);
+  // "warn": only the build of this program, which the release does not need. It does not hold the publish back (soft).
+  const failed = list.filter(i => i.state === 'fail').length, ok = list.every(i => i.state === 'ok' || i.state === 'warn'), stale = !job && d.checks.stale;
+  const own = list.some(i => i.state === 'warn');
   if (stale) items.unshift(['warn', t('The files changed since it ran'), t('The newest: {0}', `<span class="mono">${esc(d.checks.newest || '')}</span>`)]);
   const running = pbRunning('checks');
   return {
-    state: ok && !stale ? 'ok' : failed || stale ? 'warn' : 'todo',
+    state: ok && !stale && !own ? 'ok' : failed || stale || own ? 'warn' : 'todo',
+    soft: ok && !stale && own,
     summary: running ? t('Running: {0} of {1}', nf(list.filter(i => i.state !== 'todo').length), nf(list.length))
-      : ok && !stale ? t('5 builds and 4 tests passed') : failed ? tn(failed, '{0} failed', '{0} failed') : stale ? t('The files changed since') : t('Not run in this version'),
+      : ok && !stale ? (own ? t('Passed, but this program does not build') : t('6 builds and 4 tests passed')) : failed ? tn(failed, '{0} failed', '{0} failed') : stale ? t('The files changed since') : t('Not run in this version'),
     items,
     note: d.checks.at && !running ? t('Last run: {0}', when(d.checks.at)) : '',
-    actions: [running ? { label: t('Stop'), act: 'pbStop', ic: 'stop' } : { label: t('Run the 9'), act: 'pbChecks', ic: 'play' }],
+    actions: [running ? { label: t('Stop'), act: 'pbStop', ic: 'stop' } : { label: t('Run the 10'), act: 'pbChecks', ic: 'play' }],
   };
 }
 
@@ -218,9 +230,9 @@ function pbPublish(d, steps) {
     items.push(['ok', t('{0} is published', v), d.published.asset ? t('With {0}', esc(d.published.asset.name)) : '']);
     return { state: 'ok', summary: t('Published {0}', when(d.published.publishedAt)), items, actions: [{ label: t('See it on GitHub'), act: 'link', x: d.published.url, ic: 'ext' }] };
   }
-  const missing = steps.map((s, i) => [s, i]).filter(([s]) => s.state !== 'ok');
+  const open = steps.map((s, i) => [s, i]).filter(([s]) => s.state !== 'ok'), missing = open.filter(([s]) => !s.soft);
   items.push(['todo', t('Create {0} on GitHub with the zip and the short notes', v), t('Reaches every player: installs offer the update and Discord pings @updates.')]);
-  missing.forEach(([s, i]) => items.push(['warn', t('Step {0}, {1}', nf(i + 1), t(PTITLES[i])), stripTags(s.summary)]));
+  open.forEach(([s, i]) => items.push(['warn', t('Step {0}, {1}', nf(i + 1), t(PTITLES[i])), stripTags(s.summary)]));
   if (d.githubError) items.push(['warn', t('GitHub did not answer'), esc(d.githubError)]);
   if (PB.job?.kind === 'publish') PB.job.items.forEach(i => items.push([i.state, t(i.label), fill(i.detail, i.args)]));
   const hard = !d.zip.exists || !d.notes.release.exists, running = pbRunning('publish');
@@ -261,7 +273,7 @@ function pbSteps(d) {
 
 /* ---- the page ---- */
 const PIC = { ok: ['ok', 'good', 'Ready'], warn: ['warn', 'warn', 'Something is missing'], todo: ['o0', '', 'To do'], you: ['hand', 'acc', 'Only you'] };
-const pbButton = (a, i) => `<button class="btn ${i ? '' : 'pri'}" data-act="${a.act}" data-x="${esc(a.x ?? '')}" ${a.disabled ? `disabled title="${esc(a.tip || '')}"` : ''}>${a.ic ? ic(a.ic) : ''}${a.label}</button>`;
+const pbButton = (a, lead) => `<button class="btn ${lead ? 'pri' : ''}" data-act="${a.act}" data-x="${esc(a.x ?? '')}" ${a.disabled ? `disabled title="${esc(a.tip || '')}"` : ''}>${a.ic ? ic(a.ic) : ''}${a.label}</button>`;
 
 page('publish', {
   name: 'Publish',
@@ -280,9 +292,10 @@ page('publish', {
     else if (PB.cur < 0) PB.cur = d.published ? 8 : Math.max(0, steps.findIndex(s => s.state !== 'ok'));
     const s = steps[PB.cur], p = PIC[s.state], actions = s.actions.filter(Boolean);
     const locked = actions.some(a => a.act === 'pbPublish' && a.disabled);
+    const lead = actions.findIndex(a => !a.quiet);   // the primary button: a "quiet" one stays in its place without asking for a click
     return `<div class="pub"><ol class="pst" data-keep="ps">${steps.map((x, i) => `<li class="${x.state} ${i === PB.cur ? 'on' : ''}"><button data-act="pbStep" data-x="${i}" ${i === PB.cur ? 'aria-current="step"' : ''}><i class="num">${x.state === 'ok' ? ic('ok', 's') : i + 1}</i><span><b>${t(PTITLES[i])}</b><span class="muted trunc">${stripTags(x.summary)}</span></span>${x.state === 'warn' ? `<span class="st warn">${ic('warn', 's')}</span>` : x.state === 'you' ? `<span class="st acc" title="${t('Runs only with your click.')}">${ic('hand', 's')}</span>` : ''}</button></li>`).join('')}</ol>` +
       `<div class="pdw" data-keep="pd"><section class="pdt"><header><div><h2>${t(PTITLES[PB.cur])}</h2><span class="st ${p[1]}">${ic(p[0], 's')}${t(p[2])}</span></div></header>` +
-      `<ul class="chk">${s.items.map(pbItem).join('')}</ul><div class="chips">${actions.map(pbButton).join('')}</div>` +
+      `<ul class="chk">${s.items.map(pbItem).join('')}</ul><div class="chips">${actions.map((a, i) => pbButton(a, i === lead)).join('')}</div>` +
       (s.note ? `<p class="note">${ic('info', 's')}<span>${s.note}</span></p>` : '') +
       (locked ? `<p class="note">${ic('info', 's')}<span>${t('It opens when the earlier steps are ready. "Publish anyway" asks you to type the version.')}</span></p>` : '') +
       `</section>${s.peek ? `<aside class="peek">${s.peek}</aside>` : ''}</div></div>`;
@@ -331,19 +344,23 @@ ACT.pbThanks = () => {
 ACT.pbTranslate = () => copy(t('Fill the texts that Launcher/lang/es.json, fr.json and zh-CN.json are missing for version {0} (see Launcher/lang/README.md), until "python -I tools\\check_translations.py" reports no errors. Keep commands, file names and {1} marks as they are.', PB.data.version, '{n}'),
   t('Copied: paste it in Claude Code.'));
 
-/* the two text edits of the recipe: shown before writing, with undo */
+/* the text edits of the recipe (the release date, the next cycle): shown before writing, with undo */
 ACT.pbDate = () => pbPlan('date');
 ACT.pbNext = () => pbPlan('next');
 
 async function pbPlan(kind) {
   const d = PB.data;
-  const title = kind === 'date' ? t("Put today's date") : t('Start next cycle');
-  let version = d.nextPatch, plan = null;
+  const marked = released(d.notes.release) || released(d.notes.update);
+  const title = kind === 'date' ? t('Release date') : t('Start next cycle');
+  // the date: the one already in the notes, else today; "undate" takes it off
+  let version = d.nextPatch, plan = null, mode = kind,
+    day = notedDay(d.notes.release).split('/').reverse().join('-') || isoDay(new Date());
   const v = modal(title, `<div class="mb plan pbm"><p class="faint">${t('Looking at what will change…')}</p></div><footer><span class="muted">${t('A copy of each file is kept, to undo.')}</span><span class="grow"></span><button class="btn" data-close>${t('Cancel')}</button><button class="btn pri" data-apply disabled>${ic('ok')}${t('Apply')}</button></footer>`, 760);
   const body = $('.mb', v), apply = $('[data-apply]', v);
   const draw = async () => {
     apply.disabled = true;
-    try { plan = await Host.call('publishPlan', { kind, next: version }); }
+    $('[data-off]', body)?.setAttribute('aria-pressed', mode === 'undate');
+    try { plan = await Host.call('publishPlan', { kind: mode, next: version, day }); }
     catch (e) { plan = null; $('.plan-list', body).innerHTML = `<p class="note">${ic('warn', 's')}<span>${esc(e.message)}</span></p>`; return; }
     if (!v.isConnected) return;
     $('.plan-list', body).innerHTML =
@@ -351,17 +368,22 @@ async function pbPlan(kind) {
       (plan.changes.length ? plan.changes.map(c => `<div class="chg"><p><b class="mono">${esc(c.file)}</b> <span class="muted">${esc(t(c.label))}</span>${c.before === null ? ` <span class="tag">${t('new file')}</span>` : ''}</p>${c.before ? `<pre class="was" lang="en">${esc(c.before)}</pre>` : ''}${c.after ? `<pre class="now" lang="en">${esc(c.after)}</pre>` : ''}</div>`).join('') : `<p class="muted">${t('Nothing to change.')}</p>`);
     apply.disabled = !plan.changes.length;
   };
-  body.innerHTML = (kind === 'next' ? `<div class="chips"><span class="muted">${t('Next version')}</span><span class="field"><input data-next value="${esc(version)}" aria-label="${t('Next version')}" spellcheck="false" autocomplete="off"></span><button class="btn sm" data-pick="${esc(d.nextPatch)}">${esc(d.nextPatch)}</button><button class="btn sm" data-pick="${esc(d.nextMinor)}">${esc(d.nextMinor)}</button></div>` : '') +
+  body.innerHTML = (kind === 'next' ? `<div class="chips"><span class="muted">${t('Next version')}</span><span class="field"><input data-next value="${esc(version)}" aria-label="${t('Next version')}" spellcheck="false" autocomplete="off"></span><button class="btn sm" data-pick="${esc(d.nextPatch)}">${esc(d.nextPatch)}</button><button class="btn sm" data-pick="${esc(d.nextMinor)}">${esc(d.nextMinor)}</button></div>`
+    : `<div class="chips"><span class="muted">${t('Release date')}</span><span class="field"><input type="date" data-day value="${esc(day)}" aria-label="${t('Release date')}"></span><button class="btn sm" data-today>${t('Today')}</button>${marked ? `<button class="btn sm" data-off aria-pressed="false">${t('Take the date off')}</button>` : ''}</div>`) +
     `<div class="plan-list"></div>`;
+  const date = $('[data-day]', body);
+  date?.addEventListener('change', () => { mode = 'date'; day = date.value; draw(); });
+  $('[data-today]', body)?.addEventListener('click', () => { mode = 'date'; day = date.value = isoDay(new Date()); draw(); });
+  $('[data-off]', body)?.addEventListener('click', () => { mode = 'undate'; draw(); });
   const input = $('[data-next]', body);
   input?.addEventListener('change', () => { version = input.value.trim(); draw(); });
   $$('[data-pick]', body).forEach(b => b.addEventListener('click', () => { version = input.value = b.dataset.pick; draw(); }));
   apply.addEventListener('click', async () => {
     apply.disabled = true;
     try {
-      const { stamp } = await Host.call('publishApply', { kind, next: version });
+      const { stamp } = await Host.call('publishApply', { kind: mode, next: version, day });
       v.end();
-      toast(kind === 'date' ? t('The date is in place.') : t('The {0} cycle is open.', esc(version)), () => Host.call('publishUndo', { stamp }).then(() => { loadPublish(); refreshProject(true); toast(t('Undone.')); }).catch(e => toast(esc(e.message))));
+      toast(mode === 'date' ? t('The date is in place.') : mode === 'undate' ? t('The date is off: the version is in progress again.') : t('The {0} cycle is open.', esc(version)), () => Host.call('publishUndo', { stamp }).then(() => { loadPublish(); refreshProject(true); toast(t('Undone.')); }).catch(e => toast(esc(e.message))));
       if (kind === 'next') { PB.cur = -1; history.replaceState(null, '', '#/publish'); R = parse(); S.version = version; }
       await loadPublish(true);
       refreshProject(true);
@@ -372,10 +394,11 @@ async function pbPlan(kind) {
 
 /* publishing: a last look, and the version typed when earlier steps are not ready */
 function pbAskPublish(anyway) {
-  const d = PB.data, v = d.version, ahead = d.project.ahead;
-  const missing = pbSteps(d).slice(0, 7).map((s, i) => [s, i]).filter(([s]) => s.state !== 'ok');
+  const d = PB.data, v = d.version, ahead = d.project.ahead, dated = notedDay(d.notes.release);
+  const missing = pbSteps(d).slice(0, 7).map((s, i) => [s, i]).filter(([s]) => s.state !== 'ok' && !s.soft);
   const m = modal(t('Publish {0}', v), `<div class="mb pbm"><p>${t('This publishes {0} for every player: {1} ({2} MB) and the short notes, on GitHub. Installs offer the update and Discord pings @updates.', `<b>${esc(v)}</b>`, `<span class="mono">${esc(d.zip.name)}</span>`, mb(d.zip.size))}</p>` +
     (ahead > 0 ? `<p class="note">${ic('warn', 's')}<span>${tn(ahead, "GitHub's main lacks {0} of your commits: the release's tag will point to the commit before them.", "GitHub's main lacks {0} of your commits: the release's tag will point to the commit before them.")}</span></p>` : '') +
+    (dated && dated !== isoDay(new Date()).split('-').reverse().join('/') ? `<p class="note">${ic('warn', 's')}<span>${t('The notes say released on {0}, not today: step 3 changes it.', esc(dated))}</span></p>` : '') +
     (anyway ? `<h3>${t('Not ready yet')}</h3><ul class="plist">${missing.map(([s, i]) => `<li class="warn">${ic('warn', 's')}<span>${t('Step {0}, {1}', nf(i + 1), t(PTITLES[i]))}: ${stripTags(s.summary)}</span></li>`).join('')}</ul><p>${t('Type {0} to publish anyway.', `<b class="mono">${esc(v)}</b>`)}</p><span class="field"><input data-confirm aria-label="${t('Version to publish')}" spellcheck="false" autocomplete="off"></span>` : '') +
     `</div><footer><span class="muted">${t('Runs only with your click.')}</span><span class="grow"></span><button class="btn" data-close>${t('Cancel')}</button><button class="btn pri" data-go-publish ${anyway ? 'disabled' : ''}>${ic('up')}${t('Publish {0}', esc(v))}</button></footer>`, 620);
   const go = $('[data-go-publish]', m), input = $('[data-confirm]', m);

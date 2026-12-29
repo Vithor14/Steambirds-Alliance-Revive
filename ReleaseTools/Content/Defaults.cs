@@ -52,6 +52,8 @@ internal sealed partial class Defaults(AppPaths paths, Setups setups)
             tag,
             version = ProjectInfo.Version(paths.Project),
             testCopy = Directory.Exists(Path.Combine(paths.TestCopy, "server")),
+            // the AI and formation chosen per biome in your test: not a setting of the release, but it changes what you play
+            worldEnemies = File.Exists(TestFile("world-enemies.json")),
             groups,
             settings = rows,
             unreadable,

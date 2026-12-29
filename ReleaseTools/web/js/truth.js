@@ -325,7 +325,7 @@ function gtAis() {
     }).join('');
     const notes = [r.state.error ? `<span class="bad">${ic('warn', 's')} ${esc(r.state.error)}</span>` : '', r.state.message ? `<span class="muted">${esc(r.state.message)}</span>` : '', ...(r.warnings || []).map(w => `<span class="muted">${esc(w)}</span>`),
       st === 'packed' ? `<span class="muted">${t('Paste the request into Claude Code. When it says it is done, the answer comes in by itself.')}</span>` : ''].filter(Boolean);
-    return `<tr><th><b>${esc(a.name)}</b>${r.step ? `<span class="faint num">${t('one frame every {0} s', r.step)}</span>` : ''}${gtQuota(a)}</th>${cells}<td class="tacts">${actions}</td></tr>` +
+    return `<tr><th><b>${esc(a.name)}</b>${r.step ? `<span class="faint num">${t('one frame every {0} s', r.step)}</span>` : ''}${gtQuota(a)}${fixText(a.fix)}</th>${cells}<td class="tacts">${actions}</td></tr>` +
       (notes.length ? `<tr class="tnote"><td colspan="${GTCOLS.length + 2}">${notes.join('<br>')}</td></tr>` : '');
   }).join('');
   const frames = Math.max(0, ...Object.values(runs).map(r => r.score?.frames || 0));
@@ -426,6 +426,7 @@ page('truth', {
   after() {
     loadUnits();
     if (!GT.data) return void gtLoad();
+    if (GT.stale) { GT.stale = false; return void gtLoad(); }
     if (R.arg && R.arg !== GT.id && GT.data.trials.some(x => x.id === R.arg)) return void gtLoad();
     // The settings changed since the tests were read (the limits, the frames): read them again, once.
     const mine = JSON.stringify(VD.data?.config);
@@ -570,9 +571,12 @@ ACT.gtdel = () => {
     gtKill();
     GT.view = null;
     GT.id = '';
-    try { await Host.call('trialDelete', { id: x.id }); } catch (e) { toast(esc(e.message)); }
+    let deleted = false;
+    try { await Host.call('trialDelete', { id: x.id }); deleted = true; } catch (e) { toast(esc(e.message)); }
     go('truth');
     await gtLoad();
+    if (deleted) toast(t('The test was deleted.'), () => Host.call('trialRestore', { id: x.id })
+      .then(async () => { GT.id = x.id; go('truth'); await gtLoad(); toast(t('Undone.')); }).catch(e => toast(esc(e.message))));
   };
 };
 

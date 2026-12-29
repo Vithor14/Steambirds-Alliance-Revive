@@ -229,6 +229,11 @@ internal sealed partial class MapCanvas
     private void UpdateCursor(Point at)
     {
         if (spaceDown || drag != DragMode.None && drag != DragMode.Guide) return;
+        if (movingTracing)
+        {
+            Cursor = Cursors.SizeAll;
+            return;
+        }
         (bool Vertical, int Index)? hot = null;
         if (drag == DragMode.Guide) hot = (guideVertical, guideIndex);
         else if (tool == EditorTool.Select && Aids?.LockGuides == false && HitGuide(at, out bool vertical, out int index) && HitTest(at, null) == null)

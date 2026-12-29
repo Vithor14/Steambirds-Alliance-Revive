@@ -15,7 +15,7 @@ program into `ReleaseTools\data\app` when its code changed and opens it; a secon
 needs the .NET 8 SDK and the Microsoft Edge WebView2 Runtime (part of Windows 11 and of Edge). The window is in Portuguese or
 English (*Settings > Appearance > Language*); screens and buttons are named here as in the code, in English.
 
-### What works now (phases 0 to 5)
+### What works now (phases 0 to 6)
 
 - **Home:** the version in progress, the last tagged release and what needs you: a testing copy older than the project,
   project files your testing copy has not got, settings to check before a release, settings files listed wrong for the release, a
@@ -28,11 +28,11 @@ English (*Settings > Appearance > Language*); screens and buttons are named here
 - **Publish:** the nine steps of a release checked one by one, with the install and update proofs (below).
 - **Videos, Queue, Analysis and Units:** which enemies show up in gameplay videos, and when (below).
 - **Ground truth:** how much each AI gets right, on a recording of your own (below).
+- **Zones:** how much of each place has an AI and was seen on video, skipping a zone, map outlines and the video index
+  (below).
 - **Settings:** theme (dark, light or as Windows), language, Windows PowerShell 5.1 or PowerShell 7, the folders it uses, the API
   keys, what to skip in videos and the limits of each Gemini model.
 - **Ctrl+K** finds a screen, a script, a unit or a video; **Ctrl+'** opens the console from any screen.
-
-What belongs to later phases is greyed out and says when it arrives: *Zones* (phase 6).
 
 ### Running a script
 
@@ -80,7 +80,8 @@ install, and whoever updates from an earlier version), and what your testing cop
 - **To check:** what is new since the last tag, what is different on purpose for whoever updates, and what changed since the tag.
 - Change a value and **Save in the project** writes it into `Server\`, keeping the file's comments, with a line in
   `pending-notes.md`; the toast undoes it. Lists (dungeons, events...) are read here and edited in the launcher or in the file.
-- **Different in my test:** bring a value of yours into the release, or keep them as a setup.
+- **Different in my test:** bring a value of yours into the release, or keep them as a setup. It also says when your test has
+  `world-enemies.json` (the AI and formation chosen for each biome), which no release takes.
 - **Setups:** a name and only the values it changes. *On in my test* writes them into the settings files of
   `Launcher\dist\server` (a bar at the bottom says so while it is on); turning it off puts back what was there, except files
   changed since, where it restores key by key and lists what it left. *Use as the release default* loads the values as unsaved
@@ -96,15 +97,20 @@ moves `origin/*` (nothing of the work tree or of your branches), so "the last re
 it too. *(reviewed 29/12/2026)*
 
 1. **Project up to date:** on `main`, nothing on GitHub your `main` lacks, the version the same in the launcher, the two notes,
-   `CLAUDE.md` and `CHECKLIST.md`.
+   `CLAUDE.md` and `CHECKLIST.md`, and every AI, behavior and formation file saying how it was made (the zip script stops on
+   one that does not).
 2. **Who to thank:** from the commits, the pull requests merged since the last release came out and the `author` of the content
    files changed, minus you and the project; and whether each one is in both notes' *Thanks* and in the README's *Credits*.
    *Copy the thanks* puts drafts on the clipboard; *I checked who to thank* marks it, asked again when the list changes.
 3. **Notes and translations:** the short text against its 4,096 characters, lines still waiting (`pending-notes.md`, or noted
    at the start of the cycle), `tools\check_translations.py`, and the release notes as players read them. *Put today's date*
-   shows the changes first (both notes, `CLAUDE.md`, `CHECKLIST.md`) and can be undone. *Copy the translation request* is a
+   opens the date (today, or the day you choose) and shows the changes first (both notes, `CLAUDE.md`, `CHECKLIST.md`), with
+   undo. Once dated, the button stays as *Change the date*: another day, or *Take the date off*, which puts the lines back as
+   they were. *Copy the translation request* is a
    message for Claude Code.
-4. **Build and test:** the five builds and four launcher self-tests of the recipe, asked again when a file changes after.
+4. **Build and test:** the five builds and four launcher self-tests of the recipe, asked again when a file changes after. It
+   also builds Release Tools itself, which uses some of the launcher's files: if that fails it only warns, and *Publish* is
+   not held back for it.
 5. **Commit:** the files not committed and the commits since the last release; *Commit (without sending)* is *Send to GitHub*
    with *Only commit* on.
 6. **Build the zip** (your click) runs *Build launcher release*, then the two proofs run on that zip, in
@@ -127,7 +133,8 @@ it too. *(reviewed 29/12/2026)*
 ### Videos
 
 For finding where each enemy shows up in gameplay videos, so that its AI can be made or checked against what the game did.
-Nothing of a video or of the game goes into the project: the readings stay in the program's data folder.
+No picture of a video or of the game goes into the project: the readings stay in the program's data folder, and only the
+video index (below), links and times, is written into `docs\`.
 
 - **Videos:** the list. Add YouTube links (one per line), search YouTube (with a YouTube Data API key), choose a video file of your
   own (from OBS, for example; an mkv, flv or avi gets an mp4 copy without re-encoding, which needs `ffmpeg`) or *Import* a
@@ -137,8 +144,14 @@ Nothing of a video or of the game goes into the project: the readings stay in th
   on disk, so closing the window loses nothing.
 - **Analysis:** the video next to a redraw of what the AI understood, a timeline of the scenes and units, the questions it has
   and your corrections. A reading made by hand is kept apart, and the AI's answer is compared with it: how many of its units the
-  AI found, and how many of the AI's are in it.
+  AI found, and how many of the AI's are in it. In a narrow window the video keeps the smallest size YouTube's player allows
+  (200 pixels tall) and the redraw gets narrower.
+- **What you corrected, by AI:** *Mark as checked* closes a video. Beside each AI, on *Queue* and *Ground truth*, the program
+  shows how many units you took out, added or swapped in the videos you checked. It is a count, not a score: what you did not
+  look at may be wrong too. A reading made by hand, and a video two AIs read, count for none. *(reviewed 29/12/2026)*
 - **Units:** every enemy with the videos and seconds it shows in, what it shows up with, and the ones seen that have no AI.
+  *Open its AI* opens your testing copy's launcher on it, in the *Enemy AI* tab with that unit (a launcher already open there
+  switches to it). It needs a testing copy built from this version: the program says so when it is older.
 - **Videos edited from cuts** (guides, montages, highlights, with or without voice) are left out without being read: nothing
   can be decided from them. Before a video is read, its first 5 minutes are looked at (a frame every 5 s at low quality, with
   the transcript of what is said; where Google takes no transcript, the sound). *Bring back* keeps a video, *Check for cuts*
@@ -203,11 +216,34 @@ video's *Analysis*:
    opens the video. It runs from the *Queue* screen, ahead of the queue on its model, inside the free limits; the report
    before it stays until the new one has watched something. Only Gemini opens YouTube links. A recording of your own is sent
    to Google whole, once, and its stretches come last and unticked unless you marked it as footage of the original game.
+   *Delete the report* can be undone from the notice.
 2. **Package for Claude Code** puts `request.md`, the game sheet, where the unit shows up, the close look and pictures (from
    your files of the original game: downloaded videos and recordings marked as footage of it) into
    `ReleaseTools\data\packs\<unit>\`, and copies the message to paste into Claude Code, which reads
    the folder, `docs\writing-enemy-ai.md` and the project's files and writes the AI as `madeBy: assisted`, `ready: false`, with
-   the video times in `basedOn`. The program never runs Claude Code for this: you paste the message.
+   the video times in `basedOn`. The program never runs Claude Code for this: you paste the message. Each video in
+   `sightings.md` says about which year it is and the game version seen on screen, when known, and the request tells Claude Code
+   that the newest wins where videos disagree (the game changed from 2019 to 2021).
+
+### Zones, map outlines and the video index
+
+*Zones* shows every place (the zones of the open world, the dungeons, the event bosses) with a card: how many of its enemies
+have an AI (reviewed, or made in a batch or taken from the old game, or none), how many the videos read showed, the faces of
+those without one, and buttons to see its videos or search YouTube for one. *(reviewed 29/12/2026)*
+
+- **Skip** leaves a zone's fights out of the readings (and of their request estimates), to spend the free plan on the zones
+  you want. Only stretches where the zone's name is written on screen are skipped, carried up to a minute within the same
+  fight; the look of the ground never skips anything, and the stretches at a zone's edges are still read. What was read stays.
+  A video's analysis shows the skipped stretches and can read one anyway; turning the zone back on offers to queue the videos
+  with stretches left.
+- **Map outline** (a dungeon with a video file): put the ring on the radar of your recording, or of a copy you downloaded
+  and attached, and the program reads it into an outline of each dungeon in the video, at the map editor's scale
+  (`videos\outlines\`). In the launcher, the map editor's *View > Tracing image* puts it under the map to trace over, or
+  paints its floor and walls.
+- **Video index** writes `docs\video-index.md` when you ask: by place and by enemy, the YouTube videos and the seconds where
+  each one is on screen, for whoever writes its AI. Only moments where the game named the enemy (or it said a line of its
+  own), or that you confirmed, are listed; files of your own, videos left out and videos of this project's game are not. The
+  dialog says what changes against the file before writing, and the file goes to GitHub with your next push.
 
 ### Ground truth
 
@@ -238,10 +274,18 @@ compared with that.
   window is not documented by xAI, so press *Test* first), **Ollama** (free, on your PC) and any other service that speaks
   the OpenAI chat protocol. A key is typed in *Settings* and only goes to its service's address. *Frames in a picture* sends
   four frames as one grid to a service that takes few pictures a request. A test can be stopped, continued or started over.
-- **Ollama:** download a model that reads pictures (`ollama pull qwen3-vl:8b`, about 6 GB) and pick it with *List models*,
-  which shows their sizes. A model much bigger than the graphics card's memory runs mostly on the processor and is very
-  slow; `ollama ps`, while a test runs, says how it is split. Nothing has to be set in Ollama: the program asks for the
-  context each request needs.
+- **Ollama:** download a model that reads pictures and does not think before it answers
+  (`ollama pull qwen3-vl:8b-instruct`, about 6 GB, for a graphics card of 8 GB; `qwen3-vl:8b` itself thinks first, which
+  takes many times longer) and pick it with *List models*, which shows their sizes. Nothing has to be set in Ollama: every
+  request asks for a context of 8192 tokens (the whole model fits an 8 GB card with it; the program warns when a part runs
+  on the processor), and the model leaves the card two minutes after the last one. A small model reads much worse than the
+  online ones, so the program helps it: two pictures a request (the photo sheet of the frame's place, of two places at
+  most, and one frame cut 1280 pixels wide), no example unit to copy, a second try when it goes round in circles or lists
+  the whole sheet, and no unit for a frame that still lists more than seven kinds. *(reviewed 29/12/2026)*
+- **What to expect of it**, measured on 29/12/2026 with an RX 7600 (8 GB) on 2.5 minutes of a recording in Bomb Factory:
+  14 minutes, and 32 of 51 appearances of enemies found with 4 wrong, where Claude Code found 53 of 54 (1 wrong),
+  `gemini-helium` 47 (3 wrong), `gemini-3.5-flash-lite` 46 (6 wrong) and Grok Build 29 (12 wrong). It misses the units that
+  are rare or have no name. *(reviewed 29/12/2026)*
 - A frame stands for the stretch up to the next one, and the AIs see its middle (as Google samples a video; the frames the
   program cuts take the same moment). Each answer is scored against the moment its picture was taken.
 - **The score**, over the fight frames with truth (not the ones while your plane is down): *Found* (of the kinds of enemy well
@@ -252,6 +296,7 @@ compared with that.
   name or picture count as one kind.
 - *Where two AIs disagree* shows the frames to look at, with the truth beside them, and *Enemy by enemy* the units each AI
   misses or invents.
+- Deleting a test can be undone from the notice (until another test is deleted or the program is opened again).
 
 ### Where its data is
 
@@ -260,7 +305,7 @@ of what one replaced in `setups-backup\`), what each save and action can undo (`
 (`runs.json`, `logs\`), the built program (`app\`) and the page's browser profile (`webview2\`). For the videos: the list and
 queue, the settings, today's use and the readings (`videos\`, hand-made ones in `videos\reference\`), the ground truth tests
 with a copy of their truth file and their readings (`videos\trials\`), the packages for Claude Code (`videos\claude\` for the
-tests, `packs\` for a unit), the mp4 copies of your recordings (`videos\files\`), the close looks (`videos\closeups\`), the AIs you added (`videos\ais.json`), the keys
+tests, `packs\` for a unit), the mp4 copies of your recordings (`videos\files\`), the close looks (`videos\closeups\`), the map outlines (`videos\outlines\`), the AIs you added (`videos\ais.json`), the keys
 (`keys.json`, encrypted) and the pictures it makes (`cache\`). For publishing: what the screen remembers of each version
 (`publish.json`: the credits you checked, the last builds and proofs) and `publish\` (their logs, the downloaded zips and the
 copies that undo the date and the new cycle). Deleting the folder forgets all of it: turn a setup off first. Deleting a test
@@ -304,6 +349,9 @@ The program reads the unit names and pictures from your own copy of the game (th
   `Reader.Cuts.cs` (the look for cuts); `Bridge\Bridge.Truth.cs`, `web\js\truth.js` and `truth-ais.js`. `Shell\LocalMedia.cs` hands your own
   video files to the page (WebView2 does not see a folder mapped after the page loaded). On the server side:
   `Server\Admin\TruthRecorder.cs` and `Server\Enemies.Truth.cs` (off unless `/truth on`).
+- Zones: `web\js\zones.js`; `Videos\ZoneSkip.cs` (the stretches a skipped zone leaves out), `Videos\VideoIndex.cs` with
+  `Bridge\Bridge.Index.cs`, and `Videos\Outline\` (`RadarReader`, `OutlineBuilder`, `OutlineImage`, `OutlineJob`,
+  `OutlineStore`) with `Bridge\Bridge.Outline.cs` and `web\js\outline.js`.
 - Code is in English. The window's texts go through `t(...)` in the page and `Strings.T(...)` in C#, with their Portuguese in
   `ReleaseTools\lang\pt-BR.json`.
 - Command line: `--project <folder>` and `--data <folder>` (tests use scratch copies of both). The environment variable

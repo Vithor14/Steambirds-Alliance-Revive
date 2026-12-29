@@ -41,7 +41,7 @@ const bestOf = u => [...seen(u)].sort((a, b) => b.named - a.named || b.max - a.m
 const miniMap = (v, s) => {
   const length = v.duration || Math.max(1, ...(v.reading?.scenes || []).map(x => x.b));
   const at = (a, b) => `left:${a / length * 100}%;width:${(b - a) / length * 100}%`;
-  return `<span class="mm" title="${t('Where it shows in the video')}"><i style="left:0;width:100%"></i>${(v.reading?.scenes || []).filter(x => skipped(x.s)).map(x => `<i class="hatch" style="${at(x.a, x.b)}"></i>`).join('')}${s.runs.map(q => `<b style="left:${q.a / length * 100}%;width:max(3px,${(q.b - q.a) / length * 100}%)"></b>`).join('')}</span>`;
+  return `<span class="mm" title="${t('Where it shows in the video')}"><i style="left:0;width:100%"></i>${(v.reading?.scenes || []).filter(isSkipped).map(x => `<i class="hatch" style="${at(x.a, x.b)}"></i>`).join('')}${s.runs.map(q => `<b style="left:${q.a / length * 100}%;width:max(3px,${(q.b - q.a) / length * 100}%)"></b>`).join('')}</span>`;
 };
 
 function uinsp(u) {
@@ -60,7 +60,8 @@ function uinsp(u) {
       guess.map(v => `<div class="wh st2">${thumb(v, 92)}<span><b>${esc(vname(v))}</b><button class="btn sm" data-act="enq" data-x="${v.id}">${ic('plus', 's')}${t('Put in the queue')}</button></span></div>`).join('');
   return `<div class="uhead" style="${u.p.length ? bgStyle(u.p[0]) : ''}"><span class="fade"></span>${pt(u, 104, 0, 'bare')}</div><div class="insp" style="padding-top:4px"><div><h2>${esc(uname(u))}</h2><p class="mono faint">${esc(u.id)}</p><div class="chips" style="margin-top:9px;gap:12px">${aiSt(u)}<span class="muted">${t(KIND[u.k])}${u.tier ? ', ' + t('level {0}', u.tier) : ''}</span></div></div>` +
     `<div class="facts"><div><b class="num">${u.hp ? nf(u.hp) : '?'}</b><span>${t('health')}</span></div><div><b class="num">${speed}</b><span>${u.min === 0 && u.max === 0 ? t('stands still') : t('speed')}</span></div><div><b class="num">${u.guns || 0}</b><span>${u.guns === 1 ? t('gun') : t('guns')}</span></div></div>` +
-    `<div class="chips">${best ? `<button class="btn pri" data-act="jump" data-x="${best.video}|${best.best}|${esc(u.id)}">${ic('play')}${t('See the best moment')}</button>` : ''}<button class="btn ${best ? '' : 'pri'}" data-act="pack" data-x="${esc(u.id)}">${ic('box')}${t('Package for Claude Code')}</button></div>` +
+    `<div class="chips">${best ? `<button class="btn pri" data-act="jump" data-x="${best.video}|${best.best}|${esc(u.id)}">${ic('play')}${t('See the best moment')}</button>` : ''}<button class="btn ${best ? '' : 'pri'}" data-act="pack" data-x="${esc(u.id)}">${ic('box')}${t('Package for Claude Code')}</button>` +
+    `${u.aiFile ? `<button class="btn ghost" data-act="openAi" data-x="${esc(u.aiFile)}" data-u="${esc(u.id)}" title="${t("In your testing copy's launcher, where the simulator is")}">${ic('ext', 's')}${t('Open its AI')}</button>` : ''}</div>` +
     closeSection(u) +
     `<section><h3>${list.length ? t('Videos and times') : t('Not seen yet')}</h3>${videos}</section>` +
     (co.length ? `<section><h3>${t('Shows up with')}</h3><div class="co">${co.map(([x, seconds]) => `<button data-act="ucur" data-x="${esc(x.id)}" title="${t('{0}: {1} together', esc(uname(x)), hm(seconds))}">${pt(x, 42)}<span class="trunc">${esc(uname(x))}</span></button>`).join('')}</div></section>` : '') +
@@ -142,6 +143,10 @@ ACT.ucur = (x, g, e, key) => {
   i.innerHTML = closer() + uinsp(unit(x));
   i.scrollTop = 0;
   if (!key) $('.split').classList.add('open');
+};
+ACT.openAi = async (x, b) => {
+  try { await Host.call('openAi', { id: x, unit: b.dataset.u }); toast(t('Opening {0} in the launcher', esc(x))); }
+  catch (e) { toast(esc(e.message)); }
 };
 ACT.umore = x => { UF.more.add(x); const i = $('#uinsp'), y = i.scrollTop; i.innerHTML = closer() + uinsp(unit(UF.cur)); i.scrollTop = y; };
 ACT.ulinks = x => {

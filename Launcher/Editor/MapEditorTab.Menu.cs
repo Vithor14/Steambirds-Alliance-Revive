@@ -94,6 +94,7 @@ internal sealed partial class MapEditorTab
         if (!pictures.Enabled) pictures.ToolTipText = L.T("The editor-assets folder was not found next to the launcher: shapes and colors are drawn instead of pictures of the game.");
         view.DropDownItems.Add(pictures);
         view.DropDownItems.Add(BuildLookMenu());
+        view.DropDownItems.Add(BuildTracingMenu());
         AddAidsMenu(view);
         view.DropDownItems.Add(new ToolStripSeparator());
         view.DropDownItems.Add(Item(L.T("Fit the map in the window"), () => canvas.FitToMap(), "F"));

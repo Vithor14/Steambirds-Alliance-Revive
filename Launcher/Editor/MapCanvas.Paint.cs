@@ -272,6 +272,7 @@ internal sealed partial class MapCanvas
         g.PixelOffsetMode = PixelOffsetMode.Half;
         g.InterpolationMode = InterpolationMode.Bilinear;
         if (ShowFloor) DrawFloor(g, floorStyle, u0, u1, v0, v1);
+        DrawTracing(g);
         if (ShowWalls) DrawWalls(g, floorStyle, u0, u1, v0, v1, ShowGates);
 
         g.SmoothingMode = SmoothingMode.AntiAlias;

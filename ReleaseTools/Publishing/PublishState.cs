@@ -2,8 +2,8 @@ using System.Text.Json;
 
 namespace SteambirdsReleaseTools.Publishing;
 
-// What the publish screen remembers about each version (data\publish.json): the credits you confirmed, the last run of the
-// checks and of the two proofs.
+// What the publish screen remembers about each version (data\publish.json): the credits you confirmed, the lines a release
+// date replaced, the last run of the checks and of the two proofs.
 internal sealed class PublishState
 {
     public sealed class ChecksRun
@@ -28,6 +28,7 @@ internal sealed class PublishState
     public sealed class VersionState
     {
         public string? Credits { get; set; }          // the people you confirmed (a key of who did what)
+        public Dictionary<string, string>? Undated { get; set; }   // the lines as they were before the date was put
         public ChecksRun? Checks { get; set; }
         public ProofRun? Install { get; set; }
         public ProofRun? Update { get; set; }

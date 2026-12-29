@@ -14,6 +14,7 @@ internal sealed class ViewFrame
     public List<string>? X { get; set; }
     public List<List<string>>? Who { get; set; }    // for each line of X, the units that may say it (the game's dialog lines)
     public bool Nr { get; set; }                    // a fight moment the AI has not read (yet)
+    public bool Off { get; set; }                   // a fight moment left out because its zone is skipped (ZoneSkip.cs)
     public List<ViewGroup> G { get; set; } = [];
     public int N { get; set; }
 }
@@ -25,6 +26,7 @@ internal sealed class ViewScene
     public double A { get; set; }
     public double B { get; set; }
     public string X { get; set; } = "";
+    public bool Off { get; set; }
 }
 
 internal sealed class ViewRun
@@ -95,7 +97,8 @@ internal static class Analysis
 
     // Builds the view. It gives new species a number and a colour that then stay: the caller saves the reading when
     // numbersChanged is true.
-    public static ViewReading Build(Reading reading, VideoEntry video, UnitCatalog units, Barks barks, out bool numbersChanged)
+    // With the settings, what the zones skipped leave unread shows as skipped, not as still to read.
+    public static ViewReading Build(Reading reading, VideoEntry video, UnitCatalog units, Barks barks, out bool numbersChanged, VideoConfig? config = null)
     {
         var step = Math.Max(1, reading.Step);
         var duration = video.Duration > 0 ? video.Duration : reading.Frames.Count > 0 ? reading.Frames.Max(f => f.T) + step : 0;
@@ -106,7 +109,8 @@ internal static class Analysis
             Looks = reading.Triage.Select(t => t.T).ToList(), GameVersion = reading.GameVersion, Late = reading.PictureLate,
         };
 
-        var raw = Grid(reading, step, duration, view);
+        var left = config is { SkipPlaces.Count: > 0 } ? ZoneSkip.Split(reading.Triage.OrderBy(t => t.T).ToList(), duration, config).LeftOut : [];
+        var raw = Grid(reading, step, duration, view, left);
         Apply(reading, raw, step);
         FillPlaces(raw, video.Top ?? "", reading.Triage);
         Hear(raw, barks, units);
@@ -122,16 +126,17 @@ internal static class Analysis
             var (frame, list) = raw[i];
             var end = i + 1 < raw.Count ? raw[i + 1].Frame.T : duration;
             var x = frame.X is { Count: > 0 } ? frame.X[0] : "";
-            if (last != null && last.S == frame.S && (frame.S != "luta" || last.Pl == frame.Pl))
+            if (last != null && last.S == frame.S && last.Off == frame.Off && (frame.S != "luta" || last.Pl == frame.Pl))
             {
                 last.B = end;
                 if (last.X.Length == 0) last.X = x;
             }
-            else view.Scenes.Add(last = new ViewScene { S = frame.S, Pl = frame.Pl, A = frame.T, B = end, X = x });
+            else view.Scenes.Add(last = new ViewScene { S = frame.S, Pl = frame.Pl, A = frame.T, B = end, X = x, Off = frame.Off });
 
             if (frame.S == "luta")
             {
-                view.Fight += end - frame.T;
+                if (frame.Off) view.Skip += end - frame.T;
+                else view.Fight += end - frame.T;
                 if (frame.Pl.Length > 0) places[frame.Pl] = places.GetValueOrDefault(frame.Pl) + end - frame.T;
                 if (frame.Nr) view.Unread += end - frame.T;
             }
@@ -175,7 +180,7 @@ internal static class Analysis
     // --- the grid of frames -----------------------------------------------------------------------------
 
     // One frame every step of the video: what the AI read there, else what the triage saw.
-    private static List<(ViewFrame Frame, List<RawUnit> Units)> Grid(Reading reading, int step, double duration, ViewReading view)
+    private static List<(ViewFrame Frame, List<RawUnit> Units)> Grid(Reading reading, int step, double duration, ViewReading view, List<Span> left)
     {
         var read = new Dictionary<int, RawFrame>();
         foreach (var frame in reading.Frames) read[(int)Math.Round(frame.T / step)] = frame;
@@ -214,6 +219,11 @@ internal static class Analysis
             {
                 if (frame.S != "luta") frame.Nr = !read.ContainsKey(k) || frame.Nr;
                 frame.S = "luta";
+            }
+            else if (frame.Nr && frame.S == "luta" && left.Any(span => t >= span.A - 0.01 && t < span.B - 0.01))
+            {
+                frame.Nr = false;
+                frame.Off = true;
             }
             grid.Add((frame, list));
         }

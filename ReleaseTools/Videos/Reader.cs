@@ -220,18 +220,11 @@ internal sealed partial class Reader : IDisposable
         return (int)Math.Ceiling(Math.Max(0, duration - looked) / (Math.Max(TriageFrames, frames) * every)) + Requests(duration);
     }
 
-    // The stretches still to read: around every frame of the triage that was not skipped, plus the ones you forced.
+    // The stretches still to read: around every frame of the triage that is not skipped, for what it shows or for its
+    // zone, plus the ones you forced.
     public static List<Span> Pending(Reading reading, double duration, VideoConfig config)
     {
-        var wanted = new List<Span>();
-        var triage = reading.Triage;
-        for (int i = 0; i < triage.Count; i++)
-        {
-            var end = i + 1 < triage.Count ? triage[i + 1].T : duration;
-            // The frame before a fight is read too, so its beginning is not lost.
-            if (!config.Skips(triage[i].S) || i + 1 < triage.Count && !config.Skips(triage[i + 1].S))
-                wanted.Add(new Span(triage[i].T, end));
-        }
+        var wanted = ZoneSkip.Split(reading.Triage, duration, config).Read;
         wanted.AddRange(reading.Forced);
 
         var step = Math.Max(1, reading.Step);

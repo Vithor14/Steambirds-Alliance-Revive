@@ -121,7 +121,11 @@ ACT.creport = async id => {
 };
 ACT.cljump = x => { CL.report?.end(); CL.report = null; ACT.jump(x); };
 ACT.cldel = async x => {
-  try { await Host.call('closeDelete', { unit: x }); CL.report?.end(); CL.report = null; await loadVideos(true); toast(t('The report was deleted.')); }
+  try {
+    await Host.call('closeDelete', { unit: x }); CL.report?.end(); CL.report = null; await loadVideos(true);
+    toast(t('The report was deleted.'), () => Host.call('closeRestore', { unit: x })
+      .then(async () => { await loadVideos(true); toast(t('Undone.')); }).catch(e => toast(esc(e.message))));
+  }
   catch (e) { toast(esc(e.message)); }
 };
 

@@ -1,0 +1,19 @@
+/* map outlines: the video with the ring over its radar, and the side with the pieces */
+.olgrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-rows:minmax(0,1fr);gap:18px;height:100%}
+.olstage{position:relative;min-width:0;min-height:0}.olstage video{display:block;width:100%;max-height:100%;object-fit:contain;background:#000;border-radius:10px}
+#olring{position:absolute;border:2px solid #ff7a26;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.6);cursor:move;touch-action:none}
+#olring:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#olring .grip{position:absolute;right:9%;bottom:9%;width:13px;height:13px;border-radius:50%;background:#ff7a26;border:2px solid #fff;cursor:nwse-resize}
+.olside{display:flex;flex-direction:column;gap:20px;overflow:auto;min-height:0;padding-right:4px}.olside>section{flex:none}
+.olside section{display:flex;flex-direction:column;gap:8px;align-items:flex-start}.olside h3{font-size:15px}.olside .muted{font-size:12.5px}
+.olzoom{width:200px;height:200px;border-radius:8px;background:var(--alt);image-rendering:pixelated}
+.oltimes{display:flex;gap:8px;width:100%}.oltimes .field{flex:1;min-width:0;padding-right:4px}.oltimes .field span{font-size:12.5px}.oltimes input{width:100%}
+.olbar{width:100%;height:8px;border-radius:4px;background:var(--alt);overflow:hidden}.olbar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.olpieces{display:flex;flex-direction:column;gap:10px;width:100%}
+.olp{display:flex;gap:12px;align-items:center;background:var(--surface);border-radius:10px;padding:10px}
+.olp img{width:104px;height:104px;object-fit:contain;background:#1b1824;border-radius:6px;image-rendering:pixelated}
+.olp>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.olpick{max-width:860px;display:flex;flex-direction:column;gap:8px}.olpick>.muted{margin-bottom:6px}
+.olv{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:14px;align-items:center;padding:8px;border-radius:9px;text-align:left}.olv:hover{background:var(--surface)}
+.olv>span:nth-child(2){display:flex;flex-direction:column;gap:2px;min-width:0}
+@media (max-width:980px){.olgrid{grid-template-columns:minmax(0,1fr);grid-template-rows:none;height:auto}.olside{overflow:visible}.olv{grid-template-columns:96px minmax(0,1fr)}.olv>.chips{display:none}}

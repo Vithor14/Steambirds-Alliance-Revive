@@ -60,8 +60,8 @@ internal sealed partial class Reader
         if (!reading.Models.Contains(ai.Name)) reading.Models.Add(ai.Name);
 
         var step = Math.Max(1, reading.Step);
-        var cut = QueueFolder(video.Id, "frames-" + step);
-        var times = await OfFile(() => CutFrames(file, duration, cut, step, stop));
+        var cut = QueueFolder(video.Id, FramesFolder(ai, step));
+        var times = await OfFile(() => CutFrames(file, duration, cut, step, WidthFor(ai), stop));
         if (times.Count == 0) throw new VideoProblem(Strings.T("No frame could be cut from this file."));
         var work = QueueFolder(video.Id, ai.Id);
         Directory.CreateDirectory(work);
@@ -135,13 +135,13 @@ internal sealed partial class Reader
         if (ai.Kind == "api")
         {
             var key = ServiceKey(ai);
-            var images = ImagesOf(ai);
+            var images = TriageImagesOf(ai);
             var parts = new List<AiPart>();
             var floors = ground.Png.Length > 0 && images > 1;
             if (floors)
             {
                 parts.Add(new AiPart("Ground sheet: the floor of each open world zone, numbered."));
-                parts.Add(new AiPart("", Pictures.Jpeg(ground.Png)));
+                parts.Add(new AiPart("", GroundPicture(ai, ground.Png)));
             }
             batch = left.Take(Math.Min(TriageMost, Math.Max(1, images - (floors ? 1 : 0)) * tiles)).ToList();
             foreach (var group in batch.Chunk(tiles))
@@ -149,10 +149,10 @@ internal sealed partial class Reader
                 parts.Add(new AiPart("A grid of the frames at " + string.Join(", ", group.Select(Prompts.Time)) + ":"));
                 parts.Add(new AiPart("", Pictures.Grid(group.Select(t => (Prompts.Time(t), Picture(t))).ToList(), TriageWidth)));
             }
-            parts.Add(new AiPart(TriageQuestion(batch[0])));
+            parts.Add(new AiPart(TriageQuestion(batch, OnOllama(ai))));
             PaceService(ai);
             AiAnswer answer;
-            try { answer = await AskService(ai, key, Prompts.TriageSystem, parts, Math.Clamp(batch.Count * 60 + 1000, 4000, 16000), stop); }
+            try { answer = await AskService(ai, key, Prompts.TriageSystem, parts, Math.Clamp(batch.Count * 60 + 1000, 4000, 16000), stop, IsData); }
             catch (AiException ex) when (ex.Problem == AiProblem.TooBig && Shrink(ai, parts)) { return; }
             CountService(reading, answer);
             text = answer.Text;

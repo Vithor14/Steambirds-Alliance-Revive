@@ -16,17 +16,32 @@ internal sealed partial class Bridge
     private object OtherAis() => _testAis.All().Where(a => a.Kind is "claude" or "grok" or "api")
         .Select(a => new { a.Id, a.Name, a.Queue }).ToList();
 
-    // Who can read the queue, with what each scored on your last ground truth: what to choose it by.
-    private object QueueAis() => new
+    // Who can read the queue, with what each scored on your last ground truth and what you corrected in its readings: what
+    // to choose it by.
+    private object QueueAis()
     {
-        ais = _testAis.All().Where(a => a.Kind is "gemini" or "claude" or "grok" or "api").Select(a => new
+        var corrected = CorrectionTally();
+        return new
         {
-            a.Id, a.Name, a.Kind, a.Queue, local = a.Kind == "api" && AiPreset.Find(a.Preset)?.Local == true,
-            found = a.Kind is not ("claude" or "grok") || AgentCli.Find(a.Kind) != null,
-            hasKey = a.Kind != "api" || Reader.KeyOf(a) is "" or "other" || _keys.Has(Reader.KeyOf(a)),
-            truth = LastScore(a.Id),
-        }).ToList(),
-    };
+            ais = _testAis.All().Where(a => a.Kind is "gemini" or "claude" or "grok" or "api").Select(a => new
+            {
+                a.Id, a.Name, a.Kind, a.Queue, local = a.Kind == "api" && AiPreset.Find(a.Preset)?.Local == true,
+                found = a.Kind is not ("claude" or "grok") || AgentCli.Find(a.Kind) != null,
+                hasKey = a.Kind != "api" || Reader.KeyOf(a) is "" or "other" || _keys.Has(Reader.KeyOf(a)),
+                truth = LastScore(a.Id),
+                fix = corrected.GetValueOrDefault(a.Name),
+            }).ToList(),
+        };
+    }
+
+    // What you corrected in the videos you marked as checked, by AI (its name, as the readings keep it).
+    private Dictionary<string, object> CorrectionTally() =>
+        _videos.Videos.Where(v => v.Off == null).Select(v => SummaryOf(v, false)?.Fixed).OfType<Corrections>()
+            .Where(c => c.Ai.Length > 0).GroupBy(c => c.Ai)
+            .ToDictionary(g => g.Key, g => (object)new
+            {
+                videos = g.Count(), removed = g.Sum(c => c.Removed), added = g.Sum(c => c.Added), swapped = g.Sum(c => c.Swapped),
+            });
 
     // The last whole reading of this AI against a ground truth; null when it never made one.
     private object? LastScore(string ai)

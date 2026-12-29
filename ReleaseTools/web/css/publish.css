@@ -13,5 +13,6 @@
 /* the dialogs of this screen: .pal .field is the search box, these are plain fields */
 .mb.pbm .field{height:34px;width:max-content;padding:0 10px;border:0;border-radius:6px;background:var(--input);box-shadow:inset 0 0 0 1px var(--border);font-size:13px}
 .mb.pbm .field:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
-.mb.pbm .field.wide{width:100%;margin-top:12px}.mb.pbm input[data-confirm],.mb.pbm input[data-next]{width:120px}
+.mb.pbm .field.wide{width:100%;margin-top:12px}.mb.pbm input[data-confirm],.mb.pbm input[data-next]{width:120px}.mb.pbm input[data-day]{width:140px}
+.mb.pbm .btn[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent)}
 .mb.pbm h3{font-size:15px;margin:16px 0 8px}.mb.pbm .plist{margin:0 0 14px;gap:8px}.mb.pbm>.note{margin-top:12px}.mb.pbm>p+.field{margin-top:10px}

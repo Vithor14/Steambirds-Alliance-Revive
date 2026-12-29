@@ -54,6 +54,7 @@ internal sealed class VideoStore
     {
         config.SkipSeconds = Math.Clamp(config.SkipSeconds, 10, 20);
         config.Step = Math.Clamp(config.Step, 1, 30);
+        config.SkipPlaces = [.. (config.SkipPlaces ?? []).Where(p => !string.IsNullOrEmpty(p)).Distinct().Order(StringComparer.Ordinal)];
         Tidy(config);
         config.DailySpend = Math.Clamp(config.DailySpend, 1, 100);
         lock (_sync)

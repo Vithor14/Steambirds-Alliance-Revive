@@ -62,6 +62,7 @@ internal sealed partial class Reader
         var trial = _trials.Load(id) ?? throw new InvalidOperationException(Strings.T("This test is no longer there."));
         var config = _store.Config;
         config.Model = ai;
+        config.SkipPlaces = [];   // a test reads the whole recording
 
         // A recording goes as a small copy: two frames a second, at most 1280 wide, without sound.
         // "send-2": the copies made before had their pictures a quarter of a second late, and are made again.

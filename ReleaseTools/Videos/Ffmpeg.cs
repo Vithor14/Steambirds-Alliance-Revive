@@ -138,6 +138,40 @@ internal static class Ffmpeg
         return pixels.ToArray();
     }
 
+    // A square cut out of every frame of a stretch (the radar, for a map outline), "rate" of them a second, one after the other
+    // as rgb24 bytes; "frame" is awaited before the next one is read, so only what it keeps is in memory.
+    public static async Task Squares(string source, double from, double seconds, int rate, int x, int y, int side, Func<byte[], Task> frame,
+        CancellationToken stop = default)
+    {
+        var start = Start(Program ?? throw Missing(),
+            ["-nostdin", "-v", "error", "-skip_frame", "noref", "-ss", from.ToString("0.###", CultureInfo.InvariantCulture),
+             "-t", seconds.ToString("0.###", CultureInfo.InvariantCulture), "-i", source, "-an",
+             "-vf", $"fps={rate},format=rgb24,crop={side}:{side}:{x}:{y}", "-f", "rawvideo", "-"]);
+        using var process = System.Diagnostics.Process.Start(start) ?? throw Missing();
+        using var kill = stop.Register(() => Kill(process));       // also when the window closes
+        var errors = process.StandardError.ReadToEndAsync(stop);
+        var pixels = process.StandardOutput.BaseStream;
+        try
+        {
+            while (true)
+            {
+                var bytes = new byte[side * side * 3];
+                var got = await pixels.ReadAtLeastAsync(bytes, bytes.Length, throwOnEndOfStream: false, stop);
+                if (got < bytes.Length) break;
+                await frame(bytes);
+            }
+            await process.WaitForExitAsync(stop);
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or IOException)
+        {
+            Kill(process);
+            stop.ThrowIfCancellationRequested();
+            throw;
+        }
+        stop.ThrowIfCancellationRequested();
+        if (process.ExitCode != 0) throw Failed(await errors);
+    }
+
     // Written beside and renamed at the end, so a copy that was cut short is never taken for a whole one.
     private static async Task Into(string target, CancellationToken stop, Func<string, string[]> arguments)
     {

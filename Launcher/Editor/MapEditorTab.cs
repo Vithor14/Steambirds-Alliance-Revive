@@ -169,6 +169,7 @@ internal sealed partial class MapEditorTab : UserControl
         canvas.StructureChanged += OnStructureChanged;
         canvas.CommandRequested += OnCommand;
         BuildAidsBar();
+        BuildTracing();
         settled = new SettledRefresh(OnEditSettled);
         session.Changed += OnSessionChanged;
         session.Replaced += OnSessionReplaced;
@@ -222,6 +223,7 @@ internal sealed partial class MapEditorTab : UserControl
             session.Replaced -= OnSessionReplaced;
             settled.Dispose();
             DisposeAidsBar();
+            DisposeTracing();
             context.GameFolderChanged -= OnGameFolderChanged;
             context.GameDataChanged -= OnGameDataChanged;
             // A newer editor tab may already have taken the hooks (the tabs are rebuilt when the language changes).

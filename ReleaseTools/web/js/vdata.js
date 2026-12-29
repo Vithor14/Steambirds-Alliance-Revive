@@ -83,6 +83,10 @@ const vage = v => v.ageText || (v.published ? new Date(v.published).toLocaleDate
 const hasFile = v => !!v && (!!v.file || (!!v.copy && !v.copyGone));
 const othersOn = () => (VD.data?.ais || []).some(a => a.queue);
 const aiName = id => SHORTMODEL[id] || VD.data?.ais?.find(a => a.id === id)?.name || id;
+/* what you corrected in an AI's readings of the videos you marked as checked: a count, not a score ('' when there is none) */
+const fixText = fix => fix ? `<span class="faint num" title="${esc(t('In the videos you marked as checked. A count, not a score: what you did not look at may be wrong too.'))}">${t('You took out {0}, added {1}, swapped {2} ({3})', nf(fix.removed), nf(fix.added), nf(fix.swapped), tn(fix.videos, '{0} checked video', '{0} checked videos'))}</span>` : '';
+/* a correction changes those counts: the screens that show them read them again when they are next shown */
+const staleFixes = () => { QA.at = 0; GT.stale = true; };
 const config = () => VD.data?.config || { model: 'helium', plan: 'free', step: 5, quality: 'high', skipSeconds: 15, dailySpend: 5, askPaid: true, autoRead: false, limits: {}, skipEdited: true };
 /* the free plan's limits of a model, and the frames it sends in one request (the program's side fills them in) */
 const limitsOf = model => config().limits?.[model] || (model === 'lite' ? { rpm: 15, tpm: 250000, rpd: 500, frames: 30 } : { rpm: 5, tpm: 250000, rpd: 20, frames: 80 });
@@ -128,6 +132,9 @@ document.addEventListener('error', e => { if (e.target.tagName === 'IMG' && e.ta
 const SCENE = { luta: ['Fight', 'unit'], nexus: ['Nexus', 'home'], menu: ['Menu', 'rows'], carregando: ['Loading', 'load'], fora: ['Outside the game', 'film'] };
 const SKIPKEY = { nexus: 'skipNexus', menu: 'skipMenu', carregando: 'skipLoading', fora: 'skipOutside' };
 const skipped = s => s !== 'luta' && config()[SKIPKEY[s]] !== false;
+// A stretch or a frame the reading leaves out: its kind of scene is skipped, or its zone is (Zones > Skip).
+const isSkipped = x => !!x.off || skipped(x.s);
+const skipZones = () => config().skipPlaces || [];
 async function saveVideoConfig(patch) {
   const next = { ...config(), ...patch };
   if (VD.data) VD.data.config = next;
@@ -142,7 +149,8 @@ const skipChips = () => ['nexus', 'menu', 'carregando', 'fora'].map(k => `<butto
 const skipRange = () => `<label class="rng"><span>${t('When found, skip')}<b class="num">${config().skipSeconds} s</b></span>${range(config().skipSeconds, 10, 20, 'data-in="skipSec" data-ch="skipSecSave"')}<span class="faint num"><span>10 s</span><span>20 s</span></span></label><p class="muted rngnote">${t('After the skip it looks again. If the fight is back, it rereads the skipped seconds so the beginning is not lost.')}</p>`;
 /* videos edited from cuts are left out before they are read */
 const editedToggle = () => `<button class="tgl" role="switch" aria-checked="${config().skipEdited !== false}" data-act="skipEdited" data-pop><i></i>${t('Leave out videos edited from cuts')}</button><p class="muted rngnote">${t('Its first 5 minutes are looked at before the reading: guides, montages and highlights are left out.')}</p>`;
-const skipForm = () => `<h3 style="font-size:15px">${t('What to skip')}</h3><p class="muted" style="font-size:12.5px;margin:3px 0 10px">${t('It applies to every reading.')}</p><div class="chips">${skipChips()}</div>${skipRange()}${editedToggle()}${R.page === 'video' && AN.view ? `<p class="skh" id="skh">${skipHere()}</p>` : ''}`;
+const zonesLine = () => skipZones().length ? `<p class="muted rngnote">${t('Zones skipped: {0}.', skipZones().map(k => esc(place(k).name)).join(', '))} <button class="lk" data-go="zones">${t('Change them in Zones')}</button></p>` : '';
+const skipForm = () => `<h3 style="font-size:15px">${t('What to skip')}</h3><p class="muted" style="font-size:12.5px;margin:3px 0 10px">${t('It applies to every reading.')}</p><div class="chips">${skipChips()}</div>${zonesLine()}${skipRange()}${editedToggle()}${R.page === 'video' && AN.view ? `<p class="skh" id="skh">${skipHere()}</p>` : ''}`;
 ACT.skipCfg = (x, g) => pop(g, skipForm(), 322);
 const skipChanged = () => {
   if (popEl) popEl.innerHTML = skipForm();

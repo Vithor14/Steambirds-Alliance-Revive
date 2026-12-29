@@ -68,8 +68,9 @@ function nowCard(st, v, first) {
   const looking = mine && (phase === 'check' || (phase === 'upload' && !v.cuts && !v.keep && config().skipEdited !== false));
   const pct = mine ? Math.round(job.fraction * 100) : 0;
   const step = (done, on, text, extra) => `<li class="${done ? 'ok' : on ? 'on' : ''}">${ic(done ? 'ok' : on ? (st.running ? 'load' : 'pause') : 'o0', on && st.running ? 's spin' : 's')}<span>${text}</span>${extra || ''}</li>`;
-  const fight = r ? r.scenes.filter(s => s.s === 'luta').reduce((n, s) => n + s.b - s.a, 0) : 0;
+  const fight = r ? r.scenes.filter(s => s.s === 'luta' && !s.off).reduce((n, s) => n + s.b - s.a, 0) : 0;
   const skip = r ? r.scenes.filter(s => skipped(s.s)).reduce((n, s) => n + s.b - s.a, 0) : 0;
+  const zones = r ? r.scenes.filter(s => s.off).reduce((n, s) => n + s.b - s.a, 0) : 0;
   return `<section class="card now2"><header>${thumb(v, 176)}<div style="min-width:0;flex:1"><h2 class="trunc">${esc(vname(v))}</h2><p class="muted">${esc(v.channel)} · ${vdur(v)}${v.copy && !v.copyGone ? ' · ' + t('has its file') : ''}${!mine && waitsFor(v, st) ? ` · <span class="st warn">${esc(waitsFor(v, st))}</span>` : ''}${job?.kind === 'read' && job.ai ? ' · ' + t('Read by {0}', esc(aiName(job.ai))) : ''}</p><ol class="ph2">` +
     (config().skipEdited !== false || v.cuts ? step(!!v.cuts, looking, t('Look for cuts')) : '') +
     step(triaged, mine && !reading && !looking, mine && phase === 'upload' && !looking ? t('Sending the file') : mine && phase === 'frames' ? t('Cutting the frames') : t('Triage'), mine && (phase === 'triage' || phase === 'frames') ? `<b class="num">${pct}%</b>` : '') +
@@ -77,8 +78,8 @@ function nowCard(st, v, first) {
     step(false, false, t('You check')) +
     `</ol></div><div class="chips">${mine ? '' : attachButton(v)}${aiSelect(v)}${!first ? '' : st.running ? `<button class="btn" data-act="qpause">${ic('pause')}${t('Pause')}</button>` : `<button class="btn pri" data-act="qstart">${ic('play')}${r ? t('Go on') : t('Start')}</button>`}<button class="btn icon ghost" data-act="qdel" data-x="${v.id}" title="${t('Take out of the queue')}" aria-label="${t('Take out of the queue')}">${ic('x')}</button></div></header>` +
     queueNote(first ? st : { problem: '' }, job || (first ? jobs.find(j => j.until) : null)) +
-    (r ? `<div class="qband" style="--p:${pct}%">${r.scenes.map(s => `<i class="${skipped(s.s) ? 'hatch' : ''}" style="flex:${s.b - s.a} 0 0;${skipped(s.s) ? '' : bgStyle(s.pl)}" title="${s.s === 'luta' ? esc(place(s.pl).name) : t(SCENE[s.s][0]) + ', ' + t('skipped')} · ${t('{0} to {1}', dur(s.a), dur(s.b))}"></i>`).join('')}<b></b></div>` +
-      `<p class="muted num" style="font-size:12.5px">${t('The triage found {0} of fights and skipped {1} of Nexus, menus and loading.', hm(fight), hm(skip))}${r.usage?.requests ? ' ' + t('Spent on this video so far: {0}, in {1}.', toks(r.usage.inputTokens + r.usage.outputTokens), tn(r.usage.requests, '{0} request', '{0} requests')) : ''}</p>` : '') +
+    (r ? `<div class="qband" style="--p:${pct}%">${r.scenes.map(s => `<i class="${isSkipped(s) ? 'hatch' : ''}" style="flex:${s.b - s.a} 0 0;${isSkipped(s) ? '' : bgStyle(s.pl)}" title="${s.s === 'luta' ? esc(place(s.pl).name) : t(SCENE[s.s][0])}${isSkipped(s) ? ', ' + t('skipped') : ''} · ${t('{0} to {1}', dur(s.a), dur(s.b))}"></i>`).join('')}<b></b></div>` +
+      `<p class="muted num" style="font-size:12.5px">${t('The triage found {0} of fights and skipped {1} of Nexus, menus and loading.', hm(fight), hm(skip))}${zones ? ' ' + t('Skipped zones: {0} more left out.', hm(zones)) : ''}${r.usage?.requests ? ' ' + t('Spent on this video so far: {0}, in {1}.', toks(r.usage.inputTokens + r.usage.outputTokens), tn(r.usage.requests, '{0} request', '{0} requests')) : ''}</p>` : '') +
     '</section>';
 }
 
@@ -113,11 +114,12 @@ function othersCard() {
   const yours = QA.data.filter(a => a.kind !== 'gemini'), gemini = QA.data.filter(a => a.kind === 'gemini' && a.truth);
   const row = a => {
     const why = !a.found ? t('not on this PC') : !a.hasKey ? t('no key: type it in Settings') : a.local ? t('on this PC') : '';
-    return `<button class="tgl aiq" role="switch" aria-checked="${a.queue}" data-act="qaiOn" data-x="${esc(a.id)}" ${!a.queue && !a.found ? 'disabled' : ''} title="${a.truth ? esc(a.truth.title) : ''}"><i></i><span><b>${esc(a.name)}</b><span class="faint">${scoreText(a)}${why ? ' · ' + why : ''}</span></span></button>`;
+    return `<button class="tgl aiq" role="switch" aria-checked="${a.queue}" data-act="qaiOn" data-x="${esc(a.id)}" ${!a.queue && !a.found ? 'disabled' : ''} title="${a.truth ? esc(a.truth.title) : ''}"><i></i><span><b>${esc(a.name)}</b><span class="faint">${scoreText(a)}${why ? ' · ' + why : ''}</span>${fixText(a.fix)}</span></button>`;
   };
   return `<section class="card"><h3>${t('Your other AIs')}</h3><span class="faint">${t("They read the videos you have a file of. Gemini takes one of those only when nothing else is left for it.")}</span>` +
     (yours.length ? yours.map(row).join('') : `<p class="muted">${t('None yet: add Claude Code, Grok or a model on this PC in Ground truth.')}</p><button class="btn sm" data-go="truth">${ic('target', 's')}${t('Open Ground truth')}</button>`) +
     (gemini.length ? `<span class="faint num">${t('For comparison: {0}', gemini.map(g => `${esc(aiName(g.id))} ${g.truth.found}/${g.truth.must}`).join(', '))}</span>` : '') +
+    QA.data.filter(a => a.kind === 'gemini' && a.fix).map(g => `<span class="faint">${esc(aiName(g.id))}: ${fixText(g.fix)}</span>`).join('') +
     `<button class="btn sm" data-act="vmatch">${ic('folder', 's')}${t('Attach the files of a folder')}</button></section>`;
 }
 ACT.qaiOn = async id => {

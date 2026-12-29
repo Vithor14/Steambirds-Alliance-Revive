@@ -49,6 +49,20 @@ internal static class Pictures
         return Jpeg(small);
     }
 
+    // A picture of no more than this many pixels, as a JPEG.
+    public static byte[] Fit(byte[] picture, int pixels)
+    {
+        using var stream = new MemoryStream(picture);
+        using var image = Image.FromStream(stream);
+        if ((long)image.Width * image.Height <= pixels) return picture;
+        var scale = Math.Sqrt((double)pixels / image.Width / image.Height);
+        using var small = new Bitmap((int)(image.Width * scale), (int)(image.Height * scale), PixelFormat.Format24bppRgb);
+        using var g = Graphics.FromImage(small);
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        g.DrawImage(image, 0, 0, small.Width, small.Height);
+        return Jpeg(small);
+    }
+
     // Pictures one under the other, at the same width.
     public static byte[] Column(IReadOnlyList<byte[]> pictures)
     {

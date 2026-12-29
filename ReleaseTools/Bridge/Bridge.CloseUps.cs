@@ -31,10 +31,14 @@ internal sealed partial class Bridge
                 _reader.CancelCloseUp(unit);
                 if (CloseStore.IsId(unit)) _closeUps.Delete(unit);
                 return QueueData();
+            case "closeRestore":
+                if (!CloseStore.IsId(unit) || !_closeUps.Restore(unit)) throw new InvalidOperationException(Strings.T("It cannot be brought back any more."));
+                return QueueData();
             case "closeReport": return CloseReport(unit);
             case "packInfo": return PackInfo(unit);
             case "packMake":
-                await _closePack.Make(unit, Sightings(unit).Select(s => (s.Video, Stretches(s.Video, s.Seen, s.Step))).ToList(), _videos.Find);
+                await _closePack.Make(unit, Sightings(unit).Select(s => (s.Video, Stretches(s.Video, s.Seen, s.Step))).ToList(), _videos.Find,
+                    id => _videos.ViewReading(id).Reading?.GameVersion ?? "");
                 return new { folder = _closePack.Folder(unit), message = _closePack.Message(unit) };
             default: throw new InvalidOperationException("Unknown command: " + command);
         }

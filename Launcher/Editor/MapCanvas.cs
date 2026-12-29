@@ -42,7 +42,7 @@ internal enum EditorTool
 // The grids, guides and snapping are in MapCanvas.Grid.cs, .Rulers.cs and .Snap.cs; what is on comes from ViewAids.
 internal sealed partial class MapCanvas : Control
 {
-    private enum DragMode { None, Pan, Move, Resize, Paint, Rect, Area, GateLine, Band, Guide, Measure }
+    private enum DragMode { None, Pan, Move, Resize, Paint, Rect, Area, GateLine, Band, Guide, Measure, Tracing }
 
     private readonly MapSession session;
     private List<MapObject>? objects;
@@ -115,6 +115,7 @@ internal sealed partial class MapCanvas : Control
         get => tool;
         set
         {
+            MovingTracing = false;
             if (tool == value) return;
             tool = value;
             routeName = null;
@@ -178,6 +179,7 @@ internal sealed partial class MapCanvas : Control
             session.Replaced -= OnSessionReplaced;
             DetachFilter();
             DisposeTip();
+            tracingBitmap?.Dispose();
             labelFont?.Dispose();
             numberFont?.Dispose();
         }
@@ -407,6 +409,12 @@ internal sealed partial class MapCanvas : Control
             return;
         }
 
+        if (!e.Control && TracingKey(e))
+        {
+            e.Handled = true;
+            return;
+        }
+
         if (e.Control)
         {
             switch (e.KeyCode)
@@ -573,6 +581,7 @@ internal sealed partial class MapCanvas : Control
             drag = DragMode.Pan;
             return;
         }
+        if (BeginTracingDrag(e.Button)) return;
 
         bool paintTool = tool == EditorTool.Floor || tool == EditorTool.Walls;
         // A right click on a guide takes it away (with the tools that select or measure).
@@ -672,6 +681,9 @@ internal sealed partial class MapCanvas : Control
             case DragMode.Measure:
                 DragMeasure(u, v);
                 break;
+            case DragMode.Tracing:
+                DragTracing(u, v);
+                break;
         }
         // A move keeps its own reference: it advances it by what the object really moved (MoveSelected).
         if (drag != DragMode.Move)
@@ -734,6 +746,9 @@ internal sealed partial class MapCanvas : Control
             case DragMode.Guide:
                 FinishGuide();
                 UpdateCursor(e.Location);
+                break;
+            case DragMode.Tracing:
+                EndTracingDrag();
                 break;
         }
         marks.Clear();

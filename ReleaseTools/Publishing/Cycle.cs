@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -27,20 +28,46 @@ internal sealed class Cycle
 
     private static string Notes(string kind, string version) => Path.Combine("docs", "notes", kind + "-notes-" + version + ".md");
 
-    // "Put today's date": both notes released, and the version lines of CLAUDE.md and CHECKLIST.md closed.
-    public static Cycle Date(AppPaths paths, string version, DateTime today)
+    private const string StatusLine = @"^\*\*Status:[^*\r\n]*\*\*";
+    private const string VersionLine = @"^- Version: launcher \*\*[\d.]+, [^*\r\n]+\*\* \([^\r\n]*?\),(?=\r?$)";
+    private const string ChecklistStatus = @"^\*\*Status on \d\d/\d\d/\d{4}\*\* — launcher \*\*[\d.]+\*\* (?:in progress|closed \d\d/\d\d/\d{4})";
+
+    // The lines a date takes over, kept when the version was still in progress, so taking the date off puts them back exactly.
+    public Dictionary<string, string>? Undated { get; private set; }
+    private IReadOnlyDictionary<string, string>? _originals;   // while taking the date off
+
+    private static string Dmy(DateTime day) => day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+    // "Put today's date" (or the day you choose): both notes released, and the version lines of CLAUDE.md and CHECKLIST.md
+    // closed. The review dates are today's: that is when the lines changed.
+    public static Cycle Date(AppPaths paths, string version, DateTime release, DateTime today)
     {
         var cycle = new Cycle(paths.Project);
-        var day = today.ToString("dd/MM/yyyy");
+        var (day, now) = (Dmy(release), Dmy(today));
+        var inProgress = Regex.IsMatch(cycle.Read(Claude) ?? "", @"^- Version: launcher \*\*[\d.]+, in progress\*\*", RegexOptions.Multiline);
         foreach (var kind in new[] { "update", "release" })
-            cycle.Replace(Notes(kind, version), JobItem.K("The status line"), @"^\*\*Status:[^*\r\n]*\*\*", _ => $"**Status: released ({day}).**");
-        cycle.Replace(Claude, JobItem.K("The version line"), @"^- Version: launcher \*\*[\d.]+, [^*\r\n]+\*\* \([^\r\n]*?\),(?=\r?$)",
+            cycle.Replace(Notes(kind, version), JobItem.K("The status line"), StatusLine, _ => $"**Status: released ({day}).**");
+        cycle.Replace(Claude, JobItem.K("The version line"), VersionLine,
             _ => $"- Version: launcher **{version}, closed** ({day}, and published once `gh release view {version}` finds it),");
-        cycle.NotesSentence(version, day, closed: true);
-        cycle.RulesSentence(version, day, "closed");
-        cycle.Replace(Checklist, JobItem.K("The status line"),
-            @"^\*\*Status on \d\d/\d\d/\d{4}\*\* — launcher \*\*[\d.]+\*\* (?:in progress|closed \d\d/\d\d/\d{4})",
-            _ => $"**Status on {day}** — launcher **{version}** closed {day}");
+        cycle.NotesSentence(version, now, closed: true);
+        cycle.RulesSentence(version, now, "closed");
+        cycle.Replace(Checklist, JobItem.K("The status line"), ChecklistStatus, _ => $"**Status on {now}** — launcher **{version}** closed {day}");
+        if (inProgress) cycle.Undated = cycle.Changes.ToDictionary(c => Spot(c.File, c.Label), c => c.Before ?? "");
+        return cycle;
+    }
+
+    // The date taken off again (put by mistake, or the release moved): the lines as they were (`before`), else written anew as
+    // not released, the version in progress since `started`.
+    public static Cycle Undate(AppPaths paths, string version, IReadOnlyDictionary<string, string>? before, string started, DateTime today)
+    {
+        var cycle = new Cycle(paths.Project) { _originals = before };
+        var now = Dmy(today);
+        foreach (var kind in new[] { "update", "release" })
+            cycle.Replace(Notes(kind, version), JobItem.K("The status line"), StatusLine, _ => "**Status: not released.**");
+        cycle.Replace(Claude, JobItem.K("The version line"), VersionLine, _ => $"- Version: launcher **{version}, in progress** (started {started}),");
+        cycle.NotesSentence(version, now, closed: false);
+        cycle.RulesSentence(version, now, "in progress");
+        cycle.Replace(Checklist, JobItem.K("The status line"), ChecklistStatus, _ => $"**Status on {now}** — launcher **{version}** in progress");
         return cycle;
     }
 
@@ -50,7 +77,7 @@ internal sealed class Cycle
         if (!Regex.IsMatch(next, @"^\d+\.\d+\.\d+$") || (Version.TryParse(version, out var now) && Version.Parse(next) <= now))
             throw new InvalidOperationException(string.Format(Strings.T("The next version has to be newer than {0}, like 1.2.3."), version));
         var cycle = new Cycle(paths.Project);
-        var day = today.ToString("dd/MM/yyyy");
+        var day = Dmy(today);
         var client = Regex.Match(cycle.Read(Claude) ?? "", @"client build \*\*(?<v>[\d.]+)\*\*") is { Success: true } c ? c.Groups["v"].Value : "201219.1413";
         var plugin = Regex.Match(cycle.Read(Path.Combine("QuieterPlugin", "QuieterPlugin.cs")) ?? "", "\\bVersion\\s*=\\s*\"(?<v>[\\d.]+)\"")
             is { Success: true } p ? p.Groups["v"].Value : "?";
@@ -108,6 +135,8 @@ internal sealed class Cycle
         return File.Exists(path) ? File.ReadAllText(path) : null;
     }
 
+    private static string Spot(string file, string label) => file + "|" + label;
+
     private void Replace(string file, string label, string pattern, Func<Match, string> replacement)
     {
         var text = Read(file);
@@ -117,7 +146,7 @@ internal sealed class Cycle
             Problems.Add(new Problem(file.Replace('\\', '/'), label));
             return;
         }
-        var to = replacement(match);
+        var to = _originals?.GetValueOrDefault(Spot(file.Replace('\\', '/'), label)) is { Length: > 0 } original ? original : replacement(match);
         if (to == match.Value) return;
         Changes.Add(new Change(file.Replace('\\', '/'), label, match.Value, to));
         _files[file] = text![..match.Index] + to + text[(match.Index + match.Length)..];

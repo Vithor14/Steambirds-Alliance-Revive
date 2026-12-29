@@ -27,8 +27,9 @@ internal sealed class ClosePack
     // What the clipboard gets.
     public string Message(string unit) => string.Format(Strings.T("Read the file {0} and do what it asks."), RequestFile(unit));
 
+    // versionOf: the game version a reading saw on the screen of a video ("" when none).
     public async Task Make(string unit, IReadOnlyList<(VideoEntry Video, List<CloseStretch> Stretches)> sightings,
-        Func<string, VideoEntry?> videoOf, CancellationToken stop = default)
+        Func<string, VideoEntry?> videoOf, Func<string, string> versionOf, CancellationToken stop = default)
     {
         var dossier = _dossiers.Of(unit);
         var folder = Folder(unit);
@@ -42,7 +43,7 @@ internal sealed class ClosePack
         var look = _looks.Load(unit)?.Shown;
         var results = look?.Results ?? [];
         File.WriteAllText(Path.Combine(folder, "sheet.md"), _dossiers.Sheet(dossier));
-        File.WriteAllText(Path.Combine(folder, "sightings.md"), Sightings(dossier.Unit, sightings));
+        File.WriteAllText(Path.Combine(folder, "sightings.md"), Sightings(dossier.Unit, sightings, versionOf));
         var report = results.Count > 0;
         if (report)
             File.WriteAllText(Path.Combine(folder, "closeup.md"), look!.Report(dossier.Unit.Label, r => Named(videoOf(r.Video), r.A)));
@@ -70,7 +71,9 @@ internal sealed class ClosePack
             text.Append($"- {Path.Combine(folder, "closeup.md")}: what an AI saw when it watched it closely, with times. Observations, not facts: " +
                 "where they contradict the sheet, the sheet wins; where they are unsure and it changes the fight, ask.\n");
         else text.Append("- No close look was run for it yet: the game sheet and the videos are what there is.\n");
-        text.Append($"- {Path.Combine(folder, "sightings.md")}: where it shows up in gameplay videos.\n");
+        text.Append($"- {Path.Combine(folder, "sightings.md")}: where it shows up in gameplay videos, with each one's year and game version when known. " +
+            "The game changed from 2019 to 2021 (docs\\original-game-history.md): when videos disagree about an attack or a rule, the newest wins, " +
+            "and the AI's description says which version it follows.\n");
         if (own) text.Append("  Those called your own recording were made on this project: they show what it does now, not the original game. Never take movement or attacks from them.\n");
         if (pictures > 0) text.Append($"- {Path.Combine(folder, "frames")}\\: pictures of the original game at the moments of the report.\n");
         text.Append("- Server\\ai\\README.md: the format of the files.\n");
@@ -106,7 +109,8 @@ internal sealed class ClosePack
 
     private static int AiRank(string madeBy) => madeBy switch { "hand" => 4, "assisted" => 3, "batch" => 2, "" => 1, _ => 0 };
 
-    private static string Sightings(Unit unit, IReadOnlyList<(VideoEntry Video, List<CloseStretch> Stretches)> sightings)
+    private static string Sightings(Unit unit, IReadOnlyList<(VideoEntry Video, List<CloseStretch> Stretches)> sightings,
+        Func<string, string> versionOf)
     {
         var text = new StringBuilder($"# Where {unit.Label} ({unit.Id}) shows up\n");
         if (sightings.Count == 0) text.Append("\nNo video read so far shows it.\n");
@@ -114,10 +118,26 @@ internal sealed class ClosePack
         {
             var (title, where) = Named(video, 0);
             text.Append($"\n## \"{title}\"\n\n{where}\n\n");
+            var era = Era(video, versionOf(video.Id));
+            if (era.Length > 0) text.Append($"{era}\n\n");
             foreach (var s in stretches)
                 text.Append($"- {Prompts.Time(s.A)} to {Prompts.Time(s.B)}{(video.File == null ? ": " + Link(video, s.A) : "")}\n");
         }
         return text.ToString();
+    }
+
+    // Which version of the game the video shows, as far as it can be told. A file's own date says nothing about that.
+    private static string Era(VideoEntry video, string version)
+    {
+        var parts = new List<string>();
+        if (video.File == null && video.Published is { } date) parts.Add($"Published in {date.Year.ToString(CultureInfo.InvariantCulture)}");
+        else if (video.File == null && video.AgeYears >= 1)
+            parts.Add($"About {Math.Round(video.AgeYears).ToString(CultureInfo.InvariantCulture)} years old " +
+                $"(around {(DateTime.Now.Year - (int)Math.Round(video.AgeYears)).ToString(CultureInfo.InvariantCulture)})");
+        if (version.Length > 0) parts.Add($"the screen shows game version {version}");
+        if (parts.Count == 0) return "";
+        var text = string.Join("; ", parts);
+        return char.ToUpperInvariant(text[0]) + text[1..] + ".";
     }
 
     private static (string Title, string Where) Named(VideoEntry? video, double at) => video == null

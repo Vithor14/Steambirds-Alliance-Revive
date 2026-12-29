@@ -5,7 +5,7 @@ function axis() {
   const v = AN.view, seg = [], thin = v.duration * .012;
   let x = 0;
   for (const s of v.scenes) {
-    const w = AN.only && skipped(s.s) ? Math.min(thin, s.b - s.a) : s.b - s.a;
+    const w = AN.only && isSkipped(s) ? Math.min(thin, s.b - s.a) : s.b - s.a;
     seg.push({ a: s.a, b: s.b, x0: x, x1: x + w });
     x += w;
   }
@@ -17,7 +17,7 @@ function axis() {
 const laneW = () => { const w = innerWidth, l = $('.an .l')?.clientWidth || (w > 1240 ? w - 612 : w > 940 ? w - 398 : w - 58); return Math.max(110, l - (w > 940 ? 248 : 164)); };
 
 /* the frames the triage looked at while it was skipping */
-const looksHtml = X => AN.only ? '' : AN.view.looks.filter(q => { const s = AN.view.scenes.find(z => q >= z.a && q < z.b); return s && skipped(s.s); }).map(q => `<i style="left:${(X(q) * 100).toFixed(3)}%"></i>`).join('');
+const looksHtml = X => AN.only ? '' : AN.view.looks.filter(q => { const s = AN.view.scenes.find(z => q >= z.a && q < z.b); return s && isSkipped(s); }).map(q => `<i style="left:${(X(q) * 100).toFixed(3)}%"></i>`).join('');
 
 function timeline() {
   const v = AN.view, d = v.duration, { X } = axis();
@@ -26,7 +26,7 @@ function timeline() {
   let ticks = '', lx = -99;
   for (let q = 0; q <= d; q += step) {
     const x = X(q) * px, s = v.scenes.find(z => q >= z.a && q < z.b);
-    if (x - lx < gap * .86 || px - x < 14 || (AN.only && q && s && skipped(s.s))) continue;
+    if (x - lx < gap * .86 || px - x < 14 || (AN.only && q && s && isSkipped(s))) continue;
     lx = x;
     ticks += `<i style="left:${X(q) * 100}%" class="num">${dur(q)}</i>`;
   }
@@ -36,8 +36,8 @@ function timeline() {
     points.push(`${(X(f.t) * 1000).toFixed(1)},${y.toFixed(1)} ${(X(b) * 1000).toFixed(1)},${y.toFixed(1)}`);
   });
   const scenes = v.scenes.map(s => {
-    const w = X(s.b) - X(s.a), off = skipped(s.s), fight = s.s === 'luta', label = fight ? place(s.pl).name : t(SCENE[s.s][0]);
-    return `<button data-act="${fight ? 'seekS' : 'skipInfo'}" ${fight ? '' : 'data-pop'} data-x="${s.a}" class="${off ? 'hatch' : fight ? '' : 'plain'}" style="${W(s.a, s.b)}${fight && !off ? ';' + bgStyle(s.pl) : ''}" title="${esc(label)}${off ? ', ' + t('skipped') : ''} · ${t('{0} to {1}', dur(s.a), dur(s.b))}">${w * px > (fight ? 52 : label.length * 7 + 16) ? `<span class="trunc">${esc(label)}</span>` : off && w * px >= 25 ? ic(SCENE[s.s][1], 's') : ''}</button>`;
+    const w = X(s.b) - X(s.a), off = isSkipped(s), fight = s.s === 'luta', label = fight ? place(s.pl).name : t(SCENE[s.s][0]);
+    return `<button data-act="${fight && !s.off ? 'seekS' : 'skipInfo'}" ${fight && !s.off ? '' : 'data-pop'} data-x="${s.a}" class="${off ? 'hatch' : fight ? '' : 'plain'}" style="${W(s.a, s.b)}${fight && !off ? ';' + bgStyle(s.pl) : ''}" title="${esc(label)}${off ? ', ' + t('skipped') : ''} · ${t('{0} to {1}', dur(s.a), dur(s.b))}">${w * px > (fight ? 52 : label.length * 7 + 16) ? `<span class="trunc">${esc(label)}</span>` : off && w * px >= 25 ? ic(SCENE[s.s][1], 's') : ''}</button>`;
   }).join('');
   const rows = v.species.map(s => {
     const ok = isOk(s.i), name = esc(uname(U(s.i)));

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using SteambirdsReleaseTools.Publishing;
 
@@ -81,10 +82,13 @@ internal sealed partial class Bridge
                 _published.Change(version, v => v.Credits = key);
                 return true;
             case "publishPlan":
-                return Planned(args, version);
+                return await Planned(args, version);
             case "publishApply":
                 NoScriptRunning();
-                return new { stamp = Planned(args, version).Apply(_paths) };
+                var cycle = await Planned(args, version);
+                var stamp = cycle.Apply(_paths);
+                if (cycle.Undated is { } lines) _published.Change(version, v => v.Undated = lines);
+                return new { stamp };
             case "publishUndo":
                 NoScriptRunning();
                 Cycle.Undo(_paths, Text(args, "stamp"));
@@ -93,12 +97,25 @@ internal sealed partial class Bridge
         }
     }
 
-    private Cycle Planned(JsonElement args, string version) => Text(args, "kind") switch
+    private async Task<Cycle> Planned(JsonElement args, string version) => Text(args, "kind") switch
     {
-        "date" => Cycle.Date(_paths, version, DateTime.Now),
+        "date" => Cycle.Date(_paths, version, Day(args), DateTime.Now),
+        "undate" => Cycle.Undate(_paths, version, _published.Of(version).Undated, await Started(version), DateTime.Now),
         "next" => Cycle.Next(_paths, version, Text(args, "next").Trim(), DateTime.Now),
         _ => throw new InvalidOperationException("Unknown change."),
     };
+
+    // The release day chosen on the screen (yyyy-mm-dd), today when none is.
+    private static DateTime Day(JsonElement args) =>
+        DateTime.TryParseExact(Text(args, "day"), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : DateTime.Now;
+
+    // When the cycle started, for a date the program did not put: when the version's notes entered git.
+    private async Task<string> Started(string version)
+    {
+        var log = await GitCli.Text(_paths.Project, "log", "--diff-filter=A", "--format=%ad", "--date=format:%d/%m/%Y",
+            "--", "docs/notes/update-notes-" + version + ".md");
+        return log?.Split('\n', StringSplitOptions.RemoveEmptyEntries).LastOrDefault()?.Trim() ?? DateTime.Now.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+    }
 
     private object StartJob(string kind, Func<PublishJob, Task> work)
     {

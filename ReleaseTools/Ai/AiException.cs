@@ -14,5 +14,5 @@ internal sealed class AiException(AiProblem problem, string message, TimeSpan? w
 // One piece of a question: text, or a picture (then Text is empty).
 internal sealed record AiPart(string Text, byte[]? Picture = null, string Mime = "image/jpeg");
 
-// The text of the answer; Cut when it stopped at the size limit.
-internal sealed record AiAnswer(string Text, long Input, long Output, bool Cut);
+// The text of the answer; Cut when it stopped at the size limit; Note: something to tell you about how it was answered.
+internal sealed record AiAnswer(string Text, long Input, long Output, bool Cut, string Note = "");

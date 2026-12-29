@@ -109,14 +109,18 @@ internal static class Program
         if (dataFolder != null) LauncherPaths.UseDataFolder(dataFolder);
 
         // One launcher per folder: two launchers would fight over the same server, ports and settings.
+        // With --open-ai the open one takes the request and this one closes (Core\OpenRequest.cs).
+        OpenRequest.Ask? ask = OpenRequest.Read(args);
         string mutexName = "SteambirdsLauncher_" + StableHash(LauncherPaths.BaseFolder.ToLowerInvariant() + "|" + LauncherPaths.DataFolder.ToLowerInvariant());
         using var mutex = new Mutex(true, mutexName, out bool isFirstInstance);
         if (!isFirstInstance)
         {
+            if (ask != null && OpenRequest.HandOver(mutexName, ask)) return;
             L.Load(LauncherSettings.Load(out _).Language, out _);
             MessageBox.Show(L.T("The launcher is already open."), LauncherInfo.Title, MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
+        using EventWaitHandle openSignal = OpenRequest.Signal(mutexName);
 
         // Release packages carry the host settings, maps, rooms, AI files and loot tables in server\defaults: create the ones that do
         // not exist yet and bring the maps, AI, rooms and loot tables up to the release, so the launcher's pages find them before the first
@@ -146,7 +150,9 @@ internal static class Program
             if (e.ExceptionObject is Exception ex) CrashLog.Report(ex, showDialog: false);
         };
 
-        Application.Run(new MainForm());
+        var window = new MainForm();
+        window.TakeOpenRequests(openSignal, ask);
+        Application.Run(window);
     }
 
     private static string StableHash(string text)

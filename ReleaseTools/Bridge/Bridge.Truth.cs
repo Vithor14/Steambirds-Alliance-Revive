@@ -54,6 +54,9 @@ internal sealed partial class Bridge
                 _trials.Delete(Text(args, "id"));
                 DeleteWork(Text(args, "id"), "");
                 return TrialData();
+            case "trialRestore":
+                if (!_trials.Restore(Text(args, "id"))) throw new InvalidOperationException(Strings.T("It cannot be brought back any more."));
+                return TrialData();
             case "aiSave": return SaveAi(args);
             case "aiRemove":
                 _reader.CancelAi(Text(args, "id"));
@@ -82,19 +85,21 @@ internal sealed partial class Bridge
             t.Id, t.Title, t.Duration, t.Added, t.Start, truth = t.TruthName, covered = Covered(t),
             ais = ais.ToDictionary(a => a.Id, a => AiState(t, a, state, waiting)),
         }).ToList();
+        var corrected = CorrectionTally();
         return new
         {
             ffmpeg = Ffmpeg.Available, files, trials, state, config = _videos.Config, resets = Reader.QuotaResetLocal(),
             folders = new[] { Path.Combine(_paths.TestCopy, "server", TruthFolder), Path.Combine(_paths.Project, "Server", TruthFolder) },
-            ais = ais.Select(AiInfo).ToList(),
+            ais = ais.Select(a => AiInfo(a, corrected.GetValueOrDefault(a.Name))).ToList(),
             presets = AiPreset.All.Select(p => new { p.Id, p.Name, p.Url, p.Key, p.Model, p.Images, p.Tiles, p.Rpm }).ToList(),
         };
     }
 
-    // What a row of the tests needs to know about its AI: whether it can run on this PC now.
-    private object AiInfo(TestAi a) => new
+    // What a row of the tests needs to know about its AI: whether it can run on this PC now, and what you corrected in its
+    // readings of the videos you checked.
+    private object AiInfo(TestAi a, object? fix) => new
     {
-        a.Id, a.Name, a.Kind, a.Preset, a.Model, a.Url, a.Images, a.Tiles, a.Rpm, a.BuiltIn,
+        a.Id, a.Name, a.Kind, a.Preset, a.Model, a.Url, a.Images, a.Tiles, a.Rpm, a.BuiltIn, fix,
         found = a.Kind is not ("claude" or "grok") || AgentCli.Find(a.Kind) != null,
         hasKey = a.Kind != "api" || Reader.KeyOf(a) is "" or "other" || _keys.Has(Reader.KeyOf(a)),
     };
@@ -460,7 +465,7 @@ internal sealed partial class Bridge
         var picture = Pictures.Number(number);
         try
         {
-            string answer;
+            string answer, note = "";
             if (kind == "api")
             {
                 var service = AiPreset.Find(Text(args, "preset")) ?? throw new InvalidOperationException("Unknown service.");
@@ -468,9 +473,10 @@ internal sealed partial class Bridge
                 const string system = "You answer with JSON.";
                 AiPart[] parts = [new AiPart("What number is written in the picture? Answer only {\"number\": N}."), new AiPart("", picture, "image/png")];
                 var address = service.Address(Text(args, "url"));
-                answer = (service.Id == "ollama"
-                    ? await _services.AskOllama(address, model, system, parts, 2000, OpenAiCompatible.ContextFor(system, parts, 2000), CancellationToken.None)
-                    : await _services.Ask(address, service.Key.Length > 0 ? _keys.Get(service.Key) : "", model, system, parts, 2000, CancellationToken.None)).Text;
+                var said = service.Id == "ollama"
+                    ? await _services.AskOllama(address, model, system, parts, 2000, CancellationToken.None)
+                    : await _services.Ask(address, service.Key.Length > 0 ? _keys.Get(service.Key) : "", model, system, parts, 2000, CancellationToken.None);
+                (answer, note) = (said.Text, said.Note);
             }
             else
             {
@@ -485,7 +491,7 @@ internal sealed partial class Bridge
             }
             var shown = answer.Length > 200 ? answer[..200] + "..." : answer;
             return Regex.IsMatch(answer, $@"(?<!\d){number}(?!\d)")
-                ? new { ok = true, message = Strings.T("It sees the pictures.") }
+                ? new { ok = true, message = (Strings.T("It sees the pictures.") + " " + note).TrimEnd() }
                 : new { ok = false, message = string.Format(Strings.T("It did not read the number {0} in the picture. It answered: {1}"), number, shown) };
         }
         catch (Exception ex) when (ex is AiException or InvalidOperationException or IOException or System.ComponentModel.Win32Exception)

@@ -29,10 +29,9 @@ Maintained 100% by the community, with some additions and improvements.
 
 ## Where things stand
 
-- Version: launcher **0.20.2, closed** (29/12/2026, and published once `gh release view 0.20.2` finds it),
+- Version: launcher **0.20.2, in progress** (started 27/12/2026),
   Steambirds Quieter plugin **1.46.0**, client build **201219.1413**.
-  Its notes are `docs/notes/update-notes-0.20.2.md` and `release-notes-0.20.2.md`. The next change to the game starts the next cycle
-  (`docs/releasing.md`). *(reviewed 29/12/2026)*
+  Its notes are `docs/notes/update-notes-0.20.2.md` and `release-notes-0.20.2.md`. *(reviewed 27/12/2026)*
 - **Release notes are in `docs/notes/`:** `update-notes-<version>.md` is the full log of a version and `release-notes-<version>.md` the short
   text for GitHub. The launcher embeds both (welcome page and update log, `Launcher\UI\ReleaseNotes.cs`), so a note is never renamed or
   removed lightly. They are English only from 0.10.0; 0.5.0 to 0.9.0 keep the Portuguese half they were released with. 0.8.1 has only an
@@ -78,6 +77,7 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/writing-enemy-ai.md` | how to write a unit's AI or formation, for a person or an LLM: ground rules, the fields, worked examples |
 | `docs/enemy-ai-ux-redesign.md` | the design of the Enemy AI and Formation tabs: layout, shortcuts, naming, visual rules, decisions |
 | `docs/enemy-ai-checklist.md` | every unit by biome and dungeon: which have an AI made for them, which lead or are part of a formation (written by `tools/make_ai_checklist.py`) |
+| `docs/video-index.md` | where each enemy was filmed, with links to the second: written by Release Tools (Zones) on request (not there until then), never edited by hand |
 | `docs/original-boss-ai.md` | original boss phase scripts and unit loot found in old config versions (`VersoesAntigas\config-history\`): what they hold, what was converted |
 | `docs/original-game-history.md` | the hosted game's updates (2019 to 2021) from a fan guide and the fan wiki: which era a rule belongs to |
 | **Release and players** | |
@@ -179,8 +179,9 @@ Maintained 100% by the community, with some additions and improvements.
   videos, read with Gemini, on its free plan by default, or by your other AIs from video files you attach; videos edited from cuts are left out; a **closer look** at a unit
   and its package for Claude Code, which the maintainer pastes); **Ground truth** (each AI scored on a recording of your
   own, with the server's `/truth`, other AI services included); **Publish** (the release recipe's steps checked one by one,
-  with install and update proofs of the zip, publishing on the maintainer's click, and the next cycle); a later phase adds
-  zones. **It never goes into a release** (`Build launcher release.ps1` refuses it). Its texts are English in the code,
+  with install and update proofs of the zip, publishing on the maintainer's click, and the next cycle); **Zones** (per place, how many enemies
+  have an AI and how many the videos showed; skipping a zone; a dungeon's outline read from the radar for the map editor's
+  tracing image; and `docs\video-index.md`, written on request). **It never goes into a release** (`Build launcher release.ps1` refuses it). Its texts are English in the code,
   translated in `ReleaseTools\lang\pt-BR.json`; its data (settings, setups, run logs, videos and readings, the API keys encrypted by
   Windows, the built program) is in `ReleaseTools\data\`, git-ignored. It links a few launcher and shared files (its
   `.csproj`). See `docs/release-tools.md`. *(reviewed 29/12/2026)*
@@ -301,8 +302,8 @@ In-game testing is done by the user. When they report a test, read `server-repor
 - **Notes:** every change to the game, the server, the launcher or the editors gets a line in the update notes of the version in
   progress (`docs/notes/update-notes-<version>.md`, in English, in the right section), in the same change, and one in its
   `release-notes-<version>.md` when players notice it (the welcome page shows both). Docs-only changes get none. The version is
-  bumped and both files are created at the **start** of a cycle: 0.20.2 is closed
-  (`docs/releasing.md` has the whole release recipe; publish only when the maintainer says to). *(reviewed 29/12/2026)*
+  bumped and both files are created at the **start** of a cycle: 0.20.2 is in progress
+  (`docs/releasing.md` has the whole release recipe; publish only when the maintainer says to). *(reviewed 27/12/2026)*
 - **Every change committed in `Server\maps`, `Server\ai` (formations included), `Server\procedural_dungeons` or `Server\loot_tables` reaches the
   players who update, deletions and renames included.** So those folders only hold what every player should get, and a map that `dungeons.json` names is not
   renamed or removed without the dungeon pointing somewhere that exists on old installs too.

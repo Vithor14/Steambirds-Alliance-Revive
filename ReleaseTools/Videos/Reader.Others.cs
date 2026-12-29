@@ -12,6 +12,14 @@ internal sealed partial class Reader
 {
     public const int AgentFrames = 40;          // frames one run of Claude Code or Grok reads
     private const int FrameWidth = 960;
+    // A model on this PC (Ollama) takes a picture of 960 for as many tokens as a larger one, so its frames are cut larger:
+    // the same cost and more to see. Its photo sheets are made no larger than it needs, so a request fits its context.
+    private const int LocalFrameWidth = 1280;
+    private const int LocalSheetPixels = 1_500_000;
+    // And it takes the photos of no more places than these. A small model now and then answers with the whole photo sheet:
+    // a screen never holds more kinds of enemy than this.
+    private const int LocalPlaces = 2;
+    private const int LocalKinds = 7;
     private const int TriageSamples = 12;       // frames looked at to tell the places, for a service
     private static readonly TimeSpan AgentLimit = TimeSpan.FromMinutes(30);
 
@@ -19,7 +27,11 @@ internal sealed partial class Reader
     private readonly Dictionary<string, (Dictionary<int, List<string>> Numbers, List<string> Places)> _packSheets = [];
     private readonly Dictionary<string, Queue<DateTime>> _asked = [];   // each service's requests of the last minute
     private readonly Dictionary<string, int> _fewer = [];              // pictures a request, after one was too big
-    private readonly Dictionary<string, int> _context = [];            // Ollama's context for each AI: only grown
+
+    private static bool OnOllama(TestAi ai) => ai.Preset == "ollama";
+    private static int WidthFor(TestAi ai) => OnOllama(ai) ? LocalFrameWidth : FrameWidth;
+    // The name of the folder the frames are cut in: one for each step and size.
+    private static string FramesFolder(TestAi ai, int step) => "frames-" + step + (OnOllama(ai) ? "-" + LocalFrameWidth : "");
 
     // The folder an AI reads in, for one test: in the temporary folder, so nothing around it is loaded with it.
     public static string WorkFolder(string trial, string ai) => Path.Combine(Path.GetTempPath(), "SteambirdsReleaseTools", trial, ai);
@@ -39,7 +51,7 @@ internal sealed partial class Reader
         var size = ai.Kind == "api" ? Math.Max(1, ai.Images - 1) * Math.Max(1, ai.Tiles) : AgentFrames;
         var batches = (int)Math.Ceiling(left / (double)size);
         if (ai.Kind == "api" && reading is not { TriageDone: true })
-            batches += (int)Math.Ceiling(Math.Min(TriageSamples, all) / (double)size);
+            batches += (int)Math.Ceiling(Math.Min(TriageSamples, all) / (double)(OnOllama(ai) ? Math.Max(size, 3 * Math.Max(1, ai.Tiles)) : size));
         return batches;
     }
 
@@ -56,8 +68,8 @@ internal sealed partial class Reader
 
         var work = WorkFolder(id, ai.Id);
         Directory.CreateDirectory(work);
-        var cut = WorkFolder(id, "frames-" + Math.Max(1, reading.Step));
-        var times = await CutFrames(trial.File, trial.Duration, cut, Math.Max(1, reading.Step), stop);
+        var cut = WorkFolder(id, FramesFolder(ai, Math.Max(1, reading.Step)));
+        var times = await CutFrames(trial.File, trial.Duration, cut, Math.Max(1, reading.Step), WidthFor(ai), stop);
         var pending = times.Where(t => !reading.Read.Any(s => t >= s.A - 0.01 && t < s.B - 0.01)).ToList();
         if (pending.Count == 0)
         {
@@ -67,22 +79,23 @@ internal sealed partial class Reader
         }
         if (ai.Kind != "api") await ReadByAgent(reading, ai, work, cut, pending, trial.Duration, stop);
         else if (!reading.TriageDone) await TriageByService(reading, ai, ServiceKey(ai), cut, times, stop);
-        else await ReadByService(reading, ai, work, cut, pending, trial.Duration, span => PlacesOfTest(reading, video, span), stop);
+        // A model on this PC takes the photos of a place or two, so they are the ones around the frames, not the test's.
+        else await ReadByService(reading, ai, work, cut, pending, trial.Duration, span => OnOllama(ai) ? PlacesAround(reading, video, span) : PlacesOfTest(reading, video, span), stop);
         return StepResult.More;
     }
 
     // The seconds of the frames, cut again only when the folder is not the one of this recording.
-    private async Task<List<double>> CutFrames(string source, double duration, string folder, int step, CancellationToken stop)
+    private async Task<List<double>> CutFrames(string source, double duration, string folder, int step, int width, CancellationToken stop)
     {
         using var one = await Alone("frames:" + folder, stop);      // two AIs of a test read the same frames
         var mark = folder + ".txt";
-        var made = $"{source}|{duration}|{step}";
+        var made = $"{source}|{duration}|{step}";                   // the size is in the folder's name
         if (!File.Exists(mark) || TextFiles.ReadShared(mark) != made || !Directory.Exists(folder) || !Directory.EnumerateFiles(folder, "t_*.jpg").Any())
         {
             Progress("frames", 0);
             if (File.Exists(mark)) File.Delete(mark);
             var shown = 0;
-            await Ffmpeg.Frames(source, folder, step, FrameWidth, stop, at =>
+            await Ffmpeg.Frames(source, folder, step, width, stop, at =>
             {
                 // Told a few times a second: the page is only told when the percent moves.
                 var percent = (int)Math.Clamp(100 * at / Math.Max(1, duration), 0, 100);
@@ -181,6 +194,11 @@ internal sealed partial class Reader
         var key = ServiceKey(ai);
         var reach = Math.Min(pending.Count, Math.Max(1, ImagesOf(ai)) * Math.Max(1, ai.Tiles)) - 1;
         var here = placesOf(new Span(pending[0], pending[reach] + reading.Step));
+        if (OnOllama(ai) && here.Count > LocalPlaces)
+        {
+            here = here.Take(LocalPlaces).ToList();
+            Warn(reading, string.Format(Strings.T("Only the photos of {0} went along: a model on this PC takes no more."), string.Join(", ", here.Select(k => _places.Get(k).Name))));
+        }
         var sheets = await Sheets(here);
         var looks = sheets.SelectMany(s => s.Looks).ToDictionary(l => l.No);
         if (looks.Count == 0) throw new InvalidOperationException(Strings.T("No unit of this place has a picture on this PC."));
@@ -188,6 +206,7 @@ internal sealed partial class Reader
         // The sheets go whole when they take at most a third of the pictures a request may carry, else as one column.
         var images = ImagesOf(ai);
         var pictures = sheets.Count <= Math.Max(1, images / 3) ? sheets.Select(s => Pictures.Jpeg(s.Png)).ToList() : [Pictures.Column(sheets.Select(s => s.Png).ToList())];
+        if (OnOllama(ai)) pictures = pictures.Select(p => Pictures.Fit(p, LocalSheetPixels / pictures.Count)).ToList();
         var room = Math.Max(1, images - pictures.Count);
         var batch = pending.Take(room * Math.Max(1, ai.Tiles)).ToList();
 
@@ -203,6 +222,9 @@ internal sealed partial class Reader
             parts.Add(new AiPart("Photo sheets of the places, one under the other:"));
             parts.Add(new AiPart("", pictures[0]));
         }
+        var legend = "Legend of the photo sheets (number: name, size on screen, who it flies with):\n" + string.Join("\n", sheets.Select(s => s.Legend));
+        // On this PC the legend goes with the sheets: what stays the same from one request to the next is not worked out again.
+        if (OnOllama(ai)) parts.Add(new AiPart(legend));
         foreach (var group in batch.Chunk(Math.Max(1, ai.Tiles)))
         {
             if (ai.Tiles > 1)
@@ -217,13 +239,14 @@ internal sealed partial class Reader
             }
         }
         var names = _places.All.Where(p => p.Kind != "event").Select(p => p.Name).Distinct().ToList();
-        parts.Add(new AiPart(ServiceQuestion(batch, reading.Step, ai.Tiles, names, sheets.Select(s => s.Legend).ToList())));
+        var question = ServiceQuestion(batch, reading.Step, ai.Tiles, names, OnOllama(ai));
+        parts.Add(new AiPart(OnOllama(ai) ? question : legend + "\n\n" + question));
 
         PaceService(ai);
         AiAnswer answer;
         try
         {
-            answer = await AskService(ai, key, Prompts.ReadSystem, parts, Math.Clamp(batch.Count * 250 + 1000, 4000, 16000), stop);
+            answer = await AskService(ai, key, Prompts.ReadSystem, parts, Math.Clamp(batch.Count * 250 + 1000, 4000, 16000), stop, Believable);
         }
         // Too big for the service: the same frames are asked again, fewer at a time.
         catch (AiException ex) when (ex.Problem == AiProblem.TooBig && Shrink(ai, parts)) { return; }
@@ -231,9 +254,13 @@ internal sealed partial class Reader
         File.WriteAllText(Path.Combine(work, "answer.txt"), answer.Text);
 
         using var doc = Answers.Json(answer.Text);
-        var answered = doc == null ? [] : Answers.Frames(doc.RootElement, OnBatch(batch, reading.Step), _places, _units, looks, here.FirstOrDefault() ?? "");
+        // One frame asked: the answer is about it, whatever time it gives it.
+        Func<double, double?> at = batch.Count == 1 ? _ => batch[0] : OnBatch(batch, reading.Step);
+        var answered = doc == null ? [] : Answers.Frames(doc.RootElement, at, _places, _units, looks, here.FirstOrDefault() ?? "");
         // An answer cut before its end has nothing to take: fewer frames make a shorter one.
         if (answered.Count == 0 && answer.Cut && Shrink(ai, parts)) { Save(reading); return; }
+        // A model on this PC that ran in circles was asked twice already: the frames stay with no unit and the reading goes on.
+        if (answered.Count == 0 && answer.Cut && OnOllama(ai)) { Keep(reading, batch, answered, all); return; }
         if (answered.Count == 0)
         {
             Save(reading);      // its tokens were spent all the same
@@ -241,23 +268,65 @@ internal sealed partial class Reader
                 answer.Cut ? Strings.T("the answer was cut at the size limit") : answer.Text.Length > 300 ? answer.Text[..300] + "..." : answer.Text));
         }
         if (reading.GameVersion.Length == 0 && doc != null) reading.GameVersion = Reader.TextOf(doc.RootElement, "version");
+        if (OnOllama(ai) && Tidy(answered))
+            Warn(reading, string.Format(Strings.T("{0} listed more kinds of enemy than a screen holds: those frames were left without any."), ai.Name));
         Keep(reading, batch, answered, all);
     }
 
-    // The words of Prompts.Read, with the shape of the answer written out: the services do not all take a schema.
-    private static string ServiceQuestion(List<double> batch, int step, int tiles, List<string> places, List<string> legends) =>
-        "Legend of the photo sheets (number: name, size on screen, who it flies with):\n" + string.Join("\n", legends) + "\n\n" +
-        "The frames above are from one video, taken every " + step + " seconds. The times of this question: " + string.Join(", ", batch.Select(Prompts.Time)) + ".\n" +
-        "Answer with only a JSON object like this one, one entry for every frame, in order:\n" +
-        "{\"version\":\"\",\"frames\":[{\"time\":\"" + Prompts.Time(batch[0]) + "\",\"scene\":\"fight\",\"place\":\"none\",\"texts\":[],\"units\":[" +
-        "{\"photo\":3,\"name\":\"\",\"at\":[{\"x\":500,\"y\":300}],\"sure\":80,\"or_photo\":[]}]}]}\n" +
-        "- version: the game's version number when it is written on screen, else \"\".\n" +
-        "- scene: fight (the game seen from above, with or without a panel over it), nexus (the hub town), menu, loading or other.\n" +
-        "- place: only when its name is written on screen, one of: " + string.Join("; ", places) + ". Else \"none\".\n" +
-        "- texts: lines written on screen that name a place, an enemy or a boss, or that a character says.\n" +
-        "- units: one entry for each kind of enemy in the frame, with photo (its number on the sheets, 0 if none looks like it), name (the " +
-        "name written by it, else \"\"), at (the centre of each enemy of that kind, x 0 to 1000 from the left and y 0 to 1000 from the " +
-        "top" + (tiles > 1 ? " of its own frame in the grid, not of the whole picture" : "") + "), sure (0 to 100), or_photo (other numbers it could be).";
+    // Whether a model on this PC may be taken at its word: data, and no frame with more kinds of enemy than a screen holds.
+    private static bool Believable(string answer)
+    {
+        using var doc = Answers.Json(answer);
+        if (doc == null || !doc.RootElement.TryGetProperty("frames", out var frames) || frames.ValueKind != JsonValueKind.Array) return false;
+        return frames.EnumerateArray().All(f => f.ValueKind != JsonValueKind.Object || !f.TryGetProperty("units", out var units)
+            || units.ValueKind != JsonValueKind.Array || units.EnumerateArray().Select(u => u.ValueKind == JsonValueKind.Object
+                && u.TryGetProperty("photo", out var photo) ? photo.ToString() : u.ToString()).Distinct().Count() <= LocalKinds);
+    }
+
+    private static bool IsData(string answer)
+    {
+        using var doc = Answers.Json(answer);
+        return doc != null;
+    }
+
+    // What a small model gets wrong on its own: one kind given several times is made one; a frame that still holds more
+    // kinds than a screen does is left without any (true is returned).
+    private static bool Tidy(List<(RawFrame Frame, string Place)> answered)
+    {
+        var dropped = false;
+        foreach (var (frame, _) in answered)
+        {
+            var kinds = frame.U.GroupBy(u => u.I == "?" ? "?" + u.Name : u.I, StringComparer.OrdinalIgnoreCase).Select(same =>
+            {
+                var one = same.First();
+                one.P = same.SelectMany(u => u.P).DistinctBy(p => ((int)(p[0] * 50), (int)(p[1] * 50))).ToList();
+                return one;
+            }).ToList();
+            if (kinds.Count > LocalKinds) { kinds.Clear(); dropped = true; }
+            frame.U = kinds;
+        }
+        return dropped;
+    }
+
+    // The words of Prompts.Read, with the shape of the answer written out: the services do not all take a schema. A model on
+    // this PC ("local") is shown no unit as an example: a small one copies it, position and all.
+    private static string ServiceQuestion(List<double> batch, int step, int tiles, List<string> places, bool local)
+    {
+        const string example = "{\"photo\":3,\"name\":\"\",\"at\":[{\"x\":500,\"y\":300}],\"sure\":80,\"or_photo\":[]}";
+        var units = local
+            ? "- units: [] when you see no enemy. Else one entry for each kind of enemy you see, shaped {\"photo\":N,\"name\":\"\",\"at\":[{\"x\":X,\"y\":Y}],\"sure\":S,\"or_photo\":[]}, with photo"
+            : "- units: one entry for each kind of enemy in the frame, with photo";
+        return "The frames above are from one video, taken every " + step + " seconds. The times of this question: " + string.Join(", ", batch.Select(Prompts.Time)) + ".\n" +
+            "Answer with only a JSON object like this one, one entry for every frame, in order:\n" +
+            "{\"version\":\"\",\"frames\":[{\"time\":\"" + Prompts.Time(batch[0]) + "\",\"scene\":\"fight\",\"place\":\"none\",\"texts\":[],\"units\":[" + (local ? "" : example) + "]}]}\n" +
+            "- version: the game's version number when it is written on screen, else \"\".\n" +
+            "- scene: fight (the game seen from above, with or without a panel over it), nexus (the hub town), menu, loading or other.\n" +
+            "- place: only when its name is written on screen, one of: " + string.Join("; ", places) + ". Else \"none\".\n" +
+            "- texts: lines written on screen that name a place, an enemy or a boss, or that a character says." + (local ? " Three at most, none from the chat log." : "") + "\n" +
+            units + " (its number on the sheets, 0 if none looks like it), name (the " +
+            "name written by it, else \"\"), at (the centre of each enemy of that kind, x 0 to 1000 from the left and y 0 to 1000 from the " +
+            "top" + (tiles > 1 ? " of its own frame in the grid, not of the whole picture" : "") + "), sure (0 to 100), or_photo (other numbers it could be).";
+    }
 
     // The places a test's frames show, from the frames looked at first. None named: the zones the ground looked like; none
     // of those either: every zone.
@@ -278,11 +347,11 @@ internal sealed partial class Reader
 
         var ground = await GroundSheet();
         var parts = new List<AiPart>();
-        var images = ImagesOf(ai);
+        var images = TriageImagesOf(ai);
         if (ground.Png.Length > 0 && images > 1)
         {
             parts.Add(new AiPart("Ground sheet: the floor of each open world zone, numbered."));
-            parts.Add(new AiPart("", Pictures.Jpeg(ground.Png)));
+            parts.Add(new AiPart("", GroundPicture(ai, ground.Png)));
         }
         var room = Math.Max(1, images - parts.Count / 2);
         var batch = left.Take(room * Math.Max(1, ai.Tiles)).ToList();
@@ -291,11 +360,11 @@ internal sealed partial class Reader
             parts.Add(new AiPart(ai.Tiles > 1 ? "A grid of the frames at " + string.Join(", ", group.Select(Prompts.Time)) + ":" : $"The frame at {Prompts.Time(group[0])}:"));
             parts.Add(new AiPart("", ai.Tiles > 1 ? Pictures.Grid(group.Select(t => (Prompts.Time(t), FrameFile(cut, t))).ToList()) : File.ReadAllBytes(FrameFile(cut, group[0]))));
         }
-        parts.Add(new AiPart(TriageQuestion(batch[0])));
+        parts.Add(new AiPart(TriageQuestion(batch, OnOllama(ai))));
 
         PaceService(ai);
         AiAnswer answer;
-        try { answer = await AskService(ai, key, Prompts.TriageSystem, parts, 4000, stop); }
+        try { answer = await AskService(ai, key, Prompts.TriageSystem, parts, 4000, stop, IsData); }
         catch (AiException ex) when (ex.Problem == AiProblem.TooBig && Shrink(ai, parts)) { return; }
         CountService(reading, answer);
         AddTriage(reading, batch, reading.Step, answer.Text, ground.Keys);
@@ -305,11 +374,12 @@ internal sealed partial class Reader
         Progress("triage", (double)reading.Triage.Count / sample.Count);
     }
 
-    private string TriageQuestion(double first)
+    // "each": the example has an entry for every frame. A small model answers as many entries as the example has.
+    private string TriageQuestion(IReadOnlyList<double> batch, bool each)
     {
         var names = _places.All.Where(p => p.Kind != "event").Select(p => p.Name).Distinct().ToList();
-        return "For each frame above answer, as only this JSON object: {\"frames\":[{\"time\":\"" + Prompts.Time(first) +
-            "\",\"scene\":\"fight\",\"place\":\"none\",\"ground\":0}]}\n- scene: fight, nexus, menu, loading or other.\n" +
+        var entries = (each ? batch : batch.Take(1)).Select(t => "{\"time\":\"" + Prompts.Time(t) + "\",\"scene\":\"fight\",\"place\":\"none\",\"ground\":0}");
+        return "For each frame above answer, as only this JSON object: {\"frames\":[" + string.Join(",", entries) + "]}\n- scene: fight, nexus, menu, loading or other.\n" +
             "- place: the zone or dungeon only when its name is written on screen, one of: " + string.Join("; ", names) + ". Else \"none\".\n" +
             "- ground: for a fight in the open world with no place name on screen, the number on the ground sheet of the zone whose floor looks " +
             "most like it; 0 when you cannot tell.";
@@ -339,16 +409,18 @@ internal sealed partial class Reader
         return said.Count > 0;
     }
 
-    // Ollama is asked by its own API, with a context the request fits in. It loads the model again when the context
-    // changes, so it is only grown.
-    private Task<AiAnswer> AskService(TestAi ai, string key, string system, IReadOnlyList<AiPart> parts, int maxTokens, CancellationToken stop)
-    {
-        if (ai.Preset != "ollama") return _services.Ask(AddressOf(ai), key, ai.Model, system, parts, maxTokens, stop);
-        var context = _context[ai.Id] = Math.Max(_context.GetValueOrDefault(ai.Id), OpenAiCompatible.ContextFor(system, parts, maxTokens));
-        return _services.AskOllama(AddressOf(ai), ai.Model, system, parts, maxTokens, context, stop);
-    }
+    private static byte[] GroundPicture(TestAi ai, byte[] sheet) => OnOllama(ai) ? Pictures.Fit(Pictures.Jpeg(sheet), LocalSheetPixels) : Pictures.Jpeg(sheet);
+
+    // Ollama is asked by its own API, which takes how big the context is. "usable": see AskOllama.
+    private Task<AiAnswer> AskService(TestAi ai, string key, string system, IReadOnlyList<AiPart> parts, int maxTokens, CancellationToken stop,
+        Func<string, bool> usable) =>
+        OnOllama(ai) ? _services.AskOllama(AddressOf(ai), ai.Model, system, parts, maxTokens, stop, usable)
+            : _services.Ask(AddressOf(ai), key, ai.Model, system, parts, maxTokens, stop);
 
     private int ImagesOf(TestAi ai) => _fewer.TryGetValue(ai.Id, out var images) ? Math.Min(images, ai.Images) : ai.Images;
+
+    // A triage request carries more on this PC than a reading one: it has no unit to mix up and its answer is short.
+    private int TriageImagesOf(TestAi ai) => OnOllama(ai) && !_fewer.ContainsKey(ai.Id) ? Math.Max(ai.Images, 4) : ImagesOf(ai);
 
     // Half the pictures of the request that was too big, down to a sheet and one of frames; false when it cannot be less.
     private bool Shrink(TestAi ai, IReadOnlyList<AiPart> parts)
@@ -375,5 +447,6 @@ internal sealed partial class Reader
         reading.Usage.InputTokens += answer.Input;
         reading.Usage.OutputTokens += answer.Output;
         reading.Usage.Requests++;
+        if (answer.Note.Length > 0) Warn(reading, answer.Note);
     }
 }

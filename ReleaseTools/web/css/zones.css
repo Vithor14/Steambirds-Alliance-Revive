@@ -1,0 +1,17 @@
+/* zones (from the prototype's screens.css) */
+.zones section+section{margin-top:30px}.zones h2{font-size:18px}.zones section>.muted{font-size:13px;margin:2px 0 12px}
+.zgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:14px}
+.zcard{background:var(--surface);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.zim{display:flex;align-items:flex-end;height:118px;width:100%;background-size:cover;background-position:center;padding:10px 13px;color:#fff;position:relative}
+.zim::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 30%,rgba(10,6,15,.86))}
+.zim b{position:relative;font-size:16.5px;line-height:1.15;text-align:left}
+.zim:hover::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 2px var(--accent);border-radius:10px 10px 0 0}
+.zb{padding:12px 13px 11px;font-size:13px;display:flex;flex-direction:column;gap:5px;flex:1}.zb p b{font-size:15px}
+.zf{display:flex;flex-wrap:wrap;gap:2px 4px;align-items:center;margin-top:auto;padding-top:6px}.zf>.btn:first-child{margin-left:-8px}.zf .tgl{font-size:12.5px}
+.zno{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin-top:2px}.zno>.muted{font-size:12.5px;margin-right:3px}.zno button{display:flex;border-radius:7px;padding:1px}.zno button:hover{background:var(--alt)}.zno .lk{font-size:12.5px;padding:0 4px;color:var(--muted)}
+.cov{display:flex;gap:2px;height:7px;border-radius:3px;overflow:hidden;margin-bottom:3px}.cov i{display:block}
+.cov .ok,.lgd .ok{background:var(--good)}.cov .lot,.lgd .lot{background:var(--accent)}.cov .n0,.lgd .n0{background:var(--strong)}
+.lgd{display:flex;gap:16px;font-size:12.5px;color:var(--muted)}.lgd span{display:flex;align-items:center;gap:7px;white-space:nowrap}.lgd i{width:12px;height:12px;border-radius:3px;display:block}
+.zcard.off .zim{filter:saturate(.25) brightness(.75)}
+@media (max-width:1180px){.top .lgd{display:none}}
+.mb.idx p{margin:0 0 12px}.mb.idx p:last-child{margin-bottom:0}.mb.idx .mono{word-break:break-all}

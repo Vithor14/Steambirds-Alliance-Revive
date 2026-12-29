@@ -3,10 +3,6 @@
 .brand img{width:34px;height:34px;flex:none}
 
 /* screens of later phases */
-.nav.soon{opacity:.55}.nav.soon:hover,.nav.soon[aria-current=page]{opacity:1}
-.nav em.phase{font:400 11px/16px var(--body);background:none;box-shadow:inset 0 0 0 1px #3B3248;color:#8F86A0;padding:0 6px}
-.nav[aria-current=page] em.phase{background:none}
-@media (max-width:1240px){.nav em.phase{display:none}}   /* the narrow rail has no room for it: the tooltip says the phase */
 .rel.soon ol,.card.soon,section.soon .card{opacity:.5}
 .rngnote{font-size:12.5px;margin-top:10px}.rngnote+.tgl{margin-top:14px}
 .soonnote{font-size:12.5px;color:var(--faint);text-align:center;margin-top:10px}

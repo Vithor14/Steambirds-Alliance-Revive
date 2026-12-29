@@ -10,7 +10,7 @@ const AIKINDS = [
 const AINOTE = {
   claude: 'It reads the frames on your subscription, 40 at a time, in a folder with nothing but the frames and the photo sheets.',
   grok: 'Grok Build, xAI\'s coding agent, reads on your Grok sign-in: run "irm https://x.ai/cli/unified/install.ps1 | iex" in PowerShell, then "grok login". Its documentation does not say whether it sees pictures without its window: press Test.',
-  ollama: 'Free, on this PC. Download a model that reads pictures, such as "ollama pull qwen3-vl:8b" (about 6 GB); "List models" shows yours and their sizes. One much bigger than your graphics card\'s memory is very slow.',
+  ollama: 'Free, on this PC. Download a model that reads pictures and does not think first, such as "ollama pull qwen3-vl:8b-instruct" (about 6 GB, for a graphics card of 8 GB); "List models" shows yours and their sizes. A small model reads much worse than the online ones: check what it says.',
   other: 'Any service with the OpenAI "chat completions" API that takes pictures.',
 };
 const aiPreset = id => GT.data?.presets.find(p => p.id === id);
@@ -81,7 +81,7 @@ ACT.aiList = async () => {
     const list = await Host.call('aiModels', { preset: service, url: AIF.url });
     if (AIF.service !== service) return;
     AIF.list = list;
-    if (!list.length) toast(t(service === 'ollama' ? 'Ollama has no model yet: run "ollama pull qwen3-vl:8b".' : 'The service named no model.'));
+    if (!list.length) toast(t(service === 'ollama' ? 'Ollama has no model yet: run "ollama pull qwen3-vl:8b-instruct".' : 'The service named no model.'));
     else if (!AIF.model) AIF.model = list[0].id;
     aiRedraw();
   } catch (e) { toast(esc(e.message)); }

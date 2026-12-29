@@ -178,7 +178,17 @@ internal sealed class CloseStore
     private readonly string _root;
     private readonly object _sync = new();
 
-    public CloseStore(string dataFolder) => _root = Path.Combine(dataFolder, "videos", "closeups");
+    public CloseStore(string dataFolder)
+    {
+        _root = Path.Combine(dataFolder, "videos", "closeups");
+        // a report deleted before is only kept for the notice's Undo
+        try
+        {
+            if (Directory.Exists(_root))
+                foreach (var old in Directory.EnumerateFiles(_root, "*.deleted")) File.Delete(old);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
 
     // Unit ids are letters, digits and underscores: anything else is no unit and no file name.
     public static bool IsId(string unit) => unit.Length > 0 && unit.All(c => char.IsAsciiLetterOrDigit(c) || c == '_');
@@ -210,8 +220,20 @@ internal sealed class CloseStore
         lock (_sync) TextFiles.WriteAtomic(FileOf(look.Unit), JsonSerializer.Serialize(look, Format), withBom: false);
     }
 
+    // Kept beside the others (one per unit) so the notice's Undo can bring it back.
     public void Delete(string unit)
     {
-        lock (_sync) if (File.Exists(FileOf(unit))) File.Delete(FileOf(unit));
+        lock (_sync) if (File.Exists(FileOf(unit))) File.Move(FileOf(unit), FileOf(unit) + ".deleted", overwrite: true);
+    }
+
+    public bool Restore(string unit)
+    {
+        lock (_sync)
+        {
+            var kept = FileOf(unit) + ".deleted";
+            if (!File.Exists(kept) || File.Exists(FileOf(unit))) return false;
+            File.Move(kept, FileOf(unit));
+            return true;
+        }
     }
 }

@@ -52,10 +52,12 @@ internal sealed class Places
     ];
 
     private readonly Dictionary<string, Place> _places = new(StringComparer.OrdinalIgnoreCase);
+    private readonly string _maps;
     private readonly List<(string Alias, string Key)> _aliases = [];
 
     public Places(AppPaths paths)
     {
+        _maps = Path.Combine(paths.Project, "Server", "maps");
         foreach (var p in Known)
         {
             var kind = p.Key == "nexus" ? "nexus" : p.Key == "z:events" ? "event" : p.Key.StartsWith("z:", StringComparison.Ordinal) ? "zone" : "dungeon";
@@ -78,6 +80,16 @@ internal sealed class Places
         key != null && _places.TryGetValue(key, out var place) ? place : new Place(key ?? "", key is null or "" ? "?" : key, "#8a7fa0", "", "beach", .1, "");
 
     public bool Contains(string key) => _places.ContainsKey(key);
+
+    // Whether the project has a map of a dungeon (the tutorial maps are the Training Grounds'); true for other places.
+    public bool HasMap(Place place)
+    {
+        if (place.Kind != "dungeon" || !Directory.Exists(_maps)) return true;
+        var id = place.Key["d:".Length..];
+        if (id == "tutorial") return Directory.EnumerateFiles(_maps, "tutorial_*.json").Any();
+        return File.Exists(Path.Combine(_maps, $"dungeon_{id}.json")) || Directory.EnumerateFiles(_maps, $"dungeon_{id}_by_*.json").Any()
+            || Directory.Exists(Path.Combine(_maps, "..", "procedural_dungeons", "dungeon_" + id));
+    }
 
     // The names the game writes for its grounds (Texts/en-US/lore), as more spellings of the same places.
     public void AddGameNames(IReadOnlyDictionary<string, string> territoryNames)

@@ -130,7 +130,8 @@ function pbody() {
   if (PF.f === 'test') {
     const set = activeSetup(), bring = list.filter(s => s.test !== null && !(set && s.id in set.values));
     const head = bring.length ? `<div class="pbarr"><p class="muted">${t('What is different in Launcher\\dist\\server. Nothing here reaches the release unless you bring it and save it.')}</p><button class="btn sm" data-act="pbringall">${ic('up', 's')}${t('Bring them all')}</button><button class="btn sm ghost" data-act="ptestsetup">${ic('box', 's')}${t('Keep as a setup')}</button></div>` : '';
-    return head + (list.map(prow).join('') || empty(t('Your testing copy has the same settings as the project.')));
+    const world = PF.data.worldEnemies ? `<div class="note wnote">${ic('info', 's')}<span>${t('Your test also has world-enemies.json: the AI and the formation you chose for each biome. No release takes it, so players run each unit\'s default.')} <button class="lk" data-go="differences">${t('See differences')}</button></span></div>` : '';
+    return world + head + (list.map(prow).join('') || empty(t('Your testing copy has the same settings as the project.')));
   }
   if (PF.f === 'ed') return list.map(prow).join('') || empty(t('Nothing changed here yet.'));
   const file = `<div class="pbarr"><p class="muted mono">Server\\${esc(PF.g)}</p><button class="btn sm ghost" data-act="openFile" data-x="Server\\${esc(PF.g)}">${ic('folder', 's')}${t('Show the file')}</button></div>`;

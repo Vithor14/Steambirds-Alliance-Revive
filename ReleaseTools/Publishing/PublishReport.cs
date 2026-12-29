@@ -82,6 +82,7 @@ internal sealed class PublishReport(AppPaths paths, GitHubCli github, PublishSta
                 behind = int.TryParse(behind.Result, out var b) ? b : (int?)null,
                 claude = claude.Success ? new { version = claude.Groups["v"].Value, state = claude.Groups["s"].Value } : null,
                 checklist = checklist.Success ? new { version = checklist.Groups["v"].Value, state = checklist.Groups["s"].Value } : null,
+                ai = AiOrigins(),
             },
             credits = new
             {
@@ -123,6 +124,18 @@ internal sealed class PublishReport(AppPaths paths, GitHubCli github, PublishSta
             var path = Path.Combine(project, file);
             return File.Exists(path) ? File.ReadAllText(path) : "";
         }
+    }
+
+    // Every AI, behavior and formation says how it was made: the release script stops on one that does not (the same test
+    // as FindAiWithoutOrigin there).
+    private object AiOrigins()
+    {
+        var server = Path.Combine(paths.Project, "Server");
+        var files = new[] { "brains", "behaviors", "formations" }.Select(part => Path.Combine(server, "ai", part)).Where(Directory.Exists)
+            .SelectMany(folder => Directory.EnumerateFiles(folder, "*.json", SearchOption.AllDirectories)).ToList();
+        var without = files.Where(file => !Regex.IsMatch(File.ReadAllText(file), "\"madeBy\"\\s*:\\s*\"(hand|assisted|original|batch)\"", RegexOptions.IgnoreCase))
+            .Select(file => Path.GetRelativePath(server, file)).ToList();
+        return new { total = files.Count, without };
     }
 
     // The zip of the previous version for the update proof: the one in Release\ or the one downloaded. "verified": the same

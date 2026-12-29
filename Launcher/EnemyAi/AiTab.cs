@@ -143,11 +143,14 @@ internal sealed partial class AiTab : Panel
 
     // The unit types page and the map checks ask the tab to show an AI: it goes on the unit that uses it in
     // enemies.json (the first one), or is loaded on the current unit when no type uses it.
-    public bool OpenBrain(string? id)
+    public bool OpenBrain(string? id, string? unit = null)
     {
         AiDoc? doc = string.IsNullOrWhiteSpace(id) ? null : store.Find(AiKind.Brain, id.Trim());
         if (doc == null) return false;
-        AiUnitChoice? owner = byLabel.Values.FirstOrDefault(c => string.Equals(c.OwnAi, doc.Id, StringComparison.OrdinalIgnoreCase));
+        bool Own(AiUnitChoice c) => string.Equals(c.OwnAi, doc.Id, StringComparison.OrdinalIgnoreCase);
+        // the game unit asked for (--open-ai with --unit: its type that runs this AI first), else one whose own AI this is
+        AiUnitChoice? owner = byLabel.Values.Where(c => !string.IsNullOrEmpty(unit) && c.UnitName.Equals(unit, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(c => Own(c) ? 0 : 1).ThenBy(c => c.IsType ? 0 : 1).FirstOrDefault() ?? byLabel.Values.FirstOrDefault(Own);
         if (owner != null && !ReferenceEquals(owner, choice) && owner.Label != choice?.Label) ApplyChoice(owner, false);
         SelectNode(doc);
         picked = doc;

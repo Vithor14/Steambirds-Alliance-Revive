@@ -44,7 +44,7 @@ function vfilter(st = VF.st) {
   }).sort(VORD[VF.ord][1]);
 }
 
-const band = r => `<span class="band" title="${t('Colour: zone. Hatched: skipped.')}">${r.scenes.map(s => `<i class="${skipped(s.s) ? 'hatch' : ''}" style="flex:${s.b - s.a} 0 0;${skipped(s.s) ? '' : `background:${place(s.pl).color}`}"></i>`).join('')}</span>`;
+const band = r => `<span class="band" title="${t('Colour: zone. Hatched: skipped.')}">${r.scenes.map(s => `<i class="${isSkipped(s) ? 'hatch' : ''}" style="flex:${s.b - s.a} 0 0;${isSkipped(s) ? '' : `background:${place(s.pl).color}`}"></i>`).join('')}</span>`;
 
 function vstat(v) {
   const need = vneed(v);
@@ -54,6 +54,7 @@ function vstat(v) {
     return `<span class="st acc">${ic(now ? 'load' : 'clock', now ? 's spin' : 's')}${t(now ? 'Checking for cuts' : 'To be checked')}</span>`;
   }
   if (v.error && (v.st === 'ler' || v.st === 'triado')) return `<span class="st bad" title="${esc(v.error)}">${ic('warn', 's')}${t('It failed')}</span>`;
+  if (aiRead(v)?.left && (v.st === 'lido' || v.st === 'conferido')) return `<span class="st acc" title="${t('Stretches no longer skipped were not read: the queue can read them.')}">${ic('queue', 's')}${t('Read, stretches left')}</span>`;
   const s = STAT[v.st];
   const pct = v.st === 'lendo' ? ' <span class="num">' + Math.round((liveJobs(VD.data.state).find(j => j.kind === 'read' && j.id === v.id)?.fraction || 0) * 100) + '%</span>' : '';
   return `<span class="st ${s[2]}">${ic(s[1], 's')}${t(s[0])}${pct}</span>`;
@@ -88,11 +89,14 @@ const outside = v => v.file
   ? `<button class="btn ghost" data-act="vopen" data-x="${v.id}">${ic('ext')}${t('Open the file')}</button>`
   : `<button class="btn ghost" data-act="link" data-x="${yt(v.id)}">${ic('ext')}YouTube</button>`;
 
+// The outline of the map from the radar, which needs the file (outline.js).
+const outlineButton = v => `<button class="btn sm ghost" data-go="outline/${v.id}">${ic('map', 's')}${t('Map outline')}</button>`;
+
 // A YouTube video's own file, downloaded by you: with it your other AIs can read it too. And what a file of yours is.
 function fileSection(v) {
-  if (v.file) return `<section><h3>${t('Footage')}</h3><button class="tgl" role="switch" aria-checked="${!!v.original}" data-act="voriginal" data-x="${v.id}"><i></i>${t('It is footage of the original game')}</button><p class="muted rngnote">${t('A recording of your own shows the project, not how the original game moved its units, so movement is not studied from it. Switch this on for a file from someone who played the original.')}</p></section>`;
+  if (v.file) return `<section><h3>${t('Footage')}</h3><button class="tgl" role="switch" aria-checked="${!!v.original}" data-act="voriginal" data-x="${v.id}"><i></i>${t('It is footage of the original game')}</button><p class="muted rngnote">${t('A recording of your own shows the project, not how the original game moved its units, so movement is not studied from it. Switch this on for a file from someone who played the original.')}</p><div class="chips" style="margin-top:8px">${outlineButton(v)}</div></section>`;
   const remove = `<button class="btn sm ghost" data-act="vdetach" data-x="${v.id}">${t('Remove')}</button>`;
-  if (v.copy && !v.copyGone) return `<section><h3>${t('Its file')}</h3><p class="note">${ic('film', 's')}<span class="trunc" title="${esc(v.copy)}">${esc(v.copy)}</span></p><div class="chips" style="margin-top:8px"><button class="btn sm ghost" data-act="vopen" data-x="${v.id}">${ic('ext', 's')}${t('Open')}</button><button class="btn sm ghost" data-act="vattach" data-x="${v.id}">${ic('folder', 's')}${t('Change')}</button>${remove}</div></section>`;
+  if (v.copy && !v.copyGone) return `<section><h3>${t('Its file')}</h3><p class="note">${ic('film', 's')}<span class="trunc" title="${esc(v.copy)}">${esc(v.copy)}</span></p><div class="chips" style="margin-top:8px"><button class="btn sm ghost" data-act="vopen" data-x="${v.id}">${ic('ext', 's')}${t('Open')}</button><button class="btn sm ghost" data-act="vattach" data-x="${v.id}">${ic('folder', 's')}${t('Change')}</button>${remove}${outlineButton(v)}</div></section>`;
   return `<section><h3>${t('Its file')}</h3>${v.copyGone ? `<p class="note err">${ic('warn', 's')}<span>${t('{0} is no longer there.', esc(v.copy))}</span></p>` : `<p class="muted">${t('Download the video yourself and attach the file here: your other AIs can read it, and the 8 hours a day of Gemini go to the videos only it can read.')}</p>`}<div class="chips" style="margin-top:8px"><button class="btn sm" data-act="vattach" data-x="${v.id}">${ic('folder', 's')}${t('Attach its file')}</button>${v.copyGone ? remove : ''}</div></section>`;
 }
 
@@ -130,6 +134,7 @@ const willHappen = v => {
 function vreadInsp(v, head) {
   const r = v.reading;
   const segs = r.scenes.map(s => {
+    if (s.off) return `<div class="sg off"><span class="hatch"></span><span class="num">${dur(s.a)}</span><span class="muted">${t('{0}, skipped zone, {1}', esc(place(s.pl).name), hm(s.b - s.a))}</span></div>`;
     if (skipped(s.s)) return `<div class="sg off"><span class="hatch"></span><span class="num">${dur(s.a)}</span><span class="muted">${t('{0}, skipped {1}', t(SCENE[s.s][0]), hm(s.b - s.a))}</span></div>`;
     const fight = s.s === 'luta';
     return `<button class="sg" data-go="video/${v.id}?t=${s.a}"><span class="im" style="${fight ? bgStyle(s.pl) : 'background:var(--alt)'}"></span><span class="num">${dur(s.a)}</span><span class="w"><b class="trunc">${fight ? esc(place(s.pl).name) : t(SCENE[s.s][0])}</b><span class="muted num">${hm(s.b - s.a)}</span></span>${pts(s.u.map(unit).filter(Boolean), 28, 3)}</button>`;
@@ -141,7 +146,7 @@ function vreadInsp(v, head) {
   }).join('');
   const busyReading = v.st === 'fila' || v.st === 'lendo', off = v.st === 'fora';
   const chips = off ? `<button class="btn pri" data-act="vback" data-x="${v.id}">${t('Bring back')}</button><button class="btn ghost" data-go="video/${v.id}">${ic('scr')}${t('Open the analysis')}</button>${outside(v)}`
-    : `<button class="btn pri" data-go="video/${v.id}">${ic('scr')}${t('Open the analysis')}</button>${outside(v)}${busyReading || r.source === 'claude' ? '' : `<button class="btn ghost" data-act="reread" data-x="${v.id}">${ic('re')}${t('Read again')}</button>`}${r.source === 'claude' && !busyReading ? `<button class="btn ghost" data-act="enq" data-x="${v.id}">${ic('queue')}${t('Read it with Gemini')}</button>` : ''}${checkButton(v)}`;
+    : `<button class="btn pri" data-go="video/${v.id}">${ic('scr')}${t('Open the analysis')}</button>${outside(v)}${busyReading || r.source === 'claude' ? '' : `<button class="btn ghost" data-act="reread" data-x="${v.id}">${ic('re')}${t('Read again')}</button>`}${r.source === 'claude' && !busyReading ? `<button class="btn ghost" data-act="enq" data-x="${v.id}">${ic('queue')}${t('Read it with Gemini')}</button>` : ''}${r.left && !busyReading ? `<button class="btn" data-act="enq" data-x="${v.id}">${ic('queue')}${t('Read the rest')}</button>` : ''}${checkButton(v)}`;
   return `<div class="insp">${head}<div class="chips">${chips}</div>` +
     (off ? `<p class="note">${ic('info', 's')}<span>${t('Left out: {0}. Its units are not counted.', `<b>${offText(v)}</b>`)}</span></p>` : '') + cutNote(v) +
     `<dl class="kv"><dt>${t('Read')}</dt><dd>${t('{0} of fights, {1} skipped', hm(r.fight), hm(r.skip))}${r.source === 'claude' ? ` <span class="tag real">${t('by hand')}</span>` : ''}</dd><dt>${t('Status')}</dt><dd>${vstat(v)}</dd>${r.version ? `<dt>${t('Game version')}</dt><dd class="num">${esc(r.version)}</dd>` : ''}${r.usage?.requests ? `<dt>${t('Frames')}</dt><dd>${t('one every {0} s', r.step)}</dd><dt>${t('Tokens')}</dt><dd>${t('{0}, in {1}', toks(r.usage.inputTokens + r.usage.outputTokens), tn(r.usage.requests, '{0} request', '{0} requests'))}</dd>` : ''}${r.hand && r.source !== 'claude' ? `<dt>${t('Also')}</dt><dd>${t('a reading by hand, to compare')}</dd>` : ''}</dl>` +
@@ -300,7 +305,7 @@ ACT.cuts = x => lookForCuts([x]);
 ACT.cutsSel = () => lookForCuts([...VF.sel]);
 
 async function enqueue(ids) {
-  const wanted = ids.filter(i => ['ler', 'triado', 'lido', 'conferido'].includes(VD.byId.get(i)?.st) && !aiRead(VD.byId.get(i))?.complete);
+  const wanted = ids.filter(i => ['ler', 'triado', 'lido', 'conferido'].includes(VD.byId.get(i)?.st) && (!aiRead(VD.byId.get(i))?.complete || aiRead(VD.byId.get(i)).left));
   if (!wanted.length) return toast(t('These videos are already read or already in the queue.'));
   if (VD.data.state?.running && !await askCost(wanted.map(i => VD.byId.get(i)))) return;
   try {

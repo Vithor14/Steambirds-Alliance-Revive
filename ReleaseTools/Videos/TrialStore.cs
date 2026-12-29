@@ -34,13 +34,15 @@ internal sealed class TrialStore
         WriteIndented = false,
     };
 
-    private readonly string _root, _packs;
+    private readonly string _root, _packs, _trash;
     private readonly object _sync = new();
 
     public TrialStore(string dataFolder)
     {
         _root = Path.Combine(dataFolder, "videos", "trials");
         _packs = Path.Combine(dataFolder, "videos", "claude");
+        _trash = Path.Combine(dataFolder, "videos", "trash");
+        EmptyTrash();   // a test deleted before is only kept for the notice's Undo
     }
 
     public string Folder(string id) => Path.Combine(_root, id);
@@ -95,13 +97,49 @@ internal sealed class TrialStore
         return id;
     }
 
+    // A deleted test goes to data\videos\trash\ until the next one is deleted (or the program starts again), so the
+    // notice's Undo can bring it back.
     public void Delete(string id)
     {
+        if (!IsTestId(id)) return;
         lock (_sync)
         {
-            foreach (var folder in new[] { Folder(id), PackFolder(id) })
-                if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+            EmptyTrash();
+            foreach (var (folder, kept) in Kept(id))
+            {
+                if (!Directory.Exists(folder)) continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(kept)!);
+                Directory.Move(folder, kept);
+            }
         }
+    }
+
+    public bool Restore(string id)
+    {
+        if (!IsTestId(id)) return false;
+        lock (_sync)
+        {
+            var kept = Kept(id).Where(k => Directory.Exists(k.Kept)).ToList();
+            if (kept.Count == 0 || kept.Any(k => Directory.Exists(k.Folder))) return false;
+            foreach (var (folder, from) in kept)
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(folder)!);
+                Directory.Move(from, folder);
+            }
+            return true;
+        }
+    }
+
+    // A test's id names its folders: an empty or odd one would name the folder of every test.
+    private static bool IsTestId(string id) => id.Length > 0 && id is not ("." or "..") && id.IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
+
+    private (string Folder, string Kept)[] Kept(string id) =>
+        [(Folder(id), Path.Combine(_trash, id, "test")), (PackFolder(id), Path.Combine(_trash, id, "package"))];
+
+    private void EmptyTrash()
+    {
+        try { if (Directory.Exists(_trash)) Directory.Delete(_trash, recursive: true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
     public bool HasRun(string id, string ai) => System.IO.File.Exists(RunPath(id, ai));

@@ -72,6 +72,7 @@ const mobW = u => Math.max(42, Math.min(250, (u.half || .6) * 2 * 54)) / 1280 * 
 
 function sceneBox(f) {
   const s = sceneOf(f);
+  if (f.off && !f.g.length) return `<div class="scene hatch off"><div>${ic('map')}<h3>${t('{0}: skipped zone', esc(place(f.pl).name))}</h3><p>${t('From {0} to {1} the reading leaves this place out, as set in Zones.', dur(s.a), dur(s.b))}</p><button class="btn sm" data-act="unskip" data-x="${s.a}">${ic('unit', 's')}${t('Read it anyway')}</button></div></div>`;
   if (f.s !== 'luta') {
     const off = skipped(f.s), text = f.x?.[0] || s?.x;
     return `<div class="scene hatch off"><div>${ic(SCENE[f.s][1])}<h3>${off ? t('{0}: skipped stretch', t(SCENE[f.s][0])) : t(SCENE[f.s][0])}</h3>` +
@@ -150,10 +151,11 @@ function doneBox() {
 
 function nowPanel(f) {
   const v = AN.view, need = v.need, total = f.n, types = f.g.length;
-  const what = f.s !== 'luta' ? `${t(SCENE[f.s][0])}${skipped(f.s) ? ', ' + t('skipped') : ''}`
+  const off = f.off && !f.g.length;
+  const what = off ? t('Skipped zone') : f.s !== 'luta' ? `${t(SCENE[f.s][0])}${skipped(f.s) ? ', ' + t('skipped') : ''}`
     : total ? t('{0} of {1}', tn(total, '{0} enemy', '{0} enemies'), tn(types, '{0} kind', '{0} kinds')) : f.nr ? t('Not read yet') : t('No enemy');
   return `<div class="insp now"><header><div><h2 class="num">${dur(f.t)}</h2><p class="muted">${what}</p></div>${f.s === 'luta' ? zn(f.pl) : `<span class="tag">${ic(SCENE[f.s][1], 's')}${t(SCENE[f.s][0])}</span>`}</header>` +
-    (f.s === 'luta' ? `<div class="urows">${f.g.map(unitRow).join('')}<button class="add" data-act="addU" data-pop>${ic('plus', 's')}${t('A unit is missing in this frame')}</button></div>` : '') +
+    (f.s === 'luta' && !off ? `<div class="urows">${f.g.map(unitRow).join('')}<button class="add" data-act="addU" data-pop>${ic('plus', 's')}${t('A unit is missing in this frame')}</button></div>` : '') +
     (f.x?.length ? `<section><h3>${t('Written on screen')}</h3>${f.x.map((x, i) => `<p class="quote">${esc(x)}${f.who?.[i]?.length ? ` <span class="faint">${t('a line of {0}', f.who[i].map(id => esc(uname(U(id)))).join(` ${t('or')} `))}</span>` : ''}</p>`).join('')}</section>` : '') +
     truthPanel(f) +
     (need.length ? `<section class="doubts"><h3>${tn(need.length, '{0} doubt in this video', '{0} doubts in this video')}</h3><p class="muted">${t('One answer counts for every frame with the same doubt.')}</p>${need.slice(0, 4).map(doubtBox).join('')}${need.length > 4 ? `<p class="muted">${t('and {0} more after these', need.length - 4)}</p>` : ''}</section>` : doneBox()) +
@@ -197,7 +199,7 @@ function frameChange() {
 /* AN.t is on the frames' clock; the picture the AI saw of a frame comes later in the video (Reading.PictureLate) */
 const late = () => AN.view?.late || 0;
 const picAt = q => q + late();
-const offAt = q => { const s = AN.only && AN.view.scenes.find(z => q >= z.a && q < z.b); return s && skipped(s.s) ? s : null; };
+const offAt = q => { const s = AN.only && AN.view.scenes.find(z => q >= z.a && q < z.b); return s && isSkipped(s) ? s : null; };
 const land = (q, d) => { for (let s = offAt(q); s; s = offAt(q)) q = d > 0 ? s.b : s.a - 1; return q >= 0 && q < AN.view.duration ? q : null; };
 
 function seek(q, fromPlayer) {
@@ -320,11 +322,13 @@ async function edit(args, message) {
   try {
     const r = await Host.call('readingEdit', { id, ...args });
     if (AN.id === id) { setReading(r.data); redraw(); }
+    staleFixes();
     loadVideos(true);
     if (message) toast(message, async () => {
       try {
         const data = await Host.call('readingUndo', { id, batch: r.batch });
         if (AN.id === id) { setReading(data); redraw(); }
+        staleFixes();
         loadVideos(true);
       } catch (e) { toast(esc(e.message)); }
     });
@@ -341,7 +345,8 @@ ACT.delU = x => {
   AN.sel = null;
   edit({ op: 'remove', unit: x, t: f.t }, t('{0} left the frame at {1}', name, dur(f.t)));
 };
-ACT.closeV = () => edit({ op: 'close' }, t('Video checked. Your corrections also measure the AI.'));
+/* a reading made by hand, or one two AIs took part in, counts for no AI */
+ACT.closeV = () => edit({ op: 'close' }, AN.view.source === 'claude' || AN.view.model.includes(' + ') ? t('Video checked.') : t('Video checked. What you corrected is counted for its AI.'));
 ACT.unskip = x => {
   closePop();
   const s = AN.view.scenes.find(q => q.a === +x);
@@ -355,9 +360,15 @@ ACT.skipInfo = (x, g) => {
   const s = AN.view.scenes.find(q => q.a === +x);
   seek(+x);
   const at = $(`.scn [data-x="${x}"]`) || g;
-  pop(at, `<h3 style="font-size:15px">${t(SCENE[s.s][0])}, ${t('{0} to {1}', dur(s.a), dur(s.b))}</h3><p class="muted" style="margin:5px 0 12px;font-size:13px">${s.x ? t('It read {0}.', `<q>${esc(s.x)}</q>`) + ' ' : ''}${skipped(s.s) ? lookLine(s) : t('This kind of scene is not being skipped.')}</p><div class="chips"><button class="btn sm" data-act="unskip" data-x="${s.a}">${t('This is a fight: read it')}</button></div>`, 312);
+  const why = s.off ? t('Zones leaves this place out of the reading.') : skipped(s.s) ? lookLine(s) : t('This kind of scene is not being skipped.');
+  pop(at, `<h3 style="font-size:15px">${s.off ? esc(place(s.pl).name) : t(SCENE[s.s][0])}, ${t('{0} to {1}', dur(s.a), dur(s.b))}</h3><p class="muted" style="margin:5px 0 12px;font-size:13px">${s.x ? t('It read {0}.', `<q>${esc(s.x)}</q>`) + ' ' : ''}${why}</p><div class="chips"><button class="btn sm" data-act="unskip" data-x="${s.a}">${s.off ? t('Read it anyway') : t('This is a fight: read it')}</button></div>`, 312);
 };
 function skipHere() {
+  const zones = AN.view.scenes.filter(q => q.off).reduce((n, q) => n + q.b - q.a, 0);
+  const line = skipScenes();
+  return zones ? line + ' ' + t('Of skipped zones, {0} are left out too.', `<b class="num">${hm(zones)}</b>`) : line;
+}
+function skipScenes() {
   const skip = AN.view.scenes.filter(q => skipped(q.s)).reduce((n, q) => n + q.b - q.a, 0);
   const looked = AN.view.scenes.filter(q => skipped(q.s)).reduce((n, q) => n + looksIn(q), 0);
   if (skip && !AN.view.looks.length) return t('In this video: {0} without a fight.', `<b class="num">${hm(skip)}</b>`);
