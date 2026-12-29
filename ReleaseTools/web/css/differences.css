@@ -1,0 +1,27 @@
+/* differences: from the prototype's screens.css */
+.dgr{margin:4px 0 18px}.dgr h3{font-size:15px;padding:8px 10px 6px;display:flex;gap:9px;align-items:baseline;position:sticky;top:0;background:var(--back);z-index:2}.dgr h3 .num{font-size:13px}
+.drow{display:grid;grid-template-columns:38px minmax(0,1.3fr) minmax(0,.8fr) 196px;gap:14px;align-items:center;padding:6px 12px 6px 10px;border-radius:8px;cursor:pointer;font-size:13px}.drow:hover{background:var(--surface)}.drow.on{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--accent)}.drow .m{min-width:0;display:flex;flex-direction:column}.drow .m b{font-size:14px;font-weight:600}.drow .m .muted{font-size:12.5px}.drow .st{justify-self:end}
+.dic{width:var(--s);height:var(--s);border-radius:7px;background:var(--alt);display:grid;place-items:center;color:var(--muted);flex:none}
+@container (max-width:700px){.drow{grid-template-columns:38px minmax(0,1fr) auto}.drow .by{display:none}}
+.dh{display:flex;gap:14px;align-items:center}.dh p{font-size:12px;margin-top:3px}
+.lights{display:flex;gap:6px}.lights>div{flex:1;background:var(--back);border-radius:8px;padding:10px 11px;font-size:12px;color:var(--muted);display:grid;grid-template-columns:auto 1fr;gap:0 7px;align-items:center}.lights b{grid-column:1/3;font-size:13.5px;margin-top:3px}.lights .on b{color:var(--text)}.lights .on svg{color:var(--good)}
+.twin{background:var(--sel);color:var(--selText);border-radius:9px;padding:14px}.twin h3{color:inherit}.twin dl{margin:9px 0 13px;font-size:13px;display:grid;grid-template-columns:auto 1fr;gap:6px 12px}.twin dt{opacity:.75}.twin dd{margin:0;overflow-wrap:anywhere}.twin .btn:not(.pri){background:rgba(0,0,0,.22);color:inherit}
+.fd{margin-top:8px;font-size:12.5px;border-radius:8px;overflow:hidden;background:var(--back)}.fd>div{display:grid;grid-template-columns:minmax(84px,.8fr) 1fr 1fr;gap:10px;padding:8px 11px}.fd>div+div{border-top:1px solid var(--line)}.fd .hd{color:var(--muted)}.fd span{overflow-wrap:anywhere;min-width:0}.fd .old{color:var(--muted)}.fd .new{color:var(--text)}
+
+/* what the program adds */
+.find2{flex:1 1 180px;max-width:300px}
+.tools>.chips.row{flex:1 1 100%;flex-wrap:wrap}
+.drow .m b .sub{font:400 11.5px/1 var(--mono);margin-left:4px}
+.dic.pic img{width:100%;height:100%;object-fit:contain;filter:brightness(1.2)}
+.insp .desc{margin-top:4px;overflow-wrap:anywhere}
+.insp .more{display:block;font-size:12.5px;margin-top:7px}
+.insp .desc.clamp{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.dh .mono{overflow-wrap:anywhere}
+.drow{scroll-margin-top:40px}   /* the group title stays on top: a row scrolled to must not hide under it */
+.dgr.kept>.lk{display:block;padding:4px 10px 8px;font-size:12.5px}
+.list .foot{font-size:12px;padding:0 10px}
+.fd.lines>div{grid-template-columns:12px minmax(0,1fr);gap:8px}
+.fd.lines .add span{color:var(--good)}.fd.lines .del span{color:var(--bad)}
+.twin .mono{font-size:12px}
+.twin .btn.pri{color:var(--ink)}
+.note.err{margin:0 20px 8px}.note.err svg{color:var(--bad)}

@@ -205,13 +205,13 @@ SteambirdsLauncher.exe [--data <folder>] [--game <folder>]
 
 ### Building
 
-In the project folder (`C:\Steambirds`), run **`Build launcher.ps1`** (right click → *Run with PowerShell*). It:
+In the project folder (`C:\Steambirds`), run **`scripts\Build launcher.ps1`** (right click → *Run with PowerShell*; the maintainer runs it from the Release Tools). It:
 
 1. looks for duplicated `.cs` files (copies like `Name-1.cs`, or the same file in two folders);
 2. builds the server (`Server`), the plugin (`QuieterPlugin`) and the launcher as *self-contained* executables (nobody needs .NET installed). The server and the launcher are published ReadyToRun and not compressed (they start about three times faster than a compressed single file, at about 100 MB more each); the first such publish downloads the ReadyToRun compiler package, so it needs the internet once;
 3. assembles **`Launcher\dist`**, with the languages of `Launcher\lang` in `dist\lang` and the pictures of the map editor (`Launcher\editor-assets`, drawn by `SteambirdsGameFiles.exe` from your own copy of the game, not in git) in `dist\editor-assets`.
 
-Then open `Launcher\dist\SteambirdsLauncher.exe`. Run the script again whenever the code of the server, the plugin or the launcher changes. The build log is `Launcher\build\build.log`. Maps, rooms, AI files, loot tables and settings go through the content window, which `Sync content.ps1` also opens without a build: a file the project added is copied to `dist\server`, and for every other difference it shows a colored diff and asks (use the project's copy, copy yours into `Server\`, replace or delete the previous one, restore, delete or leave it; `docs\adding-content-to-the-release.md` has the table). *(reviewed 27/12/2026)*
+Then open `Launcher\dist\SteambirdsLauncher.exe`. Run the script again whenever the code of the server, the plugin or the launcher changes. The build log is `Launcher\build\build.log`. Maps, rooms, AI files, loot tables and settings: the build brings into `dist\server` what the project added, changed or removed, for the files you did not change there, without asking; `scripts\Sync content.ps1` opens a window for the rest, with a colored diff for each file (use the project's copy, copy yours into `Server\`, replace or delete the previous one, restore, delete or leave it; `docs\adding-content-to-the-release.md` has the table). *(reviewed 28/12/2026)*
 
 ### Code
 

@@ -16,6 +16,23 @@
     <PackageReference Include="Lidgren.Network" Version="1.0.2" />
   </ItemGroup>
 
+  <!-- The default of each host settings file is the project's own file, built in: what the server writes when the file is
+       missing (Shared\Defaults\DefaultFiles.cs). The launcher embeds the same files. Listed one by one on purpose: a wildcard
+       could build a host's discord.json, which holds a password, into the server. -->
+  <ItemGroup>
+    <EmbeddedResource Include="combatsim.json" LogicalName="server-defaults/combatsim.json" />
+    <EmbeddedResource Include="crafting.json" LogicalName="server-defaults/crafting.json" />
+    <EmbeddedResource Include="death-clips.json" LogicalName="server-defaults/death-clips.json" />
+    <EmbeddedResource Include="items.json" LogicalName="server-defaults/items.json" />
+    <EmbeddedResource Include="network.json" LogicalName="server-defaults/network.json" />
+    <EmbeddedResource Include="progression.json" LogicalName="server-defaults/progression.json" />
+    <EmbeddedResource Include="quests.json" LogicalName="server-defaults/quests.json" />
+    <EmbeddedResource Include="redeem-codes.json" LogicalName="server-defaults/redeem-codes.json" />
+    <EmbeddedResource Include="social.json" LogicalName="server-defaults/social.json" />
+    <EmbeddedResource Include="stores.json" LogicalName="server-defaults/stores.json" />
+    <EmbeddedResource Include="world.json" LogicalName="server-defaults/world.json" />
+  </ItemGroup>
+
   <!-- Enemy AI core, shared with the launcher (the AI tab simulator runs the same code). -->
   <ItemGroup>
     <Compile Include="..\Shared\EnemyAi\*.cs" LinkBase="Shared\EnemyAi" />

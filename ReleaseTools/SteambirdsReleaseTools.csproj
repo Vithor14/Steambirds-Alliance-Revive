@@ -33,10 +33,18 @@
   <ItemGroup>
     <!-- code of the launcher, used as it is -->
     <Compile Include="..\Launcher\Core\TextFiles.cs" Link="Launcher\TextFiles.cs" />
+    <Compile Include="..\Launcher\Core\JsoncFile.cs" Link="Launcher\JsoncFile.cs" />
+    <Compile Include="..\Launcher\Core\GameData\ConfigBinaryReader.cs" Link="Launcher\ConfigBinaryReader.cs" />
+    <Compile Include="..\Launcher\Core\GameData\LzmaDecoder.cs" Link="Launcher\LzmaDecoder.cs" />
+    <!-- the names and notes of the server settings, for the Defaults screen -->
+    <Compile Include="..\Launcher\UI\SettingLabels*.cs" LinkBase="Launcher\Settings" />
+    <!-- which units are bosses, parts of a boss or summoned: the same lists the server and the launcher use -->
+    <Compile Include="..\Shared\Units\UnitRoleLists.cs" Link="Shared\UnitRoleLists.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <EmbeddedResource Include="Scripts\wrap.ps1" LogicalName="wrap.ps1" />
+    <EmbeddedResource Include="Scripts\content_report.ps1" LogicalName="content_report.ps1" />
     <Content Include="web\**\*" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="lang\*.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\Branding\icon.svg" Link="web\img\emblem.svg" CopyToOutputDirectory="PreserveNewest" />

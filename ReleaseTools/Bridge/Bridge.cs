@@ -15,6 +15,9 @@ internal sealed partial class Bridge : IDisposable
     private readonly AppSettings _settings;
     private readonly ScriptRunner _runner;
     private readonly RunHistory _history;
+    private readonly Differences _differences;
+    private readonly Setups _setups;
+    private readonly Defaults _defaults;
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 100 };
     private string _sentRun = "";
     private long _sentVersion = -1;
@@ -29,6 +32,11 @@ internal sealed partial class Bridge : IDisposable
         _settings = settings;
         _runner = runner;
         _history = history;
+        _setups = new Setups(paths);
+        _differences = new Differences(paths, settings, new ContentEngine(paths, settings), _setups);
+        _defaults = new Defaults(paths, _setups);
+        StartVideos();
+        StartPublishing();
         _web.WebMessageReceived += Received;
         _runner.Finished += OnFinished;
         _timer.Tick += (_, _) => Pump();
@@ -63,9 +71,10 @@ internal sealed partial class Bridge : IDisposable
 
     private void Event(string name, object? data) => Post(new { type = "event", name, data });
 
-    // Sends the new output of the running script and watches for the windows it opens.
+    // Sends the new output of the running script and watches for the windows it opens; also the publish screen's job.
     private void Pump()
     {
+        PumpJob();
         var run = _runner.Current;
         if (run == null) return;
 
@@ -118,5 +127,7 @@ internal sealed partial class Bridge : IDisposable
     {
         _timer.Dispose();
         _runner.Finished -= OnFinished;
+        StopVideos();
+        StopPublishing();
     }
 }

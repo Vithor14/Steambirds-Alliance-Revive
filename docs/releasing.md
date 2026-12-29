@@ -12,6 +12,9 @@ update. **Publish only when the maintainer says to.**
 **Who does what:** building the zip and pushing (steps 6 and 7) are always the maintainer's, by hand, with the `.ps1` scripts.
 Someone closing a version for them, an assistant included, stops after the checks and the commit and says what is left.
 
+The **Publish** screen of the Release Tools walks these steps and checks each one, with the install and update proofs
+(`docs/release-tools.md`). This page stays the recipe. *(reviewed 29/12/2026)*
+
 ## At the start of a cycle
 
 Done as soon as the previous version is out, so the welcome page of a test build lists the changes as they are made.
@@ -19,10 +22,9 @@ Done as soon as the previous version is out, so the welcome page of a test build
 1. Bump `<Version>` in `Launcher\SteambirdsLauncher.csproj`.
 2. Create `docs\notes\update-notes-x.y.z.md` (the full log) and `docs\notes\release-notes-x.y.z.md` (the short text), both with the
    line `**Status: not released.**` near the top. A build of that version shows them on its welcome page, marked in progress.
-3. Move the lines of `docs\notes\pending-notes.md` (what changed since the last notes: the content window of
-   `Sync content.ps1` and `Build launcher.ps1` adds one for each file it changes in `Server\`) into both new files, in
-   players' words for the release notes, and delete them there. Do the same with lines added during the cycle before
-   closing it. *(reviewed 27/12/2026)*
+3. Move the lines of `docs\notes\pending-notes.md` (what changed since the last notes: `scripts\Sync content.ps1` and the
+   Release Tools add one for each file they change in `Server\`) into both new files, in players' words for the release
+   notes, and delete them there. Do the same with lines added during the cycle before closing it. *(reviewed 28/12/2026)*
 4. Change the version lines: `CLAUDE.md` (*Where things stand* and the "in progress" rule) and the status line of `CHECKLIST.md`.
 5. While the version is worked on, every change to the game, the server, the launcher or the editors gets a line in the update
    notes, and in the release notes when players notice it. Docs-only changes get none.
@@ -42,7 +44,7 @@ git status
 ```
 
 ```powershell
-.\"pull from github.ps1"
+.\scripts\"pull from github.ps1"
 ```
 
 ### 2. Credits
@@ -130,7 +132,7 @@ git commit -m "x.y.z: what changed"
 ### 6. The zip (the maintainer)
 
 ```powershell
-.\"Build launcher release.ps1"
+.\scripts\"Build launcher release.ps1"
 ```
 
 It takes the version from the launcher project, stops on an AI file with no origin or on a game file in the package, and writes
@@ -141,7 +143,7 @@ newest version of a unit's AI).
 ### 7. Push (the maintainer)
 
 ```powershell
-.\"Push to GitHub.ps1" "x.y.z"
+.\scripts\"Push to GitHub.ps1" "x.y.z"
 ```
 
 It builds the testing copy first and stops if that fails, and commits what is still uncommitted. If it had to pull new

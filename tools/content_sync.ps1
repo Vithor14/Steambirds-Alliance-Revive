@@ -1,7 +1,11 @@
-﻿# The content sync of "Build launcher.ps1" and "Sync content.ps1", which dot-source this file and content_window.ps1.
-# It compares Server\ (what the push and the release take) with Launcher\dist\server (what your launcher runs and writes),
-# asks in a window what to do with each difference, does it, and notes what changed in Server\ for the next release notes
-# (docs\notes\pending-notes.md). It is not run by itself. The caller provides Say.
+﻿# The content sync of "Build launcher.ps1" and "Sync content.ps1", which dot-source this file (Sync content also
+# content_window.ps1). It compares Server\ (what the push and the release take) with Launcher\dist\server (what your
+# launcher runs and writes). It is not run by itself. The caller provides Say and picks one of three modes:
+#   project  (the build) brings into the test copy what the project added, changed or removed, for the files you did not
+#            change there. It never writes into Server\ and lists what is left.
+#   ask      (Sync content) asks in a window what to do with each difference, does it, and notes what changed in Server\
+#            for the next release notes (docs\notes\pending-notes.md).
+#   list     (Sync content -ListOnly) only says what differs. Nothing is changed.
 #
 # What it remembers: dist\server\content-sync.json holds, for each file, the version both sides last agreed on. With it
 # (and git's history) it tells who changed a file, and a file you deleted in the launcher from a file the project added.
@@ -145,22 +149,24 @@ function Find-Conflicts($info, $others) {
     foreach ($other in $others) {
         if ($other.Kind -ne $info.Kind -or $other.Rel -eq $info.Rel) { continue }
         $why = $null
+        $code = $null
+        $detail = $null
         $close = $false
         if ($info.Kind -eq "map") {
-            if ($info.Terrain -and $other.Terrain -eq $info.Terrain) { $why = "a map of the same place ($($info.Terrain))" }
+            if ($info.Terrain -and $other.Terrain -eq $info.Terrain) { $why = "a map of the same place ($($info.Terrain))"; $code = "place"; $detail = $info.Terrain }
         }
         elseif ($info.Kind -eq "room" -or $info.Kind -eq "dungeon settings") {
             if ($other.Rel.Split('\')[1] -eq $info.Rel.Split('\')[1]) {
-                if ($other.Id -eq $info.Id) { $why = "the same id"; $close = $true }
-                elseif ($info.Kind -eq "room" -and $info.Title -and $other.Folder -eq $info.Folder -and $other.Title -eq $info.Title) { $why = "a room with the same name" }
+                if ($other.Id -eq $info.Id) { $why = "the same id"; $code = "id"; $close = $true }
+                elseif ($info.Kind -eq "room" -and $info.Title -and $other.Folder -eq $info.Folder -and $other.Title -eq $info.Title) { $why = "a room with the same name"; $code = "roomName" }
             }
         }
-        elseif ($other.Id -eq $info.Id) { $why = "the same name, in another folder"; $close = $true }
+        elseif ($other.Id -eq $info.Id) { $why = "the same name, in another folder"; $code = "name"; $close = $true }
         elseif ($info.Units.Count -gt 0 -and ($info.Kind -eq "formation" -or $other.Folder -eq $info.Folder)) {
             $shared = @($other.Units | Where-Object { $info.Units -contains $_ })
-            if ($shared.Count -gt 0) { $why = "the same unit ($($shared -join ', '))" }
+            if ($shared.Count -gt 0) { $why = "the same unit ($($shared -join ', '))"; $code = "unit"; $detail = $shared -join ', ' }
         }
-        if ($why) { $found += [pscustomobject]@{ Rel = $other.Rel; Id = $other.Id; Why = $why; Close = $close } }
+        if ($why) { $found += [pscustomobject]@{ Rel = $other.Rel; Id = $other.Id; Why = $why; Code = $code; Detail = $detail; Close = $close } }
     }
     return @($found | Sort-Object @{ Expression = { -not $_.Close } }, Rel)
 }
@@ -211,18 +217,22 @@ function New-ContentItem($rel, $state, $git) {
         Relative = $rel; Project = (Join-Path $script:sync.Project $rel); Test = (Join-Path $script:sync.Test $rel)
         Kind = (Get-ContentKind $rel); State = $state; Shippable = (Test-Shippable $rel); Info = $null
         Actions = @("keep"); Suggested = "keep"; Action = "keep"; Conflicts = @(); Previous = $null
-        EditedSince = $false; AlsoNew = @(); Needs = @()
+        EditedSince = $false; Untouched = $false; AlsoNew = @(); Needs = @()
     }
     $from = if (Test-Path -LiteralPath $item.Test) { $item.Test } else { $item.Project }
     $item.Info = Get-ContentInfo $rel $from
     if ($state -eq "RemovedInProject") {
         $key = "Server/" + $rel.Replace('\', '/')
-        $item.EditedSince = $git.Past.ContainsKey($key) -and -not $git.Past[$key].Contains((Get-ContentHash $item.Test))
+        $hash = Get-ContentHash $item.Test
+        $known = $git.Past.ContainsKey($key) -and $git.Past[$key].Contains($hash)
+        $item.Untouched = $known -or ($script:sync.State[$rel] -eq $hash)
+        # not "edited since" when it is still the version both sides last agreed on, even one that was never committed
+        $item.EditedSince = $git.Past.ContainsKey($key) -and -not $item.Untouched
     }
     return $item
 }
 
-# Copies the files the project added into dist, and returns what needs an answer.
+# Copies the files the project added into dist (only counts them in list mode), and returns what needs an answer.
 function Find-ContentDifferences {
     $sync = $script:sync
     $git = Get-GitContent
@@ -235,7 +245,7 @@ function Find-ContentDifferences {
     foreach ($known in @($state.Keys)) { if (-not $paths.ContainsKey($known)) { $state.Remove($known) } }
 
     $items = New-Object System.Collections.Generic.List[object]
-    $new = 0
+    $new = New-Object System.Collections.Generic.List[string]
     $unchanged = 0
     foreach ($rel in @($paths.Keys | Sort-Object)) {
         $project = Join-Path $sync.Project $rel
@@ -258,10 +268,11 @@ function Find-ContentDifferences {
         elseif ($inProject) {
             # A setting the test copy lost is simply made again; a content file that was there was deleted in the launcher.
             if ($base -and (Get-ContentKind $rel) -ne "settings file") { $items.Add((New-ContentItem $rel "DeletedInTest" $git)); continue }
+            $new.Add($rel)
+            if ($sync.ListOnly) { continue }
             New-Item -ItemType Directory -Force -Path (Split-Path -Parent $test) | Out-Null
             Copy-Item -LiteralPath $project -Destination $test -Force
             $state[$rel] = Get-ContentHash $test
-            $new++
         }
         elseif ($inTest -and (Get-ContentKind $rel) -ne "settings file") {
             $who = if ($base -or $git.Past.ContainsKey($key)) { "RemovedInProject" } else { "NewInTest" }
@@ -270,7 +281,7 @@ function Find-ContentDifferences {
     }
 
     Set-ContentChoices $items
-    return [pscustomobject]@{ Items = $items.ToArray(); New = $new; Unchanged = $unchanged }
+    return [pscustomobject]@{ Items = $items.ToArray(); New = $new.ToArray(); Unchanged = $unchanged }
 }
 
 # The clashes of the new files, the actions each item offers and the one "Apply suggested" picks (it only copies, never
@@ -364,6 +375,15 @@ function Get-ItemNotes($item) {
 
 # ---------------------------------------------------------------- doing it
 
+# When a journal is asked for (Release Tools, for its Undo), each file is noted before it is first written or removed.
+function Add-Journal($side, $rel) {
+    $journal = $script:sync.Journal
+    if ($null -eq $journal) { return }
+    $key = "$side|$rel"
+    if ($journal.Contains($key)) { return }
+    $journal[$key] = [pscustomobject]@{ side = $side; rel = $rel; existed = (Test-Path -LiteralPath (Join-Path $script:sync.$side $rel)) }
+}
+
 # Copies the file a change is about to overwrite or remove. The first copy of a run is the one kept.
 function Backup-ContentFile($side, $rel) {
     $path = Join-Path $script:sync.$side $rel
@@ -377,6 +397,7 @@ function Backup-ContentFile($side, $rel) {
 }
 
 function Set-ContentFile($side, $rel, [byte[]]$bytes) {
+    Add-Journal $side $rel
     Backup-ContentFile $side $rel
     $path = Join-Path $script:sync.$side $rel
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null
@@ -384,6 +405,7 @@ function Set-ContentFile($side, $rel, [byte[]]$bytes) {
 }
 
 function Remove-ContentFile($side, $rel) {
+    Add-Journal $side $rel
     Backup-ContentFile $side $rel
     $path = Join-Path $script:sync.$side $rel
     if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
@@ -506,9 +528,58 @@ function Invoke-ContentAction($item) {
 
 # ---------------------------------------------------------------- the whole run
 
-# Compares the two sides, asks in the window and applies the answers. Closing the window changes nothing in either side
-# (the files the project added are copied into dist before it opens, as the build always did).
-function Sync-ServerContent($root, $projectFolder, $testFolder, $backupFolder, $continueText) {
+# One line per file. A file changed on both sides is the one to look at.
+function Write-Differences($items, $title) {
+    if (@($items).Count -eq 0) { return }
+    Say $title
+    foreach ($item in $items) {
+        $color = if ($item.State -eq "BothChanged" -and $item.Shippable) { "Yellow" } else { $null }
+        Say ("    {0}  ({1})" -f $item.Relative, (Get-StateLabel $item)) $color
+    }
+}
+
+# The build's way, without the window: take what the project changed or removed, where you did not change the file.
+function Update-TestCopy($items) {
+    foreach ($item in $items) {
+        if (-not $item.Shippable) { continue }
+        if ($item.State -eq "ProjectChanged") { $item.Action = "useProject" }
+        elseif ($item.State -eq "RemovedInProject" -and $item.Untouched) { $item.Action = "removeTest" }
+        else { continue }
+        try { Invoke-ContentAction $item }
+        catch { Say "  WARNING: $($item.Relative): $($_.Exception.Message)" Yellow }
+    }
+    Write-Differences @($items | Where-Object { $_.Action -eq "keep" }) "  Left in your testing copy as they were (""Sync content.ps1"" decides them):"
+}
+
+# Does the chosen actions. Replacements first: they rewrite references that a later copy then carries to the other side.
+function Invoke-ContentActions($items) {
+    foreach ($action in "replaceInto", "replaceRemove", "removeProject", "removeTest", "restore", "toProject", "useProject") {
+        foreach ($item in @($items | Where-Object { $_.Action -eq $action })) {
+            # A replacement may already have taken this file away on both sides.
+            if (-not (Test-Path -LiteralPath $item.Project) -and -not (Test-Path -LiteralPath $item.Test)) { continue }
+            try { Invoke-ContentAction $item }
+            catch { Say "  WARNING: $($item.Relative): $($_.Exception.Message)" Yellow }
+        }
+    }
+}
+
+# The window's way: ask, then apply. Closing the window changes nothing on either side.
+function Resolve-WithWindow($items, $continueText) {
+    if (Show-ContentWindow $items $continueText) {
+        Invoke-ContentActions $items
+    }
+    else {
+        foreach ($item in $items) { $item.Action = "keep" }
+        Say "  Content window closed: nothing was changed."
+    }
+    $left = @($items | Where-Object { $_.Action -eq "keep" -and ((Test-Path -LiteralPath $_.Project) -or (Test-Path -LiteralPath $_.Test)) })
+    Write-Differences $left "  Left as they were:"
+    $changed = @($items | Where-Object { @("toProject", "replaceRemove", "replaceInto", "removeProject") -contains $_.Action })
+    if ($changed.Count -gt 0) { Say "  Server\ changed and is not committed yet. The notes for it are in docs\notes\pending-notes.md." Yellow }
+}
+
+# What the other functions work on (also used by Release Tools). With $listOnly, finding the differences changes nothing.
+function Initialize-ContentSync($root, $projectFolder, $testFolder, $backupFolder, $listOnly) {
     $statePath = Join-Path $testFolder "content-sync.json"
     New-Item -ItemType Directory -Force -Path $testFolder | Out-Null
     $script:sync = @{
@@ -516,39 +587,38 @@ function Sync-ServerContent($root, $projectFolder, $testFolder, $backupFolder, $
         Project = $projectFolder.TrimEnd('\')
         Test = $testFolder.TrimEnd('\')
         Backup = $backupFolder
+        ListOnly = $listOnly
         # The known folders are compared even when only the testing copy has them yet.
         Folders = @(@(Get-ContentFolders $projectFolder) + @("maps", "ai", "loot_tables", "procedural_dungeons") | Sort-Object -Unique)
+        StatePath = $statePath
         State = Read-SyncState $statePath
+        Journal = $null
     }
+}
+
+# Compares the two sides and does what the mode says (top of this file). Except in list mode, the files the project added
+# are always copied into dist.
+function Sync-ServerContent($root, $projectFolder, $testFolder, $backupFolder, $mode, $continueText) {
+    Initialize-ContentSync $root $projectFolder $testFolder $backupFolder ($mode -eq "list")
 
     $found = Find-ContentDifferences
     $items = @($found.Items)
-    Say ("  content: {0} new file(s) copied into dist, {1} identical, {2} with something to decide" -f $found.New, $found.Unchanged, $items.Count)
-    if ($items.Count -gt 0) {
-        if (Show-ContentWindow $items $continueText) {
-            # Replacements first: they rewrite references that a later copy then carries to the other side.
-            foreach ($action in "replaceInto", "replaceRemove", "removeProject", "removeTest", "restore", "toProject", "useProject") {
-                foreach ($item in @($items | Where-Object { $_.Action -eq $action })) {
-                    # A replacement may already have taken this file away on both sides.
-                    if (-not (Test-Path -LiteralPath $item.Project) -and -not (Test-Path -LiteralPath $item.Test)) { continue }
-                    try { Invoke-ContentAction $item }
-                    catch { Say "  WARNING: $($item.Relative): $($_.Exception.Message)" Yellow }
-                }
-            }
+    $copied = if ($mode -eq "list") { "to copy into dist" } else { "copied into dist" }
+    Say ("  content: {0} new file(s) {1}, {2} identical, {3} different" -f $found.New.Count, $copied, $found.Unchanged, $items.Count)
+    if ($mode -eq "list") {
+        if ($found.New.Count -gt 0) {
+            Say "  New in the project:"
+            foreach ($rel in $found.New) { Say "    $rel" }
         }
-        else {
-            foreach ($item in $items) { $item.Action = "keep" }
-            Say "  Content window closed: nothing was changed."
-        }
-        $left = @($items | Where-Object { $_.Action -eq "keep" -and ((Test-Path -LiteralPath $_.Project) -or (Test-Path -LiteralPath $_.Test)) })
-        if ($left.Count -gt 0) {
-            Say "  Left as they were:" Yellow
-            foreach ($item in $left) { Say ("    {0}  ({1})" -f $item.Relative, (Get-StateLabel $item)) }
-        }
-        $changed = @($items | Where-Object { @("toProject", "replaceRemove", "replaceInto", "removeProject") -contains $_.Action })
-        if ($changed.Count -gt 0) { Say "  Server\ changed and is not committed yet. The notes for it are in docs\notes\pending-notes.md." Yellow }
+        Write-Differences $items "  Different:"
+        Say "  List only: nothing was changed."
+        return
     }
-    Write-SyncState $statePath $script:sync.State
+    if ($items.Count -gt 0) {
+        if ($mode -eq "ask") { Resolve-WithWindow $items $continueText }
+        else { Update-TestCopy $items }
+    }
+    Write-SyncState $script:sync.StatePath $script:sync.State
 }
 
 function Get-StateLabel($item) {

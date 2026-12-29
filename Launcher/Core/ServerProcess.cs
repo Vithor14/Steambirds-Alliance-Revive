@@ -78,7 +78,7 @@ public sealed class ServerProcess : IDisposable
 
         if (!File.Exists(LauncherPaths.ServerExe))
         {
-            error = L.F("The server was not found at:\n{0}\n\nRun \"Build launcher.ps1\" in the project folder: it creates the server folder next to the launcher.", LauncherPaths.ServerExe);
+            error = L.F("The server was not found at:\n{0}\n\nRun \"scripts\\Build launcher.ps1\" in the project folder: it creates the server folder next to the launcher.", LauncherPaths.ServerExe);
             return false;
         }
 

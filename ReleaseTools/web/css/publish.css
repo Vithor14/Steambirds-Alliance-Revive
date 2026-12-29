@@ -1,0 +1,17 @@
+/* ---- publish: what the prototype's screen does not have (nested steps of the proofs, the changes before writing) ---- */
+.chk li>div{flex:1;min-width:0}.chk .lk{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;margin-top:4px}
+.chk .fail>svg{color:var(--bad)}.chk .going>svg{color:var(--accentText)}
+.chk .chips{margin-top:4px;gap:14px}
+.chk .sub{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:7px}
+.chk .sub li{border:0;padding:0;gap:9px;font-size:13px}.chk .sub li>svg{width:15px;height:15px;margin-top:2px}.chk .sub b{font-weight:400}.chk .sub .muted{font-size:12.5px;overflow-wrap:anywhere}
+.pdt h3{font-size:14px}
+.peek .cm{max-height:none}
+.plan{display:flex;flex-direction:column;gap:14px}.plan-list{display:flex;flex-direction:column;gap:16px}
+.chg p{font-size:13px;margin-bottom:5px}.chg pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 var(--mono);background:var(--alt);border-radius:6px;padding:8px 12px;margin:4px 0;max-height:150px;overflow:auto}
+.chg pre.was{box-shadow:inset 3px 0 0 var(--bad);color:var(--muted)}.chg pre.now{box-shadow:inset 3px 0 0 var(--good)}
+.plist li.warn>svg{color:var(--warn)}
+/* the dialogs of this screen: .pal .field is the search box, these are plain fields */
+.mb.pbm .field{height:34px;width:max-content;padding:0 10px;border:0;border-radius:6px;background:var(--input);box-shadow:inset 0 0 0 1px var(--border);font-size:13px}
+.mb.pbm .field:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
+.mb.pbm .field.wide{width:100%;margin-top:12px}.mb.pbm input[data-confirm],.mb.pbm input[data-next]{width:120px}
+.mb.pbm h3{font-size:15px;margin:16px 0 8px}.mb.pbm .plist{margin:0 0 14px;gap:8px}.mb.pbm>.note{margin-top:12px}.mb.pbm>p+.field{margin-top:10px}

@@ -13,12 +13,10 @@
 #
 # Run it again whenever the server, plugin or launcher code changes. Data copied into dist\server:
 #   - maps, procedural_dungeons (rooms), ai (enemy AI files), loot_tables and the configs (progression.json, items.json,
-#     network.json...): the content window (tools\content_sync.ps1, also opened by "Sync content.ps1") compares them with
-#     Server\. A file the project added is copied to dist. For every other difference it asks: take the project's copy,
-#     copy yours into Server\, replace or delete the previous one, restore, delete, or leave it. Closing the window changes
-#     nothing. Whatever it overwrites or removes is copied to dist\server\_backup\<date> first, and what it changes in Server\
-#     is noted in docs\notes\pending-notes.md for the next release notes. Any other folder of Server\ without code is picked
-#     up automatically with the same rule.
+#     network.json...), compared with Server\ by tools\content_sync.ps1: what the project added, changed or removed is
+#     brought into dist for the files you did not change there (a copy goes to dist\server\_backup\<date> first). It never
+#     writes into Server\; what you changed or made in dist is listed and left as it is. "Sync content.ps1" compares them in
+#     a window, to send yours to the project. Any other folder of Server\ without code is picked up with the same rule.
 #   - data and catalog (generated from the game, not edited by hand) and the README files: also replaced when the Server
 #     file is newer, after the dist version goes to dist\server\_backup\<date>. appsettings.json is always copied.
 #   - accounts: the server keeps one per player in server\accounts\<key> (account.json, inventory.json, acceptances.json).
@@ -32,12 +30,32 @@
 # core compiled into BOTH the server and the launcher) is checked together with each of them.
 # Everything shown on screen is also written to Launcher\build\build.log.
 
-# -ForPush: how "Push to GitHub.ps1" runs it. The questions about the files are still asked; the pauses and the "open the
-# launcher" question are left out, and the exit code says whether the build worked (0) or not (1).
-param([switch]$ForPush)
+# Options (all off by default):
+#   -ContentOnly    compiles nothing: only copies into dist what changed in the project (maps, AI, settings, languages,
+#                   editor pictures, game data)
+#   -SkipServer     does not build the server (dist keeps the last one)
+#   -SkipLauncher   does not build the launcher
+#   -SkipPlugin     does not build the two plugins
+#   -SkipGameFiles  does not build SteambirdsGameFiles.exe
+#   -CloseOpen      closes the programs of the dist folder without asking
+#   -OpenLauncher   opens the launcher at the end without asking
+#   -NoPause        no pauses and no "open the launcher?" question
+#   -ForPush        how "Push to GitHub.ps1" runs it: like -NoPause, and the exit code says whether the build worked (0 or 1)
+param(
+    [switch]$ForPush,
+    [switch]$ContentOnly,
+    [switch]$SkipServer,
+    [switch]$SkipLauncher,
+    [switch]$SkipPlugin,
+    [switch]$SkipGameFiles,
+    [switch]$CloseOpen,
+    [switch]$OpenLauncher,
+    [switch]$NoPause
+)
+$quiet = $ForPush -or $NoPause
 
-$root = $PSScriptRoot
-if (-not $root) { $root = "C:\Steambirds" }
+# The project folder: the one above this scripts folder.
+$root = if ($PSScriptRoot) { Split-Path -Parent $PSScriptRoot } else { "C:\Steambirds" }
 $serverFolder      = Join-Path $root "Server"
 $pluginFolder      = Join-Path $root "QuieterPlugin"
 $exportFolder      = Join-Path $root "ExportPlugin"
@@ -66,7 +84,7 @@ function Fail($text) {
     Say "ERROR: $text" Red
     Say "The full build log is in: $buildLog" Yellow
     $script:log.Dispose()
-    if (-not $ForPush) { Read-Host "Press Enter to close" }
+    if (-not $quiet) { Read-Host "Press Enter to close" }
     exit 1
 }
 
@@ -202,18 +220,19 @@ function CloseDistPrograms() {
     Say ""
     Say "Programs in the dist folder are open (they must be closed so the files can be updated):" Yellow
     foreach ($p in $openProcesses) { Say ("  {0} (process {1})" -f $p.ProcessName, $p.Id) }
-    $answer = Read-Host "Close them now? (Y/N)"
-    if ($answer -notmatch '^[yYsS]') { Fail "close the launcher (and its server) and run the build again." }
+    if (-not $CloseOpen) {
+        $answer = Read-Host "Close them now? (Y/N)"
+        if ($answer -notmatch '^[yYsS]') { Fail "close the launcher (and its server) and run the build again." }
+    }
     foreach ($p in $openProcesses) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
     Start-Sleep -Seconds 2
 }
 
 # ---------------------------------------------------------------- copying the server data
 
-# The files you make or change (maps, rooms, AI, loot tables, settings) are compared with Server\ and a window asks what
-# to do with each difference. "Sync content.ps1" opens the same window without a build.
+# The files you make or change (maps, rooms, AI, loot tables, settings) are compared with Server\: the project's changes
+# come into dist, yours stay. "Sync content.ps1" shows them in a window.
 . (Join-Path $root "tools\content_sync.ps1")
-. (Join-Path $root "tools\content_window.ps1")
 
 $script:newFiles = 0
 $script:updated = 0
@@ -295,7 +314,7 @@ function CopyServerData() {
         Say ("  generated data and texts: {0} new file(s), {1} updated" -f $script:newFiles, $script:updated)
     }
 
-    Sync-ServerContent $root $serverFolder $distServerFolder $backupFolder "Apply and continue the build"
+    Sync-ServerContent $root $serverFolder $distServerFolder $backupFolder "project" ""
 }
 
 # ---------------------------------------------------------------- game data from the installed game
@@ -427,10 +446,14 @@ Say "=== BUILD STEAMBIRDS LAUNCHER ===" Cyan
 Say "Date: $(Get-Date -Format 'dd/MM/yyyy HH:mm:ss')"
 Say "Project folder: $root"
 
-if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
+if ($ContentOnly) {
+    if (-not (Test-Path -LiteralPath (Join-Path $distServerFolder "SteambirdsServer.exe"))) { Fail "there is no testing copy yet: run this once without -ContentOnly." }
+    Say "Content only: nothing is compiled." Cyan
+}
+elseif (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     Fail "the dotnet command was not found. Install the .NET 8 SDK (https://dotnet.microsoft.com/download/dotnet/8.0)."
 }
-Say "dotnet: $((& dotnet --version 2>&1) -join ' ')"
+else { Say "dotnet: $((& dotnet --version 2>&1) -join ' ')" }
 
 if (-not (Test-Path -LiteralPath (Join-Path $serverFolder "SteambirdsServer.csproj"))) { Fail "SteambirdsServer.csproj not found in $serverFolder" }
 if (-not (Test-Path -LiteralPath (Join-Path $launcherFolder "SteambirdsLauncher.csproj"))) { Fail "SteambirdsLauncher.csproj not found in $launcherFolder" }
@@ -440,106 +463,123 @@ if (-not (Test-Path -LiteralPath (Join-Path $sharedFolder "EnemyAi"))) { Fail "S
 # Same for ..\Shared\Procedural\*.cs (procedural dungeons: rooms, corridors, layout checks).
 if (-not (Test-Path -LiteralPath (Join-Path $sharedFolder "Procedural"))) { Fail "Shared\Procedural not found in $sharedFolder (the server and the launcher both compile it)." }
 
-ResolveCopies $serverFolder
-ResolveCopies $pluginFolder
-ResolveCopies $exportFolder
-ResolveCopies $launcherFolder
-ResolveCopies $gameFilesFolder
-ResolveCopies $sharedFolder
-ResolveSameFileInTwoFolders @($serverFolder, $sharedFolder)
-ResolveSameFileInTwoFolders @($launcherFolder, $sharedFolder)
+if (-not $ContentOnly) {
+    ResolveCopies $serverFolder
+    ResolveCopies $pluginFolder
+    ResolveCopies $exportFolder
+    ResolveCopies $launcherFolder
+    ResolveCopies $gameFilesFolder
+    ResolveCopies $sharedFolder
+    ResolveSameFileInTwoFolders @($serverFolder, $sharedFolder)
+    ResolveSameFileInTwoFolders @($launcherFolder, $sharedFolder)
 
-CloseDistPrograms
+    if (-not ($SkipServer -and $SkipLauncher -and $SkipGameFiles)) { CloseDistPrograms }
 
-# ---------------------------------------------------------------- server
-# The server and the launcher are published ready-to-run and not compressed (see PublishExe in "Build launcher release.ps1"): they start
-# much faster that way, for more room on the disk. Ready-to-run needs the crossgen2 package, which dotnet gets from NuGet the first time.
-$serverOutput = Join-Path $buildFolder "server"
-if (Test-Path -LiteralPath $serverOutput) { Remove-Item -LiteralPath $serverOutput -Recurse -Force }
-$exitCode = RunDotnet "Server (SteambirdsServer)" @(
-    "publish", (Join-Path $serverFolder "SteambirdsServer.csproj"),
-    "-c", "Release", "-r", "win-x64", "--self-contained", "true",
-    "-p:PublishSingleFile=true", "-p:IncludeNativeLibrariesForSelfExtract=true", "-p:PublishReadyToRun=true",
-    "-p:DebugType=none", "-o", $serverOutput)
-if ($exitCode -ne 0) { Fail "the server build failed (look for the lines with 'error' above)." }
-$serverExe = Join-Path $serverOutput "SteambirdsServer.exe"
-if (-not (Test-Path -LiteralPath $serverExe)) { Fail "the server publish did not create $serverExe" }
+    # ---------------------------------------------------------------- server
+    # The server and the launcher are published ready-to-run and not compressed (see PublishExe in "Build launcher release.ps1"): they start
+    # much faster that way, for more room on the disk. Ready-to-run needs the crossgen2 package, which dotnet gets from NuGet the first time.
+    $serverExe = $null
+    if ($SkipServer) { Say ""; Say "Server: not built (-SkipServer), dist keeps the last one." }
+    else {
+        $serverOutput = Join-Path $buildFolder "server"
+        if (Test-Path -LiteralPath $serverOutput) { Remove-Item -LiteralPath $serverOutput -Recurse -Force }
+        $exitCode = RunDotnet "Server (SteambirdsServer)" @(
+            "publish", (Join-Path $serverFolder "SteambirdsServer.csproj"),
+            "-c", "Release", "-r", "win-x64", "--self-contained", "true",
+            "-p:PublishSingleFile=true", "-p:IncludeNativeLibrariesForSelfExtract=true", "-p:PublishReadyToRun=true",
+            "-p:DebugType=none", "-o", $serverOutput)
+        if ($exitCode -ne 0) { Fail "the server build failed (look for the lines with 'error' above)." }
+        $serverExe = Join-Path $serverOutput "SteambirdsServer.exe"
+        if (-not (Test-Path -LiteralPath $serverExe)) { Fail "the server publish did not create $serverExe" }
+    }
 
-# ---------------------------------------------------------------- plugin (optional: the server and the game run without it)
-$pluginDll = Join-Path $pluginFolder "bin\Release\net46\QuieterPlugin.dll"
-if (Test-Path -LiteralPath (Join-Path $pluginFolder "QuieterPlugin.csproj")) {
-    $exitCode = RunDotnet "Plugin (QuieterPlugin)" @("build", (Join-Path $pluginFolder "QuieterPlugin.csproj"), "-c", "Release")
-    if ($exitCode -ne 0) { Say "WARNING: the plugin did not build; the launcher uses the last compiled dll, if there is one." Yellow }
+    # ---------------------------------------------------------------- plugin (optional: the server and the game run without it)
+    $pluginDll = Join-Path $pluginFolder "bin\Release\net46\QuieterPlugin.dll"
+    if ($SkipPlugin) { Say ""; Say "Plugins: not built (-SkipPlugin), dist takes the last compiled dlls." }
+    if (-not $SkipPlugin -and (Test-Path -LiteralPath (Join-Path $pluginFolder "QuieterPlugin.csproj"))) {
+        $exitCode = RunDotnet "Plugin (QuieterPlugin)" @("build", (Join-Path $pluginFolder "QuieterPlugin.csproj"), "-c", "Release")
+        if ($exitCode -ne 0) { Say "WARNING: the plugin did not build; the launcher uses the last compiled dll, if there is one." Yellow }
+    }
+    $exportDll = Join-Path $exportFolder "bin\Release\net46\SteambirdsExport.dll"
+    if (-not $SkipPlugin -and (Test-Path -LiteralPath (Join-Path $exportFolder "SteambirdsExport.csproj"))) {
+        $exitCode = RunDotnet "Export plugin (SteambirdsExport)" @("build", (Join-Path $exportFolder "SteambirdsExport.csproj"), "-c", "Release")
+        if ($exitCode -ne 0) { Say "WARNING: the export plugin did not build; dist uses the last compiled dll, if there is one." Yellow }
+    }
+
+    # ---------------------------------------------------------------- launcher
+    $launcherExe = $null
+    if ($SkipLauncher) { Say ""; Say "Launcher: not built (-SkipLauncher), dist keeps the last one." }
+    else {
+        $launcherOutput = Join-Path $buildFolder "launcher"
+        if (Test-Path -LiteralPath $launcherOutput) { Remove-Item -LiteralPath $launcherOutput -Recurse -Force }
+        $exitCode = RunDotnet "Launcher (SteambirdsLauncher)" @(
+            "publish", (Join-Path $launcherFolder "SteambirdsLauncher.csproj"),
+            "-c", "Release", "-r", "win-x64", "--self-contained", "true",
+            "-p:PublishSingleFile=true", "-p:IncludeNativeLibrariesForSelfExtract=true", "-p:PublishReadyToRun=true",
+            "-p:DebugType=none", "-o", $launcherOutput)
+        if ($exitCode -ne 0) { Fail "the launcher build failed (look for the lines with 'error' above)." }
+        $launcherExe = Join-Path $launcherOutput "SteambirdsLauncher.exe"
+        if (-not (Test-Path -LiteralPath $launcherExe)) { Fail "the launcher publish did not create $launcherExe" }
+    }
+
+    # ---------------------------------------------------------------- game files tool (optional: the launcher runs without it)
+    $gameFilesExe = $null
+    if ($SkipGameFiles) { Say ""; Say "SteambirdsGameFiles.exe: not built (-SkipGameFiles), dist keeps the last one." }
+    if (-not $SkipGameFiles -and (Test-Path -LiteralPath (Join-Path $gameFilesFolder "SteambirdsGameFiles.csproj"))) {
+        $gameFilesOutput = Join-Path $buildFolder "gamefiles"
+        if (Test-Path -LiteralPath $gameFilesOutput) { Remove-Item -LiteralPath $gameFilesOutput -Recurse -Force }
+        $exitCode = RunDotnet "Game files tool (SteambirdsGameFiles)" @(
+            "publish", (Join-Path $gameFilesFolder "SteambirdsGameFiles.csproj"),
+            "-c", "Release", "-r", "win-x64", "--self-contained", "true",
+            "-p:PublishSingleFile=true", "-p:IncludeNativeLibrariesForSelfExtract=true", "-p:EnableCompressionInSingleFile=true",
+            "-p:DebugType=none", "-o", $gameFilesOutput)
+        if ($exitCode -ne 0) { Say "WARNING: the game files tool did not build; dist keeps the previous SteambirdsGameFiles.exe, if there is one." Yellow }
+        else { $gameFilesExe = Join-Path $gameFilesOutput "SteambirdsGameFiles.exe" }
+    }
+
+    # ---------------------------------------------------------------- assemble the dist folder
+    Say ""
+    Say "=== Assembling $distFolder ===" Cyan
+    New-Item -ItemType Directory -Force -Path $distFolder | Out-Null
+    New-Item -ItemType Directory -Force -Path $distServerFolder | Out-Null
+    New-Item -ItemType Directory -Force -Path (Join-Path $distFolder "plugin") | Out-Null
+
+    if ($launcherExe) {
+        Copy-Item -LiteralPath $launcherExe -Destination $distFolder -Force
+        Say "  SteambirdsLauncher.exe copied"
+    }
+    if ($serverExe) {
+        Copy-Item -LiteralPath $serverExe -Destination $distServerFolder -Force
+        Say "  server\SteambirdsServer.exe copied"
+    }
+    if ($gameFilesExe -and (Test-Path -LiteralPath $gameFilesExe)) {
+        Copy-Item -LiteralPath $gameFilesExe -Destination $distFolder -Force
+        Say "  SteambirdsGameFiles.exe copied"
+    }
+
+    if (Test-Path -LiteralPath $pluginDll) {
+        Copy-Item -LiteralPath $pluginDll -Destination (Join-Path $distFolder "plugin") -Force
+        Say "  plugin\QuieterPlugin.dll copied"
+    }
+    else {
+        Say "  WARNING: $pluginDll does not exist; the launcher will run without the plugin." Yellow
+    }
+    if (Test-Path -LiteralPath $exportDll) {
+        Copy-Item -LiteralPath $exportDll -Destination (Join-Path $distFolder "plugin") -Force
+        Say "  plugin\SteambirdsExport.dll copied"
+    }
+    else {
+        Say "  WARNING: $exportDll does not exist; SteambirdsGameFiles.exe cannot take the game files." Yellow
+    }
+
+    $docPath = Join-Path $launcherFolder "README.md"
+    if (Test-Path -LiteralPath $docPath) { Copy-Item -LiteralPath $docPath -Destination $distFolder -Force }
+
+    # RecompLauncher support: the manifest goes next to the launcher exe, as in the release zip (docs\recomplauncher.md), so
+    # "Add a build" in RecompLauncher's developer tools can point at this folder.
+    $recompManifest = Join-Path $root "recomplauncher.json"
+    if (Test-Path -LiteralPath $recompManifest) { Copy-Item -LiteralPath $recompManifest -Destination $distFolder -Force }
 }
-$exportDll = Join-Path $exportFolder "bin\Release\net46\SteambirdsExport.dll"
-if (Test-Path -LiteralPath (Join-Path $exportFolder "SteambirdsExport.csproj")) {
-    $exitCode = RunDotnet "Export plugin (SteambirdsExport)" @("build", (Join-Path $exportFolder "SteambirdsExport.csproj"), "-c", "Release")
-    if ($exitCode -ne 0) { Say "WARNING: the export plugin did not build; dist uses the last compiled dll, if there is one." Yellow }
-}
-
-# ---------------------------------------------------------------- launcher
-$launcherOutput = Join-Path $buildFolder "launcher"
-if (Test-Path -LiteralPath $launcherOutput) { Remove-Item -LiteralPath $launcherOutput -Recurse -Force }
-$exitCode = RunDotnet "Launcher (SteambirdsLauncher)" @(
-    "publish", (Join-Path $launcherFolder "SteambirdsLauncher.csproj"),
-    "-c", "Release", "-r", "win-x64", "--self-contained", "true",
-    "-p:PublishSingleFile=true", "-p:IncludeNativeLibrariesForSelfExtract=true", "-p:PublishReadyToRun=true",
-    "-p:DebugType=none", "-o", $launcherOutput)
-if ($exitCode -ne 0) { Fail "the launcher build failed (look for the lines with 'error' above)." }
-$launcherExe = Join-Path $launcherOutput "SteambirdsLauncher.exe"
-if (-not (Test-Path -LiteralPath $launcherExe)) { Fail "the launcher publish did not create $launcherExe" }
-
-# ---------------------------------------------------------------- game files tool (optional: the launcher runs without it)
-$gameFilesExe = $null
-if (Test-Path -LiteralPath (Join-Path $gameFilesFolder "SteambirdsGameFiles.csproj")) {
-    $gameFilesOutput = Join-Path $buildFolder "gamefiles"
-    if (Test-Path -LiteralPath $gameFilesOutput) { Remove-Item -LiteralPath $gameFilesOutput -Recurse -Force }
-    $exitCode = RunDotnet "Game files tool (SteambirdsGameFiles)" @(
-        "publish", (Join-Path $gameFilesFolder "SteambirdsGameFiles.csproj"),
-        "-c", "Release", "-r", "win-x64", "--self-contained", "true",
-        "-p:PublishSingleFile=true", "-p:IncludeNativeLibrariesForSelfExtract=true", "-p:EnableCompressionInSingleFile=true",
-        "-p:DebugType=none", "-o", $gameFilesOutput)
-    if ($exitCode -ne 0) { Say "WARNING: the game files tool did not build; dist keeps the previous SteambirdsGameFiles.exe, if there is one." Yellow }
-    else { $gameFilesExe = Join-Path $gameFilesOutput "SteambirdsGameFiles.exe" }
-}
-
-# ---------------------------------------------------------------- assemble the dist folder
-Say ""
-Say "=== Assembling $distFolder ===" Cyan
-New-Item -ItemType Directory -Force -Path $distFolder | Out-Null
-New-Item -ItemType Directory -Force -Path $distServerFolder | Out-Null
-New-Item -ItemType Directory -Force -Path (Join-Path $distFolder "plugin") | Out-Null
-
-Copy-Item -LiteralPath $launcherExe -Destination $distFolder -Force
-Copy-Item -LiteralPath $serverExe -Destination $distServerFolder -Force
-Say "  SteambirdsLauncher.exe and server\SteambirdsServer.exe copied"
-if ($gameFilesExe -and (Test-Path -LiteralPath $gameFilesExe)) {
-    Copy-Item -LiteralPath $gameFilesExe -Destination $distFolder -Force
-    Say "  SteambirdsGameFiles.exe copied"
-}
-
-if (Test-Path -LiteralPath $pluginDll) {
-    Copy-Item -LiteralPath $pluginDll -Destination (Join-Path $distFolder "plugin") -Force
-    Say "  plugin\QuieterPlugin.dll copied"
-}
-else {
-    Say "  WARNING: $pluginDll does not exist; the launcher will run without the plugin." Yellow
-}
-if (Test-Path -LiteralPath $exportDll) {
-    Copy-Item -LiteralPath $exportDll -Destination (Join-Path $distFolder "plugin") -Force
-    Say "  plugin\SteambirdsExport.dll copied"
-}
-else {
-    Say "  WARNING: $exportDll does not exist; SteambirdsGameFiles.exe cannot take the game files." Yellow
-}
-
-$docPath = Join-Path $launcherFolder "README.md"
-if (Test-Path -LiteralPath $docPath) { Copy-Item -LiteralPath $docPath -Destination $distFolder -Force }
-
-# RecompLauncher support: the manifest goes next to the launcher exe, as in the release zip (docs\recomplauncher.md), so
-# "Add a build" in RecompLauncher's developer tools can point at this folder.
-$recompManifest = Join-Path $root "recomplauncher.json"
-if (Test-Path -LiteralPath $recompManifest) { Copy-Item -LiteralPath $recompManifest -Destination $distFolder -Force }
 
 CopyLanguages
 
@@ -549,17 +589,19 @@ CopyServerData
 
 CopyGameDataToServer
 
-$launcherSizeMb = [math]::Round((Get-Item -LiteralPath (Join-Path $distFolder "SteambirdsLauncher.exe")).Length / 1MB, 1)
-$serverSizeMb = [math]::Round((Get-Item -LiteralPath (Join-Path $distServerFolder "SteambirdsServer.exe")).Length / 1MB, 1)
 Say ""
-Say "Launcher ready in: $distFolder" Green
-Say "  SteambirdsLauncher.exe ($launcherSizeMb MB) and server\SteambirdsServer.exe ($serverSizeMb MB)"
+if ($ContentOnly) { Say "Testing copy updated: $distFolder" Green }
+else { Say "Launcher ready in: $distFolder" Green }
+$sizes = @()
+foreach ($exe in (Join-Path $distFolder "SteambirdsLauncher.exe"), (Join-Path $distServerFolder "SteambirdsServer.exe")) {
+    if (Test-Path -LiteralPath $exe) { $sizes += ("{0} ({1} MB)" -f (Split-Path -Leaf $exe), [math]::Round((Get-Item -LiteralPath $exe).Length / 1MB, 1)) }
+}
+if ($sizes.Count -gt 0) { Say ("  " + ($sizes -join " and ")) }
 Say "  Launcher settings, logs and reports stay inside that folder."
 $script:log.Dispose()
-if ($ForPush) { exit 0 }
 
-$openNow = Read-Host "Open the launcher now? (Y/N)"
-if ($openNow -match '^[yYsS]') {
-    Start-Process -FilePath (Join-Path $distFolder "SteambirdsLauncher.exe") -WorkingDirectory $distFolder
-}
+$open = $OpenLauncher
+if (-not $quiet -and -not $open) { $open = (Read-Host "Open the launcher now? (Y/N)") -match '^[yYsS]' }
+if ($open) { Start-Process -FilePath (Join-Path $distFolder "SteambirdsLauncher.exe") -WorkingDirectory $distFolder }
+if ($quiet) { exit 0 }
 Read-Host "everything ok?"

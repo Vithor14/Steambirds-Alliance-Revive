@@ -26,8 +26,8 @@ Host.on('run', u => {
   for (const [k, text] of u.lines) r.lines.push([k, text]);
   if (r.lines.length > KEPT) { const cut = r.lines.length - KEPT; r.lines.splice(0, cut); r.offset += cut; }
   delete CON.past[u.script];
-  if (fresh || was !== r.state) { if (R.page === 'scripts' || R.page === 'home') render(true); else drawConsoles(); side(); }
-  else drawConsoles();
+  if (fresh || was !== r.state) { if (R.page === 'scripts' || R.page === 'home') render(true); side(); }
+  drawConsoles();   // the drawer too: a render of the page does not redraw it
   statusBar();
   if (r.ended && !(was && ['ok', 'warn', 'fail', 'stopped'].includes(was))) finished(r);
 });

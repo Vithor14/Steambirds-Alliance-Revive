@@ -55,9 +55,9 @@ dotnet build GameFiles\SteambirdsGameFiles.csproj -nologo -v q -clp:ErrorsOnly
 ```
 
 The plugin needs the game's DLLs (see `CLAUDE.md`, "Build and verify"). To run what you built, use the launcher:
-`.\"Build launcher.ps1"` puts everything in `Launcher\dist` and the server and the game are started from its Server and
+`.\scripts\"Build launcher.ps1"` puts everything in `Launcher\dist` and the server and the game are started from its Server and
 Client tabs. Do not share `Launcher\dist` as it is (it holds your accounts and logs); the release zip comes from
-`.\"Build launcher release.ps1"`.
+`.\scripts\"Build launcher release.ps1"`.
 
 The build must finish with no errors. Warnings are welcome to fix, but they do not block a change.
 

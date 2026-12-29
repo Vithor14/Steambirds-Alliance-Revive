@@ -15,7 +15,7 @@
   "discountPercent": 0,
 
   // The game marks a few trails and emotes as pre-release. true = they are sold too.
-  "showPreRelease": false,
+  "showPreRelease": true,
 
   // The "Buy currency" window of the stores. The original sold gold with real money on Steam; that backend is gone, so this is a
   // reconstruction: true (default) = it lists "currencyPackages" and a pick gives the currency at once, for nothing (or for the

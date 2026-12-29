@@ -8,7 +8,7 @@
 .nav[aria-current=page] em.phase{background:none}
 @media (max-width:1240px){.nav em.phase{display:none}}   /* the narrow rail has no room for it: the tooltip says the phase */
 .rel.soon ol,.card.soon,section.soon .card{opacity:.5}
-.rngnote{font-size:12.5px;margin-top:10px}
+.rngnote{font-size:12.5px;margin-top:10px}.rngnote+.tgl{margin-top:14px}
 .soonnote{font-size:12.5px;color:var(--faint);text-align:center;margin-top:10px}
 .soon-h{margin-top:22px}
 .soonpage{height:100%;align-content:center;max-width:520px;margin:0 auto}.soonpage h2{color:var(--text);font-size:20px}
@@ -37,3 +37,5 @@
 .pvf li{display:flex;gap:10px;align-items:center;min-width:0}.pvf .tag{flex:none;width:68px;justify-content:center}.pvf .lk{font-size:12.5px;min-width:0}
 .pvf .tag.new{color:var(--good)}.pvf .tag.deleted{color:var(--bad)}
 .pv .cm{max-height:220px;overflow:auto}
+.lims{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.lims .field input{width:100%}.steps2 .sel{height:28px;margin-left:4px;vertical-align:middle}
+.lims+.lk{align-self:start;display:inline-flex;align-items:center;gap:5px;color:var(--accentText)}

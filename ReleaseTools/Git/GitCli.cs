@@ -4,7 +4,8 @@ using System.Text;
 
 namespace SteambirdsReleaseTools;
 
-// Read-only git commands. --no-optional-locks: they never take the index lock another program may need.
+// Read-only git commands (and "fetch", which only adds tags and what GitHub holds). --no-optional-locks: they never take the
+// index lock another program may need.
 internal static class GitCli
 {
     public static async Task<(int Code, string Output)> Run(string project, params string[] arguments)
@@ -22,6 +23,7 @@ internal static class GitCli
         foreach (var argument in new[] { "--no-optional-locks", "-c", "core.quotepath=false" }.Concat(arguments))
             info.ArgumentList.Add(argument);
         info.Environment["GIT_TERMINAL_PROMPT"] = "0";
+        info.Environment["GCM_INTERACTIVE"] = "never";   // no sign-in window of the credential manager
 
         try
         {
@@ -30,7 +32,7 @@ internal static class GitCli
             var errors = process.StandardError.ReadToEndAsync();
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             try { await process.WaitForExitAsync(timeout.Token); }
-            catch (OperationCanceledException) { process.Kill(); throw; }
+            catch (OperationCanceledException) { process.Kill(entireProcessTree: true); throw; }
             return (process.ExitCode, process.ExitCode == 0 ? await output : await errors);
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or OperationCanceledException or IOException)

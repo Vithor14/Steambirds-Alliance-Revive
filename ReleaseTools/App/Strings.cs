@@ -10,11 +10,13 @@ internal static class Strings
 
     public static IReadOnlyDictionary<string, string> All => _map;
 
-    public static void Load(string file)
+    // null: English, the texts as they are written.
+    public static void Load(string? file)
     {
         try
         {
-            if (File.Exists(file)) _map = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(file)) ?? new();
+            if (file == null) _map = new();
+            else if (File.Exists(file)) _map = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(file)) ?? new();
         }
         catch (Exception ex) when (ex is IOException or JsonException)
         {

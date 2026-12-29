@@ -130,8 +130,11 @@ public static class AdminHandler
         {
             case "/admin":
                 Chat(server, connection, "Admin: /debug (settings of your plane), /god, /sound, /soundall (host), /conversation ID, /screenshot [player] (host for others), " +
-                    "/stats, /serverstats on|off, /audit, /watchai [id], /passwd NAME PASSWORD (host).");
+                    "/stats, /serverstats on|off, /audit, /watchai [id], /truth on|off (host), /passwd NAME PASSWORD (host).");
                 return true;
+
+            case "/truth":
+                return TruthCommand(server, connection, role, argument, who, log);
 
             case "/conversation":
             {
@@ -255,6 +258,36 @@ public static class AdminHandler
             }
         }
         return false;
+    }
+
+    // The ground truth of a video being recorded (TruthRecorder.cs): what this game shows, written to truth\ on this PC.
+    private static bool TruthCommand(NetServer server, NetConnection connection, string role, string argument, string who, Action<string, string> log)
+    {
+        if (!IsHost(connection)) { Chat(server, connection, "Only the game of the host's PC can record the ground truth."); return true; }
+        switch (argument.ToLowerInvariant())
+        {
+            case "on":
+            {
+                string? file = TruthRecorder.Start(connection, out string problem);
+                if (file == null) { Chat(server, connection, "The ground truth cannot be recorded: " + problem); return true; }
+                Chat(server, connection, "Ground truth on: recording to " + TruthRecorder.Folder + "\\" + Path.GetFileName(file) + ". Record your screen now, and type /truth off when done.");
+                log("ADMIN", "[" + role + "] " + who + " /truth on: " + file);
+                return true;
+            }
+            case "off":
+            {
+                string? summary = TruthRecorder.Stop(connection);
+                Chat(server, connection, summary == null ? "The ground truth is not being recorded." : "Ground truth off: " + summary + ".");
+                if (summary != null) log("ADMIN", "[" + role + "] " + who + " /truth off: " + summary);
+                return true;
+            }
+            default:
+            {
+                string? summary = TruthRecorder.Describe(connection);
+                Chat(server, connection, (summary == null ? "Ground truth off." : "Ground truth on: " + summary + ".") + " Use /truth on|off.");
+                return true;
+            }
+        }
     }
 
     private static bool DebugCommand(NetServer server, NetConnection connection, string role, string argument, string who, Action<string, string> log)

@@ -38,16 +38,16 @@ const Host = (() => {
 })();
 
 /* what the program told: scripts, runs, settings, the project */
-const S = { theme: 'dark', powershell: 'windows', scripts: [], runs: {}, answers: {}, switches: {}, lastScript: null, paths: {}, version: '', about: {}, project: null };
+const S = { theme: 'dark', language: 'pt-BR', powershell: 'windows', scripts: [], runs: {}, answers: {}, switches: {}, lastScript: null, paths: {}, version: '', setup: null, about: {}, project: null };
 const save = what => Host.call('set', what).catch(e => toast(esc(e.message)));
 
 /* dates the way a person says them */
-const clockOf = d => d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const clockOf = d => d.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
 function when(value) {
   if (!value) return '';
   const d = new Date(value), now = new Date(), day = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const days = Math.round((day(now) - day(d)) / 86400000);
   if (days === 0) return t('today, {0}', clockOf(d));
   if (days === 1) return t('yesterday, {0}', clockOf(d));
-  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  return d.toLocaleDateString(LOCALE, { day: '2-digit', month: '2-digit' });
 }

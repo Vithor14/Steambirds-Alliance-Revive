@@ -8,15 +8,35 @@ const lastText = id => {
   return r ? `${when(r.started)} · ${t(SHORT_STATE[r.state] || r.state)}` : t('not run here yet');
 };
 const switchOn = (s, w) => S.switches[s.id + '.' + w.param] ?? w.default;
-const textOf = (s, x) => SC.texts[s.id + '.' + x.param] ?? (x.param === 'Message' && S.version ? S.version + ': ' : '');
+const isOn = (s, param) => { const w = s.switches.find(w => w.param === param); return !!w && switchOn(s, w) && !isOff(s, w); };
+const isOff = (s, w) => !!w.offWhen && isOn(s, w.offWhen);   // another switch makes it pointless
+const textOf = (s, x) => SC.texts[s.id + '.' + x.param] ?? (x.param === 'Message' && S.version ? S.version + ': ' : x.param === 'Version' ? S.version || '' : '');
 
+function switchHtml(s, w) {
+  const off = isOff(s, w) ? 'disabled' : '';
+  return `<button class="tgl" role="switch" aria-checked="${switchOn(s, w)}" data-act="optS" data-x="${s.id}|${w.param}" ${off}><i></i><span>${tx(w.label)}${w.hint ? `<small>${tx(w.hint)}</small>` : ''}</span></button>`;
+}
+/* switches of one group are chips under its caption, in the place of the group's first one */
+function switchesHtml(s) {
+  const done = new Set();
+  return s.switches.map(w => {
+    if (!w.group) return switchHtml(s, w);
+    if (done.has(w.group)) return '';
+    done.add(w.group);
+    return `<div class="chips og" role="group" aria-label="${tx(w.group)}"><span class="muted">${tx(w.group)}</span>` +
+      s.switches.filter(x => x.group === w.group).map(x => `<button class="chip" aria-pressed="${switchOn(s, x)}" data-act="optS" data-x="${s.id}|${x.param}" ${isOff(s, x) ? 'disabled' : ''}>${tx(x.label)}</button>`).join('') +
+      `</div>`;
+  }).join('');
+}
 function optionsHtml(s) {
   if (!s.switches.length && !s.texts.length) return '';
-  return `<div class="opts">` +
-    s.switches.map(w => `<button class="tgl" role="switch" aria-checked="${switchOn(s, w)}" data-act="optS" data-x="${s.id}|${w.param}"><i></i>${tx(w.label)}</button>`).join('') +
+  return `<div class="opts">` + switchesHtml(s) +
     s.texts.map(x => `<label class="col"><span class="muted">${tx(x.label)}</span><span class="field"><input value="${esc(textOf(s, x))}" placeholder="${tx(x.placeholder)}" data-in="textS" data-key="${s.id}.${x.param}" spellcheck="false"></span></label>`).join('') +
     `</div>`;
 }
+/* what the run button says */
+const runLabel = s => s.id === 'push' ? (isOn(s, 'CommitOnly') ? t('Check and commit') : t('Check and send')) :
+  s.id === 'release' ? (isOn(s, 'CheckOnly') ? t('Check') : t('Check and build')) : t('Run');
 function aheadHtml(s) {
   if (!s.ahead.length) return '';
   return `<div class="opts"><span class="muted">${t('Answers given ahead, so it does not stop')}</span>` +
@@ -32,10 +52,9 @@ page('scripts', {
     if (!scriptById(SC.cur)) SC.cur = scriptById(S.lastScript) ? S.lastScript : S.scripts[0]?.id;
     const s = scriptById(SC.cur);
     if (!s) return `<div class="page"><div class="empty">${ic('term')}<p>${t('There is no .ps1 file in the project folder.')}</p></div></div>`;
-    const run = s.id === 'push' ? t('Check and send') : s.id === 'release' ? t('Check and build') : t('Run');
     return `<div class="scr"><nav class="sl" aria-label="${t('Scripts')}" data-keep="sl">${S.scripts.map(x => `<button data-act="pickS" data-x="${x.id}" aria-current="${x.id === s.id}">${ic(x.icon)}<span><b>${tx(x.title)}</b><span class="muted">${lastText(x.id)}</span></span>${x.onlyYou ? `<span class="tag" title="${t('Runs only when you click, never by itself')}">${t('only you')}</span>` : ''}</button>`).join('')}</nav>` +
       `<section class="sd" data-keep="sd"><div class="sh"><div><h2>${tx(s.title)}</h2><p>${tx(s.description)}</p><p class="mono faint">${esc(s.file)}</p></div>` +
-      `<button class="btn pri big" data-act="runS" data-x="${s.id}" ${busy() ? `disabled title="${t('Another script is running')}"` : ''}>${ic('play')}${run}</button></div>` +
+      `<button class="btn pri big" data-act="runS" data-x="${s.id}" ${busy() ? `disabled title="${t('Another script is running')}"` : ''}>${ic('play')}${runLabel(s)}</button></div>` +
       `<div class="so">${s.summary.length ? `<ul class="plist sm">${s.summary.map(x => `<li>${ic('ok', 's')}<span>${tx(x)}</span></li>`).join('')}</ul>` : ''}${optionsHtml(s)}${aheadHtml(s)}</div>` +
       `<div class="conhost" data-view="page"></div></section></div>`;
   },
@@ -45,6 +64,7 @@ page('scripts', {
 ACT.pickS = x => { SC.cur = x; S.lastScript = x; save({ lastScript: x }); go('scripts/' + x); };
 ACT.optS = x => {
   const [id, param] = x.split('|'), s = scriptById(id), w = s.switches.find(w => w.param === param);
+  if (isOff(s, w)) return;
   S.switches[id + '.' + param] = !switchOn(s, w);
   save({ switches: S.switches });
   render(true);
@@ -62,13 +82,21 @@ ACT.runS = id => {
   if (!s) return;
   if (busy()) return toast(t('A script is already running. One at a time.'));
   if (s.id === 'push') return confirmPush(s);
-  if (s.onlyYou) return confirmRun(s);
+  if (s.onlyYou && !isOn(s, 'CheckOnly')) return confirmRun(s);
   startRun(s);
 };
 
-async function startRun(s) {
+/* the Build buttons of the start page: the copy has to end up current, whatever is switched off on the Scripts screen */
+ACT.fullBuild = () => {
+  const s = scriptById('build');
+  if (!s) return;
+  if (busy()) return toast(t('A script is already running. One at a time.'));
+  startRun(s, { ContentOnly: false, SkipServer: false, SkipLauncher: false, SkipPlugin: false, SkipGameFiles: false });
+};
+
+async function startRun(s, forced = {}) {
   const switches = {}, texts = {};
-  s.switches.forEach(w => switches[w.param] = switchOn(s, w));
+  s.switches.forEach(w => switches[w.param] = forced[w.param] ?? isOn(s, w.param));
   s.texts.forEach(x => texts[x.param] = textOf(s, x));
   try { await Host.call('run', { script: s.id, switches, texts }); }
   catch (e) { toast(esc(t(e.message))); return; }
@@ -78,9 +106,9 @@ async function startRun(s) {
 }
 
 function confirmRun(s) {
-  const field = s.texts.find(x => x.param === 'Version'), version = field ? textOf(s, field).trim() : '';
+  const field = s.texts.find(x => x.param === 'Version'), version = (field ? textOf(s, field).trim() : '') || S.version;
   const v = modal(tx(s.title), `<div class="mb"><p class="muted">${t('This builds the file the players download.')}</p><ul class="plist">${s.summary.map(x => `<li>${ic('ok', 's')}<span>${tx(x)}</span></li>`).join('')}</ul></div>` +
-    `<footer><span class="muted">${t('Runs only with your click.')}</span><span class="grow"></span><button class="btn" data-close>${t('Cancel')}</button><button class="btn pri" data-run>${ic(s.icon)}${version ? t('Build {0}', esc(version)) : t('Build (it asks the version)')}</button></footer>`, 560);
+    `<footer><span class="muted">${t('Runs only with your click.')}</span><span class="grow"></span><button class="btn" data-close>${t('Cancel')}</button><button class="btn pri" data-run>${ic(s.icon)}${t('Build {0}', esc(version || ''))}</button></footer>`, 560);
   $('[data-run]', v).addEventListener('click', () => { v.end(); startRun(s); });
 }
 
@@ -112,7 +140,7 @@ function previewHtml(p, message) {
       : '');
 }
 
-async function confirmPush(s) {
+async function confirmPush(s, forced = {}) {
   const message = textOf(s, s.texts[0]).trim();
   if (!message || /^[\d.]+\s*:?$/.test(message)) {
     if (R.page !== 'scripts' || SC.cur !== 'push') go('scripts/push');
@@ -120,16 +148,17 @@ async function confirmPush(s) {
     setTimeout(() => { const i = $('[data-key="push.Message"]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 60);
     return;
   }
-  const v = modal(tx(s.title), `<div class="mb pv"><p class="muted">${t('This sends your main to GitHub: whoever updates from the code gets it.')}</p><div class="pvb"><p class="faint">${t('Looking at what will be sent…')}</p></div></div>` +
-    `<footer><span class="muted">${t('Runs only with your click.')}</span><span class="grow"></span><button class="btn" data-close>${t('Cancel')}</button><button class="btn pri" data-send disabled>${ic(s.icon)}${t('Send')}</button></footer>`, 760);
+  const commitOnly = forced.CommitOnly ?? isOn(s, 'CommitOnly'), sendIcon = commitOnly ? 'git' : s.icon;
+  const v = modal(forced.CommitOnly ? t('Commit (without sending)') : tx(s.title), `<div class="mb pv"><p class="muted">${commitOnly ? t('This commits everything on your main. Nothing is sent.') : t('This sends your main to GitHub: whoever updates from the code gets it.')}${isOn(s, 'SkipBuild') ? ' ' + t('Nothing is built first.') : ''}</p><div class="pvb"><p class="faint">${t('Looking at what will be sent…')}</p></div></div>` +
+    `<footer><span class="muted">${t('Runs only with your click.')}</span><span class="grow"></span><button class="btn" data-close>${t('Cancel')}</button><button class="btn pri" data-send disabled>${ic(sendIcon)}${t('Send')}</button></footer>`, 760);
   let data;
   try { data = await Host.call('preview'); }
   catch (e) { $('.pvb', v).innerHTML = `<p class="note">${ic('warn')}<span>${esc(e.message)}</span></p>`; return; }
   if (!v.isConnected) return;
   $('.pvb', v).innerHTML = previewHtml(data, message);
   const send = $('[data-send]', v), checked = $('[data-checked]', v), count = data.commits.length + (data.files.length ? 1 : 0);
-  send.innerHTML = ic(s.icon) + (count ? tn(count, 'Send {0} commit', 'Send {0} commits') : t('Build and send'));
+  send.innerHTML = ic(sendIcon) + (commitOnly ? t('Commit only') : count ? tn(count, 'Send {0} commit', 'Send {0} commits') : isOn(s, 'SkipBuild') ? t('Send') : t('Build and send'));
   send.disabled = !!checked;
   checked?.addEventListener('click', () => { const on = checked.getAttribute('aria-checked') !== 'true'; checked.setAttribute('aria-checked', on); send.disabled = !on; });
-  send.addEventListener('click', () => { v.end(); startRun(s); });
+  send.addEventListener('click', () => { v.end(); startRun(s, forced); });
 }

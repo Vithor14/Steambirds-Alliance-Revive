@@ -26,12 +26,18 @@ internal sealed class ScriptRunner
         if (Busy) throw new InvalidOperationException("A script is already running. One at a time.");
 
         var arguments = new Dictionary<string, object>();
-        var command = new StringBuilder("PS " + _paths.Project + "> .\\\"" + script.File + "\"");
+        var command = new StringBuilder("PS " + _paths.Project + "> & \".\\" + ScriptCatalog.Folder + "\\" + script.File + "\"");
+        bool On(string param) => switches.TryGetValue(param, out var value) && value;
         foreach (var option in script.Switches)
         {
-            if (!switches.TryGetValue(option.Param, out var on) || !on) continue;
+            if (!On(option.Param) || (option.OffWhen != null && On(option.OffWhen))) continue;
             arguments[option.Param] = true;
             command.Append(" -" + option.Param);
+        }
+        foreach (var param in script.Always)
+        {
+            arguments[param] = true;
+            command.Append(" -" + param);
         }
         foreach (var option in script.Texts)
         {
@@ -45,20 +51,20 @@ internal sealed class ScriptRunner
             command.Append(" -" + option.Param + " \"" + value + "\"");
         }
 
-        WriteWrapper();
+        WriteScript("wrap.ps1", _paths.Wrapper);
         var run = new ScriptRun(script, _history, new Dictionary<string, string>(_settings.Answers));
         run.Finished += finished => Finished?.Invoke(finished);
         Current = run;
-        run.Start(Shell(), _paths.Wrapper, _paths.Project, arguments, command.ToString());
+        run.Start(Shell(_settings), _paths.Wrapper, _paths.Project, arguments, command.ToString());
         return run;
     }
 
     public void Stop() => Current?.Stop();
 
     // Windows PowerShell is what "Run with PowerShell" uses; PowerShell 7 is a setting.
-    private string Shell()
+    public static string Shell(AppSettings settings)
     {
-        if (_settings.PowerShell == "core" && FindOnPath("pwsh.exe") is { } core) return core;
+        if (settings.PowerShell == "core" && FindOnPath("pwsh.exe") is { } core) return core;
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell", "v1.0", "powershell.exe");
     }
 
@@ -66,13 +72,13 @@ internal sealed class ScriptRunner
         (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries)
             .Select(folder => Path.Combine(folder.Trim('"'), exe)).FirstOrDefault(File.Exists);
 
-    // The wrapper goes to the data folder, with a BOM so Windows PowerShell reads it as UTF-8.
-    private void WriteWrapper()
+    // A script of the program goes to the data folder, with a BOM so Windows PowerShell reads it as UTF-8.
+    public static void WriteScript(string name, string file)
     {
-        using var source = typeof(ScriptRunner).Assembly.GetManifestResourceStream("wrap.ps1")
-                           ?? throw new InvalidOperationException("wrap.ps1 is missing from the program.");
+        using var source = typeof(ScriptRunner).Assembly.GetManifestResourceStream(name)
+                           ?? throw new InvalidOperationException(name + " is missing from the program.");
         using var reader = new StreamReader(source);
-        Directory.CreateDirectory(_paths.Data);
-        File.WriteAllText(_paths.Wrapper, reader.ReadToEnd(), new UTF8Encoding(true));
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, reader.ReadToEnd(), new UTF8Encoding(true));
     }
 }

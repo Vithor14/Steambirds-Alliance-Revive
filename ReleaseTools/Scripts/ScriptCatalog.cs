@@ -2,8 +2,8 @@ using System.Text.RegularExpressions;
 
 namespace SteambirdsReleaseTools;
 
-// What the program knows about each script of the root: how to show it, which switches and texts it takes and which
-// questions it asks. A new .ps1 at the root shows up with no information, with a plain "Run" button.
+// What the program knows about each script of the scripts folder: how to show it, which switches and texts it takes and
+// which questions it asks. A new .ps1 there shows up with no information, with a plain "Run" button.
 internal sealed record ScriptQuestion(
     string Id,
     Regex Prompt,
@@ -12,7 +12,14 @@ internal sealed record ScriptQuestion(
     string Kind = "yesno",       // yesno, confirm (sends YES), text
     string? Auto = null);        // sent by itself, never shown (the "press Enter" pauses)
 
-internal sealed record ScriptSwitch(string Param, string Label, bool Default);
+internal sealed record ScriptSwitch(
+    string Param,
+    string Label,
+    bool Default,
+    string? Hint = null,
+    string? Group = null,        // switches of one group are chips under its caption
+    string? OffWhen = null);     // the switch that makes this one pointless: greyed out while it is on
+
 internal sealed record ScriptText(string Param, string Label, string Placeholder = "", bool Required = false);
 
 internal sealed class ScriptInfo
@@ -27,6 +34,7 @@ internal sealed class ScriptInfo
     public ScriptSwitch[] Switches { get; init; } = [];
     public ScriptText[] Texts { get; init; } = [];
     public ScriptQuestion[] Questions { get; init; } = [];
+    public string[] Always { get; init; } = [];   // switches passed every time the program runs it
     public bool Known { get; init; } = true;
 
     public ScriptQuestion? Match(string prompt) =>
@@ -35,14 +43,26 @@ internal sealed class ScriptInfo
 
 internal static class ScriptCatalog
 {
-    // Not a script to run from the program: it opens the program.
-    private const string OwnLauncher = "Open release tools.ps1";
+    // Where the scripts are, inside the project. Only "Open release tools.ps1" stays at the root: it opens this program.
+    public const string Folder = "scripts";
 
     public static readonly ScriptQuestion[] Pauses =
     [
         new("enter", Rx(@"^Press Enter to close$"), null, Auto: ""),
         new("ok", Rx(@"^everything ok\?$"), null, Auto: ""),
     ];
+
+    // The questions of a build (and of the push, which builds first).
+    private static ScriptQuestion[] BuildQuestions(bool ahead) =>
+    [
+        new("newest", Rx(@"^Keep only the newest of each pair\?"), "Duplicated .cs files. Keep only the newest of each pair?",
+            ahead ? "Duplicated .cs files: keep only the newest" : null),
+        new("extra", Rx(@"^Move the extra copies to"), "The same .cs file is in two folders. Move the extra copies out?",
+            ahead ? "Same .cs file in two folders: move the extras out" : null),
+        new("close", Rx(@"^Close them now\?"), "Your testing copy is open. Close it now?"),
+    ];
+
+    private static readonly string[] NoPause = ["NoPause"];
 
     private static readonly ScriptInfo[] Known =
     [
@@ -54,19 +74,21 @@ internal static class ScriptCatalog
             Summary =
             [
                 "Publishes the server, the launcher, the plugins and the game files tool",
-                "Copies the new maps, AI and other content to your testing copy",
-                "Asks in its own window before replacing any file of yours",
+                "Brings what the project added, changed or removed into your testing copy",
+                "Never touches what you changed there: \"Compare content\" decides that",
             ],
-            Questions =
+            Switches =
             [
-                new("newest", Rx(@"^Keep only the newest of each pair\?"), "Duplicated .cs files. Keep only the newest of each pair?",
-                    "Duplicated .cs files: keep only the newest"),
-                new("extra", Rx(@"^Move the extra copies to"), "The same .cs file is in two folders. Move the extra copies out?",
-                    "Same .cs file in two folders: move the extras out"),
-                new("close", Rx(@"^Close them now\?"), "Your testing copy is open. Close it now?",
-                    "Close the testing copy if it is open"),
-                new("open", Rx(@"^Open the launcher now\?"), "Open the launcher now?", "Open the launcher at the end"),
+                new("ContentOnly", "Only update the content, build nothing", false, "Maps, AI, settings, languages and pictures. Takes seconds."),
+                new("SkipServer", "Server", false, Group: "Do not build", OffWhen: "ContentOnly"),
+                new("SkipLauncher", "Launcher", false, Group: "Do not build", OffWhen: "ContentOnly"),
+                new("SkipPlugin", "Plugins", false, Group: "Do not build", OffWhen: "ContentOnly"),
+                new("SkipGameFiles", "Game files tool", false, Group: "Do not build", OffWhen: "ContentOnly"),
+                new("CloseOpen", "Close the testing copy without asking", false, OffWhen: "ContentOnly"),
+                new("OpenLauncher", "Open the launcher at the end", false),
             ],
+            Questions = BuildQuestions(ahead: true),
+            Always = NoPause,
         },
         new()
         {
@@ -77,8 +99,10 @@ internal static class ScriptCatalog
             [
                 "Builds the plugin against your game's files",
                 "Copies the DLL into BepInEx\\plugins",
-                "Close the game first, or the copy fails",
+                "An open game keeps the file locked",
             ],
+            Switches = [new("CloseGame", "Close the game first if it is open", false)],
+            Always = NoPause,
         },
         new()
         {
@@ -91,6 +115,8 @@ internal static class ScriptCatalog
                 "Each difference is asked in the content window",
                 "What it replaces is saved in dist\\server\\_backup first",
             ],
+            Switches = [new("ListOnly", "Only list the differences", false, "Changes nothing and opens no window.")],
+            Always = NoPause,
         },
         new()
         {
@@ -99,9 +125,13 @@ internal static class ScriptCatalog
             Description = "Brings the new commits to your main. What you did not commit is put aside and given back.",
             Summary =
             [
+                "Shows the new commits before bringing them",
                 "Only updates main: it never commits and never pushes",
                 "Stops if another branch has commits main does not",
             ],
+            Switches = [new("Build", "Build the testing copy afterwards", false)],
+            Questions = BuildQuestions(ahead: false),
+            Always = NoPause,
         },
         new()
         {
@@ -114,13 +144,15 @@ internal static class ScriptCatalog
                 "Commits every change of the project",
                 "Pushes only main",
             ],
-            Texts = [new("Message", "Commit message", Required: true)],
-            Questions =
+            Switches =
             [
-                new("newest", Rx(@"^Keep only the newest of each pair\?"), "Duplicated .cs files. Keep only the newest of each pair?"),
-                new("extra", Rx(@"^Move the extra copies to"), "The same .cs file is in two folders. Move the extra copies out?"),
-                new("close", Rx(@"^Close them now\?"), "Your testing copy is open. Close it now?"),
+                new("SkipBuild", "Send without building first", false),
+                new("CommitOnly", "Only commit, send nothing", false),
+                new("CloseOpen", "Close the testing copy without asking", false, OffWhen: "SkipBuild"),
             ],
+            Texts = [new("Message", "Commit message", Required: true)],
+            Questions = BuildQuestions(ahead: false),
+            Always = NoPause,
         },
         new()
         {
@@ -133,12 +165,13 @@ internal static class ScriptCatalog
                 "Stops if a game file or a player's file got in",
                 "Stops if this program got in",
             ],
-            Texts = [new("Version", "Version", "empty: it asks")],
-            Questions =
+            Switches =
             [
-                new("version", Rx(@"^Release version \(Enter = (?<default>[^)]*)\)$"), "Which version is this release?", Kind: "text"),
-                new("folder", Rx(@"^Open the Release folder\?"), "Open the Release folder?", "Open the Release folder at the end"),
+                new("CheckOnly", "Only check, build nothing", false, "AI origins, uncommitted files, dist against Server, the manifest."),
+                new("OpenFolder", "Open the Release folder at the end", false, OffWhen: "CheckOnly"),
             ],
+            Texts = [new("Version", "Version", "empty: the launcher's")],
+            Always = NoPause,
         },
         new()
         {
@@ -156,19 +189,22 @@ internal static class ScriptCatalog
                 new("DryRun", "Only list, delete nothing", true),
                 new("IncludeLogs", "Include the logs", false),
                 new("IncludeRelease", "Include old releases", false),
+                new("RenameFolders", "Rename the old folders with Portuguese names", false, "VersoesAntigas becomes OldVersions, decompilado becomes decompiled."),
             ],
             Questions =
             [
                 new("all", Rx(@"^Type YES to do all of the above$"), "Delete everything in the list above?", Kind: "confirm"),
             ],
+            Always = NoPause,
         },
     ];
 
-    // The scripts of the project, known ones first and in a fixed order, then any other .ps1 of the root.
+    // The scripts of the project, known ones first and in a fixed order, then any other .ps1 of the scripts folder.
     public static List<ScriptInfo> For(string project)
     {
-        var found = Directory.Exists(project)
-            ? Directory.GetFiles(project, "*.ps1").Select(Path.GetFileName).OfType<string>().ToList()
+        var folder = Path.Combine(project, Folder);
+        var found = Directory.Exists(folder)
+            ? Directory.GetFiles(folder, "*.ps1").Select(Path.GetFileName).OfType<string>().ToList()
             : [];
         var result = new List<ScriptInfo>();
         foreach (var script in Known)
@@ -178,7 +214,6 @@ internal static class ScriptCatalog
         }
         foreach (var file in found.OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
         {
-            if (file.Equals(OwnLauncher, StringComparison.OrdinalIgnoreCase)) continue;
             if (result.Any(s => s.File.Equals(file, StringComparison.OrdinalIgnoreCase))) continue;
             result.Add(new ScriptInfo
             {

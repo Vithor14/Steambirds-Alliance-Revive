@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 28/12/2026** — launcher **0.20.2** in progress, Steambirds Quieter plugin **1.46.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). Its notes are `docs\notes\update-notes-0.20.2.md` and `release-notes-0.20.2.md` (`docs\releasing.md`). The six projects (`Server`, `Launcher`, `QuieterPlugin`, `ExportPlugin`, `GameFiles`, `ReleaseTools`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 29/12/2026** — launcher **0.20.2** closed 29/12/2026, Steambirds Quieter plugin **1.46.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). Its notes are `docs\notes\update-notes-0.20.2.md` and `release-notes-0.20.2.md` (`docs\releasing.md`). The six projects (`Server`, `Launcher`, `QuieterPlugin`, `ExportPlugin`, `GameFiles`, `ReleaseTools`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done (built; a playtest nobody asked for does not keep it open) · `- [ ] 🟡` partial (it is in the code, but a named piece is still missing or the answer is empty) · `- [ ]` missing.
 
@@ -298,16 +298,16 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 
 ## 14. Code and repository
 
-- [x] Repository on GitHub (`Vithor14/Steambirds-Alliance-Revive`) and `Push to GitHub.ps1` (only `main`)
+- [x] Repository on GitHub (`Vithor14/Steambirds-Alliance-Revive`) and `scripts\Push to GitHub.ps1` (only `main`)
 - [x] Server split by topic; big files in `partial`
 - [x] Identifiers, comments, logs, READMEs, docs, update notes and maps in English; the only Portuguese texts are the translations of the launcher and of Release Tools (`pt-BR.json`); map fields in English (format `steambirds-map`); the ids and notes inside the shipped maps in English too (29/11, `nexus.json` finished on 30/11); no compatibility layer for the Portuguese names
 - [x] Installation `README.md` and `CONTRIBUTING.md`
-- [x] Server published as an executable (`Build launcher.ps1`) and launcher release (`Build launcher release.ps1`): the zip carries `recomplauncher.json` and the host settings, maps, rooms, AI files and loot tables in `server\defaults\` (`docs/adding-content-to-the-release.md`); the flow on a PC without the project still needs to be tested
+- [x] Server published as an executable (`scripts\Build launcher.ps1`) and launcher release (`scripts\Build launcher release.ps1`): the zip carries `recomplauncher.json` and the host settings, maps, rooms, AI files and loot tables in `server\defaults\` (`docs/adding-content-to-the-release.md`); the flow on a PC without the project still needs to be tested
 - [x] Update notes of each version in `docs\`: English and Portuguese for 0.5.0 to 0.9.0, English only from 0.10.0
 - [x] Discord community: invite in `README.md`, in `CONTRIBUTING.md` and in the launcher
 - [x] Game files outside GitHub: `SteambirdsGameFiles.exe` takes the `configBinary`, the plugin `.txt` files and the editor pictures from each player's copy of the game
 - [x] The first run explains itself: the export runs on the map test server (terrain catalog map, test pilot, accounts untouched), and the game's chat says it will be slow, shows the progress and closes the game (14/12)
-- [ ] 🟡 Release Tools, the maintainer's window, never released (`docs/release-tools.md`): the scripts as buttons work; differences, defaults, videos, units, queue, zones and publishing are not built yet
+- [ ] 🟡 Release Tools, the maintainer's window, never released (`docs/release-tools.md`): the scripts (with their options), the differences, the release's default settings, reading gameplay videos (videos, queue, analysis, units; videos edited from cuts are left out), the ground truth of a recording (`/truth`, each AI scored), a closer look at a unit with its package for Claude Code, and publishing a release (the recipe's steps checked, install and update proofs, `gh`, the next cycle) work; zones are not built yet
 
 ## 15. Base launcher — Client tab (intermediate goal)
 

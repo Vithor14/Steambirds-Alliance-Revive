@@ -66,10 +66,10 @@ own copy of the game with BepInEx (a release's setup installs both).
 ```powershell
 git clone https://github.com/Vithor14/Steambirds-Alliance-Revive.git C:\Steambirds
 cd C:\Steambirds
-.\"Build launcher.ps1"
+.\scripts\"Build launcher.ps1"
 ```
 
-The result is in `Launcher\dist`. `Build launcher release.ps1` makes the zip of a release ([how](docs/releasing.md)).
+The result is in `Launcher\dist`. `scripts\Build launcher release.ps1` makes the zip of a release ([how](docs/releasing.md)).
 Chat commands: [Chat commands.md](Chat%20commands.md).
 
 | Path | What it is |

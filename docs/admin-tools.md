@@ -116,6 +116,17 @@ pays the part it had not paid yet). The client shows `ClientNotificationGiveCurr
 
 The viewpoint replaces the plane position where the server decides what a player sees: the enemy view radius of the open world (`Enemies.Interest.cs`) and the room view of the dungeons (`DungeonServer.Tick.cs`, `UpdateEnemyView`). The spectator's own plane stays in the world and can be hit (the client keeps flying it): use `/god` or spectate in the Nexus.
 
+## Ground truth of a recording (`Admin\TruthRecorder.cs`, `Enemies.Truth.cs`)
+
+`/truth on` and `/truth off` (only from a game on the host's PC) write what was around that player while they record their
+screen, for the Release Tools' *Ground truth* screen, which compares what an AI says it saw with it (`docs/release-tools.md`).
+The recording follows the account, so it goes on from the Nexus to the world to a dungeon. One line every half second, in
+`truth\truth-<date>-<time>.jsonl` in the server's folder (git-ignored, never released): the time, the server (`role`), the
+point the screen is centred on (the plane, or the spectator's camera), `dead` while the plane is down, and the enemies within
+reach, each as `[short id, unit, x, y, flags]` (flags: 1 wreck, 2 ally, 4 dying). Walls and hidden units are left out; reach
+is 35 units on each axis, 105 for a boss, which zooms the camera out from farther than it can be seen. No account names are
+written. It is off until asked, off again after a restart, and stops by itself after 3 hours. *(reviewed 28/12/2026)*
+
 ## Abuse reports (`AbuseReports.cs`, `QuieterPlugin\AbuseReportRelay.cs`; built, not played yet)
 
 The friend list's Report button (cheating, chat, other) calls `ErrorTrackingIntegration.SendAbuseReport`, which posted the report to a Sentry project of the original developer. The plugin (config `AbuseReportsToHost`, on) replaces that call: it posts a JSON body (type, the reported player and account, the reason, the links to the log and the clip, the last 30 chat lines with the colour tags removed) to `<server>/ozy/revive/abuse_report` with the session ticket in the `X-Session` header, on a worker thread (8 s timeout). Nothing is sent to Sentry any more: since plugin 1.46.0 no error or report of the game leaves for it (`QuieterPlugin\NoCrashUploads.cs`), so with the option off a report reaches nobody.

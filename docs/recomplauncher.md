@@ -92,7 +92,7 @@ those folders stay next to the server). `Shared\Defaults\SettingsDefaults.cs` (c
 `SteambirdsGameFiles.exe`) creates each file in `server\`, with its subfolder, when it is not there, at the first start of
 whichever runs first. Settings already there are never overwritten; maps, AI files, rooms and loot tables follow the release
 (below). In the project tree and in `Launcher\dist` there is no `defaults\`
-folder, so nothing happens there. `Build launcher.ps1` creates a missing file in `dist` and, when a file already there differs from `Server\`, asks in a window which version to keep.
+folder, so nothing happens there. `scripts\Build launcher.ps1` creates a missing file in `dist` and brings in what the project changed in files you did not change there; `scripts\Sync content.ps1` asks about the rest. *(reviewed 28/12/2026)*
 
 - **Settings** (the root files and each `_dungeonhost.json`) come back whenever they are missing: deleting one goes back to the
   release's values.

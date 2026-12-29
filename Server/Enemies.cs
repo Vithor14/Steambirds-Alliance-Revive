@@ -186,6 +186,7 @@ public static partial class Enemies
                     }
                     if (inst.Connection.Status != NetConnectionStatus.Connected) continue;
                     UpdateInstance(inst, (float)Math.Min(0.25, step), now, log);
+                    SampleTruth(inst, now);
                 }
             }
             catch (Exception e)

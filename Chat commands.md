@@ -100,6 +100,7 @@ Built in 0.6.0 (`Server\Admin\`, details in `docs/admin-tools.md`). They follow 
 | `/serverstats [on\|off]` | Sends the server time chart to your game (Options > debug display) |
 | `/audit` | Inventory audit of your connection: actions reported and failures |
 | `/watchai [ID]` | AI text of an enemy (the closest one when no id is given) |
+| `/truth [on\|off]` | For the ground truth of a recording (maintainer's Release Tools, `docs\release-tools.md`): writes what is around your plane, twice a second, into `truth\` next to the server, until `off`; with no argument it says whether it is on (host; off by default, off again after a restart) |
 | `/passwd NAME PASSWORD` | Changes the password of an account that logs in with a username (host). `passwordLogin` in `network.json` only makes a new Steam player register; a game opened without Steam uses a username either way |
 
 ### Items

@@ -20,7 +20,7 @@
   "seed": 201219,
 
   // Size of the world: 1 = the client's default radius (650 units), 1.3333 = a third wider. The regions grow with it.
-  "sizeScale": 1.3333,
+  "sizeScale": 1.5,
 
   // Size of each island and biome (1 = the disk sizes of the game's config, 24.5 to 61 units). Bigger = fewer, larger regions with room for enemies.
   "biomeScale": 2.5,
@@ -28,7 +28,7 @@
   // Size of each biome compared with the game (1 = the game's own size). The rings still fill the world, so a bigger biome takes space from
   // the others. beach is City Ruins, then lowlands, midlands, highlands, mountains (Noble Estates) and highmountains (Imperial Palace).
   // The ground, the borders and the spawn sites follow it the next time the world is built. The same shares are used for every layout.
-  "biomeSizes": { "beach": 1, "lowlands": 1, "midlands": 1, "highlands": 1, "mountains": 1, "highmountains": 1 },
+  "biomeSizes": { "beach": 1.5, "lowlands": 1, "midlands": 1, "highlands": 1, "mountains": 1, "highmountains": 1 },
 
   // "rings": concentric rings by the game's elevation bands, the tier going up outwards (Ruined City in the center, then the
   // lowlands, midlands, highlands, Noble Estates and Imperial Palace around the whole map; the variant of each ring comes from its
@@ -60,7 +60,7 @@
   "bossArenaMinDistance": 150,
   // Safe zone around the boss arenas (and a live event boss's): no ordinary enemy group spawns closer than this to the sides
   // of the square, in units (12 to 300).
-  "bossArenaSafeZone": 60,
+  "bossArenaSafeZone": 30,
   // Ordinary enemies that come closer than this to the arena of a living world boss or event boss (its sides, in units) stop
   // chasing, turn around and fly straight away from it (0 to 300; 0 = off, they follow you in).
   "bossArenaFleeDistance": 10,
@@ -140,7 +140,7 @@
     // within this many units of a pilot, the whole family stops where it is, thinks and shoots nothing, and starts again when a pilot comes
     // within it or something hits it. The game's own distance is 20. 0 = never freeze. A unit with the game's deactivationType never or
     // activateOnSpawn never freezes. A sleeping unit wakes by enemies.wakeRadius first; it freezes again when the pilots are beyond this distance.
-    "freezeDistance": 20,
+    "freezeDistance": 40,
     // Home leash: units the game gives a maximum home distance (90 units, 45 to 60 units out) go back to where they were born when
     // a player pulls them farther than that: they show a !, fly home without shooting and get half their health back.
     // This multiplies the game's distance: 1 = the game's own (default), 2 = twice as far, 0 = no leash. The open world only.
@@ -154,7 +154,7 @@
     // A client is only told about the enemies within viewRadius units of its plane (so the radar shows no arrows for the far ones).
     // 0 = every enemy to every player. Keep it above wakeRadius.
     "viewRadius": 90,
-    "siteSpacingTiles": 4,
+    "siteSpacingTiles": 2.5,
     "maxAlive": 100,
     // Most enemies from spawn sites one map region (a biome zone) keeps alive at once, whoever is in it. Players close together (within
     // spawnRadius of each other) share one maxAlive count. 0 = no regional limit.

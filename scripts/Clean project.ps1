@@ -26,8 +26,9 @@ param(
     [switch]$NoPause
 )
 
-Set-Location -Path $PSScriptRoot
-$root = $PSScriptRoot
+# The project folder: the one above this scripts folder.
+$root = Split-Path -Parent $PSScriptRoot
+Set-Location -Path $root
 $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 
 # Folders that are never scanned (huge, not ours, or the host's data).

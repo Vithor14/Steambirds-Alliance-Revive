@@ -29,15 +29,19 @@
 # Usage:  .\"Build launcher release.ps1"                       (version = the one in Launcher\SteambirdsLauncher.csproj)
 #         .\"Build launcher release.ps1" -Version 0.7.0
 #         .\"Build launcher release.ps1" -Version 0.7.0 -NoPause
+#         .\"Build launcher release.ps1" -CheckOnly            (only the checks: nothing is built or zipped)
+# -OpenFolder opens the Release folder at the end without asking; -NoPause asks nothing.
 # Everything shown on screen is also written to Release\build\release.log.
 
 param(
     [string]$Version = "",
+    [switch]$CheckOnly,
+    [switch]$OpenFolder,
     [switch]$NoPause
 )
 
-$root = $PSScriptRoot
-if (-not $root) { $root = "C:\Steambirds" }
+# The project folder: the one above this scripts folder.
+$root = if ($PSScriptRoot) { Split-Path -Parent $PSScriptRoot } else { "C:\Steambirds" }
 $serverFolder     = Join-Path $root "Server"
 $pluginFolder     = Join-Path $root "QuieterPlugin"
 $exportFolder     = Join-Path $root "ExportPlugin"
@@ -70,7 +74,7 @@ $excludedRootFiles = @("appsettings.Development.json", "account.json", "inventor
     "discord.json", "discord-status.json")
 
 # Folders of Server\ that are known and never released: build output, game data, accounts, logs, backups.
-$knownPrivateFolders = @("bin", "obj", "Properties", ".vs", "data", "catalog", "accounts", "client-uploads", "death-clips", "logs", "_backup", "maptest")
+$knownPrivateFolders = @("bin", "obj", "Properties", ".vs", "data", "catalog", "accounts", "client-uploads", "death-clips", "truth", "logs", "_backup", "maptest")
 
 New-Item -ItemType Directory -Force -Path $buildFolder | Out-Null
 $script:log = New-Object System.IO.StreamWriter($logFile, $false, (New-Object System.Text.UTF8Encoding($false)))
@@ -388,7 +392,7 @@ function FindForbiddenFiles($folder) {
     $forbiddenNames = @("configBinary", "ground_assets.txt", "thumbs.json", "item_catalog.json", "item_catalog.md",
         "account.json", "inventory.json", "acceptances.json", "launcher.json", "server-report.txt", "discord.json", "discord-status.json")
     $forbiddenExtensions = @(".assets", ".ress", ".resource", ".bundle", ".unity3d", ".ogg", ".wav", ".glb", ".fbx", ".png", ".jpg", ".pdb", ".log")
-    $forbiddenFolders = @("accounts", "maptest", "data", "catalog", "client-uploads", "death-clips", "_backup", "logs", "editor-assets", "BepInEx")
+    $forbiddenFolders = @("accounts", "maptest", "data", "catalog", "client-uploads", "death-clips", "truth", "_backup", "logs", "editor-assets", "BepInEx")
     $found = @()
     foreach ($file in @(Get-ChildItem -LiteralPath $folder -File -Recurse -Force)) {
         $relative = $file.FullName.Substring($folder.Length).TrimStart('\')
@@ -430,7 +434,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $sharedFolder "Procedural"))) { Fail
 if (-not $Version) {
     $match = [regex]::Match((Get-Content -LiteralPath $launcherProject -Raw), '<Version>([^<]+)</Version>')
     $defaultVersion = if ($match.Success) { $match.Groups[1].Value.Trim() } else { Get-Date -Format "yyyy.MM.dd" }
-    if ($NoPause) { $Version = $defaultVersion }
+    if ($NoPause -or $CheckOnly) { $Version = $defaultVersion }
     else {
         $answer = Read-Host "Release version (Enter = $defaultVersion)"
         if ($answer -and $answer.Trim()) { $Version = $answer.Trim() } else { $Version = $defaultVersion }
@@ -463,6 +467,55 @@ if ($noOrigin.Count -gt 0) {
 
 # Before the long builds, so a missing or uncommitted AI is visible in time to stop.
 ShowDistAgainstServer
+
+# ---------------------------------------------------------------- the server folder and the manifest
+Say ""
+Say "=== Server folder and manifest ===" Cyan
+# Data folders without code that are neither released nor known as private: maybe a new folder the server needs.
+$unknownFolders = @(Get-ChildItem -LiteralPath $serverFolder -Directory | Where-Object {
+    ($releaseFolders -notcontains $_.Name) -and ($knownPrivateFolders -notcontains $_.Name) -and (-not $_.Name.StartsWith("_")) -and
+    -not (Get-ChildItem -LiteralPath $_.FullName -Filter "*.cs" -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1)
+})
+foreach ($folder in $unknownFolders) {
+    Say "  WARNING: Server\$($folder.Name) has no code and is not in the release. If the server needs it, add it to `$releaseFolders in this script." Yellow
+}
+foreach ($name in $hostSettingFiles) {
+    if (-not (Test-Path -LiteralPath (Join-Path $serverFolder $name))) { Fail "Server\$name is a host setting of the release but does not exist." }
+}
+foreach ($file in @(Get-ChildItem -LiteralPath $serverFolder -File -Filter "*.json" | Where-Object {
+        ($excludedRootFiles -notcontains $_.Name) -and ($hostSettingFiles -notcontains $_.Name) -and ($serverRootFiles -notcontains $_.Name) })) {
+    Say "  WARNING: Server\$($file.Name) is not in the release. If it is a host setting, add it to `$hostSettingFiles in this script." Yellow
+}
+$manifestSource = Join-Path $root "recomplauncher.json"
+if (-not (Test-Path -LiteralPath $manifestSource)) { Fail "recomplauncher.json was not found in $root (RecompLauncher reads it from the top of the package)." }
+try { $manifest = Get-Content -LiteralPath $manifestSource -Raw | ConvertFrom-Json }
+catch { Fail "recomplauncher.json is not valid JSON: $($_.Exception.Message)" }
+if ($manifest.format -ne 1) { Fail "recomplauncher.json: format must be 1." }
+Say "  recomplauncher.json and the server folder checked"
+
+if ($CheckOnly) {
+    $forbidden = @()
+    foreach ($name in $releaseFolders) {
+        $folder = Join-Path $serverFolder $name
+        if (Test-Path -LiteralPath $folder) { $forbidden += @(FindForbiddenFiles $folder | ForEach-Object { "Server\$name\$_" }) }
+    }
+    if ($forbidden.Count -gt 0) {
+        Say ""
+        Say "Files that must not be published (game data, accounts, settings or logs):" Red
+        foreach ($item in $forbidden) { Say "  $item" }
+        Fail "the source folders have files of the game or of players."
+    }
+    Say ""
+    if ($script:distAttention.Count -gt 0) {
+        Say "Reminder — Launcher\dist\server is not what a zip would ship, or a file under Server\ is not committed:" Yellow
+        foreach ($line in $script:distAttention) { Say "  $line" Yellow }
+        Say ""
+    }
+    Say "Checks passed. Nothing was built (-CheckOnly)." Green
+    $script:log.Dispose()
+    Pause-IfInteractive "Press Enter to close"
+    exit 0
+}
 
 # ---------------------------------------------------------------- builds
 $serverExe     = PublishExe "Server (SteambirdsServer)" $serverProject "SteambirdsServer.exe" (Join-Path $buildFolder "server") $true
@@ -543,15 +596,6 @@ if (Test-Path -LiteralPath $stageDungeons) {
     }
 }
 
-# Data folders without code that are neither released nor known as private: maybe a new folder the server needs.
-$unknownFolders = @(Get-ChildItem -LiteralPath $serverFolder -Directory | Where-Object {
-    ($releaseFolders -notcontains $_.Name) -and ($knownPrivateFolders -notcontains $_.Name) -and (-not $_.Name.StartsWith("_")) -and
-    -not (Get-ChildItem -LiteralPath $_.FullName -Filter "*.cs" -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1)
-})
-foreach ($folder in $unknownFolders) {
-    Say "  WARNING: Server\$($folder.Name) has no code and is not in the release. If the server needs it, add it to `$releaseFolders in this script." Yellow
-}
-
 $rootJson = @(Get-ChildItem -LiteralPath $serverFolder -File -Filter "*.json" | Where-Object { $excludedRootFiles -notcontains $_.Name })
 $defaultFiles = @($rootJson | Where-Object { $hostSettingFiles -contains $_.Name })
 $serverRoot = @($rootJson | Where-Object { $serverRootFiles -contains $_.Name })
@@ -559,12 +603,6 @@ foreach ($file in $defaultFiles) { CopyFileTo $file.FullName (Join-Path $stageSe
 foreach ($file in $serverRoot) { CopyFileTo $file.FullName (Join-Path $stageServer $file.Name) }
 Say ("  server\defaults\: {0}" -f (($defaultFiles | ForEach-Object { $_.Name }) -join ", "))
 Say ("  server\: {0}" -f (($serverRoot | ForEach-Object { $_.Name }) -join ", "))
-foreach ($name in $hostSettingFiles) {
-    if (-not (Test-Path -LiteralPath (Join-Path $serverFolder $name))) { Fail "Server\$name is a host setting of the release but does not exist." }
-}
-foreach ($file in @($rootJson | Where-Object { ($hostSettingFiles -notcontains $_.Name) -and ($serverRootFiles -notcontains $_.Name) })) {
-    Say "  WARNING: Server\$($file.Name) is not in the release. If it is a host setting, add it to `$hostSettingFiles in this script." Yellow
-}
 
 foreach ($doc in @(@((Join-Path $launcherFolder "README.md"), "README.md"), @((Join-Path $gameFilesFolder "README.md"), "SteambirdsGameFiles-README.md"), @((Join-Path $root "LICENSE"), "LICENSE"))) {
     if (Test-Path -LiteralPath $doc[0]) { CopyFileTo $doc[0] (Join-Path $stage $doc[1]) }
@@ -573,11 +611,6 @@ Say "  README.md, SteambirdsGameFiles-README.md and LICENSE"
 
 # RecompLauncher support: the manifest goes at the top of the package, next to the launcher exe, so players get it with the
 # release (a file that is only in the repo does nothing for them). docs\recomplauncher.md says what it does.
-$manifestSource = Join-Path $root "recomplauncher.json"
-if (-not (Test-Path -LiteralPath $manifestSource)) { Fail "recomplauncher.json was not found in $root (RecompLauncher reads it from the top of the package)." }
-try { $manifest = Get-Content -LiteralPath $manifestSource -Raw | ConvertFrom-Json }
-catch { Fail "recomplauncher.json is not valid JSON: $($_.Exception.Message)" }
-if ($manifest.format -ne 1) { Fail "recomplauncher.json: format must be 1." }
 # The host file of every shipped procedural dungeon is a save (the player's choices survive an update).
 foreach ($hostFile in $hostFilesOfDungeons) {
     $wanted = "{data}/server/" + $hostFile
@@ -634,7 +667,6 @@ Say "  RecompLauncher: the zip carries recomplauncher.json at the top (docs\reco
 Say "  The zip is in .gitignore (*.zip and /Release/): it never goes in a commit."
 $script:log.Dispose()
 
-if (-not $NoPause) {
-    $openNow = Read-Host "Open the Release folder? (Y/N)"
-    if ($openNow -match '^[yYsS]') { Start-Process -FilePath "explorer.exe" -ArgumentList "`"$releaseFolder`"" }
-}
+$open = $OpenFolder
+if (-not $NoPause -and -not $open) { $open = (Read-Host "Open the Release folder? (Y/N)") -match '^[yYsS]' }
+if ($open) { Start-Process -FilePath "explorer.exe" -ArgumentList "`"$releaseFolder`"" }

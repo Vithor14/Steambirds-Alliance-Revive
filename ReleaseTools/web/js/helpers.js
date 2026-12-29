@@ -1,7 +1,8 @@
 /* helpers and icons, from the prototype (core.js) */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const nf=(n,d=0)=>Number(n).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+let LOCALE='pt-BR';   /* numbers and dates, set from the language at start */
+const nf=(n,d=0)=>Number(n).toLocaleString(LOCALE,{minimumFractionDigits:d,maximumFractionDigits:d});
 const pl=(n,a,b)=>`${nf(n)} ${n===1?a:b}`;
 const dur=s=>{s=Math.max(0,Math.round(s));const h=s/3600|0,m=(s%3600)/60|0,x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
 const hm=s=>{s=Math.round(s);if(s<60)return s+' s';const h=s/3600|0,m=Math.floor((s%3600)/60),x=s%60;return h?`${h} h${m?' '+m+' min':''}`:`${m} min${x&&m<10?' '+x+' s':''}`};
@@ -25,5 +26,6 @@ del:'M4.5 6h11M8 6V4h4v2M6 6l.7 10.4h6.6L14 6',re:'M15.8 8A6 6 0 1 0 16 11.6M16 
 br:'M6 3.5v13M6 12c5 0 8-1.4 8-5.2M14 6.8a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z',stop:'!M5.5 5.5h9v9h-9z',folder:'M3 5h5l1.6 2H17v9H3z',more:'!M4 8.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8zM10 8.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8zM16 8.6a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8z',
 undo:'M7.5 5 4 8.5 7.5 12M4.4 8.5H12a4 4 0 0 1 0 8H9',zoom:'M9 3.6a5.4 5.4 0 1 0 0 10.8A5.4 5.4 0 0 0 9 3.6zM13 13l3.6 3.6M9 6.8v4.4M6.8 9h4.4',bolt:'M11.4 2.8 4.8 11.4h4.6l-.8 5.8 6.6-8.6h-4.6z',spark:'M10 3v4M10 13v4M3 10h4M13 10h4M5.4 5.4l2 2M12.6 12.6l2 2M14.6 5.4l-2 2M7.4 12.6l-2 2',
 menu:'M3.5 5.5h13M3.5 10h13M3.5 14.5h13',load:'M10 3a7 7 0 1 1-6.6 4.6',git:'M6 6.2a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM6 17.4a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM14 9.2a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM6 6.2v7.6M14 9.2c0 3-3 3.4-6 4.4',
-flag:'M5 17V3.6M5 4.2h9.5l-2 3.4 2 3.4H5',o0:'M10 4.2a5.8 5.8 0 1 0 0 11.6 5.8 5.8 0 0 0 0-11.6z',o1:'M10 4.2a5.8 5.8 0 1 0 0 11.6 5.8 5.8 0 0 0 0-11.6zM10 4.2v11.6',scr:'M3 5h14v8.6H3zM7.5 16.6h5M10 13.6v3'};
+flag:'M5 17V3.6M5 4.2h9.5l-2 3.4 2 3.4H5',cut:'M5.5 6.5a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM5.5 17.1a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6zM6.8 5.9 16 14M6.8 14.1 16 6',o0:'M10 4.2a5.8 5.8 0 1 0 0 11.6 5.8 5.8 0 0 0 0-11.6z',o1:'M10 4.2a5.8 5.8 0 1 0 0 11.6 5.8 5.8 0 0 0 0-11.6zM10 4.2v11.6',scr:'M3 5h14v8.6H3zM7.5 16.6h5M10 13.6v3',
+target:'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10 9.2v1.6'};
 const ic=(n,c='')=>{const p=IC[n]||IC.info,f=p[0]==='!';return `<svg class="ic ${f?'f':''} ${c}" viewBox="0 0 20 20" aria-hidden="true"><path d="${f?p.slice(1):p}"/></svg>`};

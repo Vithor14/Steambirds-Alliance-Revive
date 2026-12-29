@@ -29,9 +29,10 @@ Maintained 100% by the community, with some additions and improvements.
 
 ## Where things stand
 
-- Version: launcher **0.20.2, in progress** (started 27/12/2026),
+- Version: launcher **0.20.2, closed** (29/12/2026, and published once `gh release view 0.20.2` finds it),
   Steambirds Quieter plugin **1.46.0**, client build **201219.1413**.
-  Its notes are `docs/notes/update-notes-0.20.2.md` and `release-notes-0.20.2.md`. *(reviewed 27/12/2026)*
+  Its notes are `docs/notes/update-notes-0.20.2.md` and `release-notes-0.20.2.md`. The next change to the game starts the next cycle
+  (`docs/releasing.md`). *(reviewed 29/12/2026)*
 - **Release notes are in `docs/notes/`:** `update-notes-<version>.md` is the full log of a version and `release-notes-<version>.md` the short
   text for GitHub. The launcher embeds both (welcome page and update log, `Launcher\UI\ReleaseNotes.cs`), so a note is never renamed or
   removed lightly. They are English only from 0.10.0; 0.5.0 to 0.9.0 keep the Portuguese half they were released with. 0.8.1 has only an
@@ -82,7 +83,7 @@ Maintained 100% by the community, with some additions and improvements.
 | **Release and players** | |
 | `docs/recomplauncher.md` | RecompLauncher support: `recomplauncher.json`, the setup step `SteambirdsGameFiles.exe --prepare`, the release layout |
 | `docs/releasing.md` | the release recipe: start of a cycle, credits, notes, checks, zip, push, publish |
-| `docs/release-tools.md` | Release Tools, the maintainer's window: the scripts as buttons, the push preview, what later phases add, how it is built |
+| `docs/release-tools.md` | Release Tools, the maintainer's window: the scripts as buttons, the push preview, publishing a release, what later phases add, how it is built |
 | `docs/adding-content-to-the-release.md` | how maps, rooms, AI, loot tables and settings get into the release zip, how to make a map the default |
 | `docs/radmin-vpn-guide.md` | player-facing guide: install Radmin VPN, join the `Steambirds_Revive` network, host or join a server |
 | `docs/pending-analysis.md` | what the game's data has and nothing here builds or explains yet (dungeons of later builds, rules of the original server), to analyze later |
@@ -105,7 +106,12 @@ Maintained 100% by the community, with some additions and improvements.
     `unit-origins.json` is Settings > Units: what the unit pickers list, the leftover categories, and `options.defaultAi` (the server reads that AI).
     `discord.json` (the Discord feed of the deaths: the host's webhook address; written only by the launcher, never created by the server,
     git-ignored and never released) and `discord-status.json` (the server's note of the last post) are the two host files that never ship.
-    `flocks.json`, `world-map.json`, `world-live.json` and `world-enemy-defaults.json` are written by the server (gitignored).
+    `flocks.json`, `world-map.json`, `world-live.json`, `world-enemy-defaults.json` and `truth\` (only while `/truth` is on)
+    are written by the server (gitignored).
+  - **One default per setting:** the file in `Server\` is what a new install gets. The launcher builds every settings file in (for
+    *reset*), and the server builds in all but `dungeons.json` and `enemies.json` (`Shared\Defaults\DefaultFiles.cs`), so a new
+    key goes into the file with its comment, not into C# text. What an older file without the key gets is the value in its
+    settings class, or the block a `*FileKeys` writes; `network.json` writes the file's own value. *(reviewed 28/12/2026)*
   - Content that ships (changes reach the players who update, see the rules): `maps\*.json` (format: `docs/map-format.md`), `loot_tables\`,
     `procedural_dungeons\<dungeon>\` (`_dungeonassets.json` + `_dungeonhost.json` + the rooms by type) and the enemy AI in `ai\` (`brains\`,
     `behaviors\`, `formations\`, all described in `Server\ai\README.md`). Brains and formations use the same folders: `generic`, `world`
@@ -129,14 +135,14 @@ Maintained 100% by the community, with some additions and improvements.
   | Folder | Compiled into | What |
   |---|---|---|
   | `EnemyAi\` | Server, Launcher | the enemy AI core: file formats, runtime, flight, gun aim (`AiGunConfig.cs` reads each mount's pattern and sync from the configBinary), simulator, formation files and motion, `AiCredits.cs`. The AI files themselves live in `Server\ai\`. The title of an AI, behavior or formation is its **file name** (the id): the `name` inside the file is rewritten to match, and Rename (F2) also rewrites every reference |
-  | `Defaults\` | Server, Launcher, GameFiles | `SettingsDefaults.cs` and `ReleaseContent.cs` (the release rule below), `DungeonListDefaults*.cs`, `UnitOriginDefaults.cs`, `DataRoot.cs` (the `--data` folder) |
+  | `Defaults\` | Server, Launcher, GameFiles | `SettingsDefaults.cs` and `ReleaseContent.cs` (the release rule below), `DefaultFiles.cs` (the built-in settings files), `DungeonListDefaults*.cs`, `UnitOriginDefaults.cs`, `DataRoot.cs` (the `--data` folder) |
   | `Maps\` | Server, Launcher | map rules: `DungeonBuildings.cs` (only the storage carrier, prefab 21), `DungeonWalls.cs`, `CampaignDungeons.cs` (the dungeons of the tutorial missions, so they need no `dungeons.json` entry), `GateFacing.cs`, `ArriveDirections.cs`, `CarrierDropRules.cs`, the open-world rules `World*.cs` (`sizeScale` and `biomeSizes`, enemy density, frequency and minimum, formation variants and pieces; `WorldFileEnsure.cs` writes the keys an older `world.json` lacks), `IslandNames.cs`, `WallMix.cs`, `FloorPieces.cs`, `DefaultMaps.cs`, and since 0.20.0 the rules the world and the dungeons share with the launcher: `AiRoomRules.cs` (freeze distance and which pilot a unit goes for), `FriendJoinRule.cs`, `DungeonEntryRules.cs`, `DifficultyRules.cs`, `HomeLeashRules.cs` and the `clientInfo` files `ClientInfo*.cs` |
   | `Procedural\` | Server, Launcher | the generator and the assembler of procedural dungeons |
   | `Codes\` | Server, Launcher | `RedeemCodeRules.cs`: how a redeem code is normalized and its dates read |
   | `Discord\` | Server, Launcher | the Discord feed of the deaths: address check and masking, the sentence template, `discord.json` (`docs/discord-deaths.md`). **`discord.json` holds the host's webhook address, which is a password:** it is git-ignored, never in a release zip, in `server\defaults\`, in `recomplauncher.json` `saves` or in `dist`, and never sent to a player; keep it that way for `discord-status.json` too |
   | `Text\` | Server, Launcher | `Msg.cs`: the messages the shared code writes (`Msg.T`, `Msg.F`, `AiProblem.Of`), in English; the launcher sets `Msg.Translator` to `L.T`, so each one needs its entry in `pt-BR.json` and `_template.json` *(reviewed 22/12/2026)* |
   | `Classes\` | Server, Launcher, QuieterPlugin | `PreReleaseClasses.cs` (the unlock item `playerclass_<id>` of the pre-release planes), `PluginHello.cs` (how the plugin announces itself to the server) and `EngineTrails.cs` (the two engine plumes an AI state's `trail` can name and the unit-flag bits that carry them) *(reviewed 21/12/2026)* |
-  | `Network\` | Server, Launcher; GameFiles only `MapTestPorts.cs` | `NetworkFileDefaults.cs` (the default `network.json`: a new key goes there, with its comment), `NetworkFileKeys.cs` (writes the keys an older file lacks; `SocialFileKeys.cs`, `ProgressionFileKeys.cs` and `QuestFileKeys.cs` do the same for their files), `MapTestPorts.cs` and `PortProbe.cs` (the datagram of the launcher's router port test) |
+  | `Network\` | Server, Launcher; GameFiles only `MapTestPorts.cs` | `NetworkFileDefaults.cs` (the default `network.json`, which is `Server\network.json` built in: a new key goes in that file, with its comment), `NetworkFileKeys.cs` (writes the keys an older file lacks; `SocialFileKeys.cs`, `ProgressionFileKeys.cs` and `QuestFileKeys.cs` do the same for their files), `MapTestPorts.cs` and `PortProbe.cs` (the datagram of the launcher's router port test) |
   | `Items\` | Server, Launcher | `UpgradeStack.cs`: how plane upgrades stack |
   | `Stores\` | Server, Launcher | `SaleDraw.cs`: the daily draw of the Sales shelf, so the launcher's preview shows what the server picks |
   | `Units\` | Server, Launcher | `DefaultUnitAi.cs` (the default AI of Settings > Units), `UnitLeftoverCategories.cs`, `UnitGameData.cs` (the game's own rules for a unit) and, since 0.20.0, the crowd resistance: `UnitResistance.cs` (what `unit-origins.json` says, one ladder at a time), `UnitRoles.cs` and `UnitRoleLists.cs` (boss, miniboss, boss part, spawn, common, other) and `ResistanceFormula.cs` (the formula of the pilots near a unit) *(reviewed 22/12/2026)* |
@@ -167,21 +173,30 @@ Maintained 100% by the community, with some additions and improvements.
   player's own copy of the game (installs BepInEx + plugin, opens the game once). See its README. `--prepare` is its mode for the launcher's
   setup window (`Launcher\UI\Setup\`).
 - `ReleaseTools\` — `SteambirdsReleaseTools.exe`, the maintainer's tool window (.NET 8 with a WebView2 page), opened by
-  `Open release tools.ps1`: the root `.ps1` as buttons with a console; later phases add differences, defaults, video reading and
-  publishing. **It never goes into a release** (`Build launcher release.ps1` refuses it). Its texts are English in the code,
-  translated in `ReleaseTools\lang\pt-BR.json`; its data (settings, run logs, the built program) is in `ReleaseTools\data\`,
-  git-ignored. It links `Launcher\Core\TextFiles.cs`. See `docs/release-tools.md`. *(reviewed 28/12/2026)*
+  `Open release tools.ps1`: the scripts as buttons with options and a console; **Differences** (project, testing copy and last
+  release, with actions) and **Defaults** (what each setting is worth in the release, for who updates and in the test, named
+  setups, and the release's lists of settings files); **Videos, Queue, Analysis and Units** (which enemies show in gameplay
+  videos, read with Gemini, on its free plan by default, or by your other AIs from video files you attach; videos edited from cuts are left out; a **closer look** at a unit
+  and its package for Claude Code, which the maintainer pastes); **Ground truth** (each AI scored on a recording of your
+  own, with the server's `/truth`, other AI services included); **Publish** (the release recipe's steps checked one by one,
+  with install and update proofs of the zip, publishing on the maintainer's click, and the next cycle); a later phase adds
+  zones. **It never goes into a release** (`Build launcher release.ps1` refuses it). Its texts are English in the code,
+  translated in `ReleaseTools\lang\pt-BR.json`; its data (settings, setups, run logs, videos and readings, the API keys encrypted by
+  Windows, the built program) is in `ReleaseTools\data\`, git-ignored. It links a few launcher and shared files (its
+  `.csproj`). See `docs/release-tools.md`. *(reviewed 29/12/2026)*
+- `scripts\` — the maintainer's PowerShell scripts (*Build and verify* below). Only `Open release tools.ps1` stays in the root:
+  it opens the window that runs them. *(reviewed 28/12/2026)*
 - `Branding\` — project logo and square emblem (SVG, PNG, ICO), our own drawing in the style of the original logo (`Branding\README.md`).
   Never copy the game's own logo into the repo.
 - `tools\` — `make_map_maker_helper.py` (generates the Map Maker catalog maps in `Server\maps`, `docs/map-format.md`) and
   `make_ai_checklist.py` (writes `docs\enemy-ai-checklist.md`). Run them with `python -I`. The scripts that made the logo, the 17 dungeon
   maps and the meowzaDB loot files were removed: the files they wrote are the source now (they are in git history).
-  `content_sync.ps1` (compare and apply) and `content_window.ps1` (the window) are dot-sourced by `Build launcher.ps1` and
-  `Sync content.ps1`. *(reviewed 27/12/2026)*
+  `content_sync.ps1` (compare and apply) and `content_window.ps1` (the window) are dot-sourced by `scripts\Build launcher.ps1`
+  and `scripts\Sync content.ps1` (the first one also by the Release Tools' Differences screen). *(reviewed 28/12/2026)*
 - `docs\` — the design notes (table above), `docs\notes\` the version notes. `Release\` — output of `Build launcher release.ps1` (gitignored).
 - `decompilado\` — decompiled client (Assembly-CSharp and firstpass). Reference only, very large, gitignored:
   **search it** (`rg` / `Select-String`), never read whole folders. (On the maintainer's PC the folders are still named
-  `decompilado\` and `VersoesAntigas\`; `Clean project.ps1 -RenameFolders` renames them to `decompiled\` and `OldVersions\`.
+  `decompilado\` and `VersoesAntigas\`; `scripts\Clean project.ps1 -RenameFolders` renames them to `decompiled\` and `OldVersions\`.
   Comments in the code may use either name. Use whichever exists.)
 - `VersoesAntigas\`, `Assets\`, `Asset ripper\` — older builds and extracted assets (gitignored, not ours).
 - `Chat commands.md` — in-game chat commands (the game's and ours).
@@ -210,29 +225,33 @@ dotnet build ReleaseTools\SteambirdsReleaseTools.csproj -nologo -v q -clp:Errors
   `LootDrops.cs` in the root and in `Items\`) break the build with CS0101 / CS0111. Never leave copies behind.
 
 **Pushing to GitHub and building the release are always the maintainer's** (rule of 21/12/2026): never push, and never build
-the release zip. The maintainer does both by hand with `Push to GitHub.ps1` and `Build launcher release.ps1`. The compile
-checks above are still yours. *(reviewed 21/12/2026)*
+the release zip. The maintainer does both by hand with `scripts\Push to GitHub.ps1` and `scripts\Build launcher release.ps1`.
+The compile checks above are still yours. *(reviewed 28/12/2026)*
 
-The user's scripts are **interactive** (`Read-Host`). Do not run them yourself unless the user asks, or the session hangs:
+The user's scripts are in `scripts\` and are **interactive** (`Read-Host`) unless given `-NoPause`; the Release Tools run them
+with the options below as checkboxes. Do not run them yourself unless the user asks, or the session hangs: *(reviewed 28/12/2026)*
 
 - `Build launcher.ps1` — publishes server and launcher (self-contained, ReadyToRun, not compressed) into `Launcher\dist`, copies maps, data,
-  configs and the plugin. Log: `Launcher\build\build.log`. Maps, rooms, AI files, loot tables and settings go through the
-  **content window** (below): a file the project added is copied to `dist`, every other difference is asked. Only the
-  generated `data\` and `catalog\` and the READMEs still follow the newer file. *(reviewed 27/12/2026)*
-- `Sync content.ps1` — the content window without a build. For each difference it offers: use the project's copy, copy
-  yours into `Server\`, replace or delete the previous file (same unit, map of the same place...), restore, delete or
-  leave it. Closing it changes nothing; whatever it overwrites or removes goes to `dist\server\_backup` first, and what it
-  changes in `Server\` is listed in `docs\notes\pending-notes.md`. It remembers what both sides agreed on in
-  `dist\server\content-sync.json`. *(reviewed 27/12/2026)*
-- `Build plugin.ps1` — builds the plugin and copies it into the game's `BepInEx\plugins`.
+  configs and the plugin. Log: `Launcher\build\build.log`. Maps, rooms, AI files, loot tables and settings: what the project
+  added, changed or removed is brought into `dist` for the files you did not change there (a copy goes to `_backup`). It never
+  asks and never writes into `Server\`: what you changed or made in `dist` is listed and left (the rule is in
+  `tools\content_sync.ps1`). Only the generated `data\` and `catalog\` and the READMEs follow the newer file.
+  `-ContentOnly`, `-SkipServer`, `-SkipLauncher`, `-SkipPlugin`, `-SkipGameFiles`, `-CloseOpen`, `-OpenLauncher`, `-NoPause`.
+  *(reviewed 28/12/2026)*
+- `Sync content.ps1` — the content window, without a build: the one place that asks. For each difference it offers: use the
+  project's copy, copy yours into `Server\`, replace or delete the previous file (same unit, map of the same place...), restore,
+  delete or leave it. Closing it changes nothing; whatever it overwrites or removes goes to `dist\server\_backup` first, and
+  what it changes in `Server\` is listed in `docs\notes\pending-notes.md`. It remembers what both sides agreed on in
+  `dist\server\content-sync.json`. `-ListOnly` only says what differs. *(reviewed 28/12/2026)*
+- `Build plugin.ps1` — builds the plugin and copies it into the game's `BepInEx\plugins` (`-CloseGame` closes an open game first). *(reviewed 28/12/2026)*
 - `Build launcher release.ps1` — builds `Release\SteambirdsLauncher-<version>-win-x64.zip` for GitHub Releases (launcher,
   server, `SteambirdsGameFiles.exe`, plugin, `recomplauncher.json`, host settings and data folders in `server\defaults\`; refuses to zip game files,
-  accounts, logs or the Release Tools; writes `server\defaults\release-content.txt`; stops on an AI file with no origin). Before the build it lists how `Launcher\dist\server` differs from `Server\` (maps, AI, loot tables, procedural dungeons, host settings) and which of those files git has not committed. A new host settings file of `Server\` has to be added to `$hostSettingFiles` in the script.
-- `Push to GitHub.ps1 "message"` — runs `Build launcher.ps1 -ForPush` first (a failed build stops it), then commits on `main` and pushes `main`. If another branch is checked out, it switches to `main` first and refuses to run while that branch has commits `main` does not. It never creates or pushes another branch. *(reviewed 21/12/2026)*
-- `pull from github.ps1` — updates local `main` from GitHub (`pull --rebase`), stashing uncommitted changes and putting them back. It never commits or pushes.
-- `Clean project.ps1` — removes build output, logs, duplicate copies and other garbage (`-DryRun` only lists them).
-- `Open release tools.ps1` — builds the Release Tools when their code changed and opens them. It asks nothing unless the build
-  fails.
+  accounts, logs or the Release Tools; writes `server\defaults\release-content.txt`; stops on an AI file with no origin). Before the build it lists how `Launcher\dist\server` differs from `Server\` (maps, AI, loot tables, procedural dungeons, host settings) and which of those files git has not committed. A new host settings file of `Server\` has to be added to `$hostSettingFiles` in the script (the Release Tools' *Release files* view flags a file missing from that or another list). `-CheckOnly` runs the checks alone; `-Version`, `-OpenFolder`, `-NoPause`. *(reviewed 28/12/2026)*
+- `Push to GitHub.ps1 "message"` — runs `Build launcher.ps1 -ForPush` first (a failed build stops it; `-SkipBuild` skips it), then commits on `main` and pushes `main` (`-CommitOnly` stops after the commit). If another branch is checked out, it switches to `main` first and refuses to run while that branch has commits `main` does not. It never creates or pushes another branch. *(reviewed 28/12/2026)*
+- `pull from github.ps1` — updates local `main` from GitHub (`pull --rebase`), stashing uncommitted changes and putting them back. It never commits or pushes (`-Build` builds the testing copy afterwards). *(reviewed 28/12/2026)*
+- `Clean project.ps1` — removes build output, logs, duplicate copies and other garbage (`-DryRun` only lists them). *(reviewed 28/12/2026)*
+- `Open release tools.ps1` (root) — builds the Release Tools when their code changed and opens them. It asks nothing unless the
+  build fails. *(reviewed 28/12/2026)*
 
 The server is run and the game opened from the launcher (Server and Client tabs; the old `Run server.ps1`, `Run game.ps1`
 and `Build server release.ps1` were removed; some code comments still mention them). Server output and game logs go to
@@ -282,8 +301,8 @@ In-game testing is done by the user. When they report a test, read `server-repor
 - **Notes:** every change to the game, the server, the launcher or the editors gets a line in the update notes of the version in
   progress (`docs/notes/update-notes-<version>.md`, in English, in the right section), in the same change, and one in its
   `release-notes-<version>.md` when players notice it (the welcome page shows both). Docs-only changes get none. The version is
-  bumped and both files are created at the **start** of a cycle: 0.20.2 is in progress
-  (`docs/releasing.md` has the whole release recipe; publish only when the maintainer says to). *(reviewed 27/12/2026)*
+  bumped and both files are created at the **start** of a cycle: 0.20.2 is closed
+  (`docs/releasing.md` has the whole release recipe; publish only when the maintainer says to). *(reviewed 29/12/2026)*
 - **Every change committed in `Server\maps`, `Server\ai` (formations included), `Server\procedural_dungeons` or `Server\loot_tables` reaches the
   players who update, deletions and renames included.** So those folders only hold what every player should get, and a map that `dungeons.json` names is not
   renamed or removed without the dungeon pointing somewhere that exists on old installs too.

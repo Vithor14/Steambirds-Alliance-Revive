@@ -1,0 +1,26 @@
+/* the list of videos, the chosen one and the search (from the prototype's screens.css) */
+.list{container-type:inline-size}
+.vrow{display:grid;grid-template-columns:128px minmax(180px,1.5fr) 226px minmax(120px,.7fr) 104px 118px;gap:16px;align-items:center;padding:9px 12px 9px 10px;border-radius:9px;position:relative;cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 90px}
+.vrow:hover{background:var(--surface)}.vrow.on{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--accent)}.vrow.ck{background:var(--sel)}.vrow.ck .muted,.vrow.ck .faint{color:inherit;opacity:.8}
+.vrow h3{font:600 14px/1.3 var(--body);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.vrow p{font-size:12.5px;margin:2px 0 7px}.vrow .m{min-width:0}.vrow .zs{min-width:0;display:flex;gap:6px;align-items:center;font-size:12.5px}.vrow .zs>span:first-child{min-width:0;display:flex}.vrow .us{font-size:12.5px}
+.vrow .sx{display:flex;flex-direction:column;align-items:flex-start;gap:5px}.vrow .go{justify-self:end}
+.guess .zn i{opacity:.75;box-shadow:none;outline:1px dashed var(--strong);outline-offset:1px}.guess .zn{color:var(--muted)}
+.vrow .box{position:absolute;left:16px;top:15px;z-index:2;width:22px;height:22px;border-radius:5px;background:rgba(10,7,14,.8);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75);display:grid;place-items:center;color:transparent;opacity:0}.vrow:hover .box,.picking .box,.box:focus-visible{opacity:1}.box[aria-checked=true]{opacity:1;background:var(--accent);color:var(--ink);box-shadow:none}
+.bulk{display:flex;align-items:center;gap:10px;margin:0 16px 14px;padding:10px 12px 10px 16px;border-radius:10px;background:var(--alt);box-shadow:var(--lift);flex-wrap:wrap}.bulk .btn:not(.pri){background:var(--hover)}
+@container (max-width:1080px){.vrow{grid-template-columns:128px minmax(0,1.4fr) 186px 104px 112px;gap:14px}.vrow .zs{display:none}.vrow .us .pt:nth-child(n+5){display:none}}
+@container (max-width:800px){.vrow{grid-template-columns:112px minmax(0,1fr) auto;gap:12px}.vrow .us,.vrow .go{display:none}}
+@container (max-width:480px){.vrow{grid-template-columns:92px minmax(0,1fr);gap:11px}.vrow .sx{grid-column:2;flex-direction:row;margin-top:-6px}}
+.thumb.big{width:100%;border-radius:8px}.thumb.big .pb{position:absolute;inset:0;display:grid;place-items:center}.thumb.big .pb svg{width:52px;height:52px;padding:14px 12px 14px 15px;border-radius:50%;background:rgba(10,7,14,.8);color:var(--accent);transition:transform .12s}.thumb.big:hover .pb svg{transform:scale(1.08)}
+.sgs{display:flex;flex-direction:column;gap:2px;margin:7px -8px 0}.sg{display:grid;grid-template-columns:44px 46px minmax(0,1fr) auto;gap:11px;align-items:center;padding:5px 8px;border-radius:7px;font-size:13px;width:100%}button.sg:hover{background:var(--alt)}.sg .im,.sg .hatch{height:32px;border-radius:4px;background-size:cover}.sg.off{grid-template-columns:44px 46px 1fr}.sg.off .hatch{height:14px}.sg .w{min-width:0;display:flex;flex-direction:column}.sg .w .muted{font-size:12px}.sg .w .muted{white-space:nowrap}.sg .num{color:var(--muted)}
+.us2{display:flex;flex-direction:column;margin:6px -8px 0}.us2 button{display:flex;align-items:center;gap:11px;padding:4px 8px;border-radius:7px;font-size:13.5px}.us2 button:hover{background:var(--alt)}.us2 .num{margin-left:auto}
+.steps2{margin:8px 0 0;padding:0;list-style:none;counter-reset:a;display:flex;flex-direction:column;gap:11px}.steps2 li{counter-increment:a;padding-left:34px;position:relative;font-size:13.5px}.steps2 li::before{content:counter(a);position:absolute;left:0;top:0;width:23px;height:23px;border-radius:50%;background:var(--alt);font:600 12.5px/23px var(--disp);text-align:center}.steps2 span{display:block;font-size:12.5px}
+.yrw{display:flex;align-items:center;gap:13px;padding:7px 0}.yrw .muted{font-size:12.5px}.mb .note{margin-top:10px}
+/* what the program adds to the prototype's styles */
+.thumb .nothumb{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}.thumb .nothumb svg{width:30%;height:30%;max-width:42px;max-height:42px}
+/* a hidden player that only tells how long a video is */
+.probe{position:fixed;left:-9999px;top:0;width:320px;height:200px}.probe iframe{width:100%;height:100%;border:0}
+/* lines heard in a video */
+.plist.said li>svg{color:var(--muted)}.insp .plist.said{margin-top:8px}
+/* the buttons stay together when the bar needs a second line */
+.bulk .bbtns{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;justify-content:flex-end}
+.mlist{max-height:46vh;overflow:auto;margin-top:10px}.mrow{display:flex;align-items:center;gap:12px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13px}.mrow>.col{flex:1;min-width:0;gap:2px}.mrow b{font-weight:500}.mrow .muted{font-size:12px}

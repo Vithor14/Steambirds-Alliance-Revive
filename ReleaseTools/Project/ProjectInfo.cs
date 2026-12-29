@@ -29,13 +29,7 @@ internal static class ProjectInfo
         var ahead = await GitCli.Text(project, "rev-list", "--count", "origin/main..main");
         var behind = await GitCli.Text(project, "rev-list", "--count", "main..origin/main");
         var status = await GitCli.Text(project, "status", "--porcelain", "--untracked-files=all");
-        var tags = await GitCli.Text(project, "tag", "--list");
-
-        var lastTag = (tags ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries)
-            .Select(t => t.Trim())
-            .Where(t => Regex.IsMatch(t, @"^\d+\.\d+\.\d+$"))
-            .OrderBy(System.Version.Parse)
-            .LastOrDefault();
+        var lastTag = await LastTag(project);
 
         return new
         {
@@ -48,6 +42,17 @@ internal static class ProjectInfo
             notes = NotesAfter(project, lastTag),
             test = await Task.Run(() => TestCopy(project)),
         };
+    }
+
+    // The newest release tag (x.y.z), or null.
+    public static async Task<string?> LastTag(string project)
+    {
+        var tags = await GitCli.Text(project, "tag", "--list");
+        return (tags ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(t => t.Trim())
+            .Where(t => Regex.IsMatch(t, @"^\d+\.\d+\.\d+$"))
+            .OrderBy(System.Version.Parse)
+            .LastOrDefault();
     }
 
     // The versions with update notes newer than the last release tag.
@@ -92,7 +97,8 @@ internal static class ProjectInfo
         };
     }
 
-    private static IEnumerable<FileInfo> Files(DirectoryInfo folder)
+    // Every file under a folder, leaving out what the builds and the programs write (the Generated folders above).
+    internal static IEnumerable<FileInfo> Files(DirectoryInfo folder)
     {
         if (!folder.Exists) yield break;
         var pending = new Stack<DirectoryInfo>();

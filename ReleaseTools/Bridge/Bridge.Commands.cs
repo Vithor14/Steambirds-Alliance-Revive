@@ -12,6 +12,7 @@ internal sealed partial class Bridge
         {
             case "init": return Init();
             case "project": return await ProjectInfo.Read(_paths.Project);
+            case "tags": return await (_fetch ??= FetchTags());
             case "preview": return await PushPreview.Build(_paths.Project);
             case "run": return Run(args);
             case "answer": return _runner.Current?.Answer(Text(args, "value")) ?? false;
@@ -22,7 +23,20 @@ internal sealed partial class Bridge
             case "theme": _form.ApplyTheme(Flag(args, "dark")); return true;
             case "open": return Open(Text(args, "what"), Text(args, "path"));
             case "link": MainForm.OpenLink(Text(args, "url")); return true;
-            default: throw new InvalidOperationException("Unknown command: " + command);
+            case "differences": return await _differences.Report();
+            case "diffApply": return await ApplyDifferences(args);
+            case "diffUndo": NoScriptRunning(); return await _differences.Undo(Text(args, "stamp"));
+            case "diffUnkeep": _differences.Unkeep(args.GetProperty("rels").EnumerateArray().Select(r => r.GetString() ?? "")); return true;
+            case "diffDetail": return _differences.Detail(Text(args, "rel"), Flag(args, "release"));
+            case "defaults": return await _defaults.Report();
+            case "defaultsSave": NoScriptRunning(); return await _defaults.Save(Changes(args));
+            case "defaultsUndo": NoScriptRunning(); return _defaults.Undo(Text(args, "stamp"));
+            case "setupKeep": return _setups.Keep(Text(args, "id"), Text(args, "name"), Map<string>(args, "values"));
+            case "setupDelete": NoScriptRunning(); return _setups.Delete(Text(args, "id"));
+            case "setupOn": NoScriptRunning(); return _setups.TurnOn(Text(args, "id"));
+            case "setupOff": NoScriptRunning(); return _setups.Off();
+            case var publish when publish.StartsWith("publish", StringComparison.Ordinal): return await PublishCommand(publish, args);
+            default: return await Videos(command, args);
         }
     }
 
@@ -37,6 +51,7 @@ internal sealed partial class Bridge
             settings = new
             {
                 theme = _settings.Theme,
+                language = _settings.Language,
                 powershell = _settings.PowerShell,
                 answers = _settings.Answers,
                 switches = _settings.Switches,
@@ -46,6 +61,7 @@ internal sealed partial class Bridge
             runs = LastRuns(),
             paths = new { project = _paths.Project, test = Path.Combine(_paths.TestCopy, "server"), data = _paths.Data },
             version = ProjectInfo.Version(_paths.Project),
+            setup = _setups.On()?.Name,
             about = new
             {
                 webview = CoreWebView2Environment.GetAvailableBrowserVersionString(),
@@ -58,7 +74,7 @@ internal sealed partial class Bridge
     private IEnumerable<object> Catalog() => ScriptCatalog.For(_paths.Project).Select(s => new
     {
         id = s.Id,
-        file = s.File,
+        file = ScriptCatalog.Folder + "\\" + s.File,
         title = s.Title,
         icon = s.Icon,
         description = s.Description,
@@ -84,6 +100,7 @@ internal sealed partial class Bridge
         var id = Text(args, "script");
         var script = ScriptCatalog.For(_paths.Project).FirstOrDefault(s => s.Id == id)
                      ?? throw new InvalidOperationException("Unknown script: " + id);
+        NoJobRunning();
         var run = _runner.Start(script, Map<bool>(args, "switches"), Map<string>(args, "texts"));
         _settings.LastScript = id;
         _settings.Save();
@@ -120,6 +137,12 @@ internal sealed partial class Bridge
     {
         if (args.TryGetProperty("theme", out var theme) && theme.GetString() is "dark" or "light" or "system")
             _settings.Theme = theme.GetString()!;
+        // The page reloads itself after this, and asks for the texts again.
+        if (args.TryGetProperty("language", out var language) && language.GetString() is "pt-BR" or "en")
+        {
+            _settings.Language = language.GetString()!;
+            Strings.Load(_settings.Language == "en" ? null : _paths.LanguageFile);
+        }
         if (args.TryGetProperty("powershell", out var shell) && shell.GetString() is "windows" or "core")
             _settings.PowerShell = shell.GetString()!;
         if (args.TryGetProperty("lastScript", out var last)) _settings.LastScript = last.GetString();
@@ -128,7 +151,24 @@ internal sealed partial class Bridge
         _settings.Save();
     }
 
-    // Folders and files of the project only.
+    private Task<object> ApplyDifferences(JsonElement args)
+    {
+        NoScriptRunning();
+        var wanted = args.GetProperty("actions").EnumerateArray().Select(a => (Text(a, "rel"), Text(a, "action"))).ToList();
+        return _differences.Apply(wanted);
+    }
+
+    private static List<(string File, string Key, string Literal)> Changes(JsonElement args) =>
+        args.GetProperty("changes").EnumerateArray().Select(c => (Text(c, "file"), Text(c, "key"), Text(c, "value"))).ToList();
+
+    // A running script (a build) writes the same files, and the publish screen's job reads them.
+    private void NoScriptRunning()
+    {
+        if (_runner.Busy) throw new InvalidOperationException(Strings.T("A script is running. Wait for it to end."));
+        NoJobRunning();
+    }
+
+    // Folders and files of the project only; "publish": a log or a proof folder of the publish screen.
     private bool Open(string what, string path)
     {
         var target = what switch
@@ -138,14 +178,19 @@ internal sealed partial class Bridge
             "data" => _paths.Data,
             "logs" => _paths.Logs,
             "release" => Path.Combine(_paths.Project, "Release"),
+            "pack" => _closePack.Folder(path),
             "file" => Path.GetFullPath(Path.Combine(_paths.Project, path)),
+            "publish" => Path.GetFullPath(path),
             _ => throw new InvalidOperationException("Unknown folder."),
         };
         if (what == "file" && !target.StartsWith(_paths.Project + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Outside the project.");
+        if (what == "publish" && !new[] { Path.Combine(_paths.Data, "publish"), SteambirdsReleaseTools.Publishing.Proofs.Root }
+                .Any(root => target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
+            throw new InvalidOperationException("Outside the publish folders.");
 
         var info = new ProcessStartInfo("explorer.exe") { UseShellExecute = false };
-        if (what == "file" && File.Exists(target)) info.Arguments = "/select,\"" + target + "\"";
+        if (what is "file" or "publish" && File.Exists(target)) info.Arguments = "/select,\"" + target + "\"";
         else if (Directory.Exists(target)) info.Arguments = "\"" + target + "\"";
         else return false;
         Process.Start(info);

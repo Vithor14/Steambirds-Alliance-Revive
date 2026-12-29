@@ -65,7 +65,7 @@ internal sealed class ScriptRun
             StandardOutputEncoding = Utf8,
             StandardErrorEncoding = Utf8,
         };
-        foreach (var argument in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", wrapper, "-Script", Path.Combine(project, Script.File) })
+        foreach (var argument in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", wrapper, "-Script", Path.Combine(project, ScriptCatalog.Folder, Script.File) })
             info.ArgumentList.Add(argument);
         info.Environment["RT_ARGS"] = System.Text.Json.JsonSerializer.Serialize(arguments);
         info.Environment["GIT_TERMINAL_PROMPT"] = "0";   // git asking for a password would wait forever

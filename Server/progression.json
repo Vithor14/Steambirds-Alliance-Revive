@@ -36,7 +36,7 @@
   "skillLoadoutSlots": 3,
 
   // Planes per account (the original had 2 and sold more).
-  "hangarSlots": 3,
+  "hangarSlots": 5,
 
   // Rank of a new pilot.
   "startingPilotLevel": 1,

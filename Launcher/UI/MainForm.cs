@@ -132,7 +132,7 @@ internal sealed partial class MainForm : Form
             if (SteambirdsShared.ReleaseContent.TakeNotice(LauncherPaths.ServerFolder) is { } update)
                 Ui.ShowInfo(this, L.F("The new version brought its maps, rooms, enemy AI and loot tables up to date.\n\nA copy of each file it replaced or removed that differed from the release ({0}) is in:\n{1}", update.Files, update.Folder));
             if (!File.Exists(LauncherPaths.ServerExe))
-                Ui.ShowError(this, L.F("The server folder was not found next to the launcher:\n{0}\n\nRun \"Build launcher.ps1\" in the project folder to build the full launcher.", LauncherPaths.ServerExe));
+                Ui.ShowError(this, L.F("The server folder was not found next to the launcher:\n{0}\n\nRun \"scripts\\Build launcher.ps1\" in the project folder to build the full launcher.", LauncherPaths.ServerExe));
             if (!SelfUpdate.RunsUnderRecompLauncher)
             {
                 offerUpdateWhenReady = settings.CheckForUpdates;

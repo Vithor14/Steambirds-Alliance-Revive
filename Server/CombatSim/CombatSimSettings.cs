@@ -179,62 +179,6 @@ static class CombatSimSettings
         }
     }
 
-    // Same text as Server\combatsim.json. Written only when the file is missing.
-    private const string DefaultFileText =
-@"// Combat Sim waves and rewards. A reconstruction. See docs/combat-sim.md.
-{
-  ""note"": ""Reconstruction of the Combat Sim waves and rewards. Edit the lists; the next run uses the file."",
-  ""rewards"": {
-    ""solo"": { ""gold"": 250, ""ingredient"": ""ingredient_combatcubegem"", ""ingredientAmount"": 1, ""periodGold"": 750, ""periodIngredient"": 3, ""trail"": ""trail_combatcubes"" },
-    ""flock"": { ""gold"": 250, ""ingredient"": ""ingredient_combatsquaregem"", ""ingredientAmount"": 1, ""periodGold"": 750, ""periodIngredient"": 3, ""trail"": ""trail_combatsquares"" }
-  },
-  ""lists"": {
-    ""standard"": [
-      { ""name"": ""Wave 1"", ""units"": [ { ""role"": ""minion"", ""template"": ""arenaswarm"", ""count"": 4 } ] },
-      { ""name"": ""Wave 2"", ""units"": [ { ""role"": ""minion"", ""template"": ""arenaswarm"", ""count"": 6 } ] },
-      { ""name"": ""Wave 3"", ""units"": [ { ""role"": ""minion"", ""template"": ""arenaswarm"", ""count"": 4 }, { ""role"": ""harasser"", ""template"": ""arenasniper"", ""count"": 2 } ] },
-      { ""name"": ""Wave 4"", ""damageBuff"": ""combatsim_gunDamage50"", ""units"": [ { ""role"": ""harasser"", ""template"": ""arenasniper"", ""count"": 4 }, { ""role"": ""minion"", ""template"": ""arenaswarm"", ""count"": 3 } ] },
-      { ""name"": ""Wave 5"", ""damageBuff"": ""combatsim_gunDamage50"", ""units"": [ { ""role"": ""heavy"", ""template"": ""arenatackler"", ""count"": 2 }, { ""role"": ""minion"", ""template"": ""arenaswarm"", ""count"": 4 } ] },
-      { ""name"": ""Wave 6"", ""damageBuff"": ""combatsim_gunDamage100"", ""units"": [ { ""role"": ""heavy"", ""template"": ""arenatackler"", ""count"": 3 }, { ""role"": ""harasser"", ""template"": ""arenasniper"", ""count"": 2 } ] },
-      { ""name"": ""Wave 7"", ""damageBuff"": ""combatsim_gunDamage100"", ""units"": [ { ""role"": ""leader"", ""template"": ""arenacloudleader"", ""count"": 1 }, { ""role"": ""minion"", ""template"": ""arenaswarm"", ""count"": 5 } ] },
-      { ""name"": ""Wave 8"", ""damageBuff"": ""combatsim_damageReceived25"", ""units"": [ { ""role"": ""leader"", ""template"": ""arenacloudleader"", ""count"": 2 }, { ""role"": ""heavy"", ""template"": ""arenatackler"", ""count"": 2 } ] },
-      { ""name"": ""Wave 9"", ""damageBuff"": ""combatsim_gunDamage200"", ""units"": [ { ""role"": ""miniboss"", ""template"": ""arenatetra"", ""count"": 1 }, { ""role"": ""harasser"", ""template"": ""arenasniper"", ""count"": 3 } ] },
-      { ""name"": ""Wave 10"", ""damageBuff"": ""combatsim_gunDamage200"", ""units"": [ { ""role"": ""miniboss"", ""template"": ""arenatetra"", ""count"": 2 }, { ""role"": ""minion"", ""template"": ""arenaswarm"", ""count"": 4 } ] },
-      { ""name"": ""Wave 11"", ""damageBuff"": ""combatsim_damageReceived50"", ""units"": [ { ""role"": ""heavy"", ""template"": ""arenatackler"", ""count"": 4 }, { ""role"": ""leader"", ""template"": ""arenacloudleader"", ""count"": 1 } ] },
-      { ""name"": ""Wave 12"", ""damageBuff"": ""combatsim_gunDamage300"", ""units"": [ { ""role"": ""miniboss"", ""template"": ""arenatetra"", ""count"": 2 }, { ""role"": ""heavy"", ""template"": ""arenatackler"", ""count"": 2 } ] },
-      { ""name"": ""Wave 13"", ""damageBuff"": ""combatsim_gunDamage300"", ""units"": [ { ""role"": ""miniboss"", ""template"": ""arenawhaleshark"", ""count"": 1 }, { ""role"": ""harasser"", ""template"": ""arenasniper"", ""count"": 4 } ] },
-      { ""name"": ""Wave 14"", ""damageBuff"": ""combatsim_damageReceived100"", ""units"": [ { ""role"": ""leader"", ""template"": ""arenacloudleader"", ""count"": 2 }, { ""role"": ""miniboss"", ""template"": ""arenatetra"", ""count"": 1 }, { ""role"": ""minion"", ""template"": ""arenaswarm"", ""count"": 4 } ] },
-      { ""name"": ""Wave 15"", ""damageBuff"": ""combatsim_gunDamage400"", ""units"": [ { ""role"": ""boss"", ""template"": ""swarmboss"", ""count"": 1, ""boss"": true }, { ""role"": ""minion"", ""template"": ""arenaswarm"", ""count"": 4 } ] }
-    ],
-    ""boss"": [
-      { ""name"": ""Boss 1"", ""damageBuff"": ""combatsim_bossBuff_gunDamage50"", ""units"": [ { ""role"": ""boss"", ""template"": ""swarmboss"", ""count"": 1, ""boss"": true } ] },
-      { ""name"": ""Boss 2"", ""damageBuff"": ""combatsim_bossBuff_gunDamage50"", ""units"": [ { ""role"": ""boss"", ""template"": ""swarmboss"", ""count"": 1, ""boss"": true }, { ""role"": ""minion"", ""template"": ""arenaswarm"", ""count"": 4 } ] },
-      { ""name"": ""Boss 3"", ""damageBuff"": ""combatsim_bossBuff_gunDamage100"", ""units"": [ { ""role"": ""boss"", ""template"": ""arenawhaleshark"", ""count"": 1, ""boss"": true }, { ""role"": ""miniboss"", ""template"": ""arenatetra"", ""count"": 1 } ] },
-      { ""name"": ""Boss 4"", ""damageBuff"": ""combatsim_bossBuff_gunDamage100"", ""units"": [ { ""role"": ""boss"", ""template"": ""swarmboss"", ""count"": 2, ""boss"": true } ] }
-    ],
-    ""survival"": [
-      { ""name"": ""Loop 1"", ""units"": [ { ""role"": ""minion"", ""template"": ""arenaswarm"", ""count"": 5 } ] },
-      { ""name"": ""Loop 2"", ""damageBuff"": ""combatsim_gunDamage50"", ""units"": [ { ""role"": ""harasser"", ""template"": ""arenasniper"", ""count"": 3 }, { ""role"": ""minion"", ""template"": ""arenaswarm"", ""count"": 3 } ] },
-      { ""name"": ""Loop 3"", ""damageBuff"": ""combatsim_damageReceived25"", ""units"": [ { ""role"": ""heavy"", ""template"": ""arenatackler"", ""count"": 3 } ] },
-      { ""name"": ""Loop 4"", ""damageBuff"": ""combatsim_gunDamage100"", ""units"": [ { ""role"": ""leader"", ""template"": ""arenacloudleader"", ""count"": 1 }, { ""role"": ""minion"", ""template"": ""arenaswarm"", ""count"": 4 } ] },
-      { ""name"": ""Loop 5"", ""damageBuff"": ""combatsim_damageReceived50"", ""units"": [ { ""role"": ""miniboss"", ""template"": ""arenatetra"", ""count"": 1 }, { ""role"": ""heavy"", ""template"": ""arenatackler"", ""count"": 2 } ] },
-      { ""name"": ""Loop 6"", ""damageBuff"": ""combatsim_damageReceived100"", ""units"": [ { ""role"": ""boss"", ""template"": ""swarmboss"", ""count"": 1, ""boss"": true }, { ""role"": ""minion"", ""template"": ""arenaswarm"", ""count"": 4 } ] }
-    ]
-  },
-  ""variants"": {
-    ""solo_basic"": { ""style"": ""climb"", ""list"": ""standard"" },
-    ""solo_high_tier"": { ""style"": ""waves"", ""list"": ""standard"" },
-    ""solo_boss_rush"": { ""style"": ""boss"", ""list"": ""boss"" },
-    ""solo_survival"": { ""style"": ""survival"", ""list"": ""survival"" },
-    ""guild_basic"": { ""style"": ""climb"", ""list"": ""standard"" },
-    ""guild_high_tier"": { ""style"": ""waves"", ""list"": ""standard"" },
-    ""guild_boss_rush"": { ""style"": ""boss"", ""list"": ""boss"" },
-    ""guild_survival"": { ""style"": ""survival"", ""list"": ""survival"" },
-    ""solo_survival_pacifist"": { ""style"": ""survival"", ""list"": ""survival"" },
-    ""guild_survival_pacifist"": { ""style"": ""survival"", ""list"": ""survival"" },
-    ""test"": { ""style"": ""waves"", ""list"": ""standard"" },
-    ""daily_alt"": { ""style"": ""waves"", ""list"": ""standard"" }
-  }
-}
-";
+    // Server\combatsim.json, built into the server. Written only when the file is missing.
+    private static string DefaultFileText => SteambirdsShared.DefaultFiles.Text("combatsim.json");
 }

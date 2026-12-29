@@ -94,6 +94,16 @@ internal sealed class MainForm : Form
         core.Settings.IsSwipeNavigationEnabled = false;
         core.Settings.AreDevToolsEnabled = Environment.GetEnvironmentVariable("RELEASE_TOOLS_DEVTOOLS") == "1";
         core.SetVirtualHostNameToFolderMapping("releasetools.local", _paths.Web, CoreWebView2HostResourceAccessKind.Allow);
+        // The game's unit pictures, drawn on this PC by the game export (never part of the project).
+        var pictures = GameUnits.PicturesFolder(_paths);
+        if (Directory.Exists(pictures))
+            core.SetVirtualHostNameToFolderMapping(GameUnits.PictureHost, pictures, CoreWebView2HostResourceAccessKind.DenyCors);
+        // The backgrounds of the places, drawn on this PC into the program's data.
+        var backgrounds = Videos.Backgrounds.Folder(_paths);
+        Directory.CreateDirectory(backgrounds);
+        core.SetVirtualHostNameToFolderMapping(Videos.Backgrounds.Host, backgrounds, CoreWebView2HostResourceAccessKind.DenyCors);
+        // YouTube's player lives in a page of its own, so that the window's page loads no code from outside.
+        core.SetVirtualHostNameToFolderMapping("player.releasetools.local", Path.Combine(_paths.Web, "player"), CoreWebView2HostResourceAccessKind.DenyCors);
         core.NavigationStarting += (_, e) =>
         {
             if (e.Uri.StartsWith(Home, StringComparison.OrdinalIgnoreCase)) return;
@@ -123,16 +133,18 @@ internal sealed class MainForm : Form
     private void CloseWindow(object? sender, FormClosingEventArgs e)
     {
         // Also when another program asks the window to close (it reads as "task manager"); never in a Windows shutdown.
-        if (_runner.Busy && e.CloseReason != CloseReason.WindowsShutDown)
+        var question = e.CloseReason == CloseReason.WindowsShutDown ? null
+            : _runner.Busy
+                ? Strings.T("A script is still running: {0}. Closing stops it. Close anyway?").Replace("{0}", Strings.T(_runner.Current!.Script.Title))
+            : _bridge?.JobRunning != true ? null
+            : _bridge.JobKind == "publish"
+                ? Strings.T("The release is being published. Closing now can leave it half done. Close anyway?")
+                : Strings.T("The publish screen is still working. Closing stops it. Close anyway?");
+        if (question != null && MessageBox.Show(this, question, "Release Tools", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+                MessageBoxDefaultButton.Button2) != DialogResult.Yes)
         {
-            var question = Strings.T("A script is still running: {0}. Closing stops it. Close anyway?")
-                .Replace("{0}", Strings.T(_runner.Current!.Script.Title));
-            if (MessageBox.Show(this, question, "Release Tools", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
-                    MessageBoxDefaultButton.Button2) != DialogResult.Yes)
-            {
-                e.Cancel = true;
-                return;
-            }
+            e.Cancel = true;
+            return;
         }
         _runner.Stop();
         _bridge?.Dispose();

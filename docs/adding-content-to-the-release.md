@@ -15,8 +15,9 @@ Written on 03/12/2026. When this note and `Build launcher release.ps1` disagree,
 | `Launcher\dist\server\` | Your testing copy. The launcher's editors write here. Never published |
 | `server\defaults\` (inside the zip) | Where the release puts everything a player may change |
 
-Something made in the launcher is in `dist` only. **Send it to `Server\`** or it does not ship: run `Sync content.ps1`
-(or `Build launcher.ps1`, which opens the same window) and pick the action for each file. *(reviewed 27/12/2026)*
+Something made in the launcher is in `dist` only. **Send it to `Server\`** or it does not ship: run `scripts\Sync content.ps1`
+and pick the action for each file, or use the Release Tools' *Differences* screen. (The build only brings the project's changes
+into `dist`.) *(reviewed 28/12/2026)*
 
 | Status in the window | What it means | What it offers |
 |---|---|---|
@@ -47,7 +48,7 @@ untracked, is not on GitHub and does not reach anyone else. The zip is still bui
 | From `Server\` | In the zip | Notes |
 |---|---|---|
 | `maps\`, `procedural_dungeons\`, `ai\`, `loot_tables\` | `server\defaults\<folder>\` | every file; the `README.md` files stay next to the server |
-| host settings: `combatsim`, `crafting`, `dungeons`, `enemies`, `items`, `network`, `progression`, `quests`, `social`, `stores`, `unit-origins`, `world` (`.json`) | `server\defaults\` | the list is `$hostSettingFiles` in the script |
+| host settings: `combatsim`, `crafting`, `death-clips`, `dungeons`, `enemies`, `items`, `network`, `progression`, `quests`, `redeem-codes`, `social`, `stores`, `unit-origins`, `world` (`.json`) | `server\defaults\` | the list is `$hostSettingFiles` in the script; the Release Tools' *Defaults* > *Release files* view compares it with the other lists |
 | `appsettings.json` | `server\` | replaced by every update |
 
 Also in the zip: the launcher, the server, `SteambirdsGameFiles.exe`, the plugin, `Launcher\lang\`, `recomplauncher.json`,
@@ -131,7 +132,7 @@ a map that `dungeons.json` names without one in its place (only the Nexus falls 
 2. Test with the launcher:
 
 ```powershell
-& "C:\Steambirds\Build launcher.ps1"
+& "C:\Steambirds\scripts\Build launcher.ps1"
 ```
 
 3. Close the update notes and write the short release text (`docs\notes\release-notes-<version>.md`).
@@ -139,7 +140,7 @@ a map that `dungeons.json` names without one in its place (only the Nexus falls 
    `dist`, that differ, or that git has not committed. The zip still comes from `Server\`. Also read its warnings:
 
 ```powershell
-& "C:\Steambirds\Build launcher release.ps1"
+& "C:\Steambirds\scripts\Build launcher release.ps1"
 ```
 
 5. Unzip it into an empty folder, run `SteambirdsGameFiles.exe`, open the launcher and check that `server\maps\` was filled and
@@ -147,7 +148,7 @@ a map that `dungeons.json` names without one in its place (only the Nexus falls 
 6. Commit and push:
 
 ```powershell
-& "C:\Steambirds\Push to GitHub.ps1" "Release <version>"
+& "C:\Steambirds\scripts\Push to GitHub.ps1" "Release <version>"
 ```
 
 7. In GitHub: *Releases > Draft a new release*, attach `Release\SteambirdsLauncher-<version>-win-x64.zip`.

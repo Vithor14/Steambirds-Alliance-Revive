@@ -3,7 +3,7 @@
 
   <!--
     Steambirds Alliance Revive launcher (WinForms, .NET 8).
-    Built by "Build launcher.ps1" (in C:\Steambirds) as a single self-contained exe:
+    Built by "Build launcher.ps1" (in scripts\) as a single self-contained exe:
     nobody needs .NET installed to run it.
   -->
   <PropertyGroup>
