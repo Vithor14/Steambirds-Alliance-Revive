@@ -1,5 +1,5 @@
 /* Differences: the project, the testing copy and the last release (from the prototype's s-diff.js) */
-const DF = { side: 'test', st: '', ty: '', q: '', cur: null, data: null, loading: false, busy: false, again: false, error: '', at: 0, details: {}, showKept: false, reveal: false, more: new Set() };   // more: files whose whole description is shown
+const DF = { side: 'test', st: '', ty: '', q: '', cur: null, data: null, loading: false, jobs: [], job: null, again: false, error: '', at: 0, details: {}, showKept: false, reveal: false, more: new Set() };   // more: files whose whole description is shown; job and jobs: the choices being done
 
 const DS = {
   onlyProject: ['Missing in test', 'plus', 'warn'], stale: ['Old version in test', 'clock', 'warn'], onlyTest: ['Only in test', 'ask', 'acc'],
@@ -42,7 +42,22 @@ function dpic(e, s) {
   return e.picture ? `<span class="dic pic" style="--s:${s}px"><img src="${esc(e.picture)}" alt="" loading="lazy"></span>`
     : `<span class="dic" style="--s:${s}px">${ic((DTYPES[e.type] || DTYPES.text)[1])}</span>`;
 }
-const drow = e => `<article class="drow ${DF.cur === e.rel ? 'on' : ''}" tabindex="0" data-act="dcur" data-x="${esc(e.rel)}">${dpic(e, 38)}<div class="m"><b class="trunc">${esc(e.name)}${e.sub ? ` <span class="sub muted">${esc(e.sub)}</span>` : ''}</b><span class="muted trunc" title="${esc(dpath(e))}">${esc(rowDesc(e))}</span></div><span class="by muted trunc">${byline(e)}</span><span class="st ${DS[e.status][2]}">${ic(DS[e.status][1], 's')}${t(DS[e.status][0])}</span></article>`;
+/* the choice waiting or being done for a file, if any */
+function pendingOf(rel) {
+  if (DF.side !== 'test') return null;
+  for (const job of [DF.job, ...DF.jobs]) {
+    const found = job?.list.find(x => x.rel === rel);
+    if (found) return { action: found.action, now: job === DF.job };
+  }
+  return null;
+}
+const turning = (p, cls = 's') => ic(p.now ? 'load' : 'clock', p.now ? cls + ' spin' : cls);
+function dstate(e) {
+  const p = pendingOf(e.rel);
+  return p ? `<span class="st acc">${turning(p)}${t(p.now ? 'Working…' : 'In the queue')}</span>`
+    : `<span class="st ${DS[e.status][2]}">${ic(DS[e.status][1], 's')}${t(DS[e.status][0])}</span>`;
+}
+const drow = e => `<article class="drow ${DF.cur === e.rel ? 'on' : ''}" tabindex="0" data-act="dcur" data-x="${esc(e.rel)}">${dpic(e, 38)}<div class="m"><b class="trunc">${esc(e.name)}${e.sub ? ` <span class="sub muted">${esc(e.sub)}</span>` : ''}</b><span class="muted trunc" title="${esc(dpath(e))}">${esc(rowDesc(e))}</span></div><span class="by muted trunc">${byline(e)}</span>${dstate(e)}</article>`;
 
 /* ---- notices: two AIs for one unit, and world-enemies.json ---- */
 function notices() {
@@ -98,13 +113,22 @@ const ACTLABEL = {
   replaceRemove: ['Copy and delete the previous'],
 };
 const ACTHINT = { replaceRemove: 'Yours goes to the project under its own name; the previous file is deleted and what named it names yours' };
+/* a choice's button: while the file has one waiting they are off, and the one chosen turns */
+function choice(e, action, cls, label, hint) {
+  const p = pendingOf(e.rel), mine = p?.action === action;
+  return `<button class="btn ${cls} ${mine ? 'going' : ''}" data-act="dact" data-x="${action}|${esc(e.rel)}"${hint ? ` title="${esc(t(hint))}"` : ''} ${p ? 'disabled' : ''}>${mine ? turning(p) : ''}${label}</button>`;
+}
+function working(e) {
+  const p = pendingOf(e.rel);
+  return p ? `<p class="working" role="status">${turning(p)}<span>${t(p.now ? 'Working on it…' : 'Waiting its turn…')}</span></p>` : '';
+}
 function actions(e) {
   const chips = e.actions.map((a, i) => {
     if (a === 'open') return `<button class="btn ${i ? 'ghost' : 'pri'}" data-act="openFile" data-x="${esc(dpath(e))}">${ic('folder', 's')}${t('Show in folder')}</button>`;
     if (a === 'reveal') return '';
-    if (a === 'keep') return e.kept ? '' : `<button class="btn" data-act="dact" data-x="keep|${esc(e.rel)}">${e.status === 'onlyTest' ? t('Keep only in test') : t('Leave as it is')}</button>`;
+    if (a === 'keep') return e.kept ? '' : choice(e, a, '', e.status === 'onlyTest' ? t('Keep only in test') : t('Leave as it is'));
     const [label, cls] = ACTLABEL[a];
-    return `<button class="btn ${cls || (i ? '' : 'pri')}" data-act="dact" data-x="${a}|${esc(e.rel)}"${ACTHINT[a] ? ` title="${esc(t(ACTHINT[a]))}"` : ''}>${t(label)}</button>`;
+    return choice(e, a, cls || (i ? '' : 'pri'), t(label), ACTHINT[a]);
   });
   if (DF.side === 'test') {
     const file = e.lights.test !== 'no' ? 'Launcher/dist/server/' + dshort(e) : dpath(e);
@@ -118,7 +142,7 @@ function twin(e) {
   if (!e.twin || DF.side !== 'test') return '';
   const line = (f, newer) => `<dd><span class="mono">${esc(f.id)}</span>, ${whenShort(f.when)}${f.madeBy ? ', ' + t(MADE[f.madeBy] || f.madeBy) : ''}${newer ? `. <b>${t('This is the newest.')}</b>` : ''}</dd>`;
   // the newest one is the button that stands out
-  const pick = (action, side, label, hint) => `<button class="btn sm ${e.twin.newer === side ? 'pri' : ''}" data-act="dact" data-x="${action}|${esc(e.rel)}" title="${esc(t(hint))}">${t(label)}</button>`;
+  const pick = (action, side, label, hint) => choice(e, action, 'sm ' + (e.twin.newer === side ? 'pri' : ''), t(label), hint);
   return `<section class="twin"><h3>${t('Two AIs for the same unit')}</h3><dl><dt>${t('In test')}</dt>${line(e.twin.test, e.twin.newer === 'test')}<dt>${t('In the project')}</dt>${line(e.twin.project, e.twin.newer === 'project')}</dl><div class="chips">${pick('twinProject', 'project', "Keep the project's", "The one in your test is deleted (a copy goes to _backup)")}${pick('twinTest', 'test', 'Keep the one in test', "The project's file gets what yours has and keeps its name")}</div></section>`;
 }
 function warningText(w) {
@@ -192,7 +216,7 @@ function dinsp() {
   const e = items().find(x => x.rel === DF.cur);
   if (!e) return `<div class="empty" style="height:100%">${ic('diff')}<p>${t('Pick a file to see what changes.')}</p></div>`;
   return `<div class="insp"><div class="dh">${dpic(e, 64)}<div style="min-width:0"><h2>${esc(e.name)}</h2><p class="mono faint">${esc(dshort(e))}</p></div></div>
-  ${lights(e)}${actions(e)}${twin(e)}${warnings(e)}
+  ${lights(e)}${working(e)}${actions(e)}${twin(e)}${warnings(e)}
   ${description(e)}
   <dl class="kv">${e.author ? `<dt>${t('Made by')}</dt><dd>${byline(e)}</dd>` : ''}${e.states ? `<dt>${t('States')}</dt><dd class="num">${e.states}</dd>` : ''}<dt>${t('Who gets it')}</dt><dd>${reach(e)}</dd></dl>
   ${diffSection(e)}</div>`;
@@ -221,16 +245,23 @@ async function loadDiff() {
 }
 // a script just ran (a build): the list may be old
 Host.on('history', () => { DF.at = 0; if (R.page === 'differences' || R.page === 'home') loadDiff(); });
-window.addEventListener('focus', () => { if (R.page === 'differences' && !DF.loading && Date.now() - DF.at > 15000) loadDiff(); });
+window.addEventListener('focus', () => { if (R.page === 'differences' && !DF.loading && !DF.job && Date.now() - DF.at > 15000) loadDiff(); });
 /* from another screen: show one row */
 ACT.dopen = x => { Object.assign(DF, { side: 'test', st: '', ty: '', q: '', cur: x, reveal: true }); go('differences'); };
 
+// what is being done, in place of the subtitle: always in view, and it moves nothing
+function diffProgress() {
+  const text = DF.job ? DF.job.what + (DF.jobs.length ? ' · ' + t('{0} more in the queue', nf(DF.jobs.length)) : '') : DF.loading && DF.data ? t('Checking the files again…') : '';
+  return text ? `<p class="sub work" role="status">${ic('load', 's spin')}<span class="trunc">${esc(text)}</span></p>` : '';
+}
+
 page('differences', {
   name: 'Differences',
-  title: () => `<h1>${t('Differences')}</h1><p class="sub">${DF.side === 'test' ? t('What the project has and your testing copy does not, and the other way round') : t('Everything that came in since {0}', esc(d0() || '…'))}</p>`,
+  title: () => `<h1>${t('Differences')}</h1>${diffProgress() || `<p class="sub">${DF.side === 'test' ? t('What the project has and your testing copy does not, and the other way round') : t('Everything that came in since {0}', esc(d0() || '…'))}</p>`}`,
   actions: () => {
-    const n = DF.side === 'test' && DF.data ? items('test').filter(e => e.update && !e.kept).length : 0;
-    return n ? `<button class="btn pri" data-act="dbulk" ${DF.busy ? 'disabled' : ''}>${ic('box')}<span class="lg num">${t('Update my testing copy ({0})', nf(n))}</span></button>` : '';
+    if (DF.side !== 'test' || !DF.data) return '';
+    const bulk = [DF.job, ...DF.jobs].some(j => j?.bulk), n = items('test').filter(e => e.update && !e.kept && !pendingOf(e.rel)).length;
+    return n || bulk ? `<button class="btn pri" data-act="dbulk" ${bulk ? 'disabled' : ''}>${ic(bulk ? 'load' : 'box', bulk ? 'spin' : '')}<span class="lg num">${bulk ? t('Updating…') : t('Update my testing copy ({0})', nf(n))}</span></button>` : '';
   },
   html() {
     if (!DF.data) {
@@ -255,7 +286,7 @@ page('differences', {
   },
   after() {
     if (DF.reveal && DF.data) { DF.reveal = false; $('.split')?.classList.add('open'); $('#dlist .drow.on')?.scrollIntoView({ block: 'center' }); }
-    if (!DF.loading && (DF.data ? Date.now() - DF.at > 60000 : !DF.error)) loadDiff();
+    if (!DF.loading && !DF.job && (DF.data ? Date.now() - DF.at > 60000 : !DF.error)) loadDiff();
   },
   key(e) {
     if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp' && e.key !== 'Enter') return;
@@ -290,22 +321,73 @@ const DONE_TEXT = {
   keep: n => t('{0} stays as it is and leaves this list.', n), twinProject: n => t("The project's stays. Yours went to _backup."),
   twinTest: n => t('The one in test went to the project, in place of the other.'),
 };
-async function perform(list, done) {
-  if (DF.busy) return;
-  DF.busy = true; topBar();
-  try {
-    const r = await Host.call('diffApply', { actions: list });
-    DF.busy = false;
-    const undo = r.undo ? () => Host.call('diffUndo', { stamp: r.undo }).then(u => { toast(u.left.length ? t('Undone, except the files changed again since: {0}', esc(u.left.map(f => f.split(/[\\/]/).pop()).join(', '))) : t('Undone.')); loadDiff(); }, e => toast(esc(e.message)))
-      : r.kept.length ? () => Host.call('diffUnkeep', { rels: r.kept }).then(loadDiff) : null;
-    toast(r.skipped?.length ? t('Not done: {0}', esc(r.skipped.join(', '))) : done, undo);
-    await loadDiff();
-  } catch (e) { toast(esc(e.message)); DF.busy = false; topBar(); }
+/* Choices are done one at a time, in the order they were made. Each shows at once and waits its turn, so no click is
+   lost or silent; the files are compared again when none is left. */
+function queueJob(job) {
+  DF.jobs.push(job);
+  if (DF.job) diffRedraw();
+  else work();
+}
+async function work() {
+  while ((DF.job = DF.jobs.shift() || null)) {
+    diffRedraw();
+    try { await DF.job.run(); }
+    catch (e) { toast(esc(e.message)); }
+  }
+  side();
+  loadDiff();
+}
+const diffRedraw = () => R.page === 'differences' || R.page === 'home' ? render(true) : side();
+function choose(list, done, bulk) {
+  queueJob({
+    list, bulk, what: bulk ? t('Updating your testing copy…') : t('Applying your choice for {0}…', items('test').find(e => e.rel === list[0].rel)?.name || list[0].rel),
+    run: async () => {
+      const r = await Host.call('diffApply', { actions: list });
+      settle(list, r);
+      if (!r.skipped?.length) return toast(done, undoOf(r));
+      // something stopped some of them: say what, and offer Undo only if something did change
+      const why = r.why?.[r.skipped[0]];
+      toast(t('Not done: {0}', esc(r.skipped.join(', '))) + (why ? `<br>${esc(why)}` : ''), r.changed ? undoOf(r) : null, undefined, 12000);
+    },
+  });
+}
+function undoOf(r) {
+  if (!r.undo) return r.kept.length ? () => unkeep(r.kept) : null;
+  return () => queueJob({
+    list: [], what: t('Undoing…'),
+    run: async () => {
+      const u = await Host.call('diffUndo', { stamp: r.undo });
+      toast(u.left.length ? t('Undone, except the files changed again since: {0}', esc(u.left.map(f => f.split(/[\\/]/).pop()).join(', '))) : t('Undone.'));
+    },
+  });
+}
+// What a choice surely did shows at once (the comparison that follows has the last word), and the file shown moves on to
+// the next one in the list, so that the next choice is one click away.
+function settle(list, r) {
+  const data = items('test'), order = $$('#dlist .drow').map(x => x.dataset.x), gone = new Set();
+  for (const { rel, action } of list) {
+    const e = data.find(x => x.rel === rel);
+    if (!e || r.skipped?.includes(rel)) continue;
+    if (r.kept.includes(rel)) e.kept = true;
+    else if (action === 'addKeys' || (action === 'update' && e.actions.includes('addKeys'))) continue;   // other keys may still differ
+    else data.splice(data.indexOf(e), 1);
+    gone.add(rel);
+  }
+  if (!gone.has(DF.cur)) return;
+  const at = order.indexOf(DF.cur);
+  DF.cur = order.slice(at + 1).find(x => !gone.has(x)) ?? order.slice(0, Math.max(at, 0)).reverse().find(x => !gone.has(x)) ?? null;
+  const insp = $('#dinsp');
+  if (insp) insp.scrollTop = 0;
+}
+function unkeep(rels) {
+  items('test').forEach(e => { if (rels.includes(e.rel)) e.kept = false; });
+  diffRedraw();
+  Host.call('diffUnkeep', { rels }).catch(e => toast(esc(e.message))).then(loadDiff);
 }
 ACT.dact = x => {
   const [action, rel] = x.split('|'), e = items('test').find(i => i.rel === rel);
-  if (!e) return;
-  const run = () => perform([{ rel, action }], DONE_TEXT[action](esc(e.name)));
+  if (!e || pendingOf(rel)) return;
+  const run = () => choose([{ rel, action }], DONE_TEXT[action](esc(e.name)));
   const confirmFirst = action === 'removeProject' ? t('It will no longer be in the project, so players who update lose it too.')
     : action === 'replaceRemove' ? t('The previous file is deleted from the project and every file that names it points at this one.')
     : action === 'toProject' && e.type === 'config' ? t('New installs would get your values. Check the differences on the right first.') : '';
@@ -315,8 +397,8 @@ ACT.dact = x => {
     `<div class="mb"><p><b>${esc(e.name)}</b>${e.name === dshort(e) ? '' : ` <span class="mono muted">${esc(dshort(e))}</span>`}</p><p class="muted" style="margin-top:8px">${confirmFirst}</p></div><footer><span class="grow"></span><button class="btn" data-close>${t('Cancel')}</button><button class="btn pri" data-go-on>${t(yes)}</button></footer>`, 520);
   $('[data-go-on]', v).onclick = () => { v.end(); run(); };
 };
-ACT.dunkeep = rel => Host.call('diffUnkeep', { rels: [rel] }).then(loadDiff).catch(e => toast(esc(e.message)));
+ACT.dunkeep = rel => unkeep([rel]);
 ACT.dbulk = () => {
-  const list = items('test').filter(e => e.update && !e.kept).map(e => ({ rel: e.rel, action: 'update' }));
-  if (list.length) perform(list, tn(list.length, '{0} file updated in your test. The old version is in _backup.', '{0} files updated in your test. The old versions are in _backup.'));
+  const list = items('test').filter(e => e.update && !e.kept && !pendingOf(e.rel)).map(e => ({ rel: e.rel, action: 'update' }));
+  if (list.length) choose(list, tn(list.length, '{0} file updated in your test. The old version is in _backup.', '{0} files updated in your test. The old versions are in _backup.'), true);
 };

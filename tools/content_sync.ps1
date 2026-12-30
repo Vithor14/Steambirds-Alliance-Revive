@@ -15,28 +15,61 @@
 
 # One byte per character, so that a text edit keeps every other byte of the file as it was.
 $script:latin = [System.Text.Encoding]::GetEncoding(28591)
+$script:sha1 = [System.Security.Cryptography.SHA1]::Create()
+
+# What was worked out for a file is kept while its size and time stand, and git's history until HEAD moves, so a file is
+# read once. A run of the build starts empty; Release Tools keeps one engine loaded between its comparisons.
+$script:known = @{ Hash = @{}; Info = @{}; Text = @{}; Ignored = @{}; IgnoreKey = ""; Git = $null; GitKey = "" }
 
 # ---------------------------------------------------------------- reading
+
+# "" for a file that is not there.
+function Get-FileStamp($path) {
+    $file = [System.IO.FileInfo]::new($path)
+    if (-not $file.Exists) { return "" }
+    return "$($file.Length)/$($file.LastWriteTimeUtc.Ticks)"
+}
+
+# Drops what is kept about a file the engine is about to write or has written.
+function Clear-Known($path) {
+    $script:known.Hash.Remove($path)
+    $script:known.Info.Remove($path)
+    $script:known.Text.Remove($path)
+    if ($script:sync) { $script:sync.Listed.Clear() }
+}
+
+function Get-ContentText($path) {
+    $stamp = Get-FileStamp $path
+    $kept = $script:known.Text[$path]
+    if ($kept -and $kept[0] -eq $stamp) { return $kept[1] }
+    $text = $script:latin.GetString([System.IO.File]::ReadAllBytes($path))
+    $script:known.Text[$path] = @($stamp, $text)
+    return $text
+}
 
 # The git blob id of a file with LF line endings: equal to another file, or to a version in git's history, when only the
 # line endings differ.
 function Get-ContentHash($path) {
-    $body = $script:latin.GetBytes($script:latin.GetString([System.IO.File]::ReadAllBytes($path)).Replace("`r`n", "`n"))
+    $stamp = Get-FileStamp $path
+    $kept = $script:known.Hash[$path]
+    if ($kept -and $kept[0] -eq $stamp) { return $kept[1] }
+    $body = [System.IO.File]::ReadAllBytes($path)
+    $text = $script:latin.GetString($body)
+    if ($text.IndexOf("`r`n", [System.StringComparison]::Ordinal) -ge 0) { $body = $script:latin.GetBytes($text.Replace("`r`n", "`n")) }
     $head = $script:latin.GetBytes("blob $($body.Length)`0")
-    $sha = [System.Security.Cryptography.SHA1]::Create()
-    try {
-        [void]$sha.TransformBlock($head, 0, $head.Length, $null, 0)
-        [void]$sha.TransformFinalBlock($body, 0, $body.Length)
-        return ([System.BitConverter]::ToString($sha.Hash) -replace '-', '').ToLowerInvariant()
-    }
-    finally { $sha.Dispose() }
+    $blob = [byte[]]::new($head.Length + $body.Length)
+    [System.Buffer]::BlockCopy($head, 0, $blob, 0, $head.Length)
+    [System.Buffer]::BlockCopy($body, 0, $blob, $head.Length, $body.Length)
+    $hash = [System.BitConverter]::ToString($script:sha1.ComputeHash($blob)).Replace("-", "").ToLowerInvariant()
+    $script:known.Hash[$path] = @($stamp, $hash)
+    return $hash
 }
 
 # The content files have comments and may have trailing commas, which Windows PowerShell cannot read: both go, strings stay.
 function Read-ContentJson($path) {
     try {
-        $text = [System.IO.File]::ReadAllText($path) -replace '("(?:\\.|[^"\\])*")|//[^\r\n]*|/\*[\s\S]*?\*/', '$1'
-        $text = $text -replace '("(?:\\.|[^"\\])*")|,(?=\s*[\]}])', '$1'
+        $text = [System.IO.File]::ReadAllText($path) -replace '("(?>[^"\\]+|\\.)*")|//[^\r\n]*|/\*[\s\S]*?\*/', '$1'
+        $text = $text -replace '("(?>[^"\\]+|\\.)*")|,(?=\s*[\]}])', '$1'
         return $text | ConvertFrom-Json
     }
     catch { return $null }
@@ -46,19 +79,24 @@ function Read-ContentJson($path) {
 # by the server. A new data folder is picked up by itself.
 function Get-ContentFolders($projectFolder) {
     $ignore = @("bin", "obj", "Properties", "client-uploads", "death-clips", ".vs", "_backup", "accounts", "maptest", "data", "catalog", "logs")
-    Get-ChildItem -LiteralPath $projectFolder -Directory |
-        Where-Object { ($ignore -notcontains $_.Name) -and -not (Get-ChildItem -LiteralPath $_.FullName -Filter "*.cs" -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1) } |
-        ForEach-Object { $_.Name }
+    foreach ($folder in [System.IO.Directory]::GetDirectories($projectFolder)) {
+        $name = [System.IO.Path]::GetFileName($folder)
+        if ($ignore -contains $name) { continue }
+        $code = $false
+        foreach ($file in [System.IO.Directory]::EnumerateFiles($folder, "*.cs", [System.IO.SearchOption]::AllDirectories)) { $code = $true; break }
+        if (-not $code) { $name }
+    }
 }
 
 # The .json files of the content folders under one side, as paths relative to it.
 function Get-ContentPaths($base) {
     foreach ($folder in $script:sync.Folders) {
-        $dir = Join-Path $base $folder
-        if (-not (Test-Path -LiteralPath $dir)) { continue }
-        Get-ChildItem -LiteralPath $dir -Filter "*.json" -File -Recurse -ErrorAction SilentlyContinue |
-            ForEach-Object { $_.FullName.Substring($base.Length).TrimStart('\') } |
-            Where-Object { $_ -notmatch '(^|\\)_backup\\' }
+        $dir = [System.IO.Path]::Combine($base, $folder)
+        if (-not [System.IO.Directory]::Exists($dir)) { continue }
+        foreach ($file in [System.IO.Directory]::EnumerateFiles($dir, "*.json", [System.IO.SearchOption]::AllDirectories)) {
+            $rel = $file.Substring($base.Length).TrimStart('\')
+            if ($rel -notmatch '(^|\\)_backup\\') { $rel }
+        }
     }
 }
 
@@ -69,12 +107,24 @@ function Get-SettingNames($projectFolder) {
         Where-Object { $never -notcontains $_.Name } | ForEach-Object { $_.Name }
 }
 
+# Runs git in the project. Its answers are UTF-8 whatever the console says.
+function Invoke-Git([string[]]$arguments) {
+    $before = [System.Console]::OutputEncoding
+    try { [System.Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+    try { & git -C $script:sync.Root -c core.quotepath=false @arguments 2>$null }
+    finally { try { [System.Console]::OutputEncoding = $before } catch { } }
+}
+
 # Every version git knows of the compared files, and the one of HEAD. Empty without git.
 function Get-GitContent {
     $git = @{ Past = @{}; Head = @{} }
     if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return $git }
     $paths = @($script:sync.Folders | ForEach-Object { "Server/$_" }) + "Server/*.json"
-    $log = @(& git -C $script:sync.Root -c core.quotepath=false log --format= --raw --no-abbrev --no-renames HEAD -- @paths 2>$null)
+    # The history only changes with HEAD, and reading it takes a second.
+    $head = [string](Invoke-Git @("rev-parse", "HEAD"))
+    $cacheKey = "$($script:sync.Root)|$head|$($paths -join ',')"
+    if ($head -and $script:known.GitKey -eq $cacheKey) { return $script:known.Git }
+    $log = @(Invoke-Git (@("log", "--format=", "--raw", "--no-abbrev", "--no-renames", "HEAD", "--") + $paths))
     foreach ($line in $log) {
         if ($line -match '^:\d+ \d+ ([0-9a-f]{40}) ([0-9a-f]{40}) \S+\t(.+)$') {
             $key = $matches[3]
@@ -83,17 +133,32 @@ function Get-GitContent {
             [void]$git.Past[$key].Add($matches[2])
         }
     }
-    foreach ($line in @(& git -C $script:sync.Root -c core.quotepath=false ls-tree -r HEAD -- Server 2>$null)) {
+    foreach ($line in @(Invoke-Git @("ls-tree", "-r", "HEAD", "--", "Server"))) {
         if ($line -match '^\d+ blob ([0-9a-f]{40})\t(.+)$') { $git.Head[$matches[2]] = $matches[1] }
     }
+    if ($head) { $script:known.Git = $git; $script:known.GitKey = $cacheKey }
     return $git
+}
+
+# Asks git which of these files it ignores, many at once: a git process per file took seconds with many differences. The
+# answers are kept until a .gitignore changes.
+function Find-Ignored($rels) {
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return }
+    $key = "$($script:sync.Root)|$(Get-FileStamp (Join-Path $script:sync.Root '.gitignore'))|$(Get-FileStamp (Join-Path $script:sync.Root '.git\info\exclude'))"
+    if ($script:known.IgnoreKey -ne $key) { $script:known.Ignored = @{}; $script:known.IgnoreKey = $key }
+    $ask = @($rels | Where-Object { -not $script:known.Ignored.ContainsKey($_) })
+    for ($i = 0; $i -lt $ask.Count; $i += 100) {
+        $batch = @($ask[$i..([System.Math]::Min($i + 99, $ask.Count - 1))])
+        $ignored = @{}
+        foreach ($line in @(Invoke-Git (@("check-ignore") + @($batch | ForEach-Object { "Server/" + $_.Replace('\', '/') })))) { $ignored[[string]$line] = $true }
+        foreach ($rel in $batch) { $script:known.Ignored[$rel] = $ignored.ContainsKey("Server/" + $rel.Replace('\', '/')) }
+    }
 }
 
 # False for what git ignores (state files the server writes): those never ship.
 function Test-Shippable($rel) {
-    if (-not (Get-Command git -ErrorAction SilentlyContinue)) { return $true }
-    & git -C $script:sync.Root check-ignore -q ("Server/" + $rel.Replace('\', '/')) 2>$null
-    return $LASTEXITCODE -ne 0
+    if (-not $script:known.Ignored.ContainsKey($rel)) { Find-Ignored @($rel) }
+    return -not $script:known.Ignored[$rel]
 }
 
 function Read-SyncState($path) {
@@ -129,6 +194,9 @@ function Get-ContentKind($rel) {
 }
 
 function Get-ContentInfo($rel, $path) {
+    $stamp = Get-FileStamp $path
+    $kept = $script:known.Info[$path]
+    if ($kept -and $kept[0] -eq $stamp) { return $kept[1] }
     $json = Read-ContentJson $path
     $kind = Get-ContentKind $rel
     $id = [System.IO.Path]::GetFileNameWithoutExtension($rel)
@@ -136,10 +204,39 @@ function Get-ContentInfo($rel, $path) {
     $units = @()
     if ($kind -eq "AI" -and $json.units) { $units = @($json.units) }
     if ($kind -eq "formation" -and $json.bindToUnit -and $json.leader.unit) { $units = @($json.leader.unit) }
-    [pscustomobject]@{
+    $info = [pscustomobject]@{
         Rel = $rel; Kind = $kind; Id = $id; Folder = (Split-Path -Parent $rel); Units = $units
         Terrain = [string]$json.terrain; Title = [string]$json.name; Author = [string]$json.author; MadeBy = [string]$json.madeBy
         Valid = ($null -ne $json)
+    }
+    $script:known.Info[$path] = @($stamp, $info)
+    return $info
+}
+
+# The project files that could be another copy of one of the new files, so that only those are read: any map (told apart
+# by its terrain), any loot table, the rooms of the same dungeon, and the AI files of the same name or naming the same unit.
+function Get-ConflictCandidates($fresh) {
+    $kinds = @{}
+    $names = @{}
+    $dungeons = @{}
+    $units = @{}
+    foreach ($item in $fresh) {
+        $kinds[$item.Kind] = $true
+        $names[$item.Info.Id] = $true
+        if ($item.Kind -eq "room" -or $item.Kind -eq "dungeon settings") { $dungeons[$item.Relative.Split('\')[1]] = $true }
+        foreach ($unit in $item.Info.Units) { if ($unit) { $units[[string]$unit] = $true } }
+    }
+    foreach ($rel in (Get-ContentPaths $script:sync.Project)) {
+        $kind = Get-ContentKind $rel
+        if (-not $kinds[$kind]) { continue }
+        if ($kind -eq "map" -or $kind -eq "loot table") { $rel; continue }
+        if ($kind -eq "room" -or $kind -eq "dungeon settings") { if ($dungeons[$rel.Split('\')[1]]) { $rel }; continue }
+        if ($names[[System.IO.Path]::GetFileNameWithoutExtension($rel)]) { $rel; continue }
+        if ($units.Count -eq 0) { continue }
+        $text = Get-ContentText ([System.IO.Path]::Combine($script:sync.Project, $rel))
+        foreach ($unit in $units.Keys) {
+            if ($text.IndexOf($unit, [System.StringComparison]::OrdinalIgnoreCase) -ge 0) { $rel; break }
+        }
     }
 }
 
@@ -202,9 +299,17 @@ function Edit-References($text, $rel, $kind, $oldId, $newId) {
 # The files of one side that name this id, as relative paths.
 function Find-ReferenceFiles($base, $kind, $id) {
     if (-not (Get-ReferencePattern $kind $id)) { return @() }
-    $rels = @(Get-ContentPaths $base) + @(Get-ChildItem -LiteralPath $base -Filter "*.json" -File | ForEach-Object { $_.Name })
-    foreach ($rel in $rels) {
-        $text = $script:latin.GetString([System.IO.File]::ReadAllBytes((Join-Path $base $rel)))
+    # Every text of one side, read once for all the ids asked about (until a file is written).
+    $texts = $script:sync.Listed[$base]
+    if (-not $texts) {
+        $rels = @(Get-ContentPaths $base) + @([System.IO.Directory]::GetFiles($base, "*.json") | ForEach-Object { [System.IO.Path]::GetFileName($_) })
+        $texts = [System.Collections.Generic.List[object]]::new()
+        foreach ($rel in $rels) { $texts.Add(@($rel, (Get-ContentText ([System.IO.Path]::Combine($base, $rel))))) }
+        $script:sync.Listed[$base] = $texts
+    }
+    foreach ($pair in $texts) {
+        $rel = $pair[0]
+        $text = $pair[1]
         if ($text.IndexOf($id, [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
         if ((Edit-References $text $rel $kind $id ($id + "_x")) -cne $text) { $rel }
     }
@@ -232,8 +337,10 @@ function New-ContentItem($rel, $state, $git) {
     return $item
 }
 
-# Copies the files the project added into dist (only counts them in list mode), and returns what needs an answer.
-function Find-ContentDifferences {
+# Copies the files the project added into dist (only counts them in list mode), and returns what needs an answer. With
+# $only (file -> $true), the clashes are worked out for those files alone: enough to do the choices made for them, and
+# looking them up for every new file takes most of the time when there are many.
+function Find-ContentDifferences($only) {
     $sync = $script:sync
     $git = Get-GitContent
     $state = $sync.State
@@ -244,14 +351,14 @@ function Find-ContentDifferences {
     foreach ($name in $settings) { $paths[$name] = $true }
     foreach ($known in @($state.Keys)) { if (-not $paths.ContainsKey($known)) { $state.Remove($known) } }
 
-    $items = New-Object System.Collections.Generic.List[object]
+    $found = New-Object System.Collections.Generic.List[object]    # (file, state) of each difference
     $new = New-Object System.Collections.Generic.List[string]
     $unchanged = 0
     foreach ($rel in @($paths.Keys | Sort-Object)) {
-        $project = Join-Path $sync.Project $rel
-        $test = Join-Path $sync.Test $rel
-        $inProject = Test-Path -LiteralPath $project
-        $inTest = Test-Path -LiteralPath $test
+        $project = [System.IO.Path]::Combine($sync.Project, $rel)
+        $test = [System.IO.Path]::Combine($sync.Test, $rel)
+        $inProject = [System.IO.File]::Exists($project)
+        $inTest = [System.IO.File]::Exists($test)
         $key = "Server/" + $rel.Replace('\', '/')
         $base = $state[$rel]
         if ($inProject -and $inTest) {
@@ -263,46 +370,51 @@ function Find-ContentDifferences {
             elseif ($base) { $who = "BothChanged" }
             elseif ($git.Head[$key] -eq $p) { $who = "TestChanged"; $state[$rel] = $p }
             else { $who = "BothChanged" }
-            $items.Add((New-ContentItem $rel $who $git))
+            $found.Add(@($rel, $who))
         }
         elseif ($inProject) {
             # A setting the test copy lost is simply made again; a content file that was there was deleted in the launcher.
-            if ($base -and (Get-ContentKind $rel) -ne "settings file") { $items.Add((New-ContentItem $rel "DeletedInTest" $git)); continue }
+            if ($base -and (Get-ContentKind $rel) -ne "settings file") { $found.Add(@($rel, "DeletedInTest")); continue }
             $new.Add($rel)
             if ($sync.ListOnly) { continue }
             New-Item -ItemType Directory -Force -Path (Split-Path -Parent $test) | Out-Null
             Copy-Item -LiteralPath $project -Destination $test -Force
+            Clear-Known $test
             $state[$rel] = Get-ContentHash $test
         }
         elseif ($inTest -and (Get-ContentKind $rel) -ne "settings file") {
             $who = if ($base -or $git.Past.ContainsKey($key)) { "RemovedInProject" } else { "NewInTest" }
-            $items.Add((New-ContentItem $rel $who $git))
+            $found.Add(@($rel, $who))
         }
     }
 
-    Set-ContentChoices $items
+    Find-Ignored @($found | ForEach-Object { $_[0] })
+    $items = New-Object System.Collections.Generic.List[object]
+    foreach ($pair in $found) { $items.Add((New-ContentItem $pair[0] $pair[1] $git)) }
+    Set-ContentChoices $items $only
     return [pscustomobject]@{ Items = $items.ToArray(); New = $new.ToArray(); Unchanged = $unchanged }
 }
 
 # The clashes of the new files, the actions each item offers and the one "Apply suggested" picks (it only copies, never
 # deletes).
-function Set-ContentChoices($items) {
-    $fresh = @($items | Where-Object { $_.State -eq "NewInTest" })
+function Set-ContentChoices($items, $only) {
+    $fresh = @($items | Where-Object { $_.State -eq "NewInTest" -and (-not $only -or $only[$_.Relative]) })
     if ($fresh.Count -gt 0) {
-        $kinds = @($fresh | ForEach-Object { $_.Kind } | Sort-Object -Unique)
-        $others = @(Get-ContentPaths $script:sync.Project | Where-Object { $kinds -contains (Get-ContentKind $_) } |
-            ForEach-Object { Get-ContentInfo $_ (Join-Path $script:sync.Project $_) })
+        $others = @(Get-ConflictCandidates $fresh | ForEach-Object { Get-ContentInfo $_ ([System.IO.Path]::Combine($script:sync.Project, $_)) })
         foreach ($item in $fresh) {
             $item.Conflicts = @(Find-Conflicts $item.Info $others)
             if ($item.Conflicts.Count -gt 0) { $item.Previous = $item.Conflicts[0].Rel }
-            if ($item.Kind -ne "map") { $item.AlsoNew = @(Find-Conflicts $item.Info @($fresh | ForEach-Object { $_.Info })) }
+            if ($item.Kind -ne "map" -and -not $only) { $item.AlsoNew = @(Find-Conflicts $item.Info @($fresh | ForEach-Object { $_.Info })) }
         }
         # A file of yours that names a new one: copying it without that one would leave the project pointing at nothing.
-        foreach ($item in @($items | Where-Object { @("TestChanged", "BothChanged", "NewInTest") -contains $_.State })) {
+        # Only said in a list: with $only nothing is shown.
+        foreach ($item in @($items | Where-Object { -not $only -and @("TestChanged", "BothChanged", "NewInTest") -contains $_.State })) {
             $text = [System.IO.File]::ReadAllText($item.Test)
-            $item.Needs = @($fresh | Where-Object {
-                $pattern = Get-ReferencePattern $_.Kind $_.Info.Id
-                $_.Relative -ne $item.Relative -and $pattern -and $text -match $pattern
+            $item.Needs = @(foreach ($other in $fresh) {
+                if ($other.Relative -eq $item.Relative) { continue }
+                if ($text.IndexOf($other.Info.Id, [System.StringComparison]::OrdinalIgnoreCase) -lt 0) { continue }
+                $pattern = Get-ReferencePattern $other.Kind $other.Info.Id
+                if ($pattern -and $text -match $pattern) { $other }
             })
         }
     }
@@ -393,7 +505,8 @@ function Backup-ContentFile($side, $rel) {
     $copy = Join-Path $folder $rel
     if (Test-Path -LiteralPath $copy) { return }
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $copy) | Out-Null
-    Copy-Item -LiteralPath $path -Destination $copy -Force
+    # Without its copy, nothing is overwritten or removed.
+    Copy-Item -LiteralPath $path -Destination $copy -Force -ErrorAction Stop
 }
 
 function Set-ContentFile($side, $rel, [byte[]]$bytes) {
@@ -402,13 +515,15 @@ function Set-ContentFile($side, $rel, [byte[]]$bytes) {
     $path = Join-Path $script:sync.$side $rel
     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $path) | Out-Null
     [System.IO.File]::WriteAllBytes($path, $bytes)
+    Clear-Known $path
 }
 
 function Remove-ContentFile($side, $rel) {
     Add-Journal $side $rel
     Backup-ContentFile $side $rel
     $path = Join-Path $script:sync.$side $rel
-    if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force }
+    if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Force -ErrorAction Stop }
+    Clear-Known $path
 }
 
 function Rename-References($side, $kind, $oldId, $newId) {
@@ -553,14 +668,25 @@ function Update-TestCopy($items) {
 
 # Does the chosen actions. Replacements first: they rewrite references that a later copy then carries to the other side.
 function Invoke-ContentActions($items) {
+    $script:contentFailures = [ordered]@{}   # file -> why it could not be done, for Release Tools
     foreach ($action in "replaceInto", "replaceRemove", "removeProject", "removeTest", "restore", "toProject", "useProject") {
         foreach ($item in @($items | Where-Object { $_.Action -eq $action })) {
             # A replacement may already have taken this file away on both sides.
             if (-not (Test-Path -LiteralPath $item.Project) -and -not (Test-Path -LiteralPath $item.Test)) { continue }
             try { Invoke-ContentAction $item }
-            catch { Say "  WARNING: $($item.Relative): $($_.Exception.Message)" Yellow }
+            catch {
+                $script:contentFailures[$item.Relative] = Get-FailureReason $_
+                Say "  WARNING: $($item.Relative): $($script:contentFailures[$item.Relative])" Yellow
+            }
         }
     }
+}
+
+# The message of what really went wrong, without PowerShell's "Exception calling ... with ... argument(s)" around it.
+function Get-FailureReason($record) {
+    $problem = $record.Exception
+    while ($problem.InnerException) { $problem = $problem.InnerException }
+    return $problem.Message
 }
 
 # The window's way: ask, then apply. Closing the window changes nothing on either side.
@@ -593,6 +719,7 @@ function Initialize-ContentSync($root, $projectFolder, $testFolder, $backupFolde
         StatePath = $statePath
         State = Read-SyncState $statePath
         Journal = $null
+        Listed = @{}    # side -> its files' texts, for Find-ReferenceFiles
     }
 }
 

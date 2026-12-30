@@ -143,7 +143,7 @@ internal sealed partial class Differences
         {
             bool now = _current.Contains(rel);
             var atTag = _owner._atTag.TryGetValue(rel, out var blob);
-            if (now && atTag && Same(Project(rel), blob!)) return null;
+            if (now && atTag && _owner.Same(Project(rel), blob!)) return null;
             if (!now && !atTag) return null;
 
             var item = New(rel, !atTag ? "added" : now ? "changed" : "gone");
@@ -165,25 +165,17 @@ internal sealed partial class Differences
         {
             var kind = Kind(rel);
             bool inProject = File.Exists(Project(rel)), inTest = File.Exists(Test(rel));
-            var item = new DiffItem { Rel = rel, Status = status, Kind = kind, Type = TypeOf(kind), Signature = Hash(Project(rel)) + "|" + Hash(Test(rel)) };
+            var item = new DiffItem { Rel = rel, Status = status, Kind = kind, Type = TypeOf(kind), Signature = _owner.Hash(Project(rel)) + "|" + _owner.Hash(Test(rel)) };
             item.Lights["project"] = inProject ? "yes" : "no";
-            item.Lights["test"] = !inTest ? "no"
-                : !inProject || GitContent.Is(File.ReadAllBytes(Test(rel)), Blob(File.ReadAllBytes(Project(rel)))) ? "yes"
-                : status == "stale" ? "old" : "edited";
+            item.Lights["test"] = !inTest ? "no" : !inProject || SameText(Test(rel), Project(rel)) ? "yes" : status == "stale" ? "old" : "edited";
             item.Lights["release"] = !_owner._atTag.TryGetValue(rel, out var blob) ? "no"
-                : (inProject ? Same(Project(rel), blob) : inTest && Same(Test(rel), blob)) ? "yes" : "old";
+                : (inProject ? _owner.Same(Project(rel), blob) : inTest && _owner.Same(Test(rel), blob)) ? "yes" : "old";
             return item;
         }
 
-        // The blob id of a file as git would store it, to compare two files line endings aside.
-        private static string Blob(byte[] bytes)
-        {
-            var lf = new List<byte>(bytes.Length);
-            for (int i = 0; i < bytes.Length; i++)
-                if (bytes[i] != '\r' || i + 1 >= bytes.Length || bytes[i + 1] != '\n') lf.Add(bytes[i]);
-            var head = System.Text.Encoding.ASCII.GetBytes("blob " + lf.Count + "\0");
-            return Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(head.Concat(lf).ToArray())).ToLowerInvariant();
-        }
+        // Whether two files hold the same, line endings aside.
+        private bool SameText(string file, string other) =>
+            _owner.IdsOf(file) is { } a && _owner.IdsOf(other) is { } b && (a.Raw == b.Lf || a.Lf == b.Lf);
 
         private void Fill(DiffItem item, Meta meta)
         {

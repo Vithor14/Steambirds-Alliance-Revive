@@ -73,18 +73,17 @@ internal static class GitContent
     private static string? Rel(string path) =>
         path.StartsWith("Server/", StringComparison.Ordinal) ? path["Server/".Length..].Replace('/', '\\') : null;
 
-    // Whether these bytes are the blob, line endings aside (git keeps LF).
-    public static bool Is(byte[] bytes, string blob)
+    // The bytes with every CRLF made LF, which is how git keeps the text files.
+    public static byte[] LfOnly(byte[] bytes)
     {
-        if (BlobId(bytes) == blob) return true;
-        if (!bytes.Contains((byte)'\r')) return false;
+        if (!bytes.Contains((byte)'\r')) return bytes;
         var lf = new List<byte>(bytes.Length);
         for (int i = 0; i < bytes.Length; i++)
             if (bytes[i] != '\r' || i + 1 >= bytes.Length || bytes[i + 1] != '\n') lf.Add(bytes[i]);
-        return BlobId(lf.ToArray()) == blob;
+        return lf.ToArray();
     }
 
-    private static string BlobId(byte[] bytes)
+    public static string BlobId(byte[] bytes)
     {
         var head = Encoding.ASCII.GetBytes("blob " + bytes.Length + "\0");
         var all = new byte[head.Length + bytes.Length];

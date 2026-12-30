@@ -36,17 +36,31 @@ internal sealed partial class Differences
     private string ServerFolder => Path.Combine(_paths.Project, "Server");
     private string TestFolder => Path.Combine(_paths.TestCopy, "server");
 
-    public async Task<object> Report()
+    // One comparison, choice or undo at a time: a comparison must not read files a choice is writing, and each choice is
+    // checked against the last whole list.
+    private readonly SemaphoreSlim _turn = new(1, 1);
+
+    private async Task<object> InTurn(Func<Task<object>> work)
     {
-        var tag = await ProjectInfo.LastTag(_paths.Project);
+        await _turn.WaitAsync();
+        try { return await work(); }
+        finally { _turn.Release(); }
+    }
+
+    public Task<object> Report() => InTurn(Compare);
+
+    private async Task<object> Compare()
+    {
         var engineRun = _engine.Report();
+        var tag = await ProjectInfo.LastTag(_paths.Project);
         var folders = GitContent.Folders(_paths.Project);
         var current = await GitContent.Current(_paths.Project, folders);
         var atTag = tag == null ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) : await GitContent.AtTag(_paths.Project, tag, folders);
         var engine = await engineRun;
 
         // The old contents needed: every brain of the release (doubles, families) and what changed or left since.
-        var wanted = atTag.Where(p => Kind(p.Key) == "AI" || !current.Contains(p.Key, StringComparer.OrdinalIgnoreCase) || !Same(Path.Combine(ServerFolder, p.Key), p.Value))
+        var now = current.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var wanted = atTag.Where(p => Kind(p.Key) == "AI" || !now.Contains(p.Key) || !Same(Path.Combine(ServerFolder, p.Key), p.Value))
             .Select(p => p.Value).Where(id => !_blobTexts.ContainsKey(id)).Distinct().ToList();
         foreach (var (id, text) in await GitContent.Texts(_paths.Project, wanted)) _blobTexts[id] = text;
 
@@ -103,9 +117,23 @@ internal sealed partial class Differences
         };
     }
 
-    private static bool Same(string file, string blob)
+    // A file's hash (the signature of a row) and its git blob ids, as it is and with LF line endings.
+    private sealed record Ids(string Hash, string Raw, string Lf);
+
+    private readonly FileCache<Ids> _ids = new();
+
+    private Ids? IdsOf(string file) => _ids.Get(file, f =>
     {
-        try { return File.Exists(file) && GitContent.Is(File.ReadAllBytes(file), blob); }
+        var bytes = File.ReadAllBytes(f);
+        var lf = GitContent.LfOnly(bytes);
+        var raw = GitContent.BlobId(bytes);
+        return new Ids(Convert.ToHexString(SHA1.HashData(bytes)), raw, lf.Length == bytes.Length ? raw : GitContent.BlobId(lf));
+    });
+
+    // Whether the file is this version of git's, line endings aside (git keeps LF).
+    private bool Same(string file, string blob)
+    {
+        try { return IdsOf(file) is { } ids && (ids.Raw == blob || ids.Lf == blob); }
         catch (IOException) { return false; }
     }
 
@@ -166,9 +194,9 @@ internal sealed partial class Differences
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    private static string Hash(string file)
+    private string Hash(string file)
     {
-        try { return File.Exists(file) ? Convert.ToHexString(SHA1.HashData(File.ReadAllBytes(file))) : "-"; }
+        try { return IdsOf(file)?.Hash ?? "-"; }
         catch (IOException) { return "?"; }
     }
 

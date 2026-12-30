@@ -25,9 +25,10 @@ internal sealed partial class Defaults(AppPaths paths, Setups setups)
 
     public async Task<object> Report()
     {
+        var reading = Task.Run(() => CodeDefaults.Read(paths.Project));   // beside git, off the window's thread
         var tag = await ProjectInfo.LastTag(paths.Project);
         var released = await Released(tag);
-        var code = CodeDefaults.Read(paths.Project);
+        var code = await reading;
         var names = SettingNames.Load(paths.Project);
         var rows = new List<Row>();
         var groups = new List<object>();

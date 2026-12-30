@@ -2046,5 +2046,14 @@
   "Analyses somebody passed to you": "Análises que alguém passou para você",
   "This file could not be read.": "Não foi possível ler este arquivo.",
   "That file is not there any more.": "Esse arquivo não está mais lá.",
-  "The server of your testing copy does not have this setting yet: build it (Scripts, Build launcher) and start it once.": "O servidor da sua cópia de teste ainda não tem esse ajuste: compile (Scripts, Build launcher) e inicie uma vez."
+  "The server of your testing copy does not have this setting yet: build it (Scripts, Build launcher) and start it once.": "O servidor da sua cópia de teste ainda não tem esse ajuste: compile (Scripts, Build launcher) e inicie uma vez.",
+  "Working…": "Fazendo…",
+  "Working on it…": "Fazendo agora…",
+  "Waiting its turn…": "Esperando a vez…",
+  "{0} more in the queue": "mais {0} na fila",
+  "Checking the files again…": "Conferindo os arquivos de novo…",
+  "Updating…": "Atualizando…",
+  "Updating your testing copy…": "Atualizando o seu teste…",
+  "Applying your choice for {0}…": "Aplicando sua escolha para {0}…",
+  "Undoing…": "Desfazendo…"
 }

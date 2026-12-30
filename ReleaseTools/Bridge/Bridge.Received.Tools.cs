@@ -1,3 +1,4 @@
+using System.Net.NetworkInformation;
 using System.Text.Json;
 using SteambirdsLauncher.Core;
 using SteambirdsReleaseTools.Videos;
@@ -84,7 +85,8 @@ internal sealed partial class Bridge
                 }
         }
         catch (Exception ex) when (ex is IOException or FormatException or JsonException or UnauthorizedAccessException) { found = false; }
-        if (found)
+        // Asked only when something listens there: Windows takes seconds to give up on a port with nobody behind it.
+        if (found && IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(l => l.Port == port))
         {
             try
             {

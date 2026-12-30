@@ -96,10 +96,10 @@ addEventListener('resize', () => {
 });
 
 /* notices with undo */
-function toast(text, undo, label = t('Undo')) {
+function toast(text, undo, label = t('Undo'), ms = undo ? 6500 : 4200) {
   const e = document.createElement('div'); e.className = 'toast'; e.setAttribute('role', 'status'); e.innerHTML = `<span>${text}</span>`;
   if (undo) { const b = document.createElement('button'); b.textContent = label; b.onclick = () => { undo(); e.remove(); }; e.append(b); }
-  const h = $('.toasts'); while (h.children.length > 2) h.firstChild.remove(); h.append(e); setTimeout(() => e.remove(), undo ? 6500 : 4200);
+  const h = $('.toasts'); while (h.children.length > 2) h.firstChild.remove(); h.append(e); setTimeout(() => e.remove(), ms);
 }
 
 /* pop-up beside a control */

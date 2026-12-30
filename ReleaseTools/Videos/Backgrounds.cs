@@ -10,7 +10,7 @@ namespace SteambirdsReleaseTools.Videos;
 // the light and fog of the place's territory. Drawn once into data\cache\bg\ from this PC's own pictures.
 internal sealed class Backgrounds
 {
-    public const string Host = "cache.releasetools.local";
+    public const string Host = "cache.releasetools.example";
     private const int Width = 1200, Height = 750, Tile = 118;
 
     private readonly AppPaths _paths;

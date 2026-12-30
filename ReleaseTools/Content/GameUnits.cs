@@ -6,7 +6,7 @@ namespace SteambirdsReleaseTools;
 // project): configBinary for the names, units_config.txt for the picture of each unit, editor-assets for the pictures.
 internal sealed class GameUnits
 {
-    public const string PictureHost = "assets.releasetools.local";
+    public const string PictureHost = "assets.releasetools.example";
 
     private Dictionary<string, string> _names = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, string> _art = new(StringComparer.OrdinalIgnoreCase);

@@ -176,7 +176,7 @@ function listsView() {
 
 page('defaults', {
   name: 'Defaults',
-  title: () => `<h1>${t('Defaults')}</h1><p class="sub">${t('What goes into each release, and who gets it')}</p>`,
+  title: () => `<h1>${t('Defaults')}</h1>${PF.busy ? `<p class="sub work" role="status">${ic('load', 's spin')}<span class="trunc">${t('Working…')}</span></p>` : `<p class="sub">${t('What goes into each release, and who gets it')}</p>`}`,
   actions: () => `<button class="btn icon ghost" data-act="preload" title="${t('Read the files again')}" aria-label="${t('Read the files again')}">${ic(PF.loading ? 'load' : 're', PF.loading ? 'spin' : '')}</button>`,
   html() {
     if (!PF.data) return PF.error
@@ -258,8 +258,8 @@ ACT.psave = async () => {
       }, e => toast(esc(e.message))));
     DF.at = 0;
   } catch (e) { toast(esc(e.message)); }
-  PF.busy = false;
   await loadDefaults();
+  PF.busy = false;
   render(true);
 };
 
@@ -300,8 +300,8 @@ async function setupCall(command, args, done) {
   let result = null;
   try { result = await Host.call(command, args); done && done(result); }
   catch (e) { toast(esc(e.message)); }
-  PF.busy = false;
   await loadDefaults();
+  PF.busy = false;
   render(true);
   return result;
 }

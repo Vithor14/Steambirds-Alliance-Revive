@@ -30,24 +30,33 @@ internal sealed class CodeDefaults
     private readonly Dictionary<string, Dictionary<string, string>> _written = new(StringComparer.OrdinalIgnoreCase);   // file -> key path -> raw
     private readonly List<string> _strings = new();
 
+    // Reading the sources takes a third of a second: the last reading stands while no .cs file changed.
+    private sealed record Reading(string Stamp, CodeDefaults Code);
+    private static Reading? _last;
+
     public static CodeDefaults Read(string project)
     {
-        var code = new CodeDefaults();
-        var sources = new List<(string File, string Text)>();
+        var files = new List<FileInfo>();
         foreach (var folder in new[] { "Server", "Shared" })
         {
-            var root = Path.Combine(project, folder);
-            if (!Directory.Exists(root)) continue;
-            foreach (var file in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories))
-            {
-                var path = file.Replace('\\', '/');
-                if (path.Contains("/obj/") || path.Contains("/bin/")) continue;
-                try { sources.Add((path, code.Skeleton(TextFiles.ReadShared(file)))); }
-                catch (IOException) { }
-            }
+            var root = new DirectoryInfo(Path.Combine(project, folder));
+            if (!root.Exists) continue;
+            files.AddRange(root.EnumerateFiles("*.cs", SearchOption.AllDirectories)
+                .Where(f => !f.FullName.Contains("\\obj\\") && !f.FullName.Contains("\\bin\\")));
+        }
+        var stamp = string.Concat(files.Select(f => f.FullName + f.Length + ":" + f.LastWriteTimeUtc.Ticks + "|"));
+        if (_last is { } last && last.Stamp == stamp) return last.Code;
+
+        var code = new CodeDefaults();
+        var sources = new List<(string File, string Text)>();
+        foreach (var file in files)
+        {
+            try { sources.Add((file.FullName.Replace('\\', '/'), code.Skeleton(TextFiles.ReadShared(file.FullName)))); }
+            catch (IOException) { }
         }
         foreach (var (file, text) in sources) code.Classes(file, text);
         foreach (var (file, text) in sources) code.Written(file, text);
+        _last = new Reading(stamp, code);
         return code;
     }
 

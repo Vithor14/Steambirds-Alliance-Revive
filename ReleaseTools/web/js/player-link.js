@@ -1,6 +1,6 @@
 /* the players of the video screens. YouTube's runs in a page of its own (player\player.html), so that this page never
    loads code from outside; a file of yours plays in a <video> here. Both report: ready, state, time, duration, error. */
-const PLAYER_ORIGIN = 'https://player.releasetools.local';
+const PLAYER_ORIGIN = 'https://player.releasetools.example';
 
 function youtubePlayer(box, on) {
   const frame = document.createElement('iframe');

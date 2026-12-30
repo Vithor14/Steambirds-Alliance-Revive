@@ -6,6 +6,7 @@ internal sealed partial class Bridge
     private ScriptRunner _runner = null!;
     private RunHistory _history = null!;
     private Differences _differences = null!;
+    private ContentEngine _content = null!;
     private Setups _setups = null!;
     private Defaults _defaults = null!;
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 100 };
@@ -19,7 +20,8 @@ internal sealed partial class Bridge
         _runner = runner;
         _history = history;
         _setups = new Setups(_paths);
-        _differences = new Differences(_paths, _settings, new ContentEngine(_paths, _settings), _setups);
+        _content = new ContentEngine(_paths, _settings);
+        _differences = new Differences(_paths, _settings, _content, _setups);
         _defaults = new Defaults(_paths, _setups);
         StartPublishing();
         StartReceived();
@@ -85,6 +87,7 @@ internal sealed partial class Bridge
         _timer.Dispose();
         _inboxTimer.Dispose();
         _runner.Finished -= OnFinished;
+        _content.Dispose();
         StopPublishing();
     }
 }

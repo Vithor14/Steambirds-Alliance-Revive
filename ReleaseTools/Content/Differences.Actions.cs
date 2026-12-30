@@ -9,7 +9,9 @@ internal sealed partial class Differences
 {
     private sealed record Decision(string rel, string action, string from);
 
-    public async Task<object> Apply(List<(string Rel, string Action)> wanted)
+    public Task<object> Apply(List<(string Rel, string Action)> wanted) => InTurn(() => ApplyNow(wanted));
+
+    private async Task<object> ApplyNow(List<(string Rel, string Action)> wanted)
     {
         var decisions = new List<Decision>();
         var kept = new List<string>();
@@ -52,7 +54,7 @@ internal sealed partial class Differences
             decisions,
         };
         var result = await _engine.Apply(job);
-        return new { undo = stamp, kept, changed = result.Changed, skipped = result.Skipped ?? [], log = result.Log ?? [] };
+        return new { undo = stamp, kept, changed = result.Changed, skipped = result.Skipped ?? [], why = result.Why ?? [], log = result.Log ?? [] };
     }
 
     private static bool Offered(DiffItem item, string action) => action switch
@@ -79,7 +81,9 @@ internal sealed partial class Differences
         return new Decision(item.Rel, "useProject", "");
     }
 
-    public async Task<object> Undo(string stamp)
+    public Task<object> Undo(string stamp) => InTurn(() => UndoNow(stamp));
+
+    private async Task<object> UndoNow(string stamp)
     {
         if (!Regex.IsMatch(stamp, @"^\d{8}-\d{6}-\d{3}$")) throw new InvalidOperationException("Unknown change.");
         var journal = Path.Combine(_paths.Data, "undo", stamp, "journal.json");

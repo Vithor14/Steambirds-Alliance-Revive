@@ -27,7 +27,7 @@ internal sealed partial class Bridge : IDisposable
 
     private async void Received(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
-        if (!e.Source.StartsWith("https://releasetools.local/", StringComparison.OrdinalIgnoreCase)) return;
+        if (!e.Source.StartsWith("https://releasetools.example/", StringComparison.OrdinalIgnoreCase)) return;
         int id = 0;
         try
         {

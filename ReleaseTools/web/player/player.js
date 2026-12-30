@@ -1,6 +1,6 @@
 /* The YouTube player, alone in this page: the program's page loads no code from outside. It takes orders from that page
    only (load, probe, seek, play, pause) and tells it what happens. */
-const PARENT = 'https://releasetools.local';
+const PARENT = 'https://releasetools.example';
 const send = m => window.parent.postMessage(m, PARENT);
 let player = null, apiReady = false, wanted = null, playing = false, hold = false, ticker = 0, prober = 0;
 

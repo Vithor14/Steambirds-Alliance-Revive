@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using SteambirdsLauncher.Core;
 using SteambirdsShared;
 
 namespace SteambirdsReleaseTools;
@@ -7,12 +9,31 @@ namespace SteambirdsReleaseTools;
 // Which fight an AI belongs to (to group the rows), and the units two world AI files name at once.
 internal sealed partial class Differences
 {
+    private sealed record Brain(string Rel, string Id, List<string> Units, List<string> Names);
+
+    // Every brain of the three sides is looked at on each comparison, so what one says is kept.
+    private readonly FileCache<Brain> _brainFiles = new();
+    private readonly ConcurrentDictionary<string, Brain> _brainBlobs = new(StringComparer.OrdinalIgnoreCase);
+
+    private static readonly Regex Reference = new("\"(?:ai|becomesAi|summonAi|leaderAi)\"\\s*:\\s*\"([^\"]+)\"", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static Brain BrainOf(string rel, string text)
+    {
+        var meta = Read(rel, text);
+        return new Brain(rel, meta.Id, meta.Units, Reference.Matches(text).Select(m => m.Groups[1].Value).ToList());
+    }
+
+    private Brain? BrainAt(string rel, string file)
+    {
+        try { return _brainFiles.Get(file, f => BrainOf(rel, TextFiles.ReadShared(f))); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    private Brain? BrainOfBlob(string rel, string blob) =>
+        _blobTexts.TryGetValue(blob, out var text) ? _brainBlobs.GetOrAdd(rel + "|" + blob, _ => BrainOf(rel, text)) : null;
+
     private sealed partial class Context
     {
-        private static readonly Regex Reference = new("\"(?:ai|becomesAi|summonAi|leaderAi)\"\\s*:\\s*\"([^\"]+)\"", RegexOptions.IgnoreCase | RegexOptions.Compiled);
-
-        private sealed record Brain(string Rel, string Id, List<string> Units, List<string> Names);
-
         private readonly Dictionary<string, List<Brain>> _brains = new();
         private readonly Dictionary<string, List<string>> _unitsOfAi = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, HashSet<string>> _namedBy = new(StringComparer.OrdinalIgnoreCase);
@@ -20,15 +41,15 @@ internal sealed partial class Differences
 
         private void ReadBrains(bool noTestCopy)
         {
-            _brains["project"] = _current.Where(r => Kind(r) == "AI").Select(r => BrainOf(r, ReadFile(Project(r)))).OfType<Brain>().ToList();
+            _brains["project"] = _current.Where(r => Kind(r) == "AI").Select(r => _owner.BrainAt(r, Project(r))).OfType<Brain>().ToList();
             var testBrains = Path.Combine(_owner.TestFolder, "ai", "brains");
             _brains["test"] = noTestCopy || !Directory.Exists(testBrains) ? []
                 : Directory.EnumerateFiles(testBrains, "*.json", SearchOption.AllDirectories)
                     .Select(f => Path.GetRelativePath(_owner.TestFolder, f))
                     .Where(r => !r.Contains(@"\_backup\"))
-                    .Select(r => BrainOf(r, ReadFile(Test(r)))).OfType<Brain>().ToList();
+                    .Select(r => _owner.BrainAt(r, Test(r))).OfType<Brain>().ToList();
             _brains["release"] = _owner._atTag.Where(p => Kind(p.Key) == "AI")
-                .Select(p => BrainOf(p.Key, _owner._blobTexts.GetValueOrDefault(p.Value))).OfType<Brain>().ToList();
+                .Select(p => _owner.BrainOfBlob(p.Key, p.Value)).OfType<Brain>().ToList();
 
             foreach (var brain in _brains.Values.SelectMany(b => b))
             {
@@ -39,13 +60,6 @@ internal sealed partial class Differences
                     by.Add(brain.Id);
                 }
             }
-        }
-
-        private static Brain? BrainOf(string rel, string? text)
-        {
-            if (text == null) return null;
-            var meta = Read(rel, text);
-            return new Brain(rel, meta.Id, meta.Units, Reference.Matches(text).Select(m => m.Groups[1].Value).ToList());
         }
 
         // The boss whose fight an AI is part of: its own unit, or the closest AI that calls it in or turns into it.

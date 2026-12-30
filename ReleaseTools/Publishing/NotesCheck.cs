@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace SteambirdsReleaseTools.Publishing;
@@ -49,6 +51,8 @@ internal static class NotesCheck
             return ([], Strings.T("Python is not installed, so the translations were not checked."));
         var script = Path.Combine(paths.Project, "tools", "check_translations.py");
         if (!File.Exists(script)) return ([], Strings.T("tools\\check_translations.py is missing."));
+        var stamp = await Task.Run(() => Stamp(paths.Project));
+        if (_checked is { } before && before.Stamp == stamp) return (before.Languages, null);
         var result = await Processes.Run(python, ["-I", script], paths.Project, TimeSpan.FromSeconds(60),
             environment: new Dictionary<string, string?> { ["PYTHONIOENCODING"] = "utf-8" });
 
@@ -62,8 +66,28 @@ internal static class NotesCheck
             else if (languages.Count > 0 && Regex.Match(line, @"^\s{2}(?<title>error|warning), (?<kind>.+): (?<n>\d+)\s*$") is { Success: true } kind)
                 languages[^1].Kinds.Add($"{kind.Groups["title"].Value}: {kind.Groups["kind"].Value} ({kind.Groups["n"].Value})");
         }
-        return languages.Count > 0
-            ? (languages, null)
-            : ([], Strings.T("The translation check did not answer:") + " " + result.Output.Trim().Split('\n').LastOrDefault());
+        if (languages.Count == 0)
+            return ([], Strings.T("The translation check did not answer:") + " " + result.Output.Trim().Split('\n').LastOrDefault());
+        _checked = (stamp, languages);
+        return (languages, null);
+    }
+
+    // The check takes seconds: its answer stands while no file it can read changed.
+    private static (string Stamp, List<Language> Languages)? _checked;
+
+    private static string Stamp(string project)
+    {
+        var files = new StringBuilder(project);
+        void Add(DirectoryInfo folder)
+        {
+            if (!folder.Exists) return;
+            foreach (var file in folder.EnumerateFiles()) files.Append('|').Append(file.FullName).Append(file.Length).Append(':').Append(file.LastWriteTimeUtc.Ticks);
+            // not what a build writes, nor the Release Tools' own data
+            foreach (var sub in folder.EnumerateDirectories())
+                if (sub.Name is not ("bin" or "obj" or "data")) Add(sub);
+        }
+        foreach (var folder in new[] { "Launcher/lang", "Launcher/Core", "Shared", "VideoAnalyser", "ReleaseTools", "tools" })
+            Add(new DirectoryInfo(Path.Combine(project, folder)));
+        return Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(files.ToString())));
     }
 }

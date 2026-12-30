@@ -71,8 +71,12 @@ old in the test, changed or new in the test, changed in both, removed from the p
   `docs\notes\pending-notes.md`.
 - *Update my testing copy* brings every file your test has an older version of.
 - While a setup is on, a settings file it changed does not offer to go to the project.
+- A click answers at once: the row, the side panel and the title say what is being done, the next file is selected, and more
+  choices can be clicked while it runs (they wait their turn). A choice that could not be done (a file in use, a folder in
+  the way) says which file and why. *(reviewed 30/12/2026)*
 
-The comparison itself is `tools\content_sync.ps1`, the same one the build uses.
+The comparison itself is `tools\content_sync.ps1`, the same one the build uses. It is loaded once and stays open while the
+window is, so only the first comparison reads every file. *(reviewed 30/12/2026)*
 
 ### Defaults
 
@@ -360,7 +364,9 @@ The program reads the unit names and pictures from your own copy of the game (th
   *(reviewed 30/12/2026)*
 - A .NET 8 WinForms window holding a WebView2 page (`web\`: plain HTML, CSS and JavaScript, no build step). The page talks to
   the C# side with JSON messages (`Bridge\`). It links a few launcher and shared files (`TextFiles`, `JsoncFile`,
-  `ConfigBinaryReader`, `LzmaDecoder`, the setting labels, `UnitRoleLists`).
+  `ConfigBinaryReader`, `LzmaDecoder`, the setting labels, `UnitRoleLists`). The page's scripts share one global scope: a
+  `const` declared in two of them stops a whole file and a `function` declared twice is silently replaced, neither of which
+  `node --check` on each file shows. *(reviewed 30/12/2026)*
 - `Scripts\`: the catalog of the scripts (`ScriptCatalog.cs`: title, switches, texts, questions), the runner and `wrap.ps1`,
   which replaces `Read-Host` and `Write-Host` inside a run so questions and colors reach the window. A question the catalog
   does not list is still asked, with the script's own words.
@@ -369,6 +375,10 @@ The program reads the unit names and pictures from your own copy of the game (th
   `Server\` and `Shared\` for what an older file gets; `JsoncEdit.cs` writes one value and keeps the rest), the setups
   (`Setups.cs`), the release lists (`ReleaseLists.cs`) and the setting titles (`SettingNames*.cs`: the launcher's labels, plus
   the program's own for the keys it does not name).
+- Speed: `ContentEngine.cs` keeps one PowerShell open with the engine loaded (`content_report.ps1 -Serve`: a JSON request per
+  line, `##done##` after the answer), started again when the engine or the chosen shell changes. The engine and `FileCache.cs`
+  keep what they worked out from a file while its size and time stand. The page's own addresses end in `.example`, never
+  `.local`: Windows looks a `.local` name up on the network first, which held the page back two seconds. *(reviewed 30/12/2026)*
 - `Git\`: the push preview. `Project\`: what the start page reads (version, tags, testing copy, git).
 - `Publishing\`: the publish screen. `PublishReport` (the facts of the steps), `Credits`, `NotesCheck`, `BuildChecks`,
   `Proofs*.cs`, `Cycle` (the two text edits and their undo), `Publisher` and `GitHubCli` (`gh`), `PublishJob` (one job at a

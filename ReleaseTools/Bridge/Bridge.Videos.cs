@@ -24,7 +24,7 @@ internal sealed partial class Bridge
     private Barks _barks = null!;
     private readonly Dictionary<(string Id, bool Reference), (DateTime Stamp, Summary Data)> _summaries = [];
     // A file of yours plays under the first address; its length is read under the second one, so that neither moves the other.
-    private const string FileHost = "files.releasetools.local", ProbeHost = "probe.releasetools.local";
+    private const string FileHost = "files.releasetools.example", ProbeHost = "probe.releasetools.example";
     private LocalMedia _media = null!;
 
     // Videos added with "read on their own" on, still waiting for their length.

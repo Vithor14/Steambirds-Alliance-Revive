@@ -7,7 +7,9 @@ namespace SteambirdsReleaseTools;
 // The window: one web view showing web\, which talks to the program through the bridge.
 internal sealed partial class MainForm : Form
 {
-    private const string Home = "https://releasetools.local/";
+    // The window's own addresses (web\, the pictures, your videos) end in .example, never in .local: Windows looks a .local
+    // name up on the network first, which held the page back for two seconds.
+    private const string Home = "https://releasetools.example/";
     private static readonly Color DarkBack = Color.FromArgb(0x18, 0x13, 0x20), LightBack = Color.FromArgb(0xF2, 0xED, 0xE1);
 
     private readonly AppPaths _paths;
@@ -96,7 +98,7 @@ internal sealed partial class MainForm : Form
         core.Settings.IsGeneralAutofillEnabled = false;
         core.Settings.IsSwipeNavigationEnabled = false;
         core.Settings.AreDevToolsEnabled = Environment.GetEnvironmentVariable("RELEASE_TOOLS_DEVTOOLS") == "1";
-        core.SetVirtualHostNameToFolderMapping("releasetools.local", _paths.Web, CoreWebView2HostResourceAccessKind.Allow);
+        core.SetVirtualHostNameToFolderMapping("releasetools.example", _paths.Web, CoreWebView2HostResourceAccessKind.Allow);
         // The game's unit pictures, drawn on this PC by the game export (never part of the project).
         var pictures = GameUnits.PicturesFolder(_paths);
         if (Directory.Exists(pictures))
@@ -106,7 +108,7 @@ internal sealed partial class MainForm : Form
         Directory.CreateDirectory(backgrounds);
         core.SetVirtualHostNameToFolderMapping(Videos.Backgrounds.Host, backgrounds, CoreWebView2HostResourceAccessKind.DenyCors);
         // YouTube's player lives in a page of its own, so that the window's page loads no code from outside.
-        core.SetVirtualHostNameToFolderMapping("player.releasetools.local", Path.Combine(_paths.Web, "player"), CoreWebView2HostResourceAccessKind.DenyCors);
+        core.SetVirtualHostNameToFolderMapping("player.releasetools.example", Path.Combine(_paths.Web, "player"), CoreWebView2HostResourceAccessKind.DenyCors);
         core.NavigationStarting += (_, e) =>
         {
             if (e.Uri.StartsWith(Home, StringComparison.OrdinalIgnoreCase)) return;

@@ -25,3 +25,7 @@
 .twin .mono{font-size:12px}
 .twin .btn.pri{color:var(--ink)}
 .note.err{margin:0 20px 8px}.note.err svg{color:var(--bad)}
+/* a choice being done: in place of the subtitle, above the buttons and on the button chosen */
+.top .sub.work{display:flex;align-items:center;gap:7px;color:var(--accentText);min-width:0}.top .sub.work svg{flex:none}
+.working{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--accentText)}
+.insp .btn.going[disabled],.twin .btn.going[disabled]{opacity:.9}
