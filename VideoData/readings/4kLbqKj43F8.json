@@ -234,7 +234,7 @@
     {"a":1350,"b":1500},
     {"a":1545,"b":1965},
     {"a":1995,"b":2370},
-    {"a":2415,"b":3075}
+    {"a":2415,"b":3105}
   ],
   "forced": [],
   "frames": [
@@ -1157,7 +1157,17 @@
     {"t":3063,"s":"luta","pl":"d:catipede_nest","x":["CATIPEDE NEST","Noble Crawler L7","Catipede Central","Noble Catipede Commander in the Catipede Nest","Return to Pilot's Pub in Rebel City once tasks complete."],"u":[{"i":"tut_05_navileader","h":"foto","c":80,"p":[[0.398,0.388]],"alt":["tut_05_navileader","navileader","tut_05_navileaderDEATH"],"name":"Noble Crawler L7"},{"i":"tut_05_centipede02","h":"foto","c":55,"p":[[0.308,0.278],[0.278,0.428],[0.338,0.498]],"alt":["tut_05_centipede02","tut_05_centipede03","centipede02","centipede03"]},{"i":"tut_05_trainA01","h":"foto","c":64,"p":[[0.668,0.688]],"alt":["tut_05_trainA01","trainA01","dragonsnakeminion01","tut_05_trainA02"]}]},
     {"t":3066,"s":"luta","pl":"d:catipede_nest","x":["CATIPEDE NEST","Noble Crawler L8","Catipede Central","Noble Catipede Commander in the Catipede Nest","Return to Pilot's Pub in Rebel City once tasks complete."],"u":[{"i":"tut_05_navileader","h":"foto","c":80,"p":[[0.498,0.318]],"alt":["tut_05_navileader","navileader","tut_05_navileaderDEATH"],"name":"Noble Crawler L8"},{"i":"tut_05_trainA01","h":"foto","c":64,"p":[[0.678,0.618]],"alt":["tut_05_trainA01","trainA01","dragonsnakeminion01","tut_05_trainA02"]}]},
     {"t":3069,"s":"luta","pl":"d:catipede_nest","x":["CATIPEDE NEST","Catipede Central","Noble Catipede Commander in the Catipede Nest","Return to Pilot's Pub in Rebel City once tasks complete.","Sergeant: No rest for the weary. Your next mission assignment is in. Accept it when you are ready to head out.","Sergeant: Be warned: the supply depot is guarded by a highly dangerous unit. I know you can handle it. Good skies."],"u":[{"i":"tut_05_navileader","h":"foto","c":76,"p":[[0.778,0.618]],"alt":["tut_05_navileader","navileader","tut_05_navileaderDEATH"]}]},
-    {"t":3072,"s":"luta","pl":"d:catipede_nest","x":["CATIPEDE NEST","Catipede Central","Noble Catipede Commander in the Catipede Nest","Return to Pilot's Pub in Rebel City once tasks complete.","Sergeant: No rest for the weary. Your next mission assignment is in. Accept it when you are ready to head out.","Sergeant: Be warned: the supply depot is guarded by a highly dangerous unit. I know you can handle it. Good skies."],"u":[{"i":"tut_05_navileader","h":"foto","c":76,"p":[[0.718,0.178]],"alt":["tut_05_navileader","navileader","tut_05_navileaderDEATH"]}]}
+    {"t":3072,"s":"luta","pl":"d:catipede_nest","x":["CATIPEDE NEST","Catipede Central","Noble Catipede Commander in the Catipede Nest","Return to Pilot's Pub in Rebel City once tasks complete.","Sergeant: No rest for the weary. Your next mission assignment is in. Accept it when you are ready to head out.","Sergeant: Be warned: the supply depot is guarded by a highly dangerous unit. I know you can handle it. Good skies."],"u":[{"i":"tut_05_navileader","h":"foto","c":76,"p":[[0.718,0.178]],"alt":["tut_05_navileader","navileader","tut_05_navileaderDEATH"]}]},
+    {"t":3075,"s":"luta","pl":"d:catipede_nest","x":["CATIPEDE NEST","L7 Catipede Central","Destroy the Noble Commander in the Catipede Nest","Return to Pilot's Pub in Rebel City once tasks complete.","Sergeant: No rest for the weary. Your next mission assignment is in. Accept it when you are ready to head out.","Sergeant: Be warned: the supply depot is guarded by a highly dangerous unit. I know you can handle it. Good skies."],"u":[]},
+    {"t":3078,"s":"luta","pl":"d:catipede_nest","x":["CATIPEDE NEST","L7 Catipede Central","Destroy the Noble Commander in the Catipede Nest","Return to Pilot's Pub in Rebel City once tasks complete.","Sergeant: Be warned: the supply depot is guarded by a highly dangerous unit. I know you can handle it. Good skies.","Sergeant: That's the supply depot. Take it out!"],"u":[]},
+    {"t":3081,"s":"luta","pl":"d:catipede_nest","x":["CATIPEDE NEST","L7 Catipede Central","Destroy the Noble Commander in the Catipede Nest","Return to Pilot's Pub in Rebel City once tasks complete.","Sergeant: Be warned: the supply depot is guarded by a highly dangerous unit. I know you can handle it. Good skies.","Sergeant: That's the supply depot. Take it out!"],"u":[]},
+    {"t":3084,"s":"luta","pl":"d:catipede_nest","x":["CATIPEDE NEST","L7 Catipede Central","Destroy the Noble Commander in the Catipede Nest","Return to Pilot's Pub in Rebel City once tasks complete.","Rebel City","he he"],"u":[]},
+    {"t":3087,"s":"luta","pl":"d:catipede_nest","x":["CATIPEDE NEST","L7 Catipede Central","Destroy the Noble Commander in the Catipede Nest","Return to Pilot's Pub in Rebel City once tasks complete.","he he","Sergeant: That's the supply depot. Take it out!"],"u":[]},
+    {"t":3090,"s":"luta","pl":"d:catipede_nest","x":["CATIPEDE NEST","L7 Catipede Central","Destroy the Noble Commander in the Catipede Nest","Return to Pilot's Pub in Rebel City once tasks complete.","Sergeant: That's the supply depot. Take it out!","Sergeant: The enemy pilot sent a distress call on a Noble frequency. Do you realize what that means?"],"u":[]},
+    {"t":3093,"s":"luta","pl":"d:catipede_nest","x":["CATIPEDE NEST","L7 Catipede Central","Destroy the Noble Commander in the Catipede Nest","Return to Pilot's Pub in Rebel City once tasks complete.","Enter this dropship to return to Rebel City!","Rebel City"],"u":[]},
+    {"t":3096,"s":"carregando","u":[]},
+    {"t":3099,"s":"carregando","u":[]},
+    {"t":3102,"s":"nexus","x":["L7 Catipede Central","Destroy the Noble Commander in the Catipede Nest","Return to Pilot's Pub in Rebel City once tasks complete.","Sergeant: The enemy pilot sent a distress call on a Noble frequency. Do you realize what that means?","Sergeant: That distress call was to a feline Noble Commander in a nearby Catipede Nest.","Sergeant: We need to take them out to stop this incursion into our territory. It's a big mission, but I know you're up to the task."],"u":[]}
   ],
   "edits": [],
   "nextEdit": 1,
@@ -1237,5 +1247,6 @@
     "squirrel": {"no":73,"col":0}
   },
   "gameVersion": "",
-  "started": "2026-12-30T04:19:12.4842106-03:00"
+  "started": "2026-12-30T04:19:12.4842106-03:00",
+  "finished": "2026-12-30T06:15:32.3018762-03:00"
 }

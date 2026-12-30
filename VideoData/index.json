@@ -1,14 +1,14 @@
 {
-  "written": "2026-12-30T09:12:31.1472024Z",
+  "written": "2026-12-30T09:17:57.2215332Z",
   "files": {
-    "videos.json": "eb0942e27fbdada453be3c3a4fd426de15a54ecf90aaad5e6d1c8cddd6e900e0",
-    "readings/4kLbqKj43F8.json": "865c8d5a2e22d8607c9bab7cf1450336c4e458f1bfb79b881517210b98f1d036",
+    "videos.json": "97098140f9b4a4ab36d7c3574d20d5f7cb20e28fde74bda414adb38874d007ba",
+    "readings/4kLbqKj43F8.json": "b08c8669f0f6fd32c584e8a7c40e31f75bb50a5b7263c64407898272d1f7a466",
     "readings/Eb6sECuTFFE.json": "669f61395f5eefa81adf2016723ec2c35f450c712c352381418053f104c89c23",
-    "readings/WVw_3UOYgGg.json": "71636654d9ec96cb4de0260fb538b82e795c5e34c2199fe420278b28b6c9f529",
+    "readings/WVw_3UOYgGg.json": "3e7d2e0a0d0645ff4b1217123b5dc9d43ff82f2b235af8fbe158b5ceb26ea6ea",
     "readings/hBAU-APqsEE.json": "77375eb332cfd12a6f23b8a97428727e2b9cf012415217e41708ee186a0b60b5",
     "readings/jpU4Fec4vZs.json": "b1953f585fa6681a2fec655ce524329c7c99bd68a25ba185505ffa29c622cd0e",
     "readings/n-M0dSxV1i8.json": "3d72a1af7116de0a3bc5c2b1e091fbdbdf23c8ba69a6b87c662ab0f27362760c",
-    "readings/uF8OmS3B-xo.json": "a2c1f6c13c05e46cbf8a3d1e41b7a66895dd78b3b7fed25592d4554baf308938",
+    "readings/uF8OmS3B-xo.json": "c884ed87d41972245cb83343d31c0fdcad7af77590ccce47b82753ab45bc82e1",
     "reference/HTtsXKfoo54.json": "2bdcbeb7ef67274c0609d47b9fca77f6180e70c2b3849b4eb46bed3e3ee3a4fc"
   }
 }
