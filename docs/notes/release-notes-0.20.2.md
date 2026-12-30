@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive 0.20.2
 
-**Status: not released.** English notes for GitHub. Full log: `docs/notes/update-notes-0.20.2.md`.
+**Status: released (30/12/2026).** English notes for GitHub. Full log: `docs/notes/update-notes-0.20.2.md`.
 
 On top of 0.20.1. Client **201219.1413**. Plugin **Steambirds Quieter 1.46.0**.
 
@@ -14,6 +14,7 @@ On top of 0.20.1. Client **201219.1413**. Plugin **Steambirds Quieter 1.46.0**.
 ## Dungeons and open world
 
 - **Carriers come up again.** A new carrier (the exit of a dungeon, one that appears in the open world, one an item opens, the tutorial's) rises with its animation and sound before you can fly into it, about 5 seconds. Hosts can change the time with `portalRiseSeconds` in `dungeons.json`.
+- **New settings for new servers:** 5 hangar slots (was 3), the pre-release trails and emotes on sale, a bigger open world with a larger City Ruins, enemy groups closer together, enemies that stay awake farther away and less clear space around the boss arenas. A server you already host keeps its settings.
 
 ## Editors
 

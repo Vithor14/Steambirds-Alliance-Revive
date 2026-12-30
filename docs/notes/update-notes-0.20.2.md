@@ -1,12 +1,17 @@
 # Steambirds Alliance Revive 0.20.2
 
-**Status: not released.** English notes for GitHub: `release-notes-0.20.2.md`.
+**Status: released (30/12/2026).** English notes for GitHub: `release-notes-0.20.2.md`.
 
 Base: 0.20.1 (27/12/2026). Client **201219.1413**. Steambirds Quieter **1.46.0**.
 
 ## Carriers (portals)
 
 - A carrier that appears while pilots are there now comes up from below with the game's own animation and warp-in sound before it can be entered: the exit, chain and item carriers of a dungeon, the carriers of the open world and the tutorial's. Before, only the drop ship of a dungeon key did; the others were simply there, open. It takes 5.2 s, the speed the game gave its exit carrier (`global.dungeonExitAppearAnimationSpeedup` 3); using it for the other carriers is a reconstruction. New host setting `dungeons.json` > `portalRiseSeconds` (0 = at once). Times that start with a carrier (how long it stays, the automatic exit after it) now count from when it opens. The permanent carriers of the Nexus do not change.
+
+## Default settings and enemy AI
+
+- **New defaults for a new server** (an existing server keeps its settings): 5 hangar slots (`progression.json` `hangarSlots`, was 3); the trails and emotes the game marks as pre-release are sold too (`stores.json` `showPreRelease`); and in the open world (`world.json`) a bigger world (`sizeScale` 1.5, was 1.3333) with a bigger City Ruins (`biomeSizes.beach` 1.5), spawn sites closer together (`enemies.siteSpacingTiles` 2.5, was 4), enemies that freeze only when no pilot is within 40 units (`enemies.freezeDistance`, was 20, the game's own distance) and less clear space around the boss arenas (`bossArenaSafeZone` 30, was 60).
+- New AI files `centipede02` and `centipede03` for the body and tail pieces of the Catipede. In its formation the pieces keep following the formation's AI.
 
 ## Enemy AI editor
 

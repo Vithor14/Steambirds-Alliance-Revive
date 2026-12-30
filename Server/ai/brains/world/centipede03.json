@@ -1,0 +1,19 @@
+{
+  "name": "centipede03",
+  "author": "Vithor14",
+  "description": "does nothing",
+  "initial": "attack",
+  "states": [
+    {
+      "id": "attack",
+      "move": {"mode": "orbit", "distance": 14, "deviation": 30, "speed": 0.7, "farSpeed": 1},
+      "fire": {"enabled": true, "always": true},
+      "transitions": []
+    }
+  ],
+  "madeBy": "hand",
+  "ready": true,
+  "units": ["centipede03"],
+  "format": 1,
+  "id": "centipede03"
+}
