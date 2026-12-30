@@ -92,8 +92,21 @@ public static class WorldObjects
             DungeonPortal | PortalOn, dungeonType, (float)now - 20f, (float)endsAt, now, maxPlayers);
     }
 
+    // A carrier that is coming up is a different entity from the open one (the options of a living entity cannot change): the open one
+    // is sent first and the rising one is removed this long after, so there is no gap.
+    public const double PortalSwapOverlap = 0.1;
+
+    // Exit carrier on its way (Portal flags 4, power off): the client plays the "appear" animation from startsAt to opensAt and nobody can
+    // enter. SendExitPortal takes its place afterwards.
+    public static void SendRisingExitPortal(NetServer server, NetConnection connection, int shortId, float x, float y,
+        IPEndPoint destination, long hostId, string hostName, string version, string[] tags, double now, double startsAt, double opensAt)
+    {
+        SendPortal(server, connection, shortId, x, y, 0f, destination, hostId, hostName, version, tags,
+            ExitPortal, "", (float)startsAt, (float)opensAt, now);
+    }
+
     // Dungeon entrance on its way (Portal flags 1, power off): the client plays the carrier's "appear" animation from startsAt to
-    // opensAt, without a countdown, and nobody can enter. SendTimedDungeonPortal takes its place afterwards (Dungeons/KeyCarriers.cs).
+    // opensAt, without a countdown, and nobody can enter. SendTimedDungeonPortal or SendDungeonPortal takes its place afterwards.
     public static void SendRisingDungeonPortal(NetServer server, NetConnection connection, int shortId, float x, float y, float rotation,
         IPEndPoint destination, long hostId, string hostName, string version, string dungeonType, int maxPlayers, double now, double startsAt, double opensAt)
     {

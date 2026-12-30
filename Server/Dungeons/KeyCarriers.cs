@@ -27,7 +27,6 @@ public static class KeyCarriers
 
     private const double RiseSeconds = 15.5;     // Portal.START_ANIMATION_DURATION: the animation at its normal speed
     private const double LeaveSeconds = 17.0;    // Portal.FINISH_ANIMATION_DURATION is 15.5
-    private const double SwapOverlap = 0.1;      // the old entity goes just after the new one came, so there is no gap
     private const double EnterGrace = 1.0;       // a plane that flew in at the last moment (the message takes a while)
 
     // Distance between the centers of two carriers that do not touch, in world units (1 tile = 12 u).
@@ -135,7 +134,7 @@ public static class KeyCarriers
                     foreach (NetConnection member in c.Seen.ToList())
                     {
                         Send(c, member, now);
-                        WorldObjects.SendRemoval(server, member, rising, c.X, c.Y, WorldObjects.ReasonFizzled, now + SwapOverlap);
+                        WorldObjects.SendRemoval(server, member, rising, c.X, c.Y, WorldObjects.ReasonFizzled, now + WorldObjects.PortalSwapOverlap);
                     }
                     log("DUNGEON", "[nexus] drop ship to " + c.Entry.Label + " opened its doors (" + rising + " -> " + c.Id + ")");
                 }

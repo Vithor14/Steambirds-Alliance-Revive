@@ -87,6 +87,17 @@ public static partial class DungeonServer
     private static void SendUnitCarrier(Session s, float x, float y, DungeonCatalog.Entry target, double now)
     {
         if (s.Left) return;
+        RememberCarrier(s, target.Type, x, y, now);
+        int capacity = DungeonCatalog.MaxPlayersOf(target);
+        RaiseCarrier(s, x, y, now,
+            (member, id, opensAt) => WorldObjects.SendRisingDungeonPortal(s.Server, member, id, x, y, 0f, DungeonCatalog.Endpoint,
+                DungeonCatalog.HostId, target.Label, gameVersion, target.Type, capacity, now, now, opensAt),
+            time => OpenCarrier(s, x, y, target, time));
+    }
+
+    // The carrier that can be entered: its time to stay counts from here.
+    private static void OpenCarrier(Session s, float x, float y, DungeonCatalog.Entry target, double now)
+    {
         int id = WorldObjects.NewShortId();
         // The carrier stays portalOpenSeconds of dungeons.json (the game's dungeonPortalStayOpenForSeconds), and no longer than the dungeon's
         // automatic exit (the countdown shows it); with neither it stays.
@@ -105,7 +116,7 @@ public static partial class DungeonServer
         }
         s.UnitCarriers[id] = target.Type;
         s.Objects.Add((id, x, y));
-        RememberCarrier(s, id, target.Type, x, y, now, timed ? ends : 0);
+        if (timed) CloseCarrierAt(s, id, x, y, ends);
         logger("DUNGEON", "[dungeon] carrier " + id + " to " + target.Label + " at (" + Maps.Num(x) + ", " + Maps.Num(y) + ")" +
             (timed ? ", leaves in " + (ends - now).ToString("0", Inv) + " s" : ""));
     }

@@ -11,6 +11,10 @@ On top of 0.20.1. Client **201219.1413**. Plugin **Steambirds Quieter 1.46.0**.
 - You need your own AI key (Gemini has a free plan) and the launcher's first-time setup done. YouTube videos as files need `yt-dlp` installed.
 - In English, Portuguese, Spanish, French and Simplified Chinese.
 
+## Dungeons and open world
+
+- **Carriers come up again.** A new carrier (the exit of a dungeon, one that appears in the open world, one an item opens, the tutorial's) rises with its animation and sound before you can fly into it, about 5 seconds. Hosts can change the time with `portalRiseSeconds` in `dungeons.json`.
+
 ## Editors
 
 - **Renaming an enemy AI (F2) updates everything that uses it,** now including the procedural dungeons, the default AIs of Settings > Units and the units that turn into another one, such as the SN-Z mine and the Pufferfish.

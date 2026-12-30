@@ -15,6 +15,10 @@ public static partial class WorldServer
         public int Id;
         public DungeonCatalog.Entry Entry = null!;
         public float X, Y;
+        // Until OpensAt the carrier is coming up (dungeons.json portalRiseSeconds): nobody can enter, and it is another entity
+        // (Id changes when it opens).
+        public double StartsAt, OpensAt;
+        public bool Open;
         public double EndsAt;
         // The carrier leaves the map a little after its countdown ends (the client closes its doors first).
         public double RemoveAt;
@@ -28,6 +32,9 @@ public static partial class WorldServer
         Action<string, string> log)
     {
         WorldSettings.CarrierSettings settings = WorldSettingsFile.Current.Carriers;
+
+        foreach (Carrier carrier in s.Carriers.Values.Where(c => !c.Open && now >= c.OpensAt).ToList())
+            OpenCarrier(s, carrier, now);
 
         foreach (Carrier carrier in s.Carriers.Values.Where(c => now >= c.RemoveAt).ToList())
         {
@@ -84,14 +91,19 @@ public static partial class WorldServer
     // Puts the carrier in the world and shows it to every player who already has the world.
     private static Carrier PlaceCarrier(Session s, DungeonCatalog.Entry entry, float x, float y, float lifetimeSeconds, double now)
     {
+        float rise = DungeonCatalog.PortalRiseSeconds;
+        double opensAt = now + rise;
         var carrier = new Carrier
         {
             Id = WorldObjects.NewShortId(),
             Entry = entry,
             X = x,
             Y = y,
-            EndsAt = now + lifetimeSeconds,
-            RemoveAt = now + lifetimeSeconds + LeaveDelay
+            StartsAt = now,
+            OpensAt = opensAt,
+            Open = rise <= 0f,
+            EndsAt = opensAt + lifetimeSeconds,
+            RemoveAt = opensAt + lifetimeSeconds + LeaveDelay
         };
         s.Carriers[carrier.Id] = carrier;
         foreach (NetConnection member in Connected(s))
@@ -99,6 +111,22 @@ public static partial class WorldServer
             if (s.Synced.Contains(member.RemoteUniqueIdentifier)) SendCarrier(s, member, carrier, now);
         }
         return carrier;
+    }
+
+    // The carrier finished coming up: the open one takes the place of the rising one.
+    private static void OpenCarrier(Session s, Carrier carrier, double now)
+    {
+        int rising = carrier.Id;
+        s.Carriers.Remove(rising);
+        carrier.Id = WorldObjects.NewShortId();
+        carrier.Open = true;
+        s.Carriers[carrier.Id] = carrier;
+        foreach (NetConnection member in Connected(s))
+        {
+            if (!s.Synced.Contains(member.RemoteUniqueIdentifier)) continue;
+            SendCarrier(s, member, carrier, now);
+            WorldObjects.SendRemoval(s.Server, member, rising, carrier.X, carrier.Y, WorldObjects.ReasonFizzled, now + WorldObjects.PortalSwapOverlap);
+        }
     }
 
     private static bool FindCarrierPlace(Session s, WorldSettings.CarrierSettings settings, out float x, out float y)
@@ -125,6 +153,14 @@ public static partial class WorldServer
 
     private static void SendCarrier(Session s, NetConnection connection, Carrier carrier, double now)
     {
+        if (!carrier.Open)
+        {
+            // The animation started when the carrier was made: a player who arrives in the middle sees the rest of it.
+            WorldObjects.SendRisingDungeonPortal(s.Server, connection, carrier.Id, carrier.X, carrier.Y, 0f, DungeonCatalog.Endpoint,
+                DungeonCatalog.HostId, carrier.Entry.Label, DungeonCatalog.GameVersion, carrier.Entry.Type,
+                DungeonCatalog.MaxPlayersOf(carrier.Entry), now, carrier.StartsAt, carrier.OpensAt);
+            return;
+        }
         WorldObjects.SendTimedDungeonPortal(s.Server, connection, carrier.Id, carrier.X, carrier.Y, 0f, DungeonCatalog.Endpoint,
             DungeonCatalog.HostId, carrier.Entry.Label, DungeonCatalog.GameVersion, carrier.Entry.Type, DungeonCatalog.MaxPlayersOf(carrier.Entry),
             now, carrier.EndsAt);
@@ -152,7 +188,7 @@ public static partial class WorldServer
             Session? s = session;
             if (s == null || !s.Members.Contains(connection)) return null;
             if (!s.Carriers.TryGetValue(shortId, out Carrier? carrier)) return null;
-            if (now > carrier.EndsAt) return null;
+            if (!carrier.Open || now > carrier.EndsAt) return null;
             DungeonCatalog.Entry? entry = DungeonCatalog.Find(carrier.Entry.Type);
             return entry != null && entry.IsOpen(DateTime.Now, out _) ? entry : null;
         }

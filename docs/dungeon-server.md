@@ -24,7 +24,7 @@ How the dungeons run: the UDP server of ServerRole Dungeon, its host settings, t
 5. Rooms: assembled asleep when the player gets within 3 tiles of the area; they wake on entering. Group `room:<room>` = enemies that count toward clearing; `extra:<room>` = chests, walls, invulnerables, still units, wrecks and `excludeFromRoomClear`. `closesOnEnter`: gates with `room` = this room are reborn behind the player and reopen when the room is cleared, or when nobody alive is left inside (`DungeonServer.BossDoors.cs`), **if** `lockBossRooms` is on (default on). *(reviewed 21/12/2026)*
 6. Gates: one wall per free sub-cell. `damageable` = barricade (one broken wall brings the whole gate down); otherwise invulnerable and opened by `opensWhen`.
 7. Deaths: `sequence`, `onDeath` (`*DEATH` wrecks disappear in 6 s), `barks` (`ClientShowUnitChat`), `periodicSummon`, `durationSeconds`, `dpsChest`, `chainReaction`. A dead boss or miniboss takes the periodic summons with it. An AI can leave the wreck itself (`deathSummons` of a `*DEATH` unit, with `facing` and `turn`); the dungeon then says the death bark on that wreck. *(reviewed 26/12/2026)*
-8. End: `exit.when` (or all boss rooms cleared) → the rest of the boss rooms explode, exit carrier (flags 2|4) at `exit.point` after 2.5 s, automatic return after `autoExitSeconds`. `SendMarkDungeonFinished` and entering the carrier mark the type in `finishedDungeonTypes` and take the player to the Nexus with the same plane. When the last player leaves, the instance is discarded.
+8. End: `exit.when` (or all boss rooms cleared) → the rest of the boss rooms explode, exit carrier at `exit.point` after 2.5 s (it comes up first, *A carrier coming up*, below; flags 2|4 once open), automatic return `autoExitSeconds` after it can be entered. `SendMarkDungeonFinished` and entering the carrier mark the type in `finishedDungeonTypes` and take the player to the Nexus with the same plane. When the last player leaves, the instance is discarded. *(reviewed 30/12/2026)*
 9. Commands (all in English): `/dungeons`, `/dungeon X`, `/dungeonhelp` (on any server); inside the dungeon `/room [N]`, `/boss`, `/restart` (`/restart new`), `/seed`, `/leave` (`/leave` and `/restart` also exist in the tutorial). `DungeonServer.Command` runs before the tutorial and the enemies. Full list: `Chat commands.md`.
 
 ## Iron Lair and Bomb Factory (the first ones turned on)
@@ -52,10 +52,16 @@ The game's way into The Urchin's Sea (`DungeonOrbitroid`): when Golden Rei dies,
 
 - `ItemActions.Read` turns `nearunit` into an effect and gives its unit to the `dungeon` effect, which is then no drop ship (a `key_*` key) but a carrier at the unit.
 - Check, before the item is spent: the player is on the dungeon server, the plane is alive and within `NearUnitRadius` (8 u) of a living unit of that template, and the target dungeon is in `dungeons.json` and open (`inNexus` does not matter). Otherwise the use is refused, the item stays, and the chat says where to use it.
-- Use: the unit explodes (its `explosionPrefab`; marked as removed, not a kill), the chat tells the run, and 2.5 s later a dungeon carrier (flags 1|2, the client shows the name and tier of the target) stands at the unit's place for every player of the instance. It leaves with the automatic exit (`Session.AutoExitAt`, the countdown shows it); with no automatic exit it stays. `/restart` takes it away with the other objects.
+- Use: the unit explodes (its `explosionPrefab`; marked as removed, not a kill), the chat tells the run, and 2.5 s later a dungeon carrier comes up at the unit's place (*A carrier coming up*, below; flags 1|2 once open, the client shows the name and tier of the target) for every player of the instance. It stays `portalOpenSeconds` from when it opens and never past the automatic exit (`Session.AutoExitAt`, the countdown shows it); with neither it stays. `/restart` takes it away with the other objects. *(reviewed 30/12/2026)*
 - `ServerSendMeThroughPortal` on the dungeon server with that carrier's id: `ClientPortalResult` true, the dungeon the player is in is marked finished (as the exit carrier does), and the player switches to the target dungeon with the plane (`SendToDungeon`; a second player joins the first one's instance).
 
 Rebuilt: the client's `NearUnitAction` does nothing and checks nothing, so the box's place, the distance, the explosion and how long the carrier stays are the server's choice. The Nexus carrier of The Urchin's Sea (`inNexus`) stays as an extra way in.
+
+## A carrier coming up
+
+A carrier made while pilots are there is first an entity with its power off: the client plays the carrier's `appear` animation (with its warp-in sound) from `timeStart` to `timeFinish`, and nobody can enter. When it ends, the open carrier (a new entity: the options of a living one cannot change) takes its place and the first one is removed 0.1 s later. This goes for the exit, chain and item carriers of a dungeon (`DungeonServer.CarrierRise.cs`), the carriers of the open world and the tutorial's. The permanent carriers of the Nexus do not do it: they are already there when a pilot arrives.
+
+`dungeons.json` > `portalRiseSeconds` (5.2; 0 to 15.5, 0 = the carrier is there at once, open) says how long it takes. The default is the game's `global.dungeonExitAppearAnimationSpeedup` (3) on the animation's 15.5 s. That number is the original server's for the exit carrier (the client never reads it); using it for the other carriers is a reconstruction. *(reviewed 30/12/2026)*
 
 ## The drop ship of a key (19/12/2026, played)
 
@@ -110,7 +116,8 @@ Also in the launcher: Server > Maps and dungeons. Per dungeon: `type`, `map`, `n
 | `freezeDistance` | 0 | Units far from every pilot freeze: a unit whose whole family has no pilot of the run within this many units stands still until one comes near or something hits it. The game's own distance is 20; 0 = never freeze, so a dungeon's units keep running. An entry may carry its own (`docs/enemies.md`, *Freezing units far from the pilots*) *(reviewed 22/12/2026)* |
 | `dungeonsOpen` | `true` | `false` closes every dungeon at once |
 | `portalOpenSeconds`, `portalDuplicateRadius`, `portalDuplicateSeconds` | 30, 10, 10 | The carrier an item opens in a dungeon: how long it stays (0 = until the automatic exit), and the radius (units) and time (seconds) for refusing a second one to the same dungeon |
-| `autoExitSeconds` | 180 | Seconds before the automatic return after the exit carrier appears |
+| `autoExitSeconds` | 180 | Seconds before the automatic return after the exit carrier can be entered *(reviewed 30/12/2026)* |
+| `portalRiseSeconds` | 5.2 | How long a new carrier takes to come up before it can be entered (*A carrier coming up*, above); 0 to 15.5, 0 = at once *(reviewed 30/12/2026)* |
 | `entryMode` | `both` | How players enter dungeons: `both` (carriers outside the city and the Mission Transport), `portals`, `missionTransport` |
 | `questPointer` | `true` | The quest arrow points at the mission's target in a dungeon (`docs/quests.md`). Only the dungeons whose mission quest has a pointer in the game's data get one |
 | `keyCarrierSeconds` | `60` | How long the drop ship of a dungeon key waits in the Nexus with its doors open, 10 to 99 seconds (*The drop ship of a key*, above) |

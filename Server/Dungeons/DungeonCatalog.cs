@@ -31,6 +31,10 @@ public static partial class DungeonCatalog
         // How long the drop ship of a dungeon key waits with its doors open in the Nexus (KeyCarriers.cs). 10 to 99: the client
         // shows "--" instead of the countdown above 99.
         public float KeyCarrierSeconds { get; set; } = 60f;
+        // How long a carrier made while pilots are there takes to come up (the client's "appear" animation) before it can be entered:
+        // exit, chain, item and open world carriers, and the tutorial's. 0 = it is there at once, open. The default is the game's
+        // dungeonExitAppearAnimationSpeedup (3 times the 15.5 s of the animation).
+        public float PortalRiseSeconds { get; set; } = 5.2f;
         // How players get into the dungeons: "both" (the carriers outside the city AND the Mission Transport at the end of
         // the main ramp), "portals" (only the carriers) or "missionTransport" (only the Mission Transport mission list).
         public string EntryMode { get; set; } = "both";
@@ -385,6 +389,8 @@ public static partial class DungeonCatalog
     public static int MaxPlayers => Math.Max(1, Reload().MaxPlayers);
     public static float AutoExitSeconds => Reload().AutoExitSeconds;
     public static float KeyCarrierSeconds => Math.Clamp(Reload().KeyCarrierSeconds, 10f, 99f);
+
+    public static float PortalRiseSeconds => Math.Clamp(Reload().PortalRiseSeconds, 0f, 15.5f);
     public static string EntryMode => Reload().EntryMode;
     public static bool LockBossRooms => Reload().LockBossRooms;
     public static bool ChainPortals => Reload().ChainPortals;

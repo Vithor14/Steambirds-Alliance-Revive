@@ -120,7 +120,7 @@ public static partial class DungeonServer
             CreateExitPortal(s, now, logger, point);
             if (autoExitSeconds > 0f)
             {
-                s.AutoExitAt = now + autoExitSeconds;
+                s.AutoExitAt = now + DungeonCatalog.PortalRiseSeconds + autoExitSeconds;
                 Schedule(s, s.AutoExitAt, "automatic exit", _ => LeaveToNexus(s, "automatic exit (the player did not enter the carrier)", s.Finished));
             }
         }

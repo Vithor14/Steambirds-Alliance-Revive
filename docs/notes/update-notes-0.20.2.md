@@ -4,6 +4,10 @@
 
 Base: 0.20.1 (27/12/2026). Client **201219.1413**. Steambirds Quieter **1.46.0**.
 
+## Carriers (portals)
+
+- A carrier that appears while pilots are there now comes up from below with the game's own animation and warp-in sound before it can be entered: the exit, chain and item carriers of a dungeon, the carriers of the open world and the tutorial's. Before, only the drop ship of a dungeon key did; the others were simply there, open. It takes 5.2 s, the speed the game gave its exit carrier (`global.dungeonExitAppearAnimationSpeedup` 3); using it for the other carriers is a reconstruction. New host setting `dungeons.json` > `portalRiseSeconds` (0 = at once). Times that start with a carrier (how long it stays, the automatic exit after it) now count from when it opens. The permanent carriers of the Nexus do not change.
+
 ## Enemy AI editor
 
 - **Fix:** renaming an AI (F2) now also rewrites `states[].becomesAi`, the AI a unit runs after it turns into another one. Before, that field kept the old name, so the new unit ran the built-in behavior (the server logged that the AI does not exist), and the AIs that only named it this way were missing from the *is used in* question. `dungeon_sneezy_sneezybomb`, `pufferfish_ai` and `puffer_small` use the field (`Launcher\EnemyAi\AiReferences.cs`).

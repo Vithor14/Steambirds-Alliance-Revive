@@ -382,7 +382,8 @@ public static partial class DungeonServer
         float auto = DungeonCatalog.AutoExitSeconds;
         if (auto > 0f)
         {
-            s.AutoExitAt = now + PortalDelay + auto;
+            // Counted from when the carrier can be entered.
+            s.AutoExitAt = now + PortalDelay + DungeonCatalog.PortalRiseSeconds + auto;
             Schedule(s, s.AutoExitAt, "automatic exit", _ => LeaveToNexus(s, "automatic exit (the player did not enter the carrier)", true));
         }
     }
@@ -397,12 +398,20 @@ public static partial class DungeonServer
         else point = s.Map.Spawn;
         point.World(out float x, out float y);
 
-        int id = WorldObjects.NewShortId();
-        foreach (NetConnection member in s.Members.ToList())
-            WorldObjects.SendExitPortal(s.Server, member, id, x, y, nexusEndpoint, nexusHostId, "Nexus", gameVersion, nexusTags, now);
-        s.ExitPortal = id;
-        s.Objects.Add((id, x, y));
-        log("DUNGEON", "[dungeon] exit carrier " + id + " at (" + Maps.Num(x) + ", " + Maps.Num(y) + ") -> Nexus " + nexusEndpoint);
+        int rising = RaiseCarrier(s, x, y, now,
+            (member, id, opensAt) => WorldObjects.SendRisingExitPortal(s.Server, member, id, x, y, nexusEndpoint, nexusHostId, "Nexus",
+                gameVersion, nexusTags, now, now, opensAt),
+            time =>
+            {
+                int id = WorldObjects.NewShortId();
+                foreach (NetConnection member in Connected(s))
+                    WorldObjects.SendExitPortal(s.Server, member, id, x, y, nexusEndpoint, nexusHostId, "Nexus", gameVersion, nexusTags, time);
+                s.ExitPortal = id;
+                s.Objects.Add((id, x, y));
+                log("DUNGEON", "[dungeon] exit carrier " + id + " at (" + Maps.Num(x) + ", " + Maps.Num(y) + ") -> Nexus " + nexusEndpoint);
+            });
+        // Taken while it comes up, so no second exit carrier is made meanwhile.
+        if (rising != 0) s.ExitPortal = rising;
     }
 
     // The chain carrier of the map's "nextDungeon" (Meowza's Throne -> The Three Brothers -> the Inner Sanctum): when its "when" is met, a

@@ -73,15 +73,41 @@ public static partial class Tutorial
                 tags = Array.Empty<string>();
             }
         }
-        WorldObjects.SendExitPortal(sess.Server, sess.Connection, id, x, y, destination, hostId, hostName,
-            gameVersion, tags, now);
-        sess.Portal = id;
         sess.PortalX = x;
         sess.PortalY = y;
-        sess.Objects.Add((id, x, y));
-        log("TUTORIAL", "[tutorial] exit portal " + id + " (carrier) created at (" + Num(x) + ", " + Num(y) + "), tile (" +
-            Num(a) + ", " + Num(b) + ") -> " + hostName + " " + destination + "; automatic exit in " + Num((float)autoExitSeconds) + " s");
-        Schedule(sess, now + autoExitSeconds, "automatic exit", _ => LeaveAlone(sess, "automatic exit (the player did not enter the carrier)", log));
+        float rise = DungeonCatalog.PortalRiseSeconds;
+
+        void Open(double time)
+        {
+            int open = rise > 0f ? WorldObjects.NewShortId() : id;
+            WorldObjects.SendExitPortal(sess.Server, sess.Connection, open, x, y, destination, hostId, hostName,
+                gameVersion, tags, time);
+            sess.Portal = open;
+            sess.Objects.Add((open, x, y));
+            log("TUTORIAL", "[tutorial] exit portal " + open + " (carrier) open at (" + Num(x) + ", " + Num(y) + "), tile (" +
+                Num(a) + ", " + Num(b) + ") -> " + hostName + " " + destination + "; automatic exit in " + Num((float)autoExitSeconds) + " s");
+        }
+
+        if (rise <= 0f)
+        {
+            Open(now);
+        }
+        else
+        {
+            // Comes up first (the client's "appear" animation), then the open carrier takes its place.
+            WorldObjects.SendRisingExitPortal(sess.Server, sess.Connection, id, x, y, destination, hostId, hostName,
+                gameVersion, tags, now, now, now + rise);
+            sess.Portal = id;
+            sess.Objects.Add((id, x, y));
+            Schedule(sess, now + rise, "exit carrier opens", time =>
+            {
+                if (sess.Left) return;
+                Open(time);
+                WorldObjects.SendRemoval(sess.Server, sess.Connection, id, x, y, WorldObjects.ReasonFizzled, time + WorldObjects.PortalSwapOverlap);
+                sess.Objects.RemoveAll(o => o.Id == id);
+            });
+        }
+        Schedule(sess, now + rise + autoExitSeconds, "automatic exit", _ => LeaveAlone(sess, "automatic exit (the player did not enter the carrier)", log));
     }
 
     // End of the tutorial without going through the carrier: the server marks the tutorial as finished and switches the

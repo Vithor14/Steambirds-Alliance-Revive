@@ -114,16 +114,18 @@ public static partial class DungeonServer
         return ends;
     }
 
-    private static void RememberCarrier(Session s, int id, string type, float x, float y, double now, double ends)
+    // For the duplicate rule: recorded when the carrier starts to come up.
+    private static void RememberCarrier(Session s, string type, float x, float y, double now)
     {
         if (!madeCarriers.TryGetValue(s.Id, out List<(string Type, float X, float Y, double At)>? made))
             madeCarriers[s.Id] = made = new List<(string, float, float, double)>();
         made.Add((type, x, y, now));
-        if (ends > 0)
-        {
-            carrierEnds[id] = ends;
-            Schedule(s, ends + CarrierLeaveDelay, "carrier " + id + " leaves", t => RemoveUnitCarrier(s, id, x, y, t));
-        }
+    }
+
+    private static void CloseCarrierAt(Session s, int id, float x, float y, double ends)
+    {
+        carrierEnds[id] = ends;
+        Schedule(s, ends + CarrierLeaveDelay, "carrier " + id + " leaves", t => RemoveUnitCarrier(s, id, x, y, t));
     }
 
     // True while the carrier of an item has not closed.

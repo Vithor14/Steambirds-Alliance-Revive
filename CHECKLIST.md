@@ -215,7 +215,7 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/tutorial.md`, `
 - [x] Mission Transport (`12000`/`12001`): lists the open dungeons as missions
 - [x] Nexus collision (`collisions` of the map) and the ClientMapInfo of the dungeon terrains
 - [x] Storage carrier before the boss (prefab 21, `buildings` of a dungeon map; `docs/dungeon-server.md`): the dungeon server sends and removes it, the map editor places it
-- [x] Entering a dungeon: carriers of the Nexus and the world, `key_*` keys (a drop ship comes up, waits 60 s and leaves; 0.20.1), the Pain Idol's carrier and `/dungeon NAME`
+- [x] Entering a dungeon: carriers of the Nexus and the world, `key_*` keys (a drop ship comes up, waits 60 s and leaves; 0.20.1), the Pain Idol's carrier and `/dungeon NAME`; new carriers come up with the client's animation before they open (`portalRiseSeconds`; 0.20.2)
 - [ ] 🟡 Thief ambush (`ambush` of `dungeon_thief.json`): the server does not read it yet
 - [x] Procedural dungeons (`procedural_dungeons\<folder>`, the switch, folder, seed and Reroll of Server > Maps and dungeons): generator, assembler, checkpoints by room, `/room 3b2`, preview with Play test, the host's file and the creator's file, scripts in rooms, fog of war, and a closed carrier when the folder cannot generate. The script of a room is edited in the Script tab of the room mode (section 18)
 - [x] Procedural dungeon settings in two files: `_dungeonassets.json` (creator: look, unit types, limits) and `_dungeonhost.json` (host: AI and formation of the units, gates, shape of the dungeon), merged by `DungeonFiles`; per-room changes to a unit type (`typeOverrides`) except the host's fields; checked on 100 layouts, not played

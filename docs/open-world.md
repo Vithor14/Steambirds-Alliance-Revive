@@ -145,6 +145,9 @@ the Catipede Nest (same tier rule); flying into the carrier of their next missio
 `maxAtOnce` drops, then `cooldownSeconds` without one; the carrier appears about `distance` units from the enemy (`nearEnemy`
 false: placed like the timer's) and stays `lifetimeSeconds`. No dungeon ever has two carriers, timer and host requests included.
 
+A new carrier comes up before it can be entered (`dungeons.json` > `portalRiseSeconds`, `docs/dungeon-server.md`, *A carrier coming
+up*); its `lifetimeSeconds` count from when it opens. A pilot who arrives meanwhile sees the rest of the animation. *(reviewed 30/12/2026)*
+
 With the game's tiers, City Ruins (0) only opens the Forward Base of a new pilot, biomes of tier 2 to 5 open the low dungeons,
 6 the middle ones and the Imperial Palace (8) the tier 10 ones. Reconstruction: the hosted game's rule is not in the client.
 
