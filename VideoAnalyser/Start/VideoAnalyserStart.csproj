@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- "Steambirds Video Analyser.exe" of the release: a small program for .NET Framework (part of Windows) that opens the
+       analyser inside the launcher, so the release holds one copy of .NET. -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net46</TargetFramework>
+    <AssemblyName>Steambirds Video Analyser</AssemblyName>
+    <RootNamespace>SteambirdsVideoAnalyserStart</RootNamespace>
+    <Version>0.20.2</Version>
+    <Product>Steambirds Video Analyser</Product>
+    <ApplicationIcon>..\..\Branding\icon.ico</ApplicationIcon>
+    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
+    <DebugType>none</DebugType>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+
+</Project>

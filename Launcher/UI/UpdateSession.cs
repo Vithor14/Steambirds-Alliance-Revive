@@ -81,6 +81,7 @@ internal static class UpdateSession
         busy = true;
         try
         {
+            if (AnalyserIsOpen(owner)) return;
             if (owner is MainForm main && !main.ConfirmSavedForUpdate()) return;
             string question = L.F("Download version {0} and install it?\n\nThe launcher closes, replaces its programs and opens again. Your accounts, settings and the files you made stay. Maps, rooms, enemy AI and loot tables that the new version changed or removed are updated too, and a copy of one that differed is kept in server\\_backup. The game folder is not touched. The server of this PC is stopped first. Close the game if it is open.\n\nIf the Client tab then says the plugin is old, use Install plugin.", release.Version);
             if (!Ui.Confirm(owner, question)) return;
@@ -92,6 +93,7 @@ internal static class UpdateSession
                 return;
             }
 
+            if (AnalyserIsOpen(owner)) return;
             Cursor? previous = owner.Cursor;
             owner.Cursor = Cursors.WaitCursor;
             try
@@ -139,6 +141,14 @@ internal static class UpdateSession
         {
             busy = false;
         }
+    }
+
+    // Steambirds Video Analyser runs this same exe: the update cannot replace it while the analyser is open.
+    private static bool AnalyserIsOpen(Form owner)
+    {
+        if (!VideoAnalyserStart.IsOpen()) return false;
+        Ui.ShowInfo(owner, L.T("Close Steambirds Video Analyser first: the update replaces files it uses. Then press Update again."));
+        return true;
     }
 
     // A server started outside the launcher can still lock SteambirdsServer.exe. Only one whose program is this install is stopped.

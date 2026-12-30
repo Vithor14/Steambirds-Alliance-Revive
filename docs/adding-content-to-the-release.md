@@ -51,8 +51,11 @@ untracked, is not on GitHub and does not reach anyone else. The zip is still bui
 | host settings: `combatsim`, `crafting`, `death-clips`, `dungeons`, `enemies`, `items`, `network`, `progression`, `quests`, `redeem-codes`, `social`, `stores`, `unit-origins`, `world` (`.json`) | `server\defaults\` | the list is `$hostSettingFiles` in the script; the Release Tools' *Defaults* > *Release files* view compares it with the other lists |
 | `appsettings.json` | `server\` | replaced by every update |
 
+From outside `Server\`, `VideoData\` (the videos and what was read of them, written by the Release Tools) goes to
+`video-analyser\shared\` for the Steambirds Video Analyser; every update replaces it. *(reviewed 30/12/2026)*
+
 Also in the zip: the launcher, the server, `SteambirdsGameFiles.exe`, the plugin, `Launcher\lang\`, `recomplauncher.json`,
-the READMEs and the LICENSE.
+the READMEs and the LICENSE. And the Video Analyser: `Steambirds Video Analyser.exe` and `video-analyser\`.
 
 **Never in the zip:** game files (pictures, audio, DLLs, `configBinary`, `server\data`, `editor-assets`), accounts, logs,
 backups, and the files the server writes while it runs (`flocks.json`, `world-map.json`, `world-live.json`,

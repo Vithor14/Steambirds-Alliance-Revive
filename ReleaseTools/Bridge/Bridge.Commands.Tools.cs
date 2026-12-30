@@ -1,9 +1,10 @@
-using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
+using SteambirdsReleaseTools.Videos;
 
 namespace SteambirdsReleaseTools;
 
+// The commands of the Release Tools' window: the maintainer's screens, then the videos.
 internal sealed partial class Bridge
 {
     private async Task<object?> Handle(string command, JsonElement args)
@@ -24,6 +25,8 @@ internal sealed partial class Bridge
             case "open": return Open(Text(args, "what"), Text(args, "path"));
             case "link": MainForm.OpenLink(Text(args, "url")); return true;
             case "openAi": return OpenAiInLauncher(Text(args, "id"), Text(args, "unit"));
+            case "indexPreview": return VideoIndexFile(false);
+            case "indexWrite": return VideoIndexFile(true);
             case "differences": return await _differences.Report();
             case "diffApply": return await ApplyDifferences(args);
             case "diffUndo": NoScriptRunning(); return await _differences.Undo(Text(args, "stamp"));
@@ -37,6 +40,7 @@ internal sealed partial class Bridge
             case "setupOn": NoScriptRunning(); return _setups.TurnOn(Text(args, "id"));
             case "setupOff": NoScriptRunning(); return _setups.Off();
             case var publish when publish.StartsWith("publish", StringComparison.Ordinal): return await PublishCommand(publish, args);
+            case var inbox when inbox.StartsWith("received", StringComparison.Ordinal): return await ReceivedCommand(inbox, args);
             default: return await Videos(command, args);
         }
     }
@@ -49,15 +53,7 @@ internal sealed partial class Bridge
         return new
         {
             strings = Strings.All,
-            settings = new
-            {
-                theme = _settings.Theme,
-                language = _settings.Language,
-                powershell = _settings.PowerShell,
-                answers = _settings.Answers,
-                switches = _settings.Switches,
-                lastScript = _settings.LastScript,
-            },
+            settings = PageSettings(),
             scripts = Catalog(),
             runs = LastRuns(),
             paths = new { project = _paths.Project, test = Path.Combine(_paths.TestCopy, "server"), data = _paths.Data },
@@ -134,24 +130,6 @@ internal sealed partial class Bridge
         };
     }
 
-    private void Set(JsonElement args)
-    {
-        if (args.TryGetProperty("theme", out var theme) && theme.GetString() is "dark" or "light" or "system")
-            _settings.Theme = theme.GetString()!;
-        // The page reloads itself after this, and asks for the texts again.
-        if (args.TryGetProperty("language", out var language) && language.GetString() is "pt-BR" or "en")
-        {
-            _settings.Language = language.GetString()!;
-            Strings.Load(_settings.Language == "en" ? null : _paths.LanguageFile);
-        }
-        if (args.TryGetProperty("powershell", out var shell) && shell.GetString() is "windows" or "core")
-            _settings.PowerShell = shell.GetString()!;
-        if (args.TryGetProperty("lastScript", out var last)) _settings.LastScript = last.GetString();
-        if (args.TryGetProperty("answers", out _)) _settings.Answers = Map<string>(args, "answers");
-        if (args.TryGetProperty("switches", out _)) _settings.Switches = Map<bool>(args, "switches");
-        _settings.Save();
-    }
-
     private Task<object> ApplyDifferences(JsonElement args)
     {
         NoScriptRunning();
@@ -169,43 +147,21 @@ internal sealed partial class Bridge
         NoJobRunning();
     }
 
-    // Folders and files of the project only; "publish": a log or a proof folder of the publish screen.
-    private bool Open(string what, string path)
+    // The project, its release folder and the publish screen's logs and proof folders.
+    partial void ToolFolder(string what, string path, ref string? target)
     {
-        var target = what switch
+        target = what switch
         {
             "project" => _paths.Project,
-            "test" => _paths.TestCopy,
-            "data" => _paths.Data,
-            "logs" => _paths.Logs,
             "release" => Path.Combine(_paths.Project, "Release"),
-            "pack" => _closePack.Folder(path),
-            "file" => Path.GetFullPath(Path.Combine(_paths.Project, path)),
             "publish" => Path.GetFullPath(path),
-            _ => throw new InvalidOperationException("Unknown folder."),
+            "inbox" => Inbox.Folder(ReceivedInbox.FromServer),
+            "received" => Inbox.Folder(ReceivedInbox.Added),
+            _ => null,
         };
-        if (what == "file" && !target.StartsWith(_paths.Project + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("Outside the project.");
+        var folder = target ?? "";
         if (what == "publish" && !new[] { Path.Combine(_paths.Data, "publish"), SteambirdsReleaseTools.Publishing.Proofs.Root }
-                .Any(root => target.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
+                .Any(root => folder.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)))
             throw new InvalidOperationException("Outside the publish folders.");
-
-        var info = new ProcessStartInfo("explorer.exe") { UseShellExecute = false };
-        if (what is "file" or "publish" && File.Exists(target)) info.Arguments = "/select,\"" + target + "\"";
-        else if (Directory.Exists(target)) info.Arguments = "\"" + target + "\"";
-        else return false;
-        Process.Start(info);
-        return true;
     }
-
-    private static string Text(JsonElement args, string name) =>
-        args.ValueKind == JsonValueKind.Object && args.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
-            ? value.GetString() ?? "" : "";
-
-    private static bool Flag(JsonElement args, string name) =>
-        args.ValueKind == JsonValueKind.Object && args.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.True;
-
-    private static Dictionary<string, T> Map<T>(JsonElement args, string name) =>
-        args.ValueKind == JsonValueKind.Object && args.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Object
-            ? value.Deserialize<Dictionary<string, T>>() ?? [] : [];
 }

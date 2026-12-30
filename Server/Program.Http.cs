@@ -288,7 +288,9 @@ public static partial class Program
             ["accountsPerPlayer"] = true,
             ["deathClips"] = DeathClips.Accepting,
             // Nexus combat (Network\NexusCombat.cs): the Quieter plugin reads it to let its game shoot and use skills in the Nexus.
-            ["nexusCombat"] = network.NexusCombat
+            ["nexusCombat"] = network.NexusCombat,
+            // The Steambirds Video Analyser asks before it sends its analyses (Admin\VideoInbox.cs).
+            ["videoInbox"] = network.VideoInbox
         };
     }
 
@@ -373,6 +375,16 @@ public static partial class Program
             if (httpPath == DeathClips.Route)
             {
                 (int status, object answer) = await DeathClips.ReceiveAsync(ctx);
+                ctx.Response.StatusCode = status;
+                ctx.Response.ContentType = "application/json";
+                await ctx.Response.WriteAsync(JsonSerializer.Serialize(answer));
+                return;
+            }
+
+            // Video analyses sent by the Steambirds Video Analyser (Admin\VideoInbox.cs): kept for the host to review.
+            if (httpPath == VideoInbox.Route)
+            {
+                (int status, object answer) = await VideoInbox.ReceiveAsync(ctx, Log);
                 ctx.Response.StatusCode = status;
                 ctx.Response.ContentType = "application/json";
                 await ctx.Response.WriteAsync(JsonSerializer.Serialize(answer));

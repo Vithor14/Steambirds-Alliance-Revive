@@ -83,9 +83,10 @@ Write them in:
 - Read both notes files against `git log`: nothing missing, nothing that did not ship.
 - The release notes are for players: short, what changes for them, and *Updating from* the previous version. Keep the file
   under 4,096 characters: the workflow that posts it on Discord cuts the description there. *(reviewed 26/12/2026)*
-- **Launcher translations:** fill the texts that `es.json`, `fr.json` and `zh-CN.json` are missing (`Launcher\lang\README.md`),
-  until this reports no errors. A warning is worth reading: it can be a command or a file name that was translated by mistake.
-  *(reviewed 25/12/2026)*
+- **Translations:** fill the texts that `es.json`, `fr.json` and `zh-CN.json` are missing, the launcher's in `Launcher\lang`
+  (`Launcher\lang\README.md`) and Steambirds Video Analyser's in `VideoAnalyser\lang` (no template: the keys are the texts of
+  `ReleaseTools\lang\pt-BR.json` that the analyser shows), until this reports no errors. A warning is worth reading: it can be a
+  command or a file name that was translated by mistake. *(reviewed 30/12/2026)*
 
   ```powershell
   python -I tools\check_translations.py
@@ -139,6 +140,9 @@ It takes the version from the launcher project, stops on an AI file with no orig
 `Release\SteambirdsLauncher-x.y.z-win-x64.zip`. Read its `Launcher\dist\server vs Server` section: a map or AI that exists only in
 the testing copy, or that git has not committed, does not reach anyone. Ask the maintainer before bringing one in (keep only the
 newest version of a unit's AI).
+
+The zip also carries the Steambirds Video Analyser (`Steambirds Video Analyser.exe` and `video-analyser\`, with a copy of
+`VideoData\`: `docs/video-analyser.md`). The Release Tools write `VideoData\` a few seconds after each change. *(reviewed 30/12/2026)*
 
 ### 7. Push (the maintainer)
 

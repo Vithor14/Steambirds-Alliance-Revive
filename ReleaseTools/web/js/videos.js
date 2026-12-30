@@ -5,7 +5,9 @@ const vplaces = v => v.reading ? v.reading.places : v.top && VD.places[v.top] ? 
 const vunits = v => v.reading ? v.reading.units.map(unit).filter(Boolean) : [];
 const vneed = v => v.reading && v.st === 'lido' ? v.reading.need : 0;
 const vmeta = v => [vage(v), v.views ? tn(v.views, '{0} view', '{0} views') : ''].filter(Boolean).map(x => ' · ' + esc(x)).join('');
-const offText = v => v.off === 'ignored by you' ? t('ignored by you') : v.off === 'edited video' ? t('edited from cuts') : esc(v.off);
+/* why a video is left out: the reasons the program and the shared list give, else the words written */
+const OFF = { 'ignored by you': 'ignored by you', 'edited video': 'edited from cuts', 'left out of the project': 'left out of the project', 'another game of the series': 'another game of the series', 'music or a trailer': 'music or a trailer', 'not the game': 'not the game' };
+const offText = v => Object.hasOwn(OFF, v.off) ? t(OFF[v.off]) : esc(v.off);
 /* what the look at a video's first minutes found */
 const TALK = { none: 'nobody speaks', live: 'someone talks while playing', narration: 'a voice explains over it' };
 const cutNote = v => {
@@ -68,7 +70,7 @@ function vrow(v) {
     : `<button class="btn sm ghost" data-go="queue">${t('See the queue')}</button>`;
   const note = v.st === 'fora' ? offText(v) : v.cuts?.cuts ? t('has cuts') : v.revive ? t('shows our AIs') : '';
   return `<article class="vrow ${VF.cur === v.id ? 'on' : ''} ${on ? 'ck' : ''}" data-act="vcur" data-x="${v.id}"><button class="box" role="checkbox" aria-checked="${on}" data-act="vsel" data-x="${v.id}" aria-label="${t('Choose {0}', esc(v.title))}">${ic('ok', 's')}</button>${thumb(v)}
-  <div class="m"><h3 title="${esc(v.title)}">${esc(vname(v))}</h3><p class="muted trunc">${esc(v.channel)}<span class="faint">${vmeta(v)}${v.copy && !v.copyGone ? ' · ' + t('has its file') : ''}</span></p>${r ? band(r) : `<span class="band todo" title="${t('Not read yet')}"></span>`}</div>
+  <div class="m"><h3 title="${esc(v.title)}">${esc(vname(v))}</h3><p class="muted trunc">${esc(v.channel)}<span class="faint">${vmeta(v)}${v.copy && !v.copyGone ? ' · ' + t('has its file') : downloading(v) ? ' · ' + t('downloading') : downloadWaits(v) ? ' · ' + t('waits to be downloaded') : ''}</span></p>${r ? band(r) : `<span class="band todo" title="${t('Not read yet')}"></span>`}</div>
   <div class="us">${us.length ? pts(us, 34, 5, r.units.length) : `<span class="faint">${note}</span>`}</div>
   <div class="zs">${ps.length ? `<span class="${r ? '' : 'guess'}" ${r ? '' : `title="${t('A guess from the title. The reading confirms it.')}"`}>${zn(ps[0])}</span>${ps.length > 1 ? `<span class="muted num">+${ps.length - 1}</span>` : ''}` : ''}</div>
   <div class="sx">${vstat(v)}${r?.source === 'claude' ? `<span class="tag real">${t('by hand')}</span>` : ''}</div>
@@ -92,12 +94,28 @@ const outside = v => v.file
 // The outline of the map from the radar, which needs the file (outline.js).
 const outlineButton = v => `<button class="btn sm ghost" data-go="outline/${v.id}">${ic('map', 's')}${t('Map outline')}</button>`;
 
-// A YouTube video's own file, downloaded by you: with it your other AIs can read it too. And what a file of yours is.
+// A YouTube video's file: with it your other AIs can read it too. Downloaded here (yt-dlp) or attached; a file of yours
+// says what it is.
 function fileSection(v) {
   if (v.file) return `<section><h3>${t('Footage')}</h3><button class="tgl" role="switch" aria-checked="${!!v.original}" data-act="voriginal" data-x="${v.id}"><i></i>${t('It is footage of the original game')}</button><p class="muted rngnote">${t('A recording of your own shows the project, not how the original game moved its units, so movement is not studied from it. Switch this on for a file from someone who played the original.')}</p><div class="chips" style="margin-top:8px">${outlineButton(v)}</div></section>`;
-  const remove = `<button class="btn sm ghost" data-act="vdetach" data-x="${v.id}">${t('Remove')}</button>`;
-  if (v.copy && !v.copyGone) return `<section><h3>${t('Its file')}</h3><p class="note">${ic('film', 's')}<span class="trunc" title="${esc(v.copy)}">${esc(v.copy)}</span></p><div class="chips" style="margin-top:8px"><button class="btn sm ghost" data-act="vopen" data-x="${v.id}">${ic('ext', 's')}${t('Open')}</button><button class="btn sm ghost" data-act="vattach" data-x="${v.id}">${ic('folder', 's')}${t('Change')}</button>${remove}${outlineButton(v)}</div></section>`;
-  return `<section><h3>${t('Its file')}</h3>${v.copyGone ? `<p class="note err">${ic('warn', 's')}<span>${t('{0} is no longer there.', esc(v.copy))}</span></p>` : `<p class="muted">${t('Download the video yourself and attach the file here: your other AIs can read it, and the 8 hours a day of Gemini go to the videos only it can read.')}</p>`}<div class="chips" style="margin-top:8px"><button class="btn sm" data-act="vattach" data-x="${v.id}">${ic('folder', 's')}${t('Attach its file')}</button>${v.copyGone ? remove : ''}</div></section>`;
+  const button = (act, icon, text, look = 'btn sm ghost') => `<button class="${look}" data-act="${act}" data-x="${v.id}">${icon ? ic(icon, 's') : ''}${t(text)}</button>`;
+  const head = `<section><h3>${t('Its file')}</h3>`, chips = html => `<div class="chips" style="margin-top:8px">${html}</div></section>`;
+  if (downloading(v) || downloadWaits(v))
+    return head + `<p class="note">${ic('dl', 's')}<span>${!downloading(v) ? t('It waits for the download that runs to end.') : VD.data.download.keep ? t('Being downloaded.') : t('Being downloaded for your other AIs: it is deleted once read.')}</span></p>${downloading(v) ? dlBar(v.id) : ''}` +
+      chips(button('vdlstop', 'x', 'Cancel'));
+  if (v.copy && !v.copyGone)
+    return head + `<p class="note">${ic('film', 's')}<span class="trunc" title="${esc(v.copy)}">${esc(v.copy)}</span></p>` +
+      (v.auto ? `<p class="muted">${t('Downloaded for your other AIs: it is deleted once read.')}</p>` : '') +
+      chips(button('vopen', 'ext', 'Open') + button('vattach', 'folder', 'Change') + (v.auto ? button('vdl', 'ok', 'Keep the file') : '') +
+        button('vdetach', '', v.ours ? 'Delete the file' : 'Remove') + outlineButton(v));
+  const get = VD.data.ytdlp && v.fetch !== false, paused = VD.data.download?.paused;
+  return head + (v.copyGone ? `<p class="note err">${ic('warn', 's')}<span>${t('{0} is no longer there.', esc(v.copy))}</span></p>`
+      : `<p class="muted">${t('Your other AIs read videos from files: download it here, or attach one you have. With it, the 8 hours a day of Gemini go to the videos only it can read.')}</p>`) +
+    (v.noDownload ? `<p class="note err">${ic('warn', 's')}<span>${t('The download failed: {0}', esc(v.noDownload))}</span></p>` : '') +
+    (paused ? `<p class="note">${ic('clock', 's')}<span>${esc(paused)}</span></p>` : '') +
+    (VD.data.ytdlp ? '' : `<p class="muted">${t('To download videos here, install yt-dlp (winget install yt-dlp.yt-dlp) and open the program again.')}</p>`) +
+    chips((VD.data.ytdlp ? button('vdl', 'dl', 'Download', 'btn sm') : '') + button('vattach', 'folder', 'Attach its file', get ? 'btn sm ghost' : 'btn sm') +
+      (v.copyGone ? button('vdetach', '', 'Remove') : ''));
 }
 
 function vtodoInsp(v, head) {
@@ -152,7 +170,8 @@ function vreadInsp(v, head) {
     `<dl class="kv"><dt>${t('Read')}</dt><dd>${t('{0} of fights, {1} skipped', hm(r.fight), hm(r.skip))}${r.source === 'claude' ? ` <span class="tag real">${t('by hand')}</span>` : ''}</dd><dt>${t('Status')}</dt><dd>${vstat(v)}</dd>${r.version ? `<dt>${t('Game version')}</dt><dd class="num">${esc(r.version)}</dd>` : ''}${r.usage?.requests ? `<dt>${t('Frames')}</dt><dd>${t('one every {0} s', r.step)}</dd><dt>${t('Tokens')}</dt><dd>${t('{0}, in {1}', toks(r.usage.inputTokens + r.usage.outputTokens), tn(r.usage.requests, '{0} request', '{0} requests'))}</dd>` : ''}${r.hand && r.source !== 'claude' ? `<dt>${t('Also')}</dt><dd>${t('a reading by hand, to compare')}</dd>` : ''}</dl>` +
     (v.error ? `<p class="note err">${ic('warn', 's')}<span>${esc(v.error)}</span></p>` : '') + (off ? '' : fileSection(v)) +
     `<section><h3>${t('Stretches')}</h3><div class="sgs">${segs}</div></section>` +
-    `<section><h3>${tn(us.length, '{0} unit found', '{0} units found')}</h3><div class="us2">${list}</div></section></div>`;
+    // Without the unit table of the game nothing has a name or a picture to list, but the units were still found.
+    `<section><h3>${tn(VD.unitProblem ? r.units.length : us.length, '{0} unit found', '{0} units found')}</h3><div class="us2">${list}</div></section></div>`;
 }
 
 /* ---- the list ---- */
@@ -192,7 +211,7 @@ page('videos', {
     const l = d.videos.filter(v => v.st !== 'fora'), s = l.reduce((n, v) => n + v.duration, 0), read = l.filter(v => v.reading).length;
     return `<h1>${t('Videos')}</h1><p class="sub num">${t('{0} videos, {1} h. Read: {2}.', nf(l.length), nf(s / 3600, 1), nf(read))}</p>`;
   },
-  actions: () => `<button class="btn ghost" data-act="vmatch" title="${t('Attach the files of a folder')}">${ic('folder')}<span class="lg">${t('Attach files')}</span></button><button class="btn" data-act="vfind">${ic('find')}<span class="lg">${t('Search YouTube')}</span></button><button class="btn pri" data-act="vadd" data-pop>${ic('plus')}<span class="lg">${t('Add a link')}</span></button>`,
+  actions: () => (ANALYSER ? `<button class="btn ghost" data-act="vshared" title="${t('Videos and analyses others made, from the project on GitHub')}">${ic('dl')}<span class="lg">${t('Get new analyses')}</span></button><button class="btn ghost" data-act="vsend" title="${t('What you read, for everybody')}">${ic('up')}<span class="lg">${t('Send my analyses')}</span></button>` : '') + `<button class="btn ghost" data-act="vmatch" title="${t('Attach the files of a folder')}">${ic('folder')}<span class="lg">${t('Attach files')}</span></button><button class="btn" data-act="vfind">${ic('find')}<span class="lg">${t('Search YouTube')}</span></button><button class="btn pri" data-act="vadd" data-pop>${ic('plus')}<span class="lg">${t('Add a link')}</span></button>`,
   html() {
     if (!VD.data) return `<div class="page"><div class="empty">${ic('load', 'spin')}<p>${t('Reading the list…')}</p></div></div>`;
     if (!VD.data.videos.length) return `<div class="page"><div class="empty soonpage">${ic('film')}<h2>${t('No video yet')}</h2><p>${t('Paste YouTube links, choose files of your own, search YouTube, or import a list of videos or a reading (JSON).')}</p><div class="chips"><button class="btn pri" data-act="vadd" data-pop>${ic('plus')}${t('Add a link')}</button><button class="btn" data-act="vimport">${ic('dl')}${t('Import')}</button></div></div></div>`;
@@ -200,7 +219,7 @@ page('videos', {
     if (!VF.cur || !VD.byId.has(VF.cur)) VF.cur = vfilter()[0]?.id || null;
     const chs = vchannels(), extra = (VF.len ? 1 : 0) + (VF.noai ? 1 : 0) + (config().hideRevive ? 1 : 0);
     VF.channels = chs.map(c => c[0]).join('\n');
-    return `<div class="split ${R.arg ? 'open' : ''}"><div class="l"><div class="tools"><label class="field" style="flex:1 1 240px;max-width:420px">${ic('find', 's')}<input value="${esc(VF.q)}" data-in="vq" placeholder="${t('Title, channel, zone or unit')}" aria-label="${t('Filter videos')}"></label>` +
+    return `<div class="split ${R.arg ? 'open' : ''}"><div class="l">${ANALYSER && VD.unitProblem ? `<p class="note nogame">${ic('warn', 's')}<span>${esc(t(VD.unitProblem))}</span></p>` : ''}<div class="tools"><label class="field" style="flex:1 1 240px;max-width:420px">${ic('find', 's')}<input value="${esc(VF.q)}" data-in="vq" placeholder="${t('Title, channel, zone or unit')}" aria-label="${t('Filter videos')}"></label>` +
       `<select class="sel" data-ch="vpl" aria-label="${t('Zone or dungeon')}">${PLOPT(VF.pl, t('Any place'))}</select>` +
       `<select class="sel" data-ch="vch" aria-label="${t('Channel')}"><option value="">${t('Any channel')}</option>${chs.map(([c, n]) => `<option value="${esc(c)}" ${VF.ch === c ? 'selected' : ''}>${esc(c)} (${n})</option>`).join('')}</select>` +
       `<button class="btn" data-act="vmore" data-pop title="${t('More filters')}">${ic('filter')}<span class="lg2">${t('More filters')}</span>${extra ? `<span class="tag real num">${extra}</span>` : ''}</button>` +
@@ -371,6 +390,8 @@ ACT.vattach = async x => {
   } catch (e) { toast(esc(e.message)); }
 };
 ACT.vdetach = x => Host.call('videoDetach', { id: x }).then(() => fileDone(x, t('The file is no longer attached'))).catch(e => toast(esc(e.message)));
+ACT.vdl = x => Host.call('videoDownload', { id: x }).then(() => fileDone(x)).catch(e => toast(esc(e.message)));
+ACT.vdlstop = x => Host.call('videoDownloadStop', { id: x }).then(() => fileDone(x)).catch(e => toast(esc(e.message)));
 ACT.voriginal = x => Host.call('videoOriginal', { id: x, on: !VD.byId.get(x)?.original }).then(() => fileDone(x)).catch(e => toast(esc(e.message)));
 // The files of a folder, matched to the videos of the list by the id in their names, or else by their titles and lengths.
 ACT.vmatch = async () => {
@@ -445,6 +466,37 @@ ACT.vimport = async () => {
     if (r.problems.length) modal(t('Import'), `<div class="mb"><p>${done || t('Nothing was imported.')}</p><ul class="plist sm">${r.problems.map(p => `<li>${ic('warn', 's')}<span>${esc(p)}</span></li>`).join('')}</ul></div><footer><span class="grow"></span><button class="btn pri" data-close>${t('Close')}</button></footer>`, 560);
     else toast(done);
     probeDurations();
+  } catch (e) { toast(esc(e.message)); }
+};
+
+ACT.vshared = async (x, g) => {
+  g.disabled = true;
+  try {
+    const r = await Host.call('sharedGet');
+    if (!r.newer) return toast(t('You already have the newest analyses.'));
+    await loadVideos(true);
+    render(true);
+    toast(r.videos || r.analyses ? t('New: {0}, {1}.', tn(r.videos, '{0} video', '{0} videos'), tn(r.analyses, '{0} analysis', '{0} analyses')) : t('Up to date: nothing new for you.'));
+  } catch (e) { toast(esc(e.message)); }
+  finally { g.disabled = false; }
+};
+
+ACT.vsend = async () => {
+  try {
+    const i = await Host.call('sendInfo');
+    if (!i.analyses && !i.videos) return toast(t('There is nothing new to send.'));
+    const what = [i.analyses ? tn(i.analyses, '{0} analysis', '{0} analyses') : '', i.videos ? tn(i.videos, '{0} video', '{0} videos') : ''].filter(Boolean).join(', ');
+    const m = modal(t('Send my analyses'), `<div class="mb"><p>${t('{0} go to the community server ({1}), where the maintainer looks at them before they reach everybody.', `<b>${esc(what)}</b>`, esc(i.server))}</p><p class="muted">${i.name ? t('They go with your pilot name, {0}. Nothing else of yours is sent: no video files, keys or settings.', `<b>${esc(i.name)}</b>`) : t('Nothing else of yours is sent: no video files, keys or settings.')}</p></div><footer><span class="grow"></span><button class="btn" data-close>${t('Cancel')}</button><button class="btn pri" id="sendgo">${ic('up')}${t('Send')}</button></footer>`, 520);
+    m.querySelector('#sendgo').onclick = async e => {
+      e.target.disabled = true;
+      try {
+        const r = await Host.call('send');
+        m.end();
+        if (r.sent) return toast(t('Sent. Thank you!'));
+        const f = modal(t('Saved to a file'), `<div class="mb"><p>${esc(r.why)}</p><p>${t('They were saved in {0}: send that file to the maintainer, on Discord for example.', `<b class="mono">${esc(r.file)}</b>`)}</p></div><footer><button class="btn" id="sendshow">${ic('folder')}${t('Show the file')}</button><span class="grow"></span><button class="btn pri" data-close>${t('Close')}</button></footer>`, 520);
+        f.querySelector('#sendshow').onclick = () => Host.call('showSent');
+      } catch (x) { m.end(); toast(esc(x.message)); }
+    };
   } catch (e) { toast(esc(e.message)); }
 };
 

@@ -35,3 +35,5 @@
 .pv .cm{max-height:220px;overflow:auto}
 .lims{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.lims .field input{width:100%}.steps2 .sel{height:28px;margin-left:4px;vertical-align:middle}
 .lims+.lk{align-self:start;display:inline-flex;align-items:center;gap:5px;color:var(--accentText)}
+/* what only the maintainer's Release Tools have (the Video Analyser of the release hides it) */
+[data-edition="analyser"] .tools-only{display:none !important}

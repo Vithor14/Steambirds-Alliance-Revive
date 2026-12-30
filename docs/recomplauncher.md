@@ -94,6 +94,8 @@ whichever runs first. Settings already there are never overwritten; maps, AI fil
 (below). In the project tree and in `Launcher\dist` there is no `defaults\`
 folder, so nothing happens there. `scripts\Build launcher.ps1` creates a missing file in `dist` and brings in what the project changed in files you did not change there; `scripts\Sync content.ps1` asks about the rest. *(reviewed 28/12/2026)*
 
+- **The Video Analyser's data** (`{data}/video-analyser-data/`: videos, settings, keys) is listed in `saves`; its pages and the
+  shared set, `video-analyser\`, are program files that every update replaces. *(reviewed 30/12/2026)*
 - **Settings** (the root files and each `_dungeonhost.json`) come back whenever they are missing: deleting one goes back to the
   release's values.
 - **Data** (maps, rooms, `_dungeonassets.json`, AI files, loot tables): `server\defaults-delivered.txt` lists what this PC

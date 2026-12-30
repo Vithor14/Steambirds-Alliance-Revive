@@ -178,6 +178,8 @@ internal sealed class CloseStore
     private readonly string _root;
     private readonly object _sync = new();
 
+    public event Action? Saved;
+
     public CloseStore(string dataFolder)
     {
         _root = Path.Combine(dataFolder, "videos", "closeups");
@@ -218,6 +220,7 @@ internal sealed class CloseStore
     public void Save(CloseLook look)
     {
         lock (_sync) TextFiles.WriteAtomic(FileOf(look.Unit), JsonSerializer.Serialize(look, Format), withBom: false);
+        Saved?.Invoke();
     }
 
     // Kept beside the others (one per unit) so the notice's Undo can bring it back.

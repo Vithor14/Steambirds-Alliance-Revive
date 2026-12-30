@@ -1,11 +1,12 @@
 /* shell: navigation, search, notices (from the prototype's shell.js) */
-const NAV = [['home', 'Home', 'home'], null, 'Version', ['scripts', 'Scripts', 'term'], ['differences', 'Differences', 'diff'], ['defaults', 'Defaults', 'slid'], ['publish', 'Publish', 'up'], null, 'Videos', ['videos', 'Videos', 'film'], ['units', 'Units', 'unit'], ['zones', 'Zones', 'map'], ['queue', 'Queue', 'queue'], ['truth', 'Ground truth', 'target']];
+const VIDEO_PAGES = [['videos', 'Videos', 'film'], ['units', 'Units', 'unit'], ['zones', 'Zones', 'map'], ['queue', 'Queue', 'queue'], ['truth', 'Ground truth', 'target']];
+const NAV = ANALYSER ? VIDEO_PAGES : [['home', 'Home', 'home'], null, 'Version', ['scripts', 'Scripts', 'term'], ['differences', 'Differences', 'diff'], ['defaults', 'Defaults', 'slid'], ['publish', 'Publish', 'up'], null, 'Videos', ...VIDEO_PAGES, ['received', 'Received', 'dl']];
 const PAGES = {};                                    // name -> {name, nav, title, actions, html, after, patch, refresh, onQueue, key, leave}
 const page = (n, o) => PAGES[n] = o;
-let R = { page: 'home', arg: '', q: {} };
+let R = { page: HOME, arg: '', q: {} };
 function parse() {
-  const h = decodeURI(location.hash.slice(2) || 'home'), [p, qs] = h.split('?'), [a, ...b] = p.split('/');
-  return { page: PAGES[a] ? a : 'home', arg: b.join('/'), q: Object.fromEntries(new URLSearchParams(qs || '')) };
+  const h = decodeURI(location.hash.slice(2) || HOME), [p, qs] = h.split('?'), [a, ...b] = p.split('/');
+  return { page: PAGES[a] ? a : HOME, arg: b.join('/'), q: Object.fromEntries(new URLSearchParams(qs || '')) };
 }
 const go = (p, q) => { const h = '#/' + p + (q ? '?' + new URLSearchParams(q) : ''); if (location.hash === h) render(); else location.hash = h; };
 
@@ -18,15 +19,17 @@ function applyTheme() {
 
 /* what waits in a screen, shown beside its name */
 const badges = () => ({
-  differences: DF.data?.testCopy ? DF.data.test.filter(e => e.update && !e.kept).length : 0,
+  differences: !ANALYSER && DF.data?.testCopy ? DF.data.test.filter(e => e.update && !e.kept).length : 0,
   videos: VD.data ? VD.data.videos.filter(v => v.st === 'lido' && v.reading?.need > 0).length : 0,
   queue: VD.data ? VD.data.queue.length + (VD.data.state?.checks || 0) + (VD.data.state?.closeUps?.length || 0) : 0,
   truth: VD.data?.state?.tests || 0,
+  received: ANALYSER ? 0 : RC.count,
 });
 
 function side() {
   const cur = PAGES[R.page]?.nav || R.page, b = badges();
-  $('.side').innerHTML = `<a class="brand" href="#/home" aria-label="Release Tools, ${t('Home')}"><img src="img/emblem.svg" alt=""><div><b>Release Tools</b><span class="num">${S.version ? t('{0} in progress', esc(S.version)) : ''}</span></div></a>` +
+  const sub = ANALYSER ? 'Steambirds ' + esc(S.version) : S.version ? t('{0} in progress', esc(S.version)) : '';
+  $('.side').innerHTML = `<a class="brand" href="#/${HOME}" aria-label="${APP}, ${t(ANALYSER ? 'Videos' : 'Home')}"><img src="img/emblem.svg" alt=""><div><b>${APP}</b><span class="num">${sub}</span></div></a>` +
     NAV.map(n => n === null ? '' : typeof n === 'string' ? `<h2>${t(n)}</h2>` :
       `<button class="nav" data-go="${n[0]}" title="${t(n[1])}" ${cur === n[0] ? 'aria-current="page"' : ''}>${ic(n[2])}<span>${t(n[1])}</span>${b[n[0]] ? `<em>${nf(b[n[0]])}</em>` : ''}</button>`).join('') +
     `<div class="grow"></div><button class="nav" data-go="settings" title="${t('Settings')}" ${cur === 'settings' ? 'aria-current="page"' : ''}>${ic('gear')}<span>${t('Settings')}</span></button><button class="nav" data-act="theme" title="${t('Switch between light and dark')}">${ic(dark() ? 'sun' : 'moon')}<span>${dark() ? t('Light theme') : t('Dark theme')}</span></button>`;
@@ -34,7 +37,7 @@ function side() {
 
 function topBar() {
   const p = PAGES[R.page];
-  $('.top').innerHTML = `<div style="min-width:0">${p.title()}</div><div class="grow"></div><button class="find" data-act="palette" aria-label="${t('Search')}">${ic('find', 's')}<span class="trunc">${t('Search a unit, a video or a script')}</span><kbd>Ctrl K</kbd></button>${p.actions ? p.actions() : ''}`;
+  $('.top').innerHTML = `<div style="min-width:0">${p.title()}</div><div class="grow"></div><button class="find" data-act="palette" aria-label="${t('Search')}">${ic('find', 's')}<span class="trunc">${t(ANALYSER ? 'Search a unit or a video' : 'Search a unit, a video or a script')}</span><kbd>Ctrl K</kbd></button>${p.actions ? p.actions() : ''}`;
 }
 
 function render(keep) {
@@ -42,7 +45,7 @@ function render(keep) {
   const refocus = () => fk && $$('.app [data-act],.app [data-go]').find(e => e.dataset.act === fk.act && e.dataset.go === fk.go && e.dataset.x === fk.x)?.focus({ preventScroll: true });
   const m = $('main'), p = PAGES[R.page];
   // a screen that can change in place does, so that a video goes on playing
-  if (keep && p.patch?.()) { topBar(); side(); statusBar(); refocus(); document.title = t(p.name) + ' · Release Tools'; return; }
+  if (keep && p.patch?.()) { topBar(); side(); statusBar(); refocus(); document.title = t(p.name) + ' · ' + APP; return; }
   const sc = keep ? $$('[data-keep]', m).map(e => [e.dataset.keep, e.scrollTop, e.scrollLeft]) : [];
   topBar(); side(); statusBar();
   const console_ = keep ? $('.conhost[data-view=page]', m) : null;   // moved over as it is, not rebuilt
@@ -51,7 +54,7 @@ function render(keep) {
   sc.forEach(([k, a, b]) => { const e = $(`[data-keep="${k}"]`, m); if (e) { e.scrollTop = a; e.scrollLeft = b; } });
   p.after && p.after(keep);
   refocus();
-  document.title = t(p.name) + ' · Release Tools';
+  document.title = t(p.name) + ' · ' + APP;
 }
 window.addEventListener('hashchange', () => { const old = R; R = parse(); const pg = PAGES[old.page]; if (old.page !== R.page && pg.leave) pg.leave(); closePop(); render(old.page === R.page); });
 
@@ -73,6 +76,8 @@ ACT.open = x => openPlace({ what: x });
 ACT.openFile = x => openPlace({ what: 'file', path: x });
 ACT.link = x => Host.call('link', { url: x });
 ACT.closeside = () => { $('.split')?.classList.remove('open'); };
+/* the button that closes the side panel on a narrow window */
+const closer = () => `<div class="closer"><button class="btn icon sm" data-act="closeside" aria-label="${t('Close')}">${ic('x', 's')}</button></div>`;
 /* two clicks open: a video its analysis, a unit its best moment */
 document.addEventListener('dblclick', e => {
   if (e.target.closest('button')) return;
@@ -124,7 +129,7 @@ let PALR = [];
 ACT.palette = () => {
   closePop();
   const v = document.createElement('div'); v.className = 'veil';
-  v.innerHTML = `<div class="pal" role="dialog" aria-label="${t('Search')}"><label class="field">${ic('find')}<input placeholder="${t('A unit, a video, a script or a screen')}" aria-label="${t('Search')}" autocomplete="off" spellcheck="false"></label><div class="res" role="listbox"></div></div>`;
+  v.innerHTML = `<div class="pal" role="dialog" aria-label="${t('Search')}"><label class="field">${ic('find')}<input placeholder="${t(ANALYSER ? 'A unit, a video or a screen' : 'A unit, a video, a script or a screen')}" aria-label="${t('Search')}" autocomplete="off" spellcheck="false"></label><div class="res" role="listbox"></div></div>`;
   document.body.append(v); const back = veil(), i = $('input', v), res = $('.res', v); let sel = 0;
   const draw = () => {
     const q = fold(i.value.trim()), hit = s => q.split(/\s+/).every(w => fold(s).includes(w)), out = [];
@@ -151,7 +156,7 @@ ACT.palette = () => {
 };
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!$('.veil')) ACT.palette(); }
-  else if ((e.ctrlKey || e.metaKey) && (e.key === "'" || e.code === 'Backquote')) { e.preventDefault(); if (!$('.veil')) ACT.console(); }
+  else if ((e.ctrlKey || e.metaKey) && (e.key === "'" || e.code === 'Backquote')) { e.preventDefault(); if (!$('.veil')) ACT.console?.(); }
   else if (e.key === 'Escape') { if (popEl) return closePop(); if ($('.drawer')) return $('.drawer').remove(); ACT.closeside(); }
   // Ctrl A chooses everything of a list, where the page has one.
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && PAGES[R.page].all && !/input|select|textarea/i.test(e.target.tagName) && !$('.veil')) { e.preventDefault(); PAGES[R.page].all(); }

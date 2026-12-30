@@ -116,7 +116,7 @@ ACT.creport = async id => {
   }).join('');
   const newer = data.newer ? `<p class="note">${ic('info', 's')}<span>${t('This is the report of the run before. The new one: {0}', closeStatus(data.newer))}</span></p>` : '';
   const box = modal(t('Close look: {0}', esc(u ? uname(u) : id)), `<div class="mb rep">${newer}<p class="muted">${closeStatus(job)} ${MODELNAME[job.model] || job.model}, ${toks(job.tokens)}. ${t('Observations of an AI, not facts: check what changes the fight.')}</p>${sections || `<p>${t('Nothing was watched yet.')}</p>`}</div>` +
-    `<footer><button class="btn ghost" data-act="cldel" data-x="${esc(id)}">${ic('del', 's')}${t('Delete the report')}</button><span class="grow"></span><button class="btn" data-act="clfor" data-x="${esc(id)}">${ic('zoom')}${t('Look again')}</button><button class="btn pri" data-act="pack" data-x="${esc(id)}">${ic('box')}${t('Package for Claude Code')}</button></footer>`, 760);
+    `<footer><button class="btn ghost" data-act="cldel" data-x="${esc(id)}">${ic('del', 's')}${t('Delete the report')}</button><span class="grow"></span><button class="btn" data-act="clfor" data-x="${esc(id)}">${ic('zoom')}${t('Look again')}</button><button class="btn pri tools-only" data-act="pack" data-x="${esc(id)}">${ic('box')}${t('Package for Claude Code')}</button></footer>`, 760);
   CL.report = box;
 };
 ACT.cljump = x => { CL.report?.end(); CL.report = null; ACT.jump(x); };

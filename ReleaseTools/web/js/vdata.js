@@ -81,13 +81,19 @@ const vdur = v => v.duration ? dur(v.duration) : '?';
 const vage = v => v.ageText || (v.published ? new Date(v.published).toLocaleDateString(LOCALE, { month: 'short', year: 'numeric' }) : '');
 /* the AIs of the queue: Gemini's two models, and yours, which read the videos you have a file of */
 const hasFile = v => !!v && (!!v.file || (!!v.copy && !v.copyGone));
+/* downloads (yt-dlp): whether one of your AIs can have the file fetched for it, and what is being fetched now */
+const canFetch = v => !!VD.data?.ytdlp && config().autoDownload !== false && !!v?.fetch && !hasFile(v);
+const downloading = v => VD.data?.download?.video === v?.id;
+const downloadWaits = v => !!VD.data?.download?.waiting?.includes(v?.id);
+// The bar of a download, updated in place as it goes on (the 'download' event).
+const dlBar = id => { const pct = Math.round((VD.data.download?.fraction || 0) * 100); return `<span class="dlp" data-dlp="${esc(id)}"><i class="bar"><b style="width:${pct}%"></b></i><span class="num">${pct}%</span></span>`; };
 const othersOn = () => (VD.data?.ais || []).some(a => a.queue);
 const aiName = id => SHORTMODEL[id] || VD.data?.ais?.find(a => a.id === id)?.name || id;
 /* what you corrected in an AI's readings of the videos you marked as checked: a count, not a score ('' when there is none) */
 const fixText = fix => fix ? `<span class="faint num" title="${esc(t('In the videos you marked as checked. A count, not a score: what you did not look at may be wrong too.'))}">${t('You took out {0}, added {1}, swapped {2} ({3})', nf(fix.removed), nf(fix.added), nf(fix.swapped), tn(fix.videos, '{0} checked video', '{0} checked videos'))}</span>` : '';
 /* a correction changes those counts: the screens that show them read them again when they are next shown */
 const staleFixes = () => { QA.at = 0; GT.stale = true; };
-const config = () => VD.data?.config || { model: 'helium', plan: 'free', step: 5, quality: 'high', skipSeconds: 15, dailySpend: 5, askPaid: true, autoRead: false, limits: {}, skipEdited: true };
+const config = () => VD.data?.config || { model: 'helium', plan: 'free', step: 5, quality: 'high', skipSeconds: 15, dailySpend: 5, askPaid: true, autoRead: false, autoDownload: true, limits: {}, skipEdited: true };
 /* the free plan's limits of a model, and the frames it sends in one request (the program's side fills them in) */
 const limitsOf = model => config().limits?.[model] || (model === 'lite' ? { rpm: 15, tpm: 250000, rpd: 500, frames: 30 } : { rpm: 5, tpm: 250000, rpd: 20, frames: 80 });
 
@@ -177,9 +183,22 @@ Host.on('queue', q => {
   if (!VD.data) return;
   const before = beingRead(VD.data.state);
   VD.data.queue = q.queue; VD.data.state = q.state; VD.data.config = q.config; VD.data.testTitles = q.testTitles; VD.data.ais = q.ais;
+  VD.data.download = q.download; VD.data.ytdlp = q.ytdlp;
   videoSoon();
   statusBar(); side();
   PAGES[R.page].onQueue?.(before);
+});
+Host.on('download', d => {
+  if (!VD.data) return;
+  VD.data.download = d;
+  statusBar();
+  const pct = Math.round(d.fraction * 100);
+  $$(`[data-dlp="${d.video}"]`).forEach(e => { $('b', e).style.width = pct + '%'; $('.num', e).textContent = pct + '%'; });
+});
+Host.on('downloaded', d => {
+  if (d.problem) toast(`${esc(d.title)}: ${t('the download failed: {0}', esc(d.problem))}`, () => go('videos/' + d.id), t('See'));
+  else toast(`${esc(d.title)}: ${t('downloaded')}`, () => go('videos/' + d.id), t('See'));
+  loadVideos(true);
 });
 Host.on('readingDone', d => {
   toast(`${esc(d.title)}: ${t('the reading is ready')}`, () => go('video/' + d.id), t('Open'));

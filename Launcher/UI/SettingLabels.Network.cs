@@ -43,6 +43,10 @@ internal static partial class SettingLabels
             "% Play **On:** players shoot and use every skill there (weapons, maneuvers, clouds, turrets, mines) and others see it. **No damage** between players.\n" +
             "% Plugin Each player needs Steambirds Quieter 1.33.0 or newer to shoot there.");
 
+        labels["videoInbox"] = new SettingInfo("Take video analyses from players",
+            "% Check **On:** players of the Steambirds Video Analyser send their analyses here; review them in the Release Tools (Received).\n" +
+            "% Cross **Off:** the server refuses them.");
+
         // ---------------------------------------------------------------- chat
         labels["chatCommands"] = new SettingInfo("Who can use chat commands",
             "Who may type commands such as /xp, /dungeon or /items in the game chat.\n" +

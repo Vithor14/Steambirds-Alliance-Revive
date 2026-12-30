@@ -3,8 +3,9 @@ using System.Text;
 
 namespace SteambirdsReleaseTools;
 
-// "Open its AI" of a unit: the testing copy's launcher on that AI, where the editor and the simulator are
-// (--open-ai, Launcher\Core\OpenRequest.cs). A launcher already open there takes the request.
+// "Open its AI" of a unit: the launcher on that AI, where the editor and the simulator are (--open-ai,
+// Launcher\Core\OpenRequest.cs). A launcher already open there takes the request. The Release Tools open the testing
+// copy's launcher; the Video Analyser the one it runs in.
 internal sealed partial class Bridge
 {
     private const string OpenAiSwitch = "--open-ai";
@@ -12,17 +13,24 @@ internal sealed partial class Bridge
     private object OpenAiInLauncher(string id, string unit)
     {
         var dist = _paths.TestCopy;
-        var exe = Path.Combine(dist, "SteambirdsLauncher.exe");
+        var exe = _paths.LauncherExe;
         if (!File.Exists(exe))
             throw new InvalidOperationException(Strings.T("Your testing copy has no launcher yet: build it first (Scripts > Build the test copy)."));
-        if (!TakesOpenAi(dist))
+        if (!AppInfo.Analyser && !TakesOpenAi(dist))
             throw new InvalidOperationException(Strings.T("The launcher of your testing copy is older than this button: build the testing copy again."));
         var brains = Path.Combine(dist, "server", "ai", "brains");
         if (id.Length == 0 || id.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || !Directory.Exists(brains)
             || !Directory.EnumerateFiles(brains, id + ".json", SearchOption.AllDirectories).Any())
-            throw new InvalidOperationException(string.Format(
-                Strings.T("Your testing copy does not have {0} yet: build the testing copy, or bring the file over in Differences."), id));
-        var start = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = dist };
+            throw new InvalidOperationException(string.Format(AppInfo.Analyser
+                ? Strings.T("Your server folder does not have {0} yet: open the launcher once.")
+                : Strings.T("Your testing copy does not have {0} yet: build the testing copy, or bring the file over in Differences."), id));
+        var start = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe)! };
+        // The analyser's data folder is the launcher's: with another one (--data), the launcher opens the same.
+        if (AppInfo.Analyser && !string.Equals(Path.GetDirectoryName(exe), dist, StringComparison.OrdinalIgnoreCase))
+        {
+            start.ArgumentList.Add("--data");
+            start.ArgumentList.Add(dist);
+        }
         start.ArgumentList.Add(OpenAiSwitch);
         start.ArgumentList.Add(id);
         start.ArgumentList.Add("--unit");

@@ -84,6 +84,7 @@ Maintained 100% by the community, with some additions and improvements.
 | `docs/recomplauncher.md` | RecompLauncher support: `recomplauncher.json`, the setup step `SteambirdsGameFiles.exe --prepare`, the release layout |
 | `docs/releasing.md` | the release recipe: start of a cycle, credits, notes, checks, zip, push, publish |
 | `docs/release-tools.md` | Release Tools, the maintainer's window: the scripts as buttons, the push preview, publishing a release, what later phases add, how it is built |
+| `docs/video-analyser.md` | Steambirds Video Analyser, the videos screens for players: the shared videos and analyses (`VideoData\`), sending analyses, how it is built |
 | `docs/adding-content-to-the-release.md` | how maps, rooms, AI, loot tables and settings get into the release zip, how to make a map the default |
 | `docs/radmin-vpn-guide.md` | player-facing guide: install Radmin VPN, join the `Steambirds_Revive` network, host or join a server |
 | `docs/pending-analysis.md` | what the game's data has and nothing here builds or explains yet (dungeons of later builds, rules of the original server), to analyze later |
@@ -106,8 +107,8 @@ Maintained 100% by the community, with some additions and improvements.
     `unit-origins.json` is Settings > Units: what the unit pickers list, the leftover categories, and `options.defaultAi` (the server reads that AI).
     `discord.json` (the Discord feed of the deaths: the host's webhook address; written only by the launcher, never created by the server,
     git-ignored and never released) and `discord-status.json` (the server's note of the last post) are the two host files that never ship.
-    `flocks.json`, `world-map.json`, `world-live.json`, `world-enemy-defaults.json` and `truth\` (only while `/truth` is on)
-    are written by the server (gitignored).
+    `flocks.json`, `world-map.json`, `world-live.json`, `world-enemy-defaults.json`, `truth\` (only while `/truth` is on) and
+    `video-inbox\` (analyses players send, only while `network.json` `videoInbox` is on) are written by the server (gitignored).
   - **One default per setting:** the file in `Server\` is what a new install gets. The launcher builds every settings file in (for
     *reset*), and the server builds in all but `dungeons.json` and `enemies.json` (`Shared\Defaults\DefaultFiles.cs`), so a new
     key goes into the file with its comment, not into C# text. What an older file without the key gets is the value in its
@@ -181,10 +182,19 @@ Maintained 100% by the community, with some additions and improvements.
   own, with the server's `/truth`, other AI services included); **Publish** (the release recipe's steps checked one by one,
   with install and update proofs of the zip, publishing on the maintainer's click, and the next cycle); **Zones** (per place, how many enemies
   have an AI and how many the videos showed; skipping a zone; a dungeon's outline read from the radar for the map editor's
-  tracing image; and `docs\video-index.md`, written on request). **It never goes into a release** (`Build launcher release.ps1` refuses it). Its texts are English in the code,
+  tracing image; and `docs\video-index.md`, written on request); and **Received** (analyses that players sent). **It never goes
+  into a release** (`Build launcher release.ps1` refuses it); only its videos screens do, as the Video Analyser (below). Its texts are English in the code,
   translated in `ReleaseTools\lang\pt-BR.json`; its data (settings, setups, run logs, videos and readings, the API keys encrypted by
   Windows, the built program) is in `ReleaseTools\data\`, git-ignored. It links a few launcher and shared files (its
-  `.csproj`). See `docs/release-tools.md`. *(reviewed 29/12/2026)*
+  `.csproj`). See `docs/release-tools.md`. *(reviewed 30/12/2026)*
+- `VideoAnalyser\` — **Steambirds Video Analyser**, the videos screens for players, in the release. A library built from the
+  `ReleaseTools\` sources (`VIDEOANALYSER`; the files named `*.Tools.cs` and the maintainer's pages left out) inside the
+  launcher, which runs it with `--video-analyser`; `Start\` is `Steambirds Video Analyser.exe`. A change in `ReleaseTools\`
+  reaches it too, so build the launcher as well. Its `es`, `fr` and `zh-CN` translations are `VideoAnalyser\lang\` (the
+  Portuguese one is the Release Tools'); `tools\check_translations.py` checks them with the launcher's. See
+  `docs/video-analyser.md`. *(reviewed 30/12/2026)*
+- `VideoData\` — the videos the project knows and what was read of them, in git and in the release. The maintainer's Release
+  Tools write it (never by hand); see its README. *(reviewed 30/12/2026)*
 - `scripts\` — the maintainer's PowerShell scripts (*Build and verify* below). Only `Open release tools.ps1` stays in the root:
   it opens the window that runs them. *(reviewed 28/12/2026)*
 - `Branding\` — project logo and square emblem (SVG, PNG, ICO), our own drawing in the style of the original logo (`Branding\README.md`).
@@ -215,6 +225,7 @@ dotnet build QuieterPlugin\QuieterPlugin.csproj -c Release -nologo -v q -clp:Err
 dotnet build ExportPlugin\SteambirdsExport.csproj -c Release -nologo -v q -clp:ErrorsOnly
 dotnet build GameFiles\SteambirdsGameFiles.csproj -nologo -v q -clp:ErrorsOnly
 dotnet build ReleaseTools\SteambirdsReleaseTools.csproj -nologo -v q -clp:ErrorsOnly
+dotnet build VideoAnalyser\Start\VideoAnalyserStart.csproj -c Release -nologo -v q -clp:ErrorsOnly
 ```
 
 - Build only the projects you touched.

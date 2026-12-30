@@ -53,7 +53,10 @@
     "{data}/server/maps",
     "{data}/server/procedural_dungeons",
     "{data}/server/ai",
-    "{data}/server/loot_tables"
+    "{data}/server/loot_tables",
+    "{data}/video-analyser-data/videos",
+    "{data}/video-analyser-data/settings.json",
+    "{data}/video-analyser-data/keys.json"
   ],
 
   "folders": {

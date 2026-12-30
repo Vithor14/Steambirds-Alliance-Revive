@@ -12,7 +12,8 @@ function t(s, ...a) {
   }
   return a.reduce((x, v, i) => x.split('{' + i + '}').join(v), r);
 }
-const tn = (n, one, many) => t(n === 1 ? one : many, nf(n));
+// French takes the singular below 2 ("0 vidéo").
+const tn = (n, one, many) => t((LOCALE === 'fr-FR' ? n < 2 : n === 1) ? one : many, nf(n));
 const tx = (s, ...a) => esc(t(s, ...a));   // for HTML: the scripts' texts hold names such as <version>
 
 /* call(cmd) answers once; on(name) hears what the program says by itself */

@@ -24,3 +24,8 @@
 /* the buttons stay together when the bar needs a second line */
 .bulk .bbtns{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;justify-content:flex-end}
 .mlist{max-height:46vh;overflow:auto;margin-top:10px}.mrow{display:flex;align-items:center;gap:12px;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13px}.mrow>.col{flex:1;min-width:0;gap:2px}.mrow b{font-weight:500}.mrow .muted{font-size:12px}
+/* a download going on (the panel of a video, the queue and the bottom bar) */
+.dlp{display:inline-flex;align-items:center;gap:8px;min-width:160px}.dlp .bar{flex:1;min-width:70px}.dlp .num{font-size:12px;min-width:34px;text-align:right}
+.status .dlp{min-width:0;gap:6px}.status .dlp .bar{flex:none;width:60px;min-width:0}
+/* the analyser on a PC whose game files were never taken */
+.split>.l>.note.nogame{margin:14px 20px 0}

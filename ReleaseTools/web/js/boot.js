@@ -2,7 +2,7 @@
 (async () => {
   const init = await Host.call('init');
   LANG = init.strings;
-  LOCALE = init.settings.language === 'en' ? 'en-US' : 'pt-BR';
+  LOCALE = { en: 'en-US', es: 'es-ES', fr: 'fr-FR', 'zh-CN': 'zh-CN' }[init.settings.language] || 'pt-BR';
   document.documentElement.lang = LOCALE;
   Object.assign(S, {
     language: init.settings.language,
@@ -14,9 +14,11 @@
   applyTheme();
   render();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (S.theme === 'system') { applyTheme(); render(true); } });
-  refreshProject(true);
   loadVideos();
   loadUnits();
+  if (ANALYSER) return;
+  Host.call('receivedCount').then(n => { RC.count = n; side(); }).catch(e => console.warn(e.message));
+  refreshProject(true);
   // Tags and GitHub's main are fetched once at the start: if they moved, what compares with the last release reads again.
   Host.call('tags').then(fetched => {
     if (!fetched.changed) return;

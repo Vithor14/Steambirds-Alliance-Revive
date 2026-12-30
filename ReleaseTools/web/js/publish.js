@@ -341,7 +341,7 @@ ACT.pbThanks = () => {
   const text = [notes.join('\n\n'), readme.length ? 'README.md > Credits:\n' + readme.join('\n') : ''].filter(Boolean).join('\n\n');
   copy(text, t('Copied: paste it under "## Thanks" in both notes, and reword it.'));
 };
-ACT.pbTranslate = () => copy(t('Fill the texts that Launcher/lang/es.json, fr.json and zh-CN.json are missing for version {0} (see Launcher/lang/README.md), until "python -I tools\\check_translations.py" reports no errors. Keep commands, file names and {1} marks as they are.', PB.data.version, '{n}'),
+ACT.pbTranslate = () => copy(t('Fill the texts that es.json, fr.json and zh-CN.json of Launcher/lang and of VideoAnalyser/lang are missing for version {0} (see Launcher/lang/README.md), until "python -I tools\\check_translations.py" reports no errors. Keep commands, file names and {1} marks as they are.', PB.data.version, '{n}'),
   t('Copied: paste it in Claude Code.'));
 
 /* the text edits of the recipe (the release date, the next cycle): shown before writing, with undo */

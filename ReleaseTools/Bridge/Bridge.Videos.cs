@@ -17,6 +17,8 @@ internal sealed partial class Bridge
     private Gemini _gemini = null!;
     private YouTube _youtube = null!;
     private Reader _reader = null!;
+    private Downloader _downloader = null!;
+    private DateTime _downloadShown;
     private VideoImport _import = null!;
     private Backgrounds _backgrounds = null!;
     private Barks _barks = null!;
@@ -59,13 +61,23 @@ internal sealed partial class Bridge
         _testAis = new TestAiStore(_paths.Data);
         var sheets = new PhotoSheets(_paths, _units, _places);
         _pack = new ClaudePack(_trials, sheets, _places, _units);
-        _reader = new Reader(_videos, _units, _places, sheets, _backgrounds, _keys, _gemini, _trials, _testAis);
+        _downloader = new Downloader(_videos, _paths.Data);
+        _reader = new Reader(_videos, _units, _places, sheets, _backgrounds, _keys, _gemini, _trials, _testAis, _downloader);
+        _downloader.Progress += () =>
+        {
+            if (DateTime.Now - _downloadShown < TimeSpan.FromMilliseconds(500)) return;
+            _downloadShown = DateTime.Now;
+            Event("download", _downloader.State);
+        };
+        _downloader.Done += (id, problem) => Event("downloaded", new { id, title = _videos.Find(id)?.Title ?? id, problem });
         _reader.Changed += () => Event("queue", QueueData());
         _reader.Finished += id => Event("readingDone", new { id, title = _videos.Find(id)?.Title ?? id });
         _reader.LeftOut += id => Event("leftOut", new { id, title = _videos.Find(id)?.Title ?? id });
         _reader.ChecksDone += (looked, left) => Event("checksDone", new { looked, left });
         _reader.TestDone += (trial, ai, problem) => Event("testDone", new { id = trial, ai, name = _testAis.Find(ai)?.Name ?? ai, problem, title = _trials.Load(trial)?.Title ?? trial });
         StartCloseUps();
+        StartShared();
+        _downloader.Sweep();
         // The queue, the looks for cuts, the close looks and the tests go on where they stopped.
         if (_videos.Running || _videos.Checking || _videos.Testing || _videos.ClosingUp) _reader.Wake();
     }
@@ -75,6 +87,8 @@ internal sealed partial class Bridge
         foreach (var sync in _syncs.Values) sync.Stop.Cancel();
         _outline?.Stop.Cancel();
         _reader.Dispose();
+        _downloader.Dispose();
+        StopShared();
         _gemini.Dispose();
         _youtube.Dispose();
     }
@@ -84,6 +98,7 @@ internal sealed partial class Bridge
         switch (command)
         {
             case "videoData": return VideoData();
+            case "sharedGet": return await GetShared();
             case "unitData": return UnitData();
             case "queueData": return QueueData();
             case "videoAdd": return await AddLinks(args);
@@ -106,10 +121,15 @@ internal sealed partial class Bridge
             case "videoAttachFolder": return await MatchFolder();
             case "videoAttachFound": return AttachMatched(Strs(args, "ids"));
             case "videoDetach": return Detach(Text(args, "id"));
+            case "videoDownload": _downloader.Ask(Text(args, "id")); return QueueData();
+            case "videoDownloadStop": _downloader.Cancel(Text(args, "id")); return QueueData();
             case "videoOriginal": _videos.Update(Text(args, "id"), v => v.Original = Flag(args, "on")); return QueueData();
             case "queueAis": return QueueAis();
             case "queueAiSet": return SetQueueAi(Text(args, "id"), Flag(args, "on"));
-            case "queueStart": _reader.Start(); return QueueData();
+            case "queueStart":
+                // Nothing is recognised without the units of the game: said before anything is spent on a look.
+                if (_units.All.Count == 0) throw new InvalidOperationException(Strings.T(_units.Problem.Length > 0 ? _units.Problem : "There are no unit pictures on this PC yet."));
+                _reader.Start(); return QueueData();
             case "queuePause": _reader.Pause(); return QueueData();
             case "checkAdd": return AddChecks(Strs(args, "ids"));
             case "checkCancel": _reader.CancelChecks(); return QueueData();
@@ -124,8 +144,6 @@ internal sealed partial class Bridge
             case "keyTest": return await TestKey(Text(args, "name"));
             case "closePlan" or "closeStart" or "closeCancel" or "closeDelete" or "closeRestore" or "closeReport" or "packInfo" or "packMake":
                 return await CloseUps(command, args);
-            case "indexPreview": return VideoIndexFile(false);
-            case "indexWrite": return VideoIndexFile(true);
             case "outlineInfo" or "outlineBuild" or "outlineCancel" or "outlineOpen" or "outlinePath":
                 return await Outline(command, args);
             default: return await Trials(command, args);
@@ -174,6 +192,7 @@ internal sealed partial class Bridge
             {
                 video.Step, video.Ai, video.ReadBy,
                 copy = video.Copy == null ? null : Path.GetFileName(video.Copy), copyGone = video.Copy != null && !System.IO.File.Exists(video.Copy),
+                ours = _downloader.Ours(video.Copy), auto = video.AutoCopy, fetch = Downloader.Downloadable(video), video.NoDownload,
                 video.Original,
                 video.Id, video.Title, video.Channel, video.Duration, video.Views, video.AgeText, video.AgeYears, video.Added, video.Published,
                 file = video.File != null, video.Off, top = video.Top, video.Revive, video.Boss, video.Error,
@@ -187,13 +206,14 @@ internal sealed partial class Bridge
         }
         var closeUps = _closeUps.All().Select(JobState).ToList();
         return new { videos = list, seen, queue, state, testTitles = TestTitles(state), config = _videos.Config, places = PlaceData(), measured = _videos.Measured, closeUps,
-            ais = OtherAis() };
+            ais = OtherAis(), download = _downloader.State, ytdlp = _downloader.Possible };
     }
 
     private object QueueData()
     {
         var state = _reader.State;
-        return new { queue = _videos.Queue, state, testTitles = TestTitles(state), config = _videos.Config, ais = OtherAis() };
+        return new { queue = _videos.Queue, state, testTitles = TestTitles(state), config = _videos.Config, ais = OtherAis(),
+            download = _downloader.State, ytdlp = _downloader.Possible };
     }
 
     private Summary? SummaryOf(VideoEntry video, bool reference)
@@ -437,15 +457,16 @@ internal sealed partial class Bridge
         return new { added, queue = _videos.Queue };
     }
 
-    // The AI that reads a video of the queue: a Gemini model, one of yours (with the video's file), or "" for the program
-    // to choose (one begun stays with its AI).
+    // The AI that reads a video of the queue: a Gemini model, one of yours (with the video's file, or downloading it), or ""
+    // for the program to choose (one begun stays with its AI).
     private object SetAi(string id, string ai)
     {
         var video = _videos.Find(id) ?? throw new InvalidOperationException(Strings.T("This video is not on the list."));
         if (ai.Length > 0 && !ModelLimits.Models.Contains(ai))
         {
             if (_testAis.Find(ai) is not { Queue: true }) throw new InvalidOperationException(Strings.T("This AI is not switched on for the queue."));
-            if (Reader.LocalFileOf(video) == null) throw new InvalidOperationException(Strings.T("Attach the video's file first: only Gemini opens a YouTube link."));
+            if (Reader.LocalFileOf(video) == null && !(_videos.Config.AutoDownload && _downloader.Possible && Downloader.Downloadable(video)))
+                throw new InvalidOperationException(Strings.T("Attach the video's file first: only Gemini opens a YouTube link."));
         }
         // one only assigned, with nothing read yet, is free again when you stop choosing for it
         _videos.Update(id, v => (v.Ai, v.ReadBy) = (ai, ai.Length == 0 && !_videos.HasReading(id, false) ? "" : v.ReadBy));
@@ -517,6 +538,7 @@ internal sealed partial class Bridge
                      ?? throw new InvalidOperationException("No settings.");
         var shown = SkipSettings(_videos.Config);
         _videos.SaveConfig(config);
+        if (!_videos.Config.AutoDownload) _downloader.StopAutomatic();
         // What is skipped changes how the readings are summed up.
         if (SkipSettings(_videos.Config) != shown) _summaries.Clear();
         _reader.Retry();

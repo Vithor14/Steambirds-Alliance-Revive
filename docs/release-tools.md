@@ -1,10 +1,11 @@
 # Release Tools
 
-Last reviewed: 29/12/2026.
+Last reviewed: 30/12/2026.
 
 The maintainer's window for building, sending and checking releases, and for reading gameplay videos. It lives in
-`ReleaseTools\` and **never goes into a release**. The `.ps1` scripts in `scripts\` stay the source of truth and keep working on
-their own: the program runs them, it does not replace them.
+`ReleaseTools\`, and the maintainer's screens **never go into a release**. The videos screens are also a program for everybody,
+the *Steambirds Video Analyser*, which ships in it (`docs/video-analyser.md`). The `.ps1` scripts in `scripts\` stay the source of
+truth and keep working on their own: the program runs them, it does not replace them. *(reviewed 30/12/2026)*
 
 ## Use
 
@@ -30,6 +31,7 @@ English (*Settings > Appearance > Language*); screens and buttons are named here
 - **Ground truth:** how much each AI gets right, on a recording of your own (below).
 - **Zones:** how much of each place has an AI and was seen on video, skipping a zone, map outlines and the video index
   (below).
+- **Received:** the analyses that players sent from the Video Analyser (below).
 - **Settings:** theme (dark, light or as Windows), language, Windows PowerShell 5.1 or PowerShell 7, the folders it uses, the API
   keys, what to skip in videos and the limits of each Gemini model.
 - **Ctrl+K** finds a screen, a script, a unit or a video; **Ctrl+'** opens the console from any screen.
@@ -133,12 +135,13 @@ it too. *(reviewed 29/12/2026)*
 ### Videos
 
 For finding where each enemy shows up in gameplay videos, so that its AI can be made or checked against what the game did.
-No picture of a video or of the game goes into the project: the readings stay in the program's data folder, and only the
-video index (below), links and times, is written into `docs\`.
+No picture of a video or of the game goes into the project. What the project keeps is links, times and what was read: the
+video index (below) and `VideoData\`, the videos and analyses everybody gets (below). *(reviewed 30/12/2026)*
 
 - **Videos:** the list. Add YouTube links (one per line), search YouTube (with a YouTube Data API key), choose a video file of your
   own (from OBS, for example; an mkv, flv or avi gets an mp4 copy without re-encoding, which needs `ffmpeg`) or *Import* a
-  list of videos or a reading made by hand. Filters by status, place and channel;
+  list of videos or a reading made by hand. *Get new analyses* brings the newest shared videos and analyses from GitHub.
+  Filters by status, place and channel;
   several at once with Shift+click or Ctrl+A; *Ignore* leaves a video out, with its reason.
 - **Queue:** the videos waiting; pause, reorder, remove, and choose the AI of each. The queue and what was sent today are
   on disk, so closing the window loses nothing.
@@ -156,12 +159,15 @@ video index (below), links and times, is written into `docs\`.
   can be decided from them. Before a video is read, its first 5 minutes are looked at (a frame every 5 s at low quality, with
   the transcript of what is said; where Google takes no transcript, the sound). *Bring back* keeps a video, *Check for cuts*
   looks without reading, and *Settings > Leave out videos edited from cuts* turns it off.
-- **The file of a video.** Only Gemini opens a YouTube link; the other AIs need a file. Download the video yourself and attach
-  it: *Attach its file* on the video, or *Attach files* for a whole folder (matched by the video's id in the name, else by its
-  title and length; a file of another length is asked about). The program does not download from YouTube. A file you recorded
-  shows what this project does, not how the original game moved its units, so its stretches come last and unticked in a close
-  look, the package takes no pictures from it and tells Claude Code to take no movement or attacks from it. Turn on *It is
-  footage of the original game* for a file from someone who played the original.
+- **The file of a video.** Only Gemini opens a YouTube link; the other AIs need a file. *Download* on a video gets it with
+  `yt-dlp` of this PC (`winget install yt-dlp.yt-dlp`, which brings ffmpeg and deno), at 720p at most, and the file stays. With
+  *Settings > Download videos for your other AIs* on, a queued video is downloaded for them when one has nothing else to read,
+  and deleted once read; a refusal by YouTube pauses the downloads for 2 hours. Or attach a file of your own: *Attach its file*
+  on the video, or *Attach files* for a whole folder (matched by the video's id in the name, else by its title and length; a
+  file of another length is asked about). A file you recorded shows what this project does, not how the original game moved
+  its units, so its stretches come last and unticked in a close look, the package takes no pictures from it and tells Claude
+  Code to take no movement or attacks from it. Turn on *It is footage of the original game* for a file from someone who played
+  the original. *(reviewed 30/12/2026)*
 
 ### Reading a video
 
@@ -298,13 +304,45 @@ compared with that.
   misses or invents.
 - Deleting a test can be undone from the notice (until another test is deleted or the program is opened again).
 
+### The shared videos and analyses
+
+`VideoData\`, in the repository, is what everybody gets: the list of videos, what was read of each (the AI's readings, the
+ones made by hand and the close looks) and why a video is left out. The release brings a copy of it with the Video Analyser,
+and *Get new analyses* downloads the newest one. *(reviewed 30/12/2026)*
+
+- The program writes it from your videos, a few seconds after you change one and when it closes. It only adds and updates,
+  never deletes, and leaves out what belongs to this PC (files, quota, warnings, the words heard). A reading still going on
+  goes too and is updated when it ends. *Push to GitHub* then carries it, so send it often: nobody has to read a video you
+  already read. *(reviewed 30/12/2026)*
+- To take a video off the list for everybody, add its id to `retired` in `VideoData\videos.json` and remove its line and its
+  files. A program drops it only if it did nothing with it. *(reviewed 30/12/2026)*
+- Only the program opened on the project with its own data writes it (not one with `--data`). *(reviewed 30/12/2026)*
+
+### Received: analyses players send
+
+Players of the Video Analyser send what they read to your community server, or pass you the file it saves when the server
+is closed. *(reviewed 30/12/2026)*
+
+- **Turning it on:** the switch on the screen (`videoInbox` in the testing copy's `network.json`; the launcher does not show
+  it) makes your server take them. It needs the server of this testing copy built from this version
+  (*Build launcher*) and running; the Release Tools need not be open. They wait in `Launcher\dist\server\video-inbox\`.
+  *(reviewed 30/12/2026)*
+- **Reviewing:** each send shows who sent it, when and what is in it, next to what you have. Tick what to import; what you
+  already have starts unticked, and so does a video that was taken off the list. *Import* puts them into your videos (and
+  so into `VideoData\`), with what they replace copied to `videos\replaced\`; *Discard* and *Import* move the file to `done\`.
+  A file passed to you is added with *Add a file*. *(reviewed 30/12/2026)*
+- **What is accepted:** only the known names of files, up to 25 MB a zip, text cleaned of tags, and readings the program can
+  read. Anyone who knows the server's address can send while the switch is on, so look before you import. *(reviewed 30/12/2026)*
+
 ### Where its data is
 
 `ReleaseTools\data\`, ignored by git: the settings and ready answers (`settings.json`), the setups (`setups.json`, and the copies
 of what one replaced in `setups-backup\`), what each save and action can undo (`undo\`), the last 20 runs of each script
 (`runs.json`, `logs\`), the built program (`app\`) and the page's browser profile (`webview2\`). For the videos: the list and
 queue, the settings, today's use and the readings (`videos\`, hand-made ones in `videos\reference\`), the ground truth tests
-with a copy of their truth file and their readings (`videos\trials\`), the packages for Claude Code (`videos\claude\` for the
+with a copy of their truth file and their readings (`videos\trials\`), the videos downloaded from YouTube (`downloads\`), the
+shared set downloaded from GitHub (`videos\shared-download\`), the files passed to you and what an import replaced
+(`videos\received\`, `videos\replaced\`), the packages for Claude Code (`videos\claude\` for the
 tests, `packs\` for a unit), the mp4 copies of your recordings (`videos\files\`), the close looks (`videos\closeups\`), the map outlines (`videos\outlines\`), the AIs you added (`videos\ais.json`), the keys
 (`keys.json`, encrypted) and the pictures it makes (`cache\`). For publishing: what the screen remembers of each version
 (`publish.json`: the credits you checked, the last builds and proofs) and `publish\` (their logs, the downloaded zips and the
@@ -316,6 +354,10 @@ The program reads the unit names and pictures from your own copy of the game (th
 
 ## Development
 
+- The Video Analyser is built from these sources with `VIDEOANALYSER` (`VideoAnalyser\VideoAnalyser.csproj`): the files named
+  `*.Tools.cs` and the pages of the maintainer's screens are the only ones left out, so a new one for the maintainer alone takes
+  that name, and a button of the maintainer on a shared screen takes the class `tools-only` (`docs/video-analyser.md`).
+  *(reviewed 30/12/2026)*
 - A .NET 8 WinForms window holding a WebView2 page (`web\`: plain HTML, CSS and JavaScript, no build step). The page talks to
   the C# side with JSON messages (`Bridge\`). It links a few launcher and shared files (`TextFiles`, `JsoncFile`,
   `ConfigBinaryReader`, `LzmaDecoder`, the setting labels, `UnitRoleLists`).

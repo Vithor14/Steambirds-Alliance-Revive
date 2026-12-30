@@ -14,10 +14,10 @@ const freeDays = (seconds, requests) => {
   return Math.max(1, Math.ceil(seconds / 28800), rpd ? Math.ceil(requests / rpd) : 0);
 };
 // Which AI reads a video: yours, or the program's choice ("Automatic"), named once it has one. Your other AIs are offered
-// for a video you have a file of.
+// for a video there is a file of, or one that can be downloaded for them.
 function aiSelect(v) {
   const auto = v.readBy ? t('Automatic: {0}', aiName(v.readBy)) : t('Automatic');
-  const yours = (VD.data.ais || []).filter(a => (a.queue && hasFile(v)) || a.id === v.ai);
+  const yours = (VD.data.ais || []).filter(a => (a.queue && (hasFile(v) || canFetch(v))) || a.id === v.ai);
   const options = [['', auto], ['helium', SHORTMODEL.helium], ['lite', SHORTMODEL.lite], ...yours.map(a => [a.id, a.name])];
   return `<select class="sel" data-ch="qai" data-x="${v.id}" title="${t('Which AI reads this video')}" aria-label="${t('Which AI reads this video')}">` +
     options.map(([k, n]) => `<option value="${esc(k)}" ${(v.ai || '') === k ? 'selected' : ''}>${esc(n)}</option>`).join('') + '</select>';
@@ -26,11 +26,11 @@ function aiSelect(v) {
 function waitsFor(v, st) {
   const a = (VD.data.ais || []).find(x => x.id === (v.ai || v.readBy));
   if (!a) return '';
-  if (!hasFile(v)) return t('waits for its file');
+  if (!hasFile(v)) return downloading(v) ? t('being downloaded') : canFetch(v) ? t('waits for its download') : t('waits for its file');
   if (!a.queue) return t('{0} is switched off', a.name);
   return st.resting?.some(r => r.ai === a.id) ? t('waits for {0}', a.name) : '';
 }
-const attachButton = v => v.file || hasFile(v) ? '' : `<button class="btn icon sm ghost" data-act="vattach" data-x="${v.id}" title="${t('Attach its file, so your other AIs can read it')}" aria-label="${t('Attach its file')}">${ic('folder', 's')}</button>`;
+const attachButton = v => v.file || hasFile(v) || downloading(v) ? '' : `<button class="btn icon sm ghost" data-act="vattach" data-x="${v.id}" title="${t('Attach its file, so your other AIs can read it')}" aria-label="${t('Attach its file')}">${ic('folder', 's')}</button>`;
 // One of your AIs that stopped, and why.
 const restingNotes = st => (st.resting || []).map(r => `<p class="note err">${ic('warn', 's')}<span>${r.until ? t('{0} waits until {1}: {2}', esc(r.name), clockAt(r.until), esc(r.why)) : t('{0} stopped: {1} Start tries it again.', esc(r.name), esc(r.why))}</span></p>`).join('');
 
@@ -39,6 +39,16 @@ function queueNote(st, job) {
   if (job?.until) return `<p class="note">${ic('clock', 's')}<span>${t('Waiting until {0}.', clockAt(job.until))} ${esc(job.message)}</span></p>`;
   if (job?.message) return `<p class="note">${ic('info', 's')}<span>${esc(job.message)}</span></p>`;
   return '';
+}
+
+/* the download going on, and why downloads stopped */
+function downloadCard() {
+  const d = VD.data.download;
+  if (!d || !d.video && !d.paused) return '';
+  const v = d.video && VD.byId.get(d.video), more = d.waiting?.length ? ' · ' + tn(d.waiting.length, '{0} more waits', '{0} more wait') : '';
+  const what = v ? `<h3 class="trunc">${t('Downloading: {0}', esc(vname(v)))}</h3><p class="muted trunc">${d.keep ? t('The file is kept.') : t('For your other AIs: it is deleted once read.')}${more}</p>`
+    : `<h3>${d.until ? t('Downloads stopped until {0}', clockAt(d.until)) : t('Downloads stopped')}</h3><p class="muted">${esc(d.paused)}</p>`;
+  return `<section class="card cutcard">${ic(v ? 'dl' : 'warn', 's')}<div style="min-width:0;flex:1">${what}</div>${v ? dlBar(v.id) + `<button class="btn sm ghost" data-act="vdlstop" data-x="${v.id}">${t('Cancel')}</button>` : ''}</section>`;
 }
 
 /* the looks for cuts asked for, which go before the queue */
@@ -71,7 +81,8 @@ function nowCard(st, v, first) {
   const fight = r ? r.scenes.filter(s => s.s === 'luta' && !s.off).reduce((n, s) => n + s.b - s.a, 0) : 0;
   const skip = r ? r.scenes.filter(s => skipped(s.s)).reduce((n, s) => n + s.b - s.a, 0) : 0;
   const zones = r ? r.scenes.filter(s => s.off).reduce((n, s) => n + s.b - s.a, 0) : 0;
-  return `<section class="card now2"><header>${thumb(v, 176)}<div style="min-width:0;flex:1"><h2 class="trunc">${esc(vname(v))}</h2><p class="muted">${esc(v.channel)} · ${vdur(v)}${v.copy && !v.copyGone ? ' · ' + t('has its file') : ''}${!mine && waitsFor(v, st) ? ` · <span class="st warn">${esc(waitsFor(v, st))}</span>` : ''}${job?.kind === 'read' && job.ai ? ' · ' + t('Read by {0}', esc(aiName(job.ai))) : ''}</p><ol class="ph2">` +
+  return `<section class="card now2"><header>${thumb(v, 176)}<div style="min-width:0;flex:1"><h2 class="trunc">${esc(vname(v))}</h2><p class="muted">${esc(v.channel)} · ${vdur(v)}${v.copy && !v.copyGone ? ' · ' + t('has its file') : downloading(v) ? ' · ' + t('downloading') : ''}${!mine && waitsFor(v, st) ? ` · <span class="st warn">${esc(waitsFor(v, st))}</span>` : ''}${job?.kind === 'read' && job.ai ? ' · ' + t('Read by {0}', esc(aiName(job.ai))) : ''}</p><ol class="ph2">` +
+    (downloading(v) ? step(false, true, t('Download'), dlBar(v.id)) : '') +
     (config().skipEdited !== false || v.cuts ? step(!!v.cuts, looking, t('Look for cuts')) : '') +
     step(triaged, mine && !reading && !looking, mine && phase === 'upload' && !looking ? t('Sending the file') : mine && phase === 'frames' ? t('Cutting the frames') : t('Triage'), mine && (phase === 'triage' || phase === 'frames') ? `<b class="num">${pct}%</b>` : '') +
     step(false, reading, t('Reading of the fights'), reading ? `<b class="num">${pct}%</b>` : '') +
@@ -116,7 +127,7 @@ function othersCard() {
     const why = !a.found ? t('not on this PC') : !a.hasKey ? t('no key: type it in Settings') : a.local ? t('on this PC') : '';
     return `<button class="tgl aiq" role="switch" aria-checked="${a.queue}" data-act="qaiOn" data-x="${esc(a.id)}" ${!a.queue && !a.found ? 'disabled' : ''} title="${a.truth ? esc(a.truth.title) : ''}"><i></i><span><b>${esc(a.name)}</b><span class="faint">${scoreText(a)}${why ? ' · ' + why : ''}</span>${fixText(a.fix)}</span></button>`;
   };
-  return `<section class="card"><h3>${t('Your other AIs')}</h3><span class="faint">${t("They read the videos you have a file of. Gemini takes one of those only when nothing else is left for it.")}</span>` +
+  return `<section class="card"><h3>${t('Your other AIs')}</h3><span class="faint">${t('They read videos from files: yours, or downloaded for them. Gemini takes those only when nothing else is left for it.')}</span>` +
     (yours.length ? yours.map(row).join('') : `<p class="muted">${t('None yet: add Claude Code, Grok or a model on this PC in Ground truth.')}</p><button class="btn sm" data-go="truth">${ic('target', 's')}${t('Open Ground truth')}</button>`) +
     (gemini.length ? `<span class="faint num">${t('For comparison: {0}', gemini.map(g => `${esc(aiName(g.id))} ${g.truth.found}/${g.truth.must}`).join(', '))}</span>` : '') +
     QA.data.filter(a => a.kind === 'gemini' && a.fix).map(g => `<span class="faint">${esc(aiName(g.id))}: ${fixText(g.fix)}</span>`).join('') +
@@ -154,9 +165,9 @@ page('queue', {
         `<dl class="kv"><dt>${t('Tokens sent')}</dt><dd class="num">${toks(st.todayInput)}</dd><dt>${t('Tokens received')}</dt><dd class="num">${toks(st.todayOutput)}</dd><dt>${t('Requests')}</dt><dd class="num">${['helium', 'lite'].map(m => `${SHORTMODEL[m]} ${limit(st.todayByModel?.[m] || 0, limitsOf(m).rpd, n => nf(n, 0))}`).join('<br>')}</dd><dt>${t('Busiest minute')}</dt><dd class="num">${limit(st.peakMinute, limitsOf(c.model).tpm, toks)}</dd></dl>` +
         `<p class="muted">${t('At 8 h it stops by itself and goes on the next day where it was.')}</p>`
       : `<h3>${t('Spent today')}</h3><p class="big num">US$ ${nf(st.todaySpend, 2)} <span class="muted">${t('of US$ {0}', nf(c.dailySpend))}</span></p><span class="bar"><b style="width:${Math.min(100, st.todaySpend / Math.max(1, c.dailySpend) * 100)}%"></b></span><p class="muted">${t('At the limit it stops for the day. The limit is in Settings.')}</p>`;
-    return `<div class="page queue" data-keep="qu"><div class="qmain">` + restingNotes(st) + looksCard(st) + closeUpsCard(st) + testsCard(st) +
+    return `<div class="page queue" data-keep="qu"><div class="qmain">` + restingNotes(st) + downloadCard() + looksCard(st) + closeUpsCard(st) + testsCard(st) +
       (cur ? now.map((v, k) => nowCard(st, v, !k)).join('') : `<div class="card empty">${ic('queue')}<p>${t('The queue is empty.')}</p><button class="btn pri" data-go="videos">${t('Choose videos')}</button></div>${queueNote(st, liveJobs(st).find(j => j.until))}`) +
-      (cur ? `<section><h3>${t('Next')}</h3>${rest.length ? `<div class="qlist">${rest.map((v, k) => `<div class="qrow"><span class="num faint">${k + 1}</span>${thumb(v, 96)}<div style="min-width:0;flex:1"><b class="trunc" style="display:block">${esc(vname(v))}</b><span class="muted trunc" style="display:block">${esc(v.channel)}${v.top && VD.places[v.top] ? ` · ${esc(place(v.top).name)}` : ''}${v.copy && !v.copyGone ? ' · ' + t('has its file') : ''}${waitsFor(v, st) ? ` · <span class="st warn">${esc(waitsFor(v, st))}</span>` : ''}</span></div>${attachButton(v)}${aiSelect(v)}<span class="muted num cst">${othersOn() && hasFile(v) ? hm(v.duration) : c.plan === 'free' ? `${hm(v.duration)} · ${toks(tokensOf([v]).input + tokensOf([v]).output)}` : t('up to {0}', usd(priceOf(tokensOf([v]))))}</span>` +
+      (cur ? `<section><h3>${t('Next')}</h3>${rest.length ? `<div class="qlist">${rest.map((v, k) => `<div class="qrow"><span class="num faint">${k + 1}</span>${thumb(v, 96)}<div style="min-width:0;flex:1"><b class="trunc" style="display:block">${esc(vname(v))}</b><span class="muted trunc" style="display:block">${esc(v.channel)}${v.top && VD.places[v.top] ? ` · ${esc(place(v.top).name)}` : ''}${v.copy && !v.copyGone ? ' · ' + t('has its file') : downloading(v) ? ' · ' + t('downloading') : ''}${waitsFor(v, st) ? ` · <span class="st warn">${esc(waitsFor(v, st))}</span>` : ''}</span></div>${attachButton(v)}${aiSelect(v)}<span class="muted num cst">${othersOn() && hasFile(v) ? hm(v.duration) : c.plan === 'free' ? `${hm(v.duration)} · ${toks(tokensOf([v]).input + tokensOf([v]).output)}` : t('up to {0}', usd(priceOf(tokensOf([v]))))}</span>` +
         `<span class="mv"><button class="btn icon sm ghost" data-act="qup" data-x="${v.id}" ${k ? '' : 'disabled'} aria-label="${t('Up')}" title="${t('Up')}">${ic('down', 's flip')}</button><button class="btn icon sm ghost" data-act="qdown" data-x="${v.id}" ${k < rest.length - 1 ? '' : 'disabled'} aria-label="${t('Down')}" title="${t('Down')}">${ic('down', 's')}</button><button class="btn icon sm ghost" data-act="qdel" data-x="${v.id}" aria-label="${t('Take out of the queue')}" title="${t('Take out of the queue')}">${ic('x', 's')}</button></span></div>`).join('')}</div>` : `<p class="muted" style="margin-top:6px">${t('Nothing after this one.')}</p>`}</section>` : '') + '</div>' +
       `<aside class="qside"><section class="card">${spent}</section>${howCard()}${othersCard()}` +
       `<section class="card"><h3>${t('If everything left is read')}</h3><p class="big num">${nf(todo.length)} <span class="muted">${t(todo.length === 1 ? 'video, {0} h' : 'videos, {0} h', nf(total / 3600, total < 36000 ? 1 : 0))}</span></p><dl class="kv"><dt>${t('Tokens')}</dt><dd class="num">${t('about {0}', toks(all.input + all.output))}</dd><dt>${t('Requests')}</dt><dd class="num">${nf(all.requests, 0)}</dd><dt>${t('Free')}</dt><dd class="num">${tn(gemini.length ? freeDays(quota, all.requests) : 0, 'at least {0} day', 'at least {0} days')}</dd><dt>${t('Paid')}</dt><dd class="num">${t('up to US$ {0}, with no daily limit', nf(priceOf(all), 0))}</dd></dl>${theirs.length ? `<p class="faint">${tn(theirs.length, '{0} video has a file and goes to your other AIs: Gemini is not counted for it.', '{0} videos have a file and go to your other AIs: Gemini is not counted for them.')}</p>` : ''}<p class="muted" style="font-size:12.5px">${t('An estimate. On the free account it is up to 8 hours of video a day, and Google may use what is sent.')}</p></section></aside></div>`;
@@ -168,7 +179,7 @@ page('queue', {
 async function queueDo(command, args) {
   try {
     const q = await Host.call(command, args);
-    Object.assign(VD.data, { queue: q.queue, state: q.state, config: q.config, testTitles: q.testTitles, ais: q.ais });
+    Object.assign(VD.data, { queue: q.queue, state: q.state, config: q.config, testTitles: q.testTitles, ais: q.ais, download: q.download, ytdlp: q.ytdlp });
     await loadVideos(true);
   } catch (e) { toast(esc(e.message)); }
 }

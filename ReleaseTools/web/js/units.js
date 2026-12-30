@@ -60,8 +60,8 @@ function uinsp(u) {
       guess.map(v => `<div class="wh st2">${thumb(v, 92)}<span><b>${esc(vname(v))}</b><button class="btn sm" data-act="enq" data-x="${v.id}">${ic('plus', 's')}${t('Put in the queue')}</button></span></div>`).join('');
   return `<div class="uhead" style="${u.p.length ? bgStyle(u.p[0]) : ''}"><span class="fade"></span>${pt(u, 104, 0, 'bare')}</div><div class="insp" style="padding-top:4px"><div><h2>${esc(uname(u))}</h2><p class="mono faint">${esc(u.id)}</p><div class="chips" style="margin-top:9px;gap:12px">${aiSt(u)}<span class="muted">${t(KIND[u.k])}${u.tier ? ', ' + t('level {0}', u.tier) : ''}</span></div></div>` +
     `<div class="facts"><div><b class="num">${u.hp ? nf(u.hp) : '?'}</b><span>${t('health')}</span></div><div><b class="num">${speed}</b><span>${u.min === 0 && u.max === 0 ? t('stands still') : t('speed')}</span></div><div><b class="num">${u.guns || 0}</b><span>${u.guns === 1 ? t('gun') : t('guns')}</span></div></div>` +
-    `<div class="chips">${best ? `<button class="btn pri" data-act="jump" data-x="${best.video}|${best.best}|${esc(u.id)}">${ic('play')}${t('See the best moment')}</button>` : ''}<button class="btn ${best ? '' : 'pri'}" data-act="pack" data-x="${esc(u.id)}">${ic('box')}${t('Package for Claude Code')}</button>` +
-    `${u.aiFile ? `<button class="btn ghost" data-act="openAi" data-x="${esc(u.aiFile)}" data-u="${esc(u.id)}" title="${t("In your testing copy's launcher, where the simulator is")}">${ic('ext', 's')}${t('Open its AI')}</button>` : ''}</div>` +
+    `<div class="chips">${best ? `<button class="btn pri" data-act="jump" data-x="${best.video}|${best.best}|${esc(u.id)}">${ic('play')}${t('See the best moment')}</button>` : ''}<button class="btn tools-only ${best ? '' : 'pri'}" data-act="pack" data-x="${esc(u.id)}">${ic('box')}${t('Package for Claude Code')}</button>` +
+    `${u.aiFile ? `<button class="btn ghost" data-act="openAi" data-x="${esc(u.aiFile)}" data-u="${esc(u.id)}" title="${ANALYSER ? t('In the launcher, where the simulator is') : t("In your testing copy's launcher, where the simulator is")}">${ic('ext', 's')}${t('Open its AI')}</button>` : ''}</div>` +
     closeSection(u) +
     `<section><h3>${list.length ? t('Videos and times') : t('Not seen yet')}</h3>${videos}</section>` +
     (co.length ? `<section><h3>${t('Shows up with')}</h3><div class="co">${co.map(([x, seconds]) => `<button data-act="ucur" data-x="${esc(x.id)}" title="${t('{0}: {1} together', esc(uname(x)), hm(seconds))}">${pt(x, 42)}<span class="trunc">${esc(uname(x))}</span></button>`).join('')}</div></section>` : '') +
@@ -94,7 +94,7 @@ page('units', {
   },
   html() {
     if (!VD.units || !VD.data) return `<div class="page"><div class="empty">${ic('load', 'spin')}<p>${t('Reading…')}</p></div></div>`;
-    if (!VD.units.length) return `<div class="page"><div class="empty soonpage">${ic('unit')}<p>${esc(VD.unitProblem || t('There is no unit here yet.'))}</p></div></div>`;
+    if (!VD.units.length) return `<div class="page"><div class="empty soonpage">${ic('unit')}<p>${esc(VD.unitProblem ? t(VD.unitProblem) : t('There is no unit here yet.'))}</p></div></div>`;
     if (R.arg && unit(R.arg)) {
       const n = unit(R.arg);
       if (UF.cur !== n.id) { UF.cur = n.id; if (!UK[UF.k][1](n)) UF.k = 'all'; }

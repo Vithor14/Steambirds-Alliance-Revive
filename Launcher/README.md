@@ -195,12 +195,15 @@ Before sharing the `dist` folder, delete the accounts and logs (`server\accounts
 
 ```
 SteambirdsLauncher.exe [--data <folder>] [--game <folder>] [--open-ai <id> [--unit <unit>]]
+SteambirdsLauncher.exe --video-analyser [--data <folder>]
 ```
 
 - **`--data <folder>`** (or the environment variable `RECOMPLAUNCHER_DATA`; the option wins): one folder for everything that is written. `launcher.json`, `logs\`, `editor-assets\` and `server\` (accounts, the game's data, host settings, maps, rooms, AI files, loot tables) go there; the programs (the exe, `lang\`, `plugin\`, `SteambirdsGameFiles.exe`, `server\SteambirdsServer.exe` and `server\defaults\`) stay next to the launcher. The launcher starts the server and `SteambirdsGameFiles.exe` with the same folder. Without it, nothing changes: everything stays next to the exe. RecompLauncher passes it as `{data}`. Nothing is copied from an older install: if the old files are still in `server\` next to the exe, the Server console says so. Settings > Folders and files shows the folder in use. `docs\recomplauncher.md` has the rest.
 - **`--open-ai <id>`** (with **`--unit <unit>`** for the game unit to put it on): opens on that AI in the Enemy AI tab. With the
   launcher of the folder already open, it takes the request and the new one closes (`Core\OpenRequest.cs`). Release Tools'
   *Open its AI* uses it. *(reviewed 29/12/2026)*
+- **`--video-analyser`**: runs Steambirds Video Analyser (`docs\video-analyser.md`) instead of the launcher's window;
+  `Steambirds Video Analyser.exe` starts it this way. *(reviewed 30/12/2026)*
 - **`--game <folder>`**: the folder with `Steambirds.exe`. It becomes the game folder, as if it had been picked in the Client tab, and is remembered in `launcher.json`. A folder without `Steambirds.exe` shows why and the launcher opens with the one it had.
 - **Game controller** (`Controller\`, Settings > General > Game controller): with a pad connected (XInput: Xbox pads, the Steam Deck, anything Steam Input maps to XInput), the D-pad or the left stick moves between controls, **A** presses, **B** goes back (closes a drop-down or a window), **LB** / **RB** change tabs, **Start** opens PLAY and then presses Play, and the right stick scrolls. A list, a slider, a side navigation or an open drop-down takes the direction first, until it cannot move further. It only reads the pad while a window of the launcher is in front: the game and other programs keep their controller to themselves. A strip at the bottom shows the buttons once a pad is used. `RECOMPLAUNCHER_MODE=bigpicture` (set by RecompLauncher's Big Picture mode) maximizes the window and keeps the strip visible; `RECOMPLAUNCHER_PAD=playstation` names the buttons Cross, Circle, L1, R1 and Options. Typing text (the player name) still needs a keyboard. `SteambirdsLauncher.exe --controller-selftest` checks the logic with scripted input.
 

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Steambirds Video Analyser: the videos part of the maintainer's Release Tools, for everybody. It is built from the same
+       sources (ReleaseTools\), with VIDEOANALYSER, as a library inside the launcher: the release opens it with
+       "Steambirds Video Analyser.exe" (Start\), which starts the launcher with its video analyser switch. Its pages, texts and
+       the shared analyses go to video-analyser\ beside the launcher. Nothing of the maintainer's screens is in it. -->
+
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>SteambirdsVideoAnalyser</AssemblyName>
+    <RootNamespace>SteambirdsReleaseTools</RootNamespace>
+    <Version>0.20.2</Version>
+    <DefineConstants>$(DefineConstants);VIDEOANALYSER</DefineConstants>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Start\ is the small program of its own that opens this one -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Start\**</DefaultItemExcludes>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+  </ItemGroup>
+
+  <!-- the package also brings the WPF control, which this program does not use and which raises MSB3277 -->
+  <Target Name="DropWebView2Wpf" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <Compile Include="..\ReleaseTools\App\*.cs" LinkBase="App" />
+    <Compile Include="..\ReleaseTools\Ai\*.cs" LinkBase="Ai" />
+    <!-- *.Tools.cs = the maintainer's screens only -->
+    <Compile Include="..\ReleaseTools\Videos\**\*.cs" Exclude="..\ReleaseTools\Videos\**\*.Tools.cs" LinkBase="Videos" />
+    <Compile Include="..\ReleaseTools\Shell\*.cs" Exclude="..\ReleaseTools\Shell\*.Tools.cs" LinkBase="Shell" />
+    <Compile Include="..\ReleaseTools\Bridge\*.cs" Exclude="..\ReleaseTools\Bridge\*.Tools.cs" LinkBase="Bridge" />
+    <Compile Include="..\ReleaseTools\Content\GameUnits.cs" Link="Content\GameUnits.cs" />
+    <!-- L of the launcher's files, in English -->
+    <Compile Include="..\ReleaseTools\Content\LauncherShim.cs" Link="Content\LauncherShim.cs" />
+    <!-- code of the launcher, used as it is (the launcher, which has its own copy, references this library under an alias) -->
+    <Compile Include="..\Launcher\Core\TextFiles.cs" Link="Launcher\TextFiles.cs" />
+    <Compile Include="..\Launcher\Core\JsoncFile.cs" Link="Launcher\JsoncFile.cs" />
+    <Compile Include="..\Launcher\Core\GameData\ConfigBinaryReader.cs" Link="Launcher\ConfigBinaryReader.cs" />
+    <Compile Include="..\Launcher\Core\GameData\LzmaDecoder.cs" Link="Launcher\LzmaDecoder.cs" />
+    <Compile Include="..\Shared\Units\UnitRoleLists.cs" Link="Shared\UnitRoleLists.cs" />
+  </ItemGroup>
+
+  <!-- the maintainer's screens stay out of the pages too -->
+  <ItemGroup>
+    <Content Include="..\ReleaseTools\web\**\*"
+             Exclude="..\ReleaseTools\web\index.html;..\ReleaseTools\web\js\console.js;..\ReleaseTools\web\js\scripts.js;..\ReleaseTools\web\js\home.js;..\ReleaseTools\web\js\differences.js;..\ReleaseTools\web\js\defaults.js;..\ReleaseTools\web\js\publish.js;..\ReleaseTools\web\js\received.js;..\ReleaseTools\web\css\received.css"
+             Link="video-analyser\web\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="web\index.html" Link="video-analyser\web\index.html" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\ReleaseTools\lang\pt-BR.json" Link="video-analyser\lang\pt-BR.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="lang\*.json" Link="video-analyser\lang\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\Branding\icon.svg" Link="video-analyser\web\img\emblem.svg" CopyToOutputDirectory="PreserveNewest" />
+    <!-- the videos and analyses everybody gets -->
+    <Content Include="..\VideoData\**\*" Exclude="..\VideoData\**\*.md" Link="video-analyser\shared\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

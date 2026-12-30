@@ -62,6 +62,7 @@ $exportFolder      = Join-Path $root "ExportPlugin"
 $gameFilesFolder   = Join-Path $root "GameFiles"
 $sharedFolder      = Join-Path $root "Shared"
 $launcherFolder    = Join-Path $root "Launcher"
+$analyserStarter   = Join-Path $root "VideoAnalyser\Start\VideoAnalyserStart.csproj"
 $buildFolder       = Join-Path $launcherFolder "build"
 $distFolder        = Join-Path $launcherFolder "dist"
 $duplicatesFolder  = Join-Path $root "_duplicates"
@@ -281,7 +282,7 @@ function CopyServerData() {
     Say "=== Server data -> dist\server ===" Cyan
 
     # Data folders: the ones without code (maps, data, loot_tables, items...). A new data folder is picked up automatically.
-    $ignore = @("bin", "obj", "Properties", "client-uploads", "death-clips", ".vs", "_backup", "accounts", "maptest")
+    $ignore = @("bin", "obj", "Properties", "client-uploads", "death-clips", "video-inbox", ".vs", "_backup", "accounts", "maptest")
     $folders = @(Get-ChildItem -LiteralPath $serverFolder -Directory | Where-Object {
         ($ignore -notcontains $_.Name) -and
         -not (Get-ChildItem -LiteralPath $_.FullName -Filter "*.cs" -File -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1)
@@ -522,6 +523,16 @@ if (-not $ContentOnly) {
         if (-not (Test-Path -LiteralPath $launcherExe)) { Fail "the launcher publish did not create $launcherExe" }
     }
 
+    # ---------------------------------------------------------------- Video Analyser starter (the analyser itself is in the launcher)
+    $analyserExe = $null
+    if (-not $SkipLauncher) {
+        $analyserOutput = Join-Path $buildFolder "analyser"
+        if (Test-Path -LiteralPath $analyserOutput) { Remove-Item -LiteralPath $analyserOutput -Recurse -Force }
+        $exitCode = RunDotnet "Video Analyser starter" @("build", $analyserStarter, "-c", "Release", "-o", $analyserOutput)
+        if ($exitCode -ne 0) { Say "WARNING: the Video Analyser starter did not build; dist keeps the previous one, if there is one." Yellow }
+        else { $analyserExe = Join-Path $analyserOutput "Steambirds Video Analyser.exe" }
+    }
+
     # ---------------------------------------------------------------- game files tool (optional: the launcher runs without it)
     $gameFilesExe = $null
     if ($SkipGameFiles) { Say ""; Say "SteambirdsGameFiles.exe: not built (-SkipGameFiles), dist keeps the last one." }
@@ -547,6 +558,15 @@ if (-not $ContentOnly) {
     if ($launcherExe) {
         Copy-Item -LiteralPath $launcherExe -Destination $distFolder -Force
         Say "  SteambirdsLauncher.exe copied"
+        # The pages, texts and shared readings of Steambirds Video Analyser (its own data is in video-analyser-data\).
+        $analyserPages = Join-Path $distFolder "video-analyser"
+        if (Test-Path -LiteralPath $analyserPages) { Remove-Item -LiteralPath $analyserPages -Recurse -Force }
+        Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $launcherExe) "video-analyser") -Destination $distFolder -Recurse -Force
+        Say "  video-analyser\ copied"
+    }
+    if ($analyserExe -and (Test-Path -LiteralPath $analyserExe)) {
+        Copy-Item -LiteralPath $analyserExe -Destination $distFolder -Force
+        Say "  Steambirds Video Analyser.exe copied"
     }
     if ($serverExe) {
         Copy-Item -LiteralPath $serverExe -Destination $distServerFolder -Force

@@ -8982,5 +8982,8 @@
   "Give a width from 1 to 20000 units.": "",
   "Paint the floor and the walls of this outline into the map, where the picture is? What the map has stays; Ctrl+Z takes it back.": "",
   "Painted {0} tiles and {1} walls from the outline.": "",
-  "- Tracing image: a picture under the walls to draw over, such as the outline that the Release Tools read from the radar of a video. Choose a picture, then Move it (drag it, or use the arrows: Shift moves a whole tile, Ctrl while dragging moves freely; Esc ends), set its strength, or its width in the map when the picture does not tell its own scale. For an outline of the Release Tools, Paint its floor and walls into the map adds what it shows, to fix by hand afterwards (Ctrl+Z takes it back). Each map file keeps its own picture; nothing of it goes into the map.": ""
+  "- Tracing image: a picture under the walls to draw over, such as the outline that the Release Tools read from the radar of a video. Choose a picture, then Move it (drag it, or use the arrows: Shift moves a whole tile, Ctrl while dragging moves freely; Esc ends), set its strength, or its width in the map when the picture does not tell its own scale. For an outline of the Release Tools, Paint its floor and walls into the map adds what it shows, to fix by hand afterwards (Ctrl+Z takes it back). Each map file keeps its own picture; nothing of it goes into the map.": "",
+  "Close Steambirds Video Analyser first: the update replaces files it uses. Then press Update again.": "",
+  "Take video analyses from players": "",
+  "% Check **On:** players of the Steambirds Video Analyser send their analyses here; review them in the Release Tools (Received).\n% Cross **Off:** the server refuses them.": ""
 }

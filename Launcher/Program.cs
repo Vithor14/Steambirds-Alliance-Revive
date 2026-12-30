@@ -108,6 +108,13 @@ internal static class Program
         }
         if (dataFolder != null) LauncherPaths.UseDataFolder(dataFolder);
 
+        // "Steambirds Video Analyser.exe": the analyser instead of the launcher's window (Core\VideoAnalyserStart.cs).
+        if (args.Contains(VideoAnalyserStart.Switch))
+        {
+            VideoAnalyserStart.Run();
+            return;
+        }
+
         // One launcher per folder: two launchers would fight over the same server, ports and settings.
         // With --open-ai the open one takes the request and this one closes (Core\OpenRequest.cs).
         OpenRequest.Ask? ask = OpenRequest.Read(args);

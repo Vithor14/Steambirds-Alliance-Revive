@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Checks the launcher translations (Launcher/lang/*.json) against _template.json.
+"""Checks the translations of the launcher (Launcher/lang/*.json, against _template.json) and of Steambirds Video
+Analyser (VideoAnalyser/lang/*.json, against the texts of ReleaseTools/lang/pt-BR.json that the analyser shows).
 
     python -I tools\\check_translations.py              every language
     python -I tools\\check_translations.py es fr        only these
@@ -9,13 +10,17 @@ A release needs every language complete (docs\\releasing.md). Exit code 1 when a
 Warnings (a file name, a code span) do not change the exit code: read them and decide.
 """
 
+import glob
 import json
 import os
 import re
 import sys
 from collections import Counter
+from xml.etree import ElementTree
 
-LANG_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Launcher", "lang")
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LANG_DIR = os.path.join(REPO, "Launcher", "lang")
+ANALYSER_DIR = os.path.join(REPO, "VideoAnalyser")
 PLACEHOLDER = re.compile(r"\{\d+(?:,-?\d+)?(?::[^{}]*)?\}")
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 CODE = re.compile(r"`([^`\n]+)`")
@@ -93,15 +98,43 @@ def load(path):
     return data, repeated
 
 
-def check(code, template, show_all):
-    path = os.path.join(LANG_DIR, code + ".json")
+def analyser_texts():
+    """The texts Steambirds Video Analyser shows: the keys of the Release Tools' pt-BR.json that the files it is built
+    from (VideoAnalyser.csproj) hold."""
+    def expand(pattern):
+        return glob.glob(os.path.normpath(os.path.join(ANALYSER_DIR, pattern.replace("\\", os.sep))), recursive=True)
+
+    files = set(expand("*.cs"))
+    for node in ElementTree.parse(os.path.join(ANALYSER_DIR, "VideoAnalyser.csproj")).iter():
+        if node.tag in ("Compile", "Content") and node.get("Include"):
+            excluded = {path for part in (node.get("Exclude") or "").split(";") if part for path in expand(part)}
+            files.update(path for path in expand(node.get("Include"))
+                         if path.endswith((".cs", ".js", ".html")) and path not in excluded)
+    blob = []
+    for path in sorted(files):
+        with open(path, encoding="utf-8-sig") as handle:
+            blob.append(handle.read())
+    # A text written in two pieces ("a " + "b") is one text.
+    blob = re.sub(r'"\s*\+\s*"', "", re.sub(r"'\s*\+\s*'", "", "\n".join(blob)))
+
+    def shown(key):
+        written = key.replace("\\", "\\\\").replace("\n", "\\n").replace("\t", "\\t")
+        return ("'" + written.replace("'", "\\'") + "'" in blob or '"' + written.replace('"', '\\"') + '"' in blob
+                or "`" + key + "`" in blob or (len(key) > 14 and key in blob))
+
+    portuguese, _ = load(os.path.join(REPO, "ReleaseTools", "lang", "pt-BR.json"))
+    return [key for key in portuguese if not key.startswith("_") and shown(key)]
+
+
+def check(label, folder, code, texts, show_all):
+    path = os.path.join(folder, code + ".json")
     try:
         data, repeated = load(path)
     except (OSError, ValueError) as error:
-        print("%s: cannot be read: %s" % (code, error))
+        print("%s: cannot be read: %s" % (label, error))
         return False
 
-    texts = [key for key in template if not key.startswith("_")]
+    wanted = set(texts)
     errors, warnings = {}, {}
     for key in repeated:
         errors.setdefault("key written twice", []).append((key, ""))
@@ -116,12 +149,12 @@ def check(code, template, show_all):
         for is_error, kind, detail in problems(key, data[key]):
             (errors if is_error else warnings).setdefault(kind, []).append((key, detail))
     for key in data:
-        if not key.startswith("_") and key not in template:
+        if not key.startswith("_") and key not in wanted:
             errors.setdefault("not in the template", []).append((key, ""))
 
     done = sum(1 for key in texts if data.get(key))
     print("%s: %d of %d texts, %d errors, %d warnings" % (
-        code, done, len(texts), sum(map(len, errors.values())), sum(map(len, warnings.values()))))
+        label, done, len(texts), sum(map(len, errors.values())), sum(map(len, warnings.values()))))
     for title, group in (("error", errors), ("warning", warnings)):
         for kind, entries in sorted(group.items()):
             print("  %s, %s: %d" % (title, kind, len(entries)))
@@ -131,14 +164,22 @@ def check(code, template, show_all):
     return not errors
 
 
+def codes_in(folder):
+    return sorted(name[:-5] for name in os.listdir(folder)
+                  if name.endswith(".json") and not name.startswith("_") and not name.endswith(".missing.json"))
+
+
 def main(arguments):
     show_all = "--all" in arguments
     codes = [a for a in arguments if not a.startswith("-")]
-    if not codes:
-        codes = sorted(name[:-5] for name in os.listdir(LANG_DIR)
-                       if name.endswith(".json") and not name.startswith("_") and not name.endswith(".missing.json"))
     template, _ = load(os.path.join(LANG_DIR, "_template.json"))
-    results = [check(code, template, show_all) for code in codes]
+    texts = [key for key in template if not key.startswith("_")]
+    results = [check(code, LANG_DIR, code, texts, show_all) for code in codes or codes_in(LANG_DIR)]
+
+    folder = os.path.join(ANALYSER_DIR, "lang")
+    shown = analyser_texts()
+    results += [check("Video Analyser " + code, folder, code, shown, show_all)
+                for code in codes_in(folder) if not codes or code in codes]
     return 0 if all(results) else 1
 
 

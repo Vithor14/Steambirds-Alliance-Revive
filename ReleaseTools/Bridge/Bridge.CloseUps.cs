@@ -127,7 +127,7 @@ internal sealed partial class Bridge
             Unit = _units.Get(unit)!.Id,
             Model = ModelLimits.Models.Contains(model) ? model : _videos.Config.Model,
             Fps = (int)Math.Clamp(Num(args, "fps") is > 0 and var fps ? fps : CloseLook.DefaultFps, 2, 4),
-            Language = Strings.All.Count > 0 ? "Brazilian Portuguese" : "English",
+            Language = Strings.AiName,
             Parts = CloseLook.Split(stretches.OrderBy(s => s.Video).ThenBy(s => s.A)),
             Asked = DateTime.Now,
         };

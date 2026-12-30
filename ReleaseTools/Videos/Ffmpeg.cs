@@ -13,7 +13,8 @@ internal static class Ffmpeg
     public static string? Program => Find("ffmpeg");
     public static bool Available => Program != null && Find("ffprobe") != null;
 
-    private static string? Find(string name)
+    // A program of this PC: on the PATH, where winget links what it installs, or ffmpeg's own folder. yt-dlp too (YtDlp.cs).
+    public static string? Find(string name)
     {
         var file = name + ".exe";
         var folders = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)

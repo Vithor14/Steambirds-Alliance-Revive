@@ -34,7 +34,7 @@ internal sealed partial class Reader
     private static string FramesFolder(TestAi ai, int step) => "frames-" + step + (OnOllama(ai) ? "-" + LocalFrameWidth : "");
 
     // The folder an AI reads in, for one test: in the temporary folder, so nothing around it is loaded with it.
-    public static string WorkFolder(string trial, string ai) => Path.Combine(Path.GetTempPath(), "SteambirdsReleaseTools", trial, ai);
+    public static string WorkFolder(string trial, string ai) => Path.Combine(Path.GetTempPath(), AppInfo.TempFolder, trial, ai);
 
     public static string KeyOf(TestAi ai) => AiPreset.Find(ai.Preset)?.Key ?? "";
 

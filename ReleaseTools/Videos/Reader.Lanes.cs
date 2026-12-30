@@ -47,6 +47,7 @@ internal sealed partial class Reader
     private string _problem = "";
     private bool _halted;
     private int _retries;                   // raised when what waits for a limit should ask again
+    private bool _awaiting;                 // the queue waits for a download of one of your AIs' videos
 
     public QueueState State
     {
@@ -68,6 +69,7 @@ internal sealed partial class Reader
     {
         Unhalt();
         _store.Change(lib => { lib.Running = true; lib.Checking = true; lib.Testing = true; lib.ClosingUp = true; });
+        _downloader.Restart();
         Retry();
     }
 
@@ -94,6 +96,7 @@ internal sealed partial class Reader
     public void Pause()
     {
         _store.Change(lib => { lib.Running = false; lib.Checking = false; lib.Testing = false; lib.ClosingUp = false; });
+        _downloader.StopAutomatic();
         Nudge();
         Changed?.Invoke();
     }
@@ -109,6 +112,7 @@ internal sealed partial class Reader
     // Looks at the lists again: after they changed, or to go on after the program opened.
     public void Wake()
     {
+        _downloader.Tidy(Busy());
         Nudge();
         if ((_store.Running || _store.Checking || _store.Testing || _store.ClosingUp) && (_loop == null || _loop.IsCompleted)) _loop = Run(_closing.Token);
         Changed?.Invoke();
@@ -121,12 +125,16 @@ internal sealed partial class Reader
         _nap = new CancellationTokenSource();
     }
 
+    private HashSet<string> Busy() => _lanes.Values.Where(l => l.Job != null).Select(l => l.Job!.Id).ToHashSet();
+
     // Gives each free lane the first job asked of its AI, until nothing is left to do.
     private async Task Run(CancellationToken closing)
     {
         await Task.Yield();
         while (!closing.IsCancellationRequested)
         {
+            _downloader.Tidy(Busy());
+            _awaiting = false;
             foreach (var job in Asked().ToList())
             {
                 if (_halted && IsGemini(job.Lane)) continue;
@@ -139,7 +147,7 @@ internal sealed partial class Reader
             }
             Changed?.Invoke();
             var working = _lanes.Values.Where(l => l.Job != null).Select(l => l.Work).ToList();
-            if (working.Count == 0) break;
+            if (working.Count == 0 && !_awaiting) break;
             using var changed = CancellationTokenSource.CreateLinkedTokenSource(_nap.Token, closing);
             await Task.WhenAny(working.Append(Task.Delay(Timeout.InfiniteTimeSpan, changed.Token)));
             changed.Cancel();

@@ -4,6 +4,13 @@
 
 On top of 0.20.1. Client **201219.1413**. Plugin **Steambirds Quieter 1.46.0**.
 
+## Steambirds Video Analyser (new)
+
+- **Help find the enemies.** `Steambirds Video Analyser.exe`, beside the launcher, reads gameplay videos of Steambirds Alliance with AI and notes which enemies show up, and when. It comes with 243 videos and what was already read of them, and *Get new analyses* brings newer ones.
+- **Send your analyses** to the community with one button (or as a file when the server is closed).
+- You need your own AI key (Gemini has a free plan) and the launcher's first-time setup done. YouTube videos as files need `yt-dlp` installed.
+- In English, Portuguese, Spanish, French and Simplified Chinese.
+
 ## Editors
 
 - **Renaming an enemy AI (F2) updates everything that uses it,** now including the procedural dungeons, the default AIs of Settings > Units and the units that turn into another one, such as the SN-Z mine and the Pufferfish.

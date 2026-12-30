@@ -5,15 +5,13 @@ using Microsoft.Web.WebView2.WinForms;
 namespace SteambirdsReleaseTools;
 
 // The window: one web view showing web\, which talks to the program through the bridge.
-internal sealed class MainForm : Form
+internal sealed partial class MainForm : Form
 {
     private const string Home = "https://releasetools.local/";
     private static readonly Color DarkBack = Color.FromArgb(0x18, 0x13, 0x20), LightBack = Color.FromArgb(0xF2, 0xED, 0xE1);
 
     private readonly AppPaths _paths;
     private readonly AppSettings _settings;
-    private readonly RunHistory _history;
-    private readonly ScriptRunner _runner;
     private readonly WebView2 _web = new() { Dock = DockStyle.Fill };
     private Bridge? _bridge;
     private bool _dark;
@@ -22,11 +20,10 @@ internal sealed class MainForm : Form
     {
         _paths = paths;
         _settings = AppSettings.Load(paths.Settings);
-        _history = new RunHistory(paths.RunHistory, paths.Logs);
-        _runner = new ScriptRunner(paths, _settings, _history);
+        CreateTools();
         _dark = _settings.Theme != "light";
 
-        Text = "Release Tools";
+        Text = AppInfo.Title;
         if (Environment.ProcessPath is { } exe) Icon = Icon.ExtractAssociatedIcon(exe);
         AutoScaleMode = AutoScaleMode.Dpi;
         MinimumSize = new Size(720, 500);
@@ -39,6 +36,12 @@ internal sealed class MainForm : Form
         Load += async (_, _) => await StartWeb();
         FormClosing += CloseWindow;
     }
+
+    // What only the Release Tools have (MainForm.Tools.cs): the scripts, and the questions before closing on them.
+    partial void CreateTools();
+    partial void BridgeCreated(Bridge bridge);
+    partial void ClosingQuestion(ref string? question);
+    partial void StopTools();
 
     public void ApplyTheme(bool dark)
     {
@@ -81,7 +84,7 @@ internal sealed class MainForm : Form
         {
             MessageBox.Show(this, Strings.T("The window needs the Microsoft Edge WebView2 Runtime.") +
                                   "\n\nhttps://developer.microsoft.com/microsoft-edge/webview2/\n\n" + ex.Message,
-                "Release Tools", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                AppInfo.Title, MessageBoxButtons.OK, MessageBoxIcon.Error);
             Close();
             return;
         }
@@ -119,7 +122,8 @@ internal sealed class MainForm : Form
         // The files of web\ change with each build; the view must not show old copies.
         await core.Profile.ClearBrowsingDataAsync(CoreWebView2BrowsingDataKinds.DiskCache);
 
-        _bridge = new Bridge(this, core, _paths, _settings, _runner, _history);
+        _bridge = new Bridge(this, core, _paths, _settings);
+        BridgeCreated(_bridge);
         core.Navigate(Home + "index.html");
     }
 
@@ -133,20 +137,15 @@ internal sealed class MainForm : Form
     private void CloseWindow(object? sender, FormClosingEventArgs e)
     {
         // Also when another program asks the window to close (it reads as "task manager"); never in a Windows shutdown.
-        var question = e.CloseReason == CloseReason.WindowsShutDown ? null
-            : _runner.Busy
-                ? Strings.T("A script is still running: {0}. Closing stops it. Close anyway?").Replace("{0}", Strings.T(_runner.Current!.Script.Title))
-            : _bridge?.JobRunning != true ? null
-            : _bridge.JobKind == "publish"
-                ? Strings.T("The release is being published. Closing now can leave it half done. Close anyway?")
-                : Strings.T("The publish screen is still working. Closing stops it. Close anyway?");
-        if (question != null && MessageBox.Show(this, question, "Release Tools", MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+        string? question = null;
+        if (e.CloseReason != CloseReason.WindowsShutDown) ClosingQuestion(ref question);
+        if (question != null && MessageBox.Show(this, question, AppInfo.Title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
                 MessageBoxDefaultButton.Button2) != DialogResult.Yes)
         {
             e.Cancel = true;
             return;
         }
-        _runner.Stop();
+        StopTools();
         _bridge?.Dispose();
 
         var bounds = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;

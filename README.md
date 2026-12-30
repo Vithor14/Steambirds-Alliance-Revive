@@ -53,7 +53,7 @@ tutorial and writes plain files that you can share.
 - Rebel City, the tutorial and its missions, the 17 recreated dungeons and community ones, the Combat Sim
 - An open world of the original zones, and scheduled events
 - Friends, flocks, squads and trade, over LAN, VPN or internet
-- Launcher in English, Portuguese, Spanish, French and Simplified Chinese
+- Launcher and Video Analyser in English, Portuguese, Spanish, French and Simplified Chinese
 
 Still missing: some special dungeon mechanics, two dungeons of later builds, the quest set pieces and the original AI of many
 enemies. [CHECKLIST.md](CHECKLIST.md) has the state of every item and [docs/notes](docs/notes/) the changes of every version.
@@ -80,6 +80,7 @@ Chat commands: [Chat commands.md](Chat%20commands.md).
 | `QuieterPlugin\` | BepInEx plugin for the game: client fixes and what only the client can do |
 | `ExportPlugin\`, `GameFiles\` | `SteambirdsGameFiles.exe`, which takes the files the server needs from your copy of the game |
 | `ReleaseTools\` | The maintainer's window for building and checking releases; not part of a release ([what it does](docs/release-tools.md)) |
+| `VideoAnalyser\`, `VideoData\` | Steambirds Video Analyser, in the release: finds which enemies show up in gameplay videos, and the videos and analyses everybody gets ([how to use it](docs/video-analyser.md)) |
 | `docs\`, `tools\` | Design notes and version notes; helper scripts |
 
 ## Credits

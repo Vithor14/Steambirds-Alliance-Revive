@@ -34,7 +34,7 @@ $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 # Folders that are never scanned (huge, not ours, or the host's data).
 $skipNames = @(".git", ".claude", "Assets", "Asset ripper", "decompiled", "decompilado", "OldVersions", "VersoesAntigas",
     "accounts", "data", "dist", "Release", "editor-assets", "_backup", "client-uploads", "death-clips", "catalog", "node_modules")
-$projects = @("Server", "Launcher", "QuieterPlugin", "ExportPlugin", "GameFiles", "Shared", "ReleaseTools")
+$projects = @("Server", "Launcher", "QuieterPlugin", "ExportPlugin", "GameFiles", "Shared", "ReleaseTools", "VideoAnalyser")
 
 $actions = New-Object System.Collections.ArrayList   # each: Kind (Delete, Move, Run), Path, Target, Why, Script
 
@@ -263,7 +263,8 @@ foreach ($name in @("FileList.txt", "ListaDeArquivos.txt", "server-report.txt", 
 }
 AddDelete (Join-Path $root "Server\server-report.txt") "old report"
 AddDelete (Join-Path $root "Server\Lidgren.Network.dll") "stray DLL (the project uses the NuGet package)"
-foreach ($project in $projects) {
+# VideoAnalyser\Start is a small project of its own inside the other.
+foreach ($project in ($projects + @("VideoAnalyser\Start"))) {
     foreach ($name in @("bin", "obj", ".vs")) { AddDelete (Join-Path $root ($project + "\" + $name)) "build output (rebuilt by the build scripts)" }
 }
 AddDelete (Join-Path $root "Launcher\build") "output and logs of Build launcher.ps1"

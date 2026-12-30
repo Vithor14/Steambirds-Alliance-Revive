@@ -2,7 +2,8 @@ using System.Text.RegularExpressions;
 
 namespace SteambirdsReleaseTools.Publishing;
 
-// Step 3: the two notes of the version, the lines still waiting in pending-notes.md and the launcher's translations.
+// Step 3: the two notes of the version, the lines still waiting in pending-notes.md and the translations (the launcher's and
+// Video Analyser's).
 internal static class NotesCheck
 {
     public const int DiscordLimit = 4096;   // the workflow posts the release text and Discord cuts it there
@@ -39,7 +40,8 @@ internal static class NotesCheck
             .Select(l => Regex.Replace(l[2..], "<!--.*?-->", "").Trim()).ToList();
     }
 
-    // tools\check_translations.py, the check of the recipe: "es: 8956 of 8962 texts, 8 errors, 0 warnings" and each kind of problem.
+    // tools\check_translations.py, the check of the recipe: "es: 8956 of 8962 texts, 8 errors, 0 warnings" (the launcher's;
+    // "Video Analyser es: ..." the analyser's) and each kind of problem.
     private static async Task<(List<Language> Languages, string? Error)> Translations(AppPaths paths)
     {
         var python = ScriptRunner.FindOnPath("python.exe");
@@ -53,7 +55,7 @@ internal static class NotesCheck
         var languages = new List<Language>();
         foreach (var line in result.Output.Split('\n'))
         {
-            var summary = Regex.Match(line, @"^(?<code>[\w-]+): (?<done>\d+) of (?<total>\d+) texts, (?<errors>\d+) errors, (?<warnings>\d+) warnings");
+            var summary = Regex.Match(line, @"^(?<code>(?:Video Analyser )?[\w-]+): (?<done>\d+) of (?<total>\d+) texts, (?<errors>\d+) errors, (?<warnings>\d+) warnings");
             if (summary.Success)
                 languages.Add(new Language(summary.Groups["code"].Value, int.Parse(summary.Groups["done"].Value), int.Parse(summary.Groups["total"].Value),
                     int.Parse(summary.Groups["errors"].Value), int.Parse(summary.Groups["warnings"].Value), []));

@@ -82,7 +82,9 @@ internal sealed class UnitCatalog
         _game.Refresh();
         if (table == null)
         {
-            Problem = "The unit table of the game (units_config.txt) is not on this PC yet: build the testing copy and run the game files step once.";
+            Problem = AppInfo.Analyser
+                ? "The unit table of the game (units_config.txt) is not on this PC yet: open Steambirds Launcher and finish its first-time setup, which takes the files from your game, and then open this program again."
+                : "The unit table of the game (units_config.txt) is not on this PC yet: build the testing copy and run the game files step once.";
             _units = new(StringComparer.OrdinalIgnoreCase);
             _byName = new(StringComparer.OrdinalIgnoreCase);
             _stamp = stamp;

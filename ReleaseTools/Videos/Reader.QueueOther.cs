@@ -32,7 +32,7 @@ internal sealed partial class Reader
     {
         var config = _store.Config;
         if (config.SkipEdited && video.Cuts is { Cuts: true } && !video.Keep) return Leave(video);
-        if (_units.All.Count == 0) throw new VideoProblem(_units.Problem.Length > 0 ? _units.Problem : Strings.T("There are no unit pictures on this PC yet."));
+        if (_units.All.Count == 0) throw new VideoProblem(_units.Problem.Length > 0 ? Strings.T(_units.Problem) : Strings.T("There are no unit pictures on this PC yet."));
         var file = LocalFileOf(video) ?? throw new VideoProblem(Strings.T("The video file is no longer there."));
         double duration = video.Duration;
         if (duration <= 0)

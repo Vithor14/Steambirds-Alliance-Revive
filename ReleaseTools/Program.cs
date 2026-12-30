@@ -15,7 +15,7 @@ internal static class Program
             return;
         }
 
-        Strings.Load(AppSettings.Load(paths.Settings).Language == "en" ? null : paths.LanguageFile);
+        Strings.Load(paths.LanguageFile(AppSettings.Load(paths.Settings).Language));
 
         // One window per project: a second start brings the first one to the front.
         using var instance = SingleInstance.Claim(paths.Project);

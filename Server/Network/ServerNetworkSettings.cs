@@ -39,6 +39,10 @@ public sealed class ServerNetworkSettings
     // by itself; a player's game asks for it when it arrives at the Nexus and every 30 seconds there.
     public bool NexusCombat { get; set; }
 
+    // Video analyses sent by players of the Steambirds Video Analyser (Admin\VideoInbox.cs): true = the server takes them and
+    // keeps them in video-inbox\ for the host to review in the Release Tools. Read again by itself.
+    public bool VideoInbox { get; set; }
+
     // Who can use the chat commands (/xp, /dungeon, /items...): "host" (only the game of this PC, the default), "everyone"
     // or "none". The player commands (ServerNetworkSettingsFile.IsPlayerCommand, and /players) always work.
     public string ChatCommands { get; set; } = "host";
@@ -261,7 +265,7 @@ public static class ServerNetworkSettingsFile
                 (nexusCount > 1 ? " (" + (s.MaxPlayersPerNexus > 0 ? s.MaxPlayersPerNexus + " per Nexus" : "no limit per Nexus") + ")" : "") + ", " +
                 (s.ShowInServerSearch ? "shows in the launchers' search" : "does not show in the search") +
                 ", chat commands: " + NormalizedCommands(s.ChatCommands) +
-                ", Nexus combat " + (s.NexusCombat ? "on" : "off"));
+                ", Nexus combat " + (s.NexusCombat ? "on" : "off") + (s.VideoInbox ? ", takes video analyses" : ""));
         }
     }
 

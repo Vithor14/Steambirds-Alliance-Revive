@@ -3,8 +3,8 @@ using SteambirdsReleaseTools.Videos;
 
 namespace SteambirdsReleaseTools;
 
-// The queue's AIs and the files you attach to videos. Your other AIs read the videos you have a file of; Gemini reads the
-// rest from their links. You download the file yourself: the program never downloads from YouTube.
+// The queue's AIs and the files you attach to videos. Your other AIs read videos from files (yours, or downloaded for them
+// with yt-dlp, Downloader.cs); Gemini reads the rest from their links.
 internal sealed partial class Bridge
 {
     private static readonly string[] VideoTypes = [".mp4", ".mkv", ".webm", ".mov", ".avi", ".m4v", ".flv"];
@@ -135,7 +135,10 @@ internal sealed partial class Bridge
     private void Attach(string id, string file, double seconds)
     {
         if (seconds > 0) SetDuration(id, (int)Math.Ceiling(seconds));      // when nobody knew it
-        _videos.Update(id, v => { v.Copy = file; v.Error = ""; });
+        var before = _videos.Find(id)?.Copy;
+        _downloader.Cancel(id);
+        _videos.Update(id, v => { v.Copy = file; v.AutoCopy = false; v.Error = ""; });
+        if (_downloader.Ours(before) && !_downloader.Ours(file)) _downloader.Delete(id);      // the download it replaces
         Reader.CleanQueueFolder(id);        // frames cut from another file
         _reader.Retry();
     }
@@ -143,12 +146,15 @@ internal sealed partial class Bridge
     private object Detach(string id)
     {
         CheckNotRead(id);
+        var copy = _videos.Find(id)?.Copy;
         _videos.Update(id, v =>
         {
             v.Copy = null;
+            v.AutoCopy = false;
             if (v.Ai.Length > 0 && !ModelLimits.Models.Contains(v.Ai)) v.Ai = "";
             if (v.ReadBy.Length > 0 && !ModelLimits.Models.Contains(v.ReadBy)) v.ReadBy = "";
         });
+        if (_downloader.Ours(copy)) _downloader.Delete(id);       // one you attached stays on your disk
         Reader.CleanQueueFolder(id);
         _reader.Retry();
         return QueueData();

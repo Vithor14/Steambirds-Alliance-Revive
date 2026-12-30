@@ -20,7 +20,9 @@ internal sealed class VideoEntry
     public double AgeYears { get; set; }
     public DateTime Added { get; set; }
     public string? File { get; set; }               // the video file, for a video of your own
-    public string? Copy { get; set; }               // a YouTube video you downloaded yourself: its file, for the other AIs
+    public string? Copy { get; set; }               // a YouTube video's file, for the other AIs: attached or downloaded
+    public bool AutoCopy { get; set; }              // that file was downloaded for the queue: it goes once read
+    public string NoDownload { get; set; } = "";    // why it could not be downloaded; it is not tried again by itself
     public bool Original { get; set; }              // a File that is footage of the original game, not a recording of yours
     public string? Off { get; set; }                // why it is left out, null while it is in
     public string? Top { get; set; }                // place guessed from the title
@@ -87,6 +89,7 @@ internal sealed class VideoConfig
     public double DailySpend { get; set; } = 5;     // US$: the paid queue stops for the day when it gets there
     public bool AskPaid { get; set; } = true;       // show the cost and ask before a paid queue starts
     public bool AutoRead { get; set; }              // videos added go to the queue at once
+    public bool AutoDownload { get; set; } = true;  // your other AIs' videos are downloaded for them (Downloader.cs)
     public bool HideRevive { get; set; }
     // The limits of your free account and the frames sent in one request, for each model ("helium", "lite").
     public Dictionary<string, ModelLimits> Limits { get; set; } = [];

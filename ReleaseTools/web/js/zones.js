@@ -46,10 +46,10 @@ function zoneCard(k) {
 page('zones', {
   name: 'Zones',
   title: () => `<h1>${t('Zones')}</h1><p class="sub">${t('What already has AI and what the videos showed, in each place')}</p>`,
-  actions: () => `<button class="btn ghost" data-act="zIndex" title="${t('Where each enemy was filmed, as a file for the repository')}">${ic('txt')}<span class="lg">${t('Video index')}</span></button><div class="lgd"><span><i class="ok"></i>${t('reviewed')}</span><span><i class="lot"></i>${t('batch or of the old game')}</span><span><i class="n0"></i>${t('no AI')}</span></div>`,
+  actions: () => `<button class="btn ghost tools-only" data-act="zIndex" title="${t('Where each enemy was filmed, as a file for the repository')}">${ic('txt')}<span class="lg">${t('Video index')}</span></button><div class="lgd"><span><i class="ok"></i>${t('reviewed')}</span><span><i class="lot"></i>${t('batch or of the old game')}</span><span><i class="n0"></i>${t('no AI')}</span></div>`,
   html() {
     if (!VD.data || !VD.units) return `<div class="page"><div class="empty">${ic('load', 'spin')}<p>${t('Reading the list…')}</p></div></div>`;
-    if (!VD.units.length) return `<div class="page"><div class="empty soonpage">${ic('map')}<p>${esc(VD.unitProblem || t('There is no unit here yet.'))}</p></div></div>`;
+    if (!VD.units.length) return `<div class="page"><div class="empty soonpage">${ic('map')}<p>${esc(VD.unitProblem ? t(VD.unitProblem) : t('There is no unit here yet.'))}</p></div></div>`;
     const section = (title, sub, kind) => {
       const list = VD.data.places.filter(p => p.kind === kind);
       return list.length ? `<section><h2>${title}</h2><p class="muted">${sub}</p><div class="zgrid">${list.map(p => zoneCard(p.key)).join('')}</div></section>` : '';

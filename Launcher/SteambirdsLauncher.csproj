@@ -54,6 +54,18 @@
     <EmbeddedResource Include="..\Server\world.json" LogicalName="server-defaults/world.json" />
   </ItemGroup>
 
+  <!-- Steambirds Video Analyser, started by "Steambirds Video Analyser.exe" with its switch (Core\VideoAnalyserStart.cs): a
+       library with its pages beside the exe (video-analyser\). Under an alias, as it compiles some of the launcher's files too. -->
+  <ItemGroup>
+    <ProjectReference Include="..\VideoAnalyser\VideoAnalyser.csproj" Aliases="analyser" />
+  </ItemGroup>
+  <!-- its WebView2 package also brings the WPF control, which nothing here uses and which raises MSB3277 -->
+  <Target Name="DropWebView2Wpf" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+
   <!-- Enemy AI core, shared with the server: the AI tab simulator runs the same code the server runs. -->
   <ItemGroup>
     <Compile Include="..\Shared\EnemyAi\*.cs" LinkBase="Shared\EnemyAi" />

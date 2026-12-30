@@ -1,4 +1,8 @@
 /* helpers and icons, from the prototype (core.js) */
+/* The same pages make the maintainer's Release Tools and the Steambirds Video Analyser of the release (its index.html says so). */
+const ANALYSER = document.documentElement.dataset.edition === 'analyser';
+const APP = ANALYSER ? 'Video Analyser' : 'Release Tools';
+const HOME = ANALYSER ? 'videos' : 'home';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let LOCALE='pt-BR';   /* numbers and dates, set from the language at start */

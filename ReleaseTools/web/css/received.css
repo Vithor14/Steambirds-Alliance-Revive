@@ -1,0 +1,16 @@
+/* Received: what players sent */
+.received{display:flex;flex-direction:column;gap:14px}
+.rcsrv{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:14px 16px}
+.rcsrv .st{white-space:normal}
+.rcsend{padding:14px 16px}
+.rcsend header{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.rcsend header h2{margin:0;font-size:16px}
+.rcsend header p{margin:2px 0 0;font-size:12.5px}
+.rcsend>p{margin:12px 0 0}
+.rclist{margin-top:8px}
+.rclist .mrow:last-child{border-bottom:0}
+.rclist .mrow input{flex:none;accent-color:var(--accent)}
+.rclist .tag{flex:none;min-width:128px;justify-content:center}
+.rclist .st{flex:none}
+.rcyt{flex:none;width:28px}
+@container pane (max-width:760px){.rclist .mrow{flex-wrap:wrap}.rclist .tag{min-width:0}}

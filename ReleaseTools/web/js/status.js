@@ -1,7 +1,7 @@
 /* the bottom bar: the console, what is being read, today's quota and what waits to be sent */
 function queueStatus() {
   const d = VD.data;
-  if (!d) return { now: '', quota: '' };
+  if (!d) return { now: '', quota: '', fetching: '' };
   const q = d.state, jobs = liveJobs(q);
   // What reads says what goes on, before what waits for a limit; the others are counted.
   const job = jobs.find(j => !j.until) || jobs[0];
@@ -21,17 +21,21 @@ function queueStatus() {
   const quota = c.plan === 'free'
     ? `<button data-go="queue" class="opt opt2" title="${t('Free plan of Gemini: up to 8 hours of YouTube video a day')}. ${t('Tokens sent')}: ${toks(q.todayInput)}. ${t('Tokens received')}: ${toks(q.todayOutput)}.">${ic('clock', 's')}<span class="num">${t('Gemini today: {0} of {1} h, {2}', nf(q.todaySeconds / 3600, 1), 8, toks(q.todayInput + q.todayOutput))}</span></button>`
     : `<button data-go="queue" class="opt opt2">${ic('clock', 's')}<span class="num">${t('Gemini today: US$ {0}', nf(q.todaySpend, 2))}</span></button>`;
-  return { now, quota };
+  const got = d.download?.video && VD.byId.get(d.download.video);
+  const fetching = got ? `<button data-go="queue" class="opt opt2" title="${esc(t('Downloading: {0}', vname(got)))}">${ic('dl', 's')}<span>${t('Downloading')}</span>${dlBar(got.id)}</button>` : '';
+  return { now, quota, fetching };
 }
 
 function statusBar() {
-  const r = CON.run, p = S.project, live = r && !r.ended;
+  // the console, the setup in the test and the commits to send are the maintainer's
+  const r = ANALYSER ? null : CON.run, p = ANALYSER ? null : S.project, live = r && !r.ended;
   let text = t('Console idle');
   if (live) text = `<span class="trunc">${esc(t(r.title))}${r.state === 'asking' ? '' : ': ' + esc(r.step || t('running'))}</span><i class="bar ${r.expected ? '' : 'wait'}"><b style="width:${progress(r)}%"></b></i>`;
   else if (r) text = `<span class="trunc">${esc(t(r.title))}: ${stateText(r.state)}</span>`;
   const tag = live && r.state === 'asking' ? `<span class="tag hot">${t('waiting for you')}</span>` : live && r.state === 'window' ? `<span class="tag hot">${t('window open')}</span>` : '';
   const setup = S.setup ? `<button class="setupwarn" data-act="sugo" title="${esc(t('The testing copy holds the values of this setup. They do not reach a release by themselves.'))}">${ic('warn', 's')}<span class="trunc">${t('Setup in the test: {0}', esc(S.setup))}</span></button>` : '';
   const videos = queueStatus(), publishing = typeof pbStatus === 'function' ? pbStatus() : '';
-  $('.status').innerHTML = `<button data-act="console" title="${t('Open the console (Ctrl+\')')}">${ic('term', 's')}${text}${tag}</button>${publishing}${videos.now}<span class="grow"></span>${setup}${videos.quota}` +
+  const consoleButton = ANALYSER ? '' : `<button data-act="console" title="${t('Open the console (Ctrl+\')')}">${ic('term', 's')}${text}${tag}</button>`;
+  $('.status').innerHTML = `${consoleButton}${publishing}${videos.now}${videos.fetching}<span class="grow"></span>${setup}${videos.quota}` +
     (p && p.ahead !== null && p.ahead !== undefined ? `<button class="opt" data-go="scripts/push" title="${esc(t('You send them with "Send to GitHub"'))}">${ic('git', 's')}${esc(p.branch || '')}, <span class="num">${tn(p.ahead, '{0} commit to send', '{0} commits to send')}</span></button>` : '');
 }

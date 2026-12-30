@@ -408,7 +408,7 @@ function gtMain() {
     `<section class="card tunits">${gtUnits()}</section>`;
 }
 
-const gtSteps = () => `<ol class="tsteps"><li>${t('Start your server from a build of this project, and join it from this PC.')}</li>` +
+const gtSteps = () => `<ol class="tsteps"><li>${ANALYSER ? t('Start your server in the launcher (Server tab) and join it from this PC.') : t('Start your server from a build of this project, and join it from this PC.')}</li>` +
   `<li>${t('In the game, type /truth on, then record the game window alone with OBS (10 minutes of fights are enough).')}</li>` +
   `<li>${t('Type /truth off, stop OBS, and add the recording here with "New test".')}</li></ol>`;
 

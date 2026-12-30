@@ -72,7 +72,7 @@ internal sealed class ClaudePack
     // photos and the names of the places.
     public (Dictionary<int, List<string>> Numbers, List<string> Places) WriteSheets(string sheetFolder)
     {
-        if (_units.All.Count == 0) throw new InvalidOperationException(_units.Problem.Length > 0 ? _units.Problem : Strings.T("There are no unit pictures on this PC yet."));
+        if (_units.All.Count == 0) throw new InvalidOperationException(_units.Problem.Length > 0 ? Strings.T(_units.Problem) : Strings.T("There are no unit pictures on this PC yet."));
         var places = _places.All.Where(p => p.Kind != "event").ToList();
         var sheets = _sheets.Each(places.Select(p => p.Key).ToList());
         Directory.CreateDirectory(sheetFolder);

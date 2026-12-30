@@ -52,7 +52,7 @@ internal sealed partial class Reader
         CheckLimits(video, to, config);
         var input = new JsonArray();
         input.Add(await VideoPart(video, key, 0, to, CheckEvery, "low", stop, "frames", layer));
-        var prompt = Prompts.Cuts(video.Title, to, CheckEvery, Strings.All.Count > 0 ? "Brazilian Portuguese" : "English");
+        var prompt = Prompts.Cuts(video.Title, to, CheckEvery, Strings.AiName);
         input.Add(TextPart(prompt));
         var frames = (int)Math.Ceiling(to / CheckEvery);
         var said = (long)(to * (layer == "audio" ? 32 : 3));

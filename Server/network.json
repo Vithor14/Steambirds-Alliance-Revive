@@ -30,6 +30,10 @@
   // false: the Nexus is peaceful, as in the original game. A player's game reads it when it arrives at the Nexus.
   "nexusCombat": false,
 
+  // true: takes the video analyses that players of the Steambirds Video Analyser send (Send button). They are kept in
+  // video-inbox\ for you to review in the Release Tools (Received). Read again by itself.
+  "videoInbox": false,
+
   // Who can use the chat commands (/xp, /dungeon, /items...): "host" (only the game of this PC), "everyone" or "none".
   // The player commands (/leave, /players, /redeem, /stall, /friends, /addfriend, /events) always work.
   "chatCommands": "host",

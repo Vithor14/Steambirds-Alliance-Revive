@@ -23,14 +23,18 @@ internal sealed partial class Reader : IDisposable
     private readonly Gemini _gemini;
     private readonly TrialStore _trials;
     private readonly TestAiStore _ais;
+    private readonly Downloader _downloader;
     private readonly Dictionary<string, List<Sheet>> _drawn = [];
     private readonly Dictionary<string, (string Uri, string Name, string Mime, DateTime At)> _uploads = [];
     private readonly Dictionary<string, Queue<(DateTime At, long Tokens)>> _recent = [];   // each model's requests of the last minute
     private readonly CancellationTokenSource _closing = new();
     private int _looked, _leftOut;                                              // of the looks for cuts going on
 
-    public Reader(VideoStore store, UnitCatalog units, Places places, PhotoSheets sheets, Backgrounds backgrounds, KeyStore keys, Gemini gemini, TrialStore trials, TestAiStore ais)
+    public Reader(VideoStore store, UnitCatalog units, Places places, PhotoSheets sheets, Backgrounds backgrounds, KeyStore keys, Gemini gemini, TrialStore trials, TestAiStore ais,
+        Downloader downloader)
     {
+        _downloader = downloader;
+        downloader.Changed += Wake;        // one for the queue started or ended
         _trials = trials;
         _ais = ais;
         _store = store;
@@ -125,7 +129,7 @@ internal sealed partial class Reader : IDisposable
             if (config.SkipEdited && found.Cuts && !video.Keep) return Leave(video);
             return checkOnly ? StepResult.Checked : StepResult.More;
         }
-        if (_units.All.Count == 0) throw new InvalidOperationException(_units.Problem.Length > 0 ? _units.Problem : Strings.T("There are no unit pictures on this PC yet."));
+        if (_units.All.Count == 0) throw new InvalidOperationException(_units.Problem.Length > 0 ? Strings.T(_units.Problem) : Strings.T("There are no unit pictures on this PC yet."));
 
         var reading = _store.LoadReading(video.Id, false) ?? new Reading
         {

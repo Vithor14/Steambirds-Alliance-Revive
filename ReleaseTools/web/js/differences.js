@@ -204,7 +204,6 @@ function drawInsp() {
   i.innerHTML = closer() + dinsp();
   i.scrollTop = at;
 }
-const closer = () => `<div class="closer"><button class="btn icon sm" data-act="closeside" aria-label="${t('Close')}">${ic('x', 's')}</button></div>`;
 
 /* ---- asking the program ---- */
 async function loadDiff() {

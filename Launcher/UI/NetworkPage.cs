@@ -30,6 +30,8 @@ internal sealed partial class NetworkPage : UserControl
         string[] nexus = { "nexusCount", "extraNexusPort", "maxPlayersPerNexus", "nexusFriendJoinExtra", "nexusCombat" };
         string[] chat = { "chatCommands", "welcomeMessage" };
         string[] ports = { "httpPort", "nexusPort", "tutorialPort", "dungeonPort", "worldPort", "combatSimPort", "searchPort" };
+        // Not shown: only the maintainer's community server gets video analyses, and it is switched in Release Tools (Received).
+        string[] hidden = { "videoInbox" };
         string restartNote = L.T("This changes when the server restarts.");
         string rereadNote = L.T("The server reads this again by itself; \"players of other PCs\" changes when the server restarts.");
 
@@ -49,7 +51,7 @@ internal sealed partial class NetworkPage : UserControl
                 L.T("The number of Nexus and their ports change when the server restarts; Nexus combat when a player arrives at the Nexus (or within 30 seconds there).")),
             SettingsSection.Part(L.T("Chat"), ServerNetworkFile.FileName, chat, L.T("The server reads this again by itself.")),
             SettingsSection.Part(L.T("Ports"), ServerNetworkFile.FileName, ports, restartNote),
-            SettingsSection.Rest(L.T("Other"), ServerNetworkFile.FileName, whoJoins.Concat(nexus).Concat(chat).Concat(ports), restartNote))
+            SettingsSection.Rest(L.T("Other"), ServerNetworkFile.FileName, whoJoins.Concat(nexus).Concat(chat).Concat(ports).Concat(hidden), restartNote))
         {
             Dock = DockStyle.Fill
         };

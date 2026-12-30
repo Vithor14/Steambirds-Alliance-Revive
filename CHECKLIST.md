@@ -1,6 +1,6 @@
 # Steambirds Alliance Revive — Checklist
 
-**Status on 29/12/2026** — launcher **0.20.2** in progress, Steambirds Quieter plugin **1.46.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). Its notes are `docs\notes\update-notes-0.20.2.md` and `release-notes-0.20.2.md` (`docs\releasing.md`). The six projects (`Server`, `Launcher`, `QuieterPlugin`, `ExportPlugin`, `GameFiles`, `ReleaseTools`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
+**Status on 30/12/2026** — launcher **0.20.2** in progress, Steambirds Quieter plugin **1.46.0**, client **201219.1413** (`download_depot 386010 386011 58813776496064724`). Its notes are `docs\notes\update-notes-0.20.2.md` and `release-notes-0.20.2.md` (`docs\releasing.md`). The seven projects (`Server`, `Launcher`, `QuieterPlugin`, `ExportPlugin`, `GameFiles`, `ReleaseTools`, `VideoAnalyser`) build. This file only holds the **state** of each item; the how and why are in the notes of `docs\` (table in `CLAUDE.md`) and in the update notes of each version.
 
 **Legend:** `- [x]` done (built; a playtest nobody asked for does not keep it open) · `- [ ] 🟡` partial (it is in the code, but a named piece is still missing or the answer is empty) · `- [ ]` missing.
 
@@ -27,12 +27,12 @@
 | 11 | Combat Sim | 5 | 0 | 0 |
 | 12 | Server switching | 5 | 0 | 0 |
 | 13 | Audio, interface and extras | 7 | 0 | 0 |
-| 14 | Code and repository | 10 | 0 | 0 |
+| 14 | Code and repository | 12 | 0 | 0 |
 | 15 | Base launcher — Client tab (intermediate goal) | 13 | 0 | 0 |
 | 16 | Launcher — Server tab | 23 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 10 | 0 | 0 |
 | 18 | Editors: maps, AI and formations | 69 | 0 | 0 |
-| | **Total** | **313** | **4** | **6** |
+| | **Total** | **315** | **4** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -307,7 +307,9 @@ The in-game server list that mirrors the launcher's was **dropped on 24/11** (Vi
 - [x] Discord community: invite in `README.md`, in `CONTRIBUTING.md` and in the launcher
 - [x] Game files outside GitHub: `SteambirdsGameFiles.exe` takes the `configBinary`, the plugin `.txt` files and the editor pictures from each player's copy of the game
 - [x] The first run explains itself: the export runs on the map test server (terrain catalog map, test pilot, accounts untouched), and the game's chat says it will be slow, shows the progress and closes the game (14/12)
-- [x] Release Tools, the maintainer's window, never released (`docs/release-tools.md`): the scripts (with their options), the differences, the release's default settings, reading gameplay videos (videos, queue, analysis, units; videos edited from cuts are left out), the ground truth of a recording (`/truth`, each AI scored), a closer look at a unit with its package for Claude Code, publishing a release (the recipe's steps checked, install and update proofs, `gh`, the next cycle), and the zones (coverage, skipping one, map outlines from the radar, the video index)
+- [x] Release Tools, the maintainer's window, its own screens never released (`docs/release-tools.md`): the scripts (with their options), the differences, the release's default settings, reading gameplay videos (videos, queue, analysis, units; videos edited from cuts are left out), the ground truth of a recording (`/truth`, each AI scored), a closer look at a unit with its package for Claude Code, publishing a release (the recipe's steps checked, install and update proofs, `gh`, the next cycle), and the zones (coverage, skipping one, map outlines from the radar, the video index)
+- [x] Steambirds Video Analyser, in the release: the videos screens of Release Tools for players, with YouTube videos as files through `yt-dlp` (`docs/video-analyser.md`)
+- [x] The video list and analyses in the repository (`VideoData\`), newest ones from GitHub; players send theirs to the community server (`network.json` `videoInbox`) or as a file, and the maintainer reviews and imports them (*Received*)
 
 ## 15. Base launcher — Client tab (intermediate goal)
 

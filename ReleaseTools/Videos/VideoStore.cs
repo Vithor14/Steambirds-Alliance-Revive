@@ -36,6 +36,9 @@ internal sealed class VideoStore
 
     public VideoConfig Config { get { lock (_sync) return Clone(_config); } }
 
+    // The list or a reading was written (the shared set is brought up to date a little later, Bridge.Shared.cs).
+    public event Action? Saved;
+
     // Every model has its limits, inside what makes sense.
     private static void Tidy(VideoConfig config)
     {
@@ -92,6 +95,7 @@ internal sealed class VideoStore
             _library.Checks.RemoveAll(id => _library.Videos.All(v => v.Id != id));
             Save(LibraryFile, _library);
         }
+        Saved?.Invoke();
     }
 
     public void Update(string id, Action<VideoEntry> change) => Change(lib =>
@@ -136,6 +140,7 @@ internal sealed class VideoStore
     public void SaveReading(Reading reading, bool reference)
     {
         lock (_sync) Save(ReadingFile(reading.Video, reference), reading);
+        Saved?.Invoke();
     }
 
     // Changes a reading under the lock, so a correction made while the reader adds frames is not lost.
@@ -147,6 +152,7 @@ internal sealed class VideoStore
             if (reading == null) return null;
             var result = change(reading);
             Save(ReadingFile(id, reference), reading);
+            Saved?.Invoke();
             return result;
         }
     }
