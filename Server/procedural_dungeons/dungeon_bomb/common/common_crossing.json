@@ -1,0 +1,52 @@
+{
+  "format": "steambirds-room",
+  "version": 1,
+  "id": "common_crossing",
+  "weight": 1,
+  "unique": false,
+  "name": "crossing",
+  "floor": {
+    "drawing": {
+      "siStart": 0,
+      "sjStart": 0,
+      "lines": [
+        "############",
+        "####....####",
+        "###......###",
+        "##........##",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "#..........#",
+        "##........##",
+        "###......###",
+        "####....####",
+        "############"
+      ]
+    }
+  },
+  "doors": [
+    {"id": "d1", "side": "-u", "tile": 1, "thickness": 1},
+    {"id": "d2", "side": "+u", "tile": 1, "thickness": 1},
+    {"id": "d3", "side": "+v", "tile": 1, "thickness": 1},
+    {"id": "d4", "side": "-v", "tile": 1, "thickness": 1}
+  ],
+  "points": {"center": {"u": 18, "v": 18, "rot": 45}},
+  "areas": {"hall": {"minU": 0, "maxU": 36, "minV": 0, "maxV": 36}},
+  "encounters": [
+    {
+      "room": "hall",
+      "area": "hall",
+      "wakes": "onEnter",
+      "enemies": [
+        {
+          "type": "bombbarrel",
+          "pos": [{"u": 15, "v": 21, "rot": 135}, {"u": 21, "v": 21, "rot": 135}, {"u": 21, "v": 15, "rot": 135}, {"u": 15, "v": 15, "rot": 135}]
+        },
+        {"type": "homingbomb", "pos": [{"u": 18, "v": 18, "rot": 135}]},
+        {"type": "bombguard", "pos": [{"u": 10.5, "v": 25.5, "rot": 135}, {"u": 25.5, "v": 10.5, "rot": 135}]},
+        {"type": "homingbomblayer", "pos": [{"u": 10.5, "v": 10.5, "rot": 135}, {"u": 25.5, "v": 25.5, "rot": 135}]}
+      ]
+    }
+  ]
+}

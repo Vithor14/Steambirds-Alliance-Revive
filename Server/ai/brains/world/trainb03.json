@@ -1,0 +1,19 @@
+{
+  "name": "trainb03",
+  "author": "Vithor14",
+  "description": "has to be done to mark the formation as complete",
+  "initial": "attack",
+  "states": [
+    {
+      "id": "attack",
+      "move": {"mode": "orbit", "distance": 14, "deviation": 30, "speed": 0.7, "farSpeed": 1},
+      "fire": {"enabled": true, "always": false},
+      "transitions": []
+    }
+  ],
+  "madeBy": "hand",
+  "ready": true,
+  "units": ["trainB03"],
+  "format": 1,
+  "id": "trainb03"
+}

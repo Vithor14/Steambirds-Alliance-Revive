@@ -1,0 +1,19 @@
+{
+  "name": "escorttrain2",
+  "author": "Vithor14",
+  "description": "does nothing, but this ai must be done to count as a completed unit",
+  "initial": "attack",
+  "states": [
+    {
+      "id": "attack",
+      "move": {"mode": "orbit", "distance": 14, "deviation": 30, "speed": 0.7, "farSpeed": 1},
+      "fire": {"enabled": true, "always": false},
+      "transitions": []
+    }
+  ],
+  "madeBy": "hand",
+  "ready": true,
+  "units": ["escorttrain2"],
+  "format": 1,
+  "id": "escorttrain2"
+}

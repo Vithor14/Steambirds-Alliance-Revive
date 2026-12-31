@@ -1,0 +1,19 @@
+{
+  "name": "trainb02",
+  "author": "Vithor14",
+  "description": "need to be made, optherwise counts as missing ai",
+  "initial": "attack",
+  "states": [
+    {
+      "id": "attack",
+      "move": {"mode": "orbit", "distance": 14, "deviation": 30, "speed": 0.7, "farSpeed": 1},
+      "fire": {"enabled": true, "always": false},
+      "transitions": []
+    }
+  ],
+  "madeBy": "hand",
+  "ready": true,
+  "units": ["trainB02"],
+  "format": 1,
+  "id": "trainb02"
+}
