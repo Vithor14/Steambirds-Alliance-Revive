@@ -91,7 +91,8 @@ internal sealed partial class MapEditorTab
         }
     }
 
-    // "Play test" in room mode: the room as it is now (not the file), alone in a map made by the same assembler the server uses, in the game through the map test server.
+    // "Play test" in room mode: the room as it is now (not the file), entered from a start room and with copies on its other doors, in a map made by the same
+    // assembler the server uses (RoomPlayTest), in the game through the map test server.
     private async Task PlayTestRoom()
     {
         RoomInfo info = session.Document.Room!;
@@ -114,11 +115,12 @@ internal sealed partial class MapEditorTab
         try
         {
             string path = RoomPlayTest.FileOf(info.Dungeon, info.Id);
-            File.WriteAllText(path, RoomPlayTest.MapText(info.Dungeon, parsed.Room), new System.Text.UTF8Encoding(false));
+            RoomPlayTest.TestMap test = RoomPlayTest.Make(info.Dungeon, parsed.Room);
+            File.WriteAllText(path, test.Text, new System.Text.UTF8Encoding(false));
             statusLabel.Text = L.T("Starting the test server and the game...");
             bool opened = await MapTestRunner.RunAsync(context, this, path);
             statusLabel.Text = opened
-                ? L.T("The game is on this room. After changing it, press Play test again, or type /restart in the game's chat.")
+                ? L.F("The game is on this room ({0} of its {1} other doors lead to a copy of it). After changing it, press Play test again, or type /restart in the game's chat.", test.Copies, test.Exits)
                 : L.T("The test did not start.");
         }
         catch (Exception e)

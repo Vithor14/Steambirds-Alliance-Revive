@@ -8,6 +8,10 @@ On top of 0.20.2. Client **201219.1413**. Plugin **Steambirds Quieter 1.46.0**.
 
 - **A stray scroll bar is gone.** The first page no longer shows a sideways bar under the notes.
 
+## Room editor
+
+- **Play test walks into your room.** You start in a start room of the dungeon, your room is beside it, and copies of it hang on its other doors where they fit.
+
 ## Video Analyser
 
 - **Correct one plane alone.** When the AI takes two different enemies for one, click a plane in the redraw and swap or remove just that one.

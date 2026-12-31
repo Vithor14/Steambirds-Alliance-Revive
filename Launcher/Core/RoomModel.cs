@@ -51,6 +51,15 @@ internal sealed class RoomModel
         return model;
     }
 
+    // The entrance of a room test when the dungeon has no start room to use (RoomPlayTest): an empty floor of 3 x 3 tiles with one door. Never saved in
+    // the dungeon.
+    public static RoomModel BlankEntrance()
+    {
+        RoomModel model = NewRoom(RoomType.Start, "blank_entrance", "Blank entrance");
+        model.Doors.RemoveRange(1, model.Doors.Count - 1);
+        return model;
+    }
+
     // The tile a door marker is on: the outermost tile of the room on its line.
     public bool BoundaryOf(RoomDoorMark door, out int a, out int b) => RoomFile.ResolveBoundary(Tiles, door.Side, door.Tile, out a, out b);
 

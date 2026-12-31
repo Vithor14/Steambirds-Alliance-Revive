@@ -64,7 +64,7 @@ internal static partial class RoomEditorHelp
             "- The Destroyable box and Shielded box tools put one box of a wall of this dungeon. The room needs no unit type for it.",
             "- A room may change the fields of a unit type (health, guns, barks) but not its game unit, and not what the host decides: the AI, the formation, what it leaves when it dies and what it summons.",
             "- Save writes the file and moves the room so its lowest tile is 0, 0. Tools, Check room runs the server's check. A room with errors is left out of the draw. Save asks first, and writes the file anyway if you want to go on later.",
-            "- Play test opens the game on a map made of this room alone. Tools, Edit the file text shows the file as it will be saved.",
+            "- Play test starts you in a start room with this room beside it and copies of it on its other doors. Tools, Edit the file text shows the file as it will be saved.",
             "Drag a room .json onto the launcher to open it in that same room mode. The path has to be procedural_dungeons\\<dungeon>\\<room type>\\<file>.json, and the dungeon has to have its _dungeonassets.json. It does not open on this sheet. Save writes a copy into this server's folder and does not change the file you dropped."),
 
         new HelpTopic("Dungeon page",

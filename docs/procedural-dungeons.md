@@ -154,7 +154,7 @@ What is different from a map:
 | Check | *Tools > Check room* and the first line of the Room tab are the server's own parser (`RoomFile.Parse`): the room is closed by its wall ring, whole tiles, 2 x 2 to 6 x 6, every part at least 2 tiles wide, a door only on a tile on the outside with wall to open and floor behind. The text says why a room is left out of the draw |
 | Save | writes `procedural_dungeons\<dungeon>\<type>\<id>.json` (the type is the folder: changing it in the Room tab moves the file); with errors it asks first and writes it anyway if the user wants to go on later; no *Save as* |
 | Neighbors | *Show a neighbor on a door* draws, translucent next to the room, a room of the folder the generator could hang on the chosen door, with the corridor that joins them (touching, straight, L or Z; only a corridor of one tile when `corridors.oneTile` is on), and the arrows go through them all; none = the door could never open |
-| Play test | the game on a map made of this room alone: its doors closed, you start in the middle, a boss room has its exit (`Core\RoomPlayTest.cs`) |
+| Play test | the game on a map laid by hand (`Core\RoomPlayTest.cs`): you start in the middle of a start room of the dungeon, with this room beside it, turned as it is drawn, and a copy of it on each of its other doors where one fits (a door with no place for a copy stays a wall). A blank 3 x 3 start room with one door is used when the dungeon has no other start room, or none fits. No gates; only this room has the exit, when it is a boss room *(reviewed 31/12/2026)* |
 | Edit the file text | the room file as it would be saved, with waves, gates, script and everything the forms do not draw |
 
 ## Release

@@ -23,7 +23,7 @@ internal static partial class RoomEditorHelp
         "+ Paint the floor and the walls with the pictures of this dungeon. The **Door** tool moves the doors.",
         "{figure:rooms.doors}",
         "+ Place enemies with the **Enemy** tool, in the types of the dungeon. The **Encounters** tab says when they wake up.",
-        "+ **Tools > Check room** runs the server's check, and **Play test** opens the game on this room alone.",
+        "+ **Tools > Check room** runs the server's check, and **Play test** opens the game in a start room next to this one.",
         "+ **Save** (`Ctrl+S`), then **File > Back to the Room editor**.",
         "## See it in a dungeon",
         "+ [Check](show:rooms/check) runs the server's check on the whole folder, over many seeds.",

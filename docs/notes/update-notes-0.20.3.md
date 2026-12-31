@@ -8,6 +8,10 @@ Base: 0.20.2 (30/12/2026). Client **201219.1413**. Steambirds Quieter **1.46.0**
 
 - **Fix:** the first page no longer shows a sideways scroll bar under *What's new*. The page is built before it has a size, and the bar turned on at that moment stayed on screen although the text fit. The notes now start scrolling once their panel has a size (`Launcher\UI\WelcomePage.cs`).
 
+## Map editor (room mode)
+
+- **Play test of a room is a walk into it.** It used to be the room alone with the plane in its middle, so its enemies were on top of you at once. Now you start in the middle of a start room of the dungeon, with the room beside it, and a copy of the room hangs on each of its other doors where one fits (a door with no room for a copy stays a wall; the status line says how many got one). When the dungeon has no other start room, or none fits, a blank 3 x 3 one with a single door is used; it is not saved in the dungeon (`Launcher\Core\RoomPlayTest.cs`, `LayoutBuilder.StillFits`).
+
 ## Videos (Release Tools and Steambirds Video Analyser)
 
 - **Correct one plane alone.** A correction was of a unit, so it changed every plane the AI had given that unit: two different enemies taken for one could not be told apart. Clicking a plane in the redraw now offers *Swap…* and *Not here* for that plane only, in that frame. They are corrections of their own (`swapOne`, `removeOne`), which an older program leaves out instead of applying to every plane of the unit.

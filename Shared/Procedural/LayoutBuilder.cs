@@ -113,6 +113,10 @@ public sealed class LayoutBuilder
         }
     }
 
+    // Whether the tiles of an attachment found earlier are still free after other rooms were placed. The door it was found for is not looked at.
+    public bool StillFits(Attachment attachment) => Fits(
+        new HashSet<(int A, int B)>(attachment.Variant.Footprint.Select(t => (t.A + attachment.OffA, t.B + attachment.OffB))), attachment.Connector.Tiles);
+
     // Places the candidate of an attachment and joins it to `from`.
     public PlacedRoom Attach(PlacedDoor from, Attachment attachment)
     {

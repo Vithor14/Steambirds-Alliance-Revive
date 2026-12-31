@@ -186,8 +186,8 @@ label shows `dungeon\type\id.json`.
   and the list of types.
 - The **Door** tool (`RoomDoors.cs`, `MapCanvas.Room.cs`) puts and removes door markers and shows what a click would do: a
   see-through door (orange when it would leave the room out of the draw) or a cross on the one that would go.
-- *Save* runs the server's own parser first (`RoomFile.Parse`, also *Tools > Check room*). *Play test* opens the game on the room
-  alone (`Core\RoomPlayTest.cs`).
+- *Save* runs the server's own parser first (`RoomFile.Parse`, also *Tools > Check room*). *Play test* opens the game in a start room
+  of the dungeon with this room beside it and copies of it on its other doors (`Core\RoomPlayTest.cs`).
 
 ## Saving
 
