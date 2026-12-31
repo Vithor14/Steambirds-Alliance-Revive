@@ -5,7 +5,7 @@ using BepInEx;
 [BepInPlugin("local.steambirds.export", "Steambirds Export", ExportPlugin.Version)]
 public class ExportPlugin : BaseUnityPlugin
 {
-    internal const string Version = "1.47.0";
+    internal const string Version = "1.48.0";
 
     private void Awake()
     {

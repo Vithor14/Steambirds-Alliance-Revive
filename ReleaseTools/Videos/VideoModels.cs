@@ -166,13 +166,13 @@ internal sealed class ReadingEdit
 {
     public int Id { get; set; }
     public int Batch { get; set; }                  // edits made by one click: undone together
-    public string Op { get; set; } = "";            // swap, remove, add, ok, scene, close
+    public string Op { get; set; } = "";            // swap, remove, add, ok, scene, close, swapOne, removeOne (one plane)
     public double T { get; set; }
     public string I { get; set; } = "";
     public string To { get; set; } = "";
     public List<double>? Times { get; set; }        // swap: only these frames (null = every frame with the unit)
     public List<string>? Units { get; set; }        // ok: several units at once
-    public double[]? P { get; set; }                // add: where
+    public double[]? P { get; set; }                // add: where; swapOne, removeOne: which plane
     public double A { get; set; }                   // scene: from, to
     public double B { get; set; }
     public DateTime At { get; set; }

@@ -258,8 +258,28 @@ internal static class Analysis
                     foreach (var (frame, list) in raw.Where(r => Math.Abs(r.Frame.T - edit.T) < 0.01))
                         list.Add(new RawUnit { I = edit.I, H = "voce", C = 100, P = [edit.P ?? [0.5, 0.3]] });
                     break;
+                case "swapOne":
+                case "removeOne":
+                    foreach (var (frame, list) in raw.Where(r => Math.Abs(r.Frame.T - edit.T) < 0.01))
+                        if (edit.P is { } point && TakePlane(list, edit.I, point) && edit.Op == "swapOne")
+                            list.Add(new RawUnit { I = edit.To, H = "voce", C = 100, P = [point] });
+                    break;
             }
         }
+    }
+
+    // Takes one plane of a unit off a frame: the one at that point.
+    private static bool TakePlane(List<RawUnit> list, string unit, double[] point)
+    {
+        foreach (var entry in list.Where(u => Ids.Equals(u.I, unit)))
+        {
+            var at = entry.P.FindIndex(p => Math.Abs(p[0] - point[0]) < 1e-4 && Math.Abs(p[1] - point[1]) < 1e-4);
+            if (at < 0) continue;
+            entry.P.RemoveAt(at);
+            if (entry.P.Count == 0) list.Remove(entry);     // the loop ends here: nothing of the list is read after
+            return true;
+        }
+        return false;
     }
 
     // A line of the game read on screen tells who was there: it confirms a unit known only by its look, and settles a

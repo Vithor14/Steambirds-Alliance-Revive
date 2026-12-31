@@ -1,5 +1,5 @@
 /* one video: what is on screen, second by second (from the prototype's s-analysis.js). The line is in timeline.js. */
-const AN = { id: null, data: null, view: null, species: new Map(), ok: new Set(), t: 0, sel: null, only: false, z: 1, mode: 'line', play: false, tick: 0, player: null, playerOk: false, playerError: null, loading: null, reload: 0, error: '' };
+const AN = { id: null, data: null, view: null, species: new Map(), ok: new Set(), t: 0, sel: null, pin: null, only: false, z: 1, mode: 'line', play: false, tick: 0, player: null, playerOk: false, playerError: null, loading: null, reload: 0, error: '' };
 
 const fidx = q => Math.max(0, Math.min(AN.view.frames.length - 1, Math.floor(q / AN.view.step + 1e-6)));
 const frame = () => AN.view.frames[fidx(AN.t)];
@@ -19,7 +19,7 @@ const surew = c => c >= 90 ? t('high certainty') : c >= 70 ? t('good certainty')
 function resetAnalysis(id) {
   killPlayer();
   clearInterval(AN.tick);
-  Object.assign(AN, { id, data: null, view: null, species: new Map(), ok: new Set(), t: 0, sel: null, z: 1, only: false, mode: 'line', play: false, playerError: null, playerOk: false, error: '' });
+  Object.assign(AN, { id, data: null, view: null, species: new Map(), ok: new Set(), t: 0, sel: null, pin: null, z: 1, only: false, mode: 'line', play: false, playerError: null, playerOk: false, error: '' });
 }
 
 function setReading(data) {
@@ -69,6 +69,11 @@ function lookLine(s) {
 }
 const sceneOf = f => AN.view.scenes.find(q => f.t >= q.a && f.t < q.b);
 const mobW = u => Math.max(42, Math.min(250, (u.half || .6) * 2 * 54)) / 1280 * 100 * 1.08;
+// The plane clicked in the drawing, while the frame and the selected unit are still its own: it can be corrected alone.
+const pinned = g => {
+  const p = AN.pin;
+  return p && p.i === g.i && AN.sel === g.i && p.t === frame().t && g.p.some(([x, y]) => x === p.x && y === p.y) ? p : null;
+};
 
 function sceneBox(f) {
   const s = sceneOf(f);
@@ -82,16 +87,16 @@ function sceneBox(f) {
   if (f.nr && !f.g.length) return `<div class="scene hatch off"><div>${ic('clock')}<h3>${t('Not read yet')}</h3><p>${t('The queue reads this stretch later.')}</p></div></div>`;
   const sel = AN.sel && f.g.some(g => g.i === AN.sel);
   const mobs = [...f.g].sort((a, b) => mobW(U(b.i)) - mobW(U(a.i))).flatMap(g => {
-    const u = U(g.i), look = sp(g.i), tags = [];
+    const u = U(g.i), look = sp(g.i), tags = [], pin = pinned(g);
     return g.p.map(([x, y]) => {
       const tag = !tags.some(([a, b]) => Math.hypot(a - x, (b - y) * .5625) < .1) && tags.push([x, y]);
       const rot = Math.atan2((.5 - x) * 1.93, -(.5 - y)) * 180 / Math.PI;   // the pictures face up; turn them to the plane
-      return `<button class="mob ${AN.sel === g.i ? 'on' : ''} ${g.d && !isOk(g.i) ? 'dbt' : ''}" data-act="sel" data-x="${esc(g.i)}" style="left:${x * 100}%;top:${y * 100}%;--w:${mobW(u).toFixed(2)}cqw;--k:var(--c${look?.col || 0})" aria-label="${esc(uname(u))}" title="${esc(uname(u))}">` +
+      return `<button class="mob ${AN.sel === g.i ? 'on' : ''} ${pin && pin.x === x && pin.y === y ? 'pin' : ''} ${g.d && !isOk(g.i) ? 'dbt' : ''}" data-act="sel" data-x="${esc(g.i)}" data-p="${x},${y}" style="left:${x * 100}%;top:${y * 100}%;--w:${mobW(u).toFixed(2)}cqw;--k:var(--c${look?.col || 0})" aria-label="${esc(uname(u))}" title="${esc(uname(u))}">` +
         (u.pic ? `<i class="pt img bare" style="--s:var(--w);--img:url('${u.pic}');transform:rotate(${rot.toFixed(0)}deg)"></i>` : `<i class="pt unk" style="--s:var(--w)">?</i>`) +
         `${tag ? `<b class="num">${look?.no || ''}</b>` : ''}</button>`;
     });
   }).join('');
-  return `<div class="scene ${sel ? 'has-sel' : ''}" style="${bgStyle(f.pl)};background-position:${50 + 30 * Math.sin(f.t / 37)}% ${50 + 34 * Math.cos(f.t / 29)}%"><span class="me" title="${t("The player's plane, always in the middle")}"></span>${mobs}${f.g.length ? '' : `<p class="none">${t('No enemy in this frame')}</p>`}</div>`;
+  return `<div class="scene ${sel ? 'has-sel' : ''} ${f.g.some(g => pinned(g)) ? 'has-pin' : ''}" style="${bgStyle(f.pl)};background-position:${50 + 30 * Math.sin(f.t / 37)}% ${50 + 34 * Math.cos(f.t / 29)}%"><span class="me" title="${t("The player's plane, always in the middle")}"></span>${mobs}${f.g.length ? '' : `<p class="none">${t('No enemy in this frame')}</p>`}</div>`;
 }
 
 function videoBox() {
@@ -109,7 +114,15 @@ function unitRow(g) {
     : g.h === 'fala' ? `<span class="st">${ic('txt', 's')}${t('by what it said')}</span>`
     : `<span class="st ${doubt || g.c < 62 ? 'warn' : ''}">${ic('eye', 's')}${g.near ? t('name read a frame away') : t('by its look')}</span>`;
   return `<div class="urow ${AN.sel === g.i ? 'on' : ''}" data-act="sel" data-x="${esc(g.i)}" style="--k:var(--c${look?.col || 0})"><b class="no num">${look?.no || ''}</b>${ptU(g.i, 44)}<div class="w"><div class="a">${labS(look || { i: g.i, lab: uname(U(g.i)) })}<span class="num x">×${n}</span></div><div class="b">${how}${ok || g.you === n ? '' : `<span class="muted num" title="${surew(g.c)}">${g.c}%</span>`}</div></div>` +
-    `<span class="acts"><button class="btn icon sm ghost" data-act="okU" data-x="${esc(g.i)}" title="${t('Right (Enter)')}" aria-label="${t('Confirm {0}', name)}">${ic('ok', 's')}</button><button class="btn icon sm ghost" data-act="swapU" data-pop data-x="${esc(g.i)}" title="${t('Swap for another (T)')}" aria-label="${t('Swap {0}', name)}">${ic('swap', 's')}</button><button class="btn icon sm ghost" data-act="delU" data-x="${esc(g.i)}" title="${t('Not here (X)')}" aria-label="${t('Take {0} off this frame', name)}">${ic('x', 's')}</button></span></div>`;
+    `<span class="acts"><button class="btn icon sm ghost" data-act="okU" data-x="${esc(g.i)}" title="${t('Right (Enter)')}" aria-label="${t('Confirm {0}', name)}">${ic('ok', 's')}</button><button class="btn icon sm ghost" data-act="swapU" data-pop data-x="${esc(g.i)}" title="${t('Swap for another (T)')}" aria-label="${t('Swap {0}', name)}">${ic('swap', 's')}</button><button class="btn icon sm ghost" data-act="delU" data-x="${esc(g.i)}" title="${t('Not here (X)')}" aria-label="${t('Take {0} off this frame', name)}">${ic('x', 's')}</button></span></div>` +
+    (AN.sel === g.i && n > 1 ? oneRow(g, look) : '');
+}
+
+/* under the selected unit, when the frame has more than one of it: what can be done to the clicked plane alone */
+function oneRow(g, look) {
+  if (!pinned(g)) return `<p class="onep faint">${t('To correct only one of them, click it in the drawing.')}</p>`;
+  const x = esc(g.i);
+  return `<div class="onep" style="--k:var(--c${look?.col || 0})"><span>${t('Only the one you clicked')}</span><button class="btn sm" data-act="swapOne" data-pop data-x="${x}">${ic('swap', 's')}${t('Swap…')}</button><button class="btn sm" data-act="delOne" data-x="${x}">${ic('x', 's')}${t('Not here')}</button></div>`;
 }
 
 /* with a reading by hand: what it has at this moment, and what the AI missed or added */
@@ -305,7 +318,11 @@ ACT.only = () => {
 ACT.aview = x => { AN.mode = x; redraw(); };
 ACT.z = x => { AN.z = Math.max(1, Math.min(8, x > 0 ? AN.z * 2 : AN.z / 2)); redraw(); };
 ACT.sel = (x, g, e, force) => {
-  AN.sel = AN.sel === x && !force ? null : x;
+  // A plane of the drawing is also pointed at: a second click on that same one lets go, another one of the unit moves to it.
+  const p = g?.dataset.p?.split(',').map(Number), pin = p ? { i: x, t: frame().t, x: p[0], y: p[1] } : null;
+  const again = AN.sel === x && !force && (!pin || (AN.pin?.t === pin.t && AN.pin.x === pin.x && AN.pin.y === pin.y));
+  AN.sel = again ? null : x;
+  AN.pin = again ? null : pin;
   let moved = false;
   if (AN.sel && !frame().g.some(q => q.i === x) && g?.classList.contains('lab')) {
     const s = sp(x);
@@ -415,6 +432,23 @@ ACT.swapU = (x, g) => {
       all ? tn(s.t.length, '{1} became {2} in {0} frame', '{1} became {2} in {0} frames').replace('{1}', esc(uname(u))).replace('{2}', esc(uname(U(to))))
         : t('{0} became {1} at {2}', esc(uname(u)), esc(uname(U(to))), dur(f.t)));
   }, s.t.length, look, u.id);
+};
+/* one plane alone: the AI took two different units for the same one */
+ACT.swapOne = (x, g) => {
+  const s = sp(x), one = AN.pin, box = g.getBoundingClientRect(), at = { getBoundingClientRect: () => box };
+  if (!s || !one) return;
+  const u = U(x), look = (s.alt || []).some(i => unit(i) && unit(i).art !== u.art) ? t('Look-alikes') : t('Same photo');
+  picker(at, t('Swap only this {0} for…', esc(uname(u))), (s.alt || samePhoto(u).map(q => q.id)).filter(i => i !== x), to => {
+    AN.sel = to;
+    AN.pin = { ...one, i: to };
+    edit({ op: 'swapOne', from: x, to, t: one.t, x: one.x, y: one.y }, t('One {0} became {1} at {2}', esc(uname(u)), esc(uname(U(to))), dur(one.t)));
+  }, 1, look, u.id);
+};
+ACT.delOne = x => {
+  const one = AN.pin;
+  if (!one) return;
+  AN.sel = AN.pin = null;
+  edit({ op: 'removeOne', unit: x, t: one.t, x: one.x, y: one.y }, t('One {0} left the frame at {1}', esc(uname(U(x))), dur(one.t)));
 };
 ACT.addU = (x, g) => {
   const q = frame().t;

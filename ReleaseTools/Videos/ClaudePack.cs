@@ -91,6 +91,11 @@ internal sealed class ClaudePack
                 ids.AddRange(look.Units.Where(u => !ids.Contains(u)));
             }
         }
+        if (_sheets.Loot() is { } loot)
+        {
+            File.WriteAllBytes(Path.Combine(sheetFolder, "loot.png"), loot);
+            index.Append("\n## Loot on the ground (not enemies): loot.png\n\nOpen it once. Nothing on it is ever listed.\n");
+        }
         File.WriteAllText(Path.Combine(sheetFolder, "index.md"), index.ToString());
         return (numbers, places.Select(p => p.Name).Distinct().ToList());
     }
@@ -119,6 +124,8 @@ internal sealed class ClaudePack
         "",
         "- The player's own plane stays in the middle of the screen: never list it, nor other players' planes, bullets, explosions,",
         "  buildings, walls, decoration or pickups. Enemies are the planes, turrets, creatures and bosses that fight the player.",
+        "- " + Prompts.Loot,
+        "  When `sheets/loot.png` is there, it shows what loot looks like: **open it once before the frames**.",
         "- A portrait in a round frame with an arrow, often beside the word \"Target\" or a name, points to something off the",
         "  screen: do not list it. Nothing on the minimap, the quest list or the chat is an enemy either.",
         "- A name written above or near an enemy is the best clue, better than its look. In the game the enemies turn to where they",

@@ -25,7 +25,8 @@ using UnityEngine;
 //      of every looping visual effect (statefulEffects, 1.24.0) into <output>\effects\<name>.png (GameFilesExport.Effects.cs),
 //      and of every short warning effect (instantEffects, 1.47.0) into <output>\warnings\<name>.png (GameFilesExport.Warnings.cs),
 //      and of every quick chat the game draws over a unit (1.34.0) into <output>\emotes\<id>.png (GameFilesExport.Emotes.cs),
-//      and of every bullet look and shot effect (1.36.0) into <output>\bullets and <output>\fx (GameFilesExport.Bullets.cs);
+//      and of every bullet look and shot effect (1.36.0) into <output>\bullets and <output>\fx (GameFilesExport.Bullets.cs),
+//      and of one loot icon of each family (1.48.0) into <output>\items (GameFilesExport.Items.cs);
 //   3. writes <output>\thumbs.json ("half" of each picture in world units, the format Launcher\Editor\EditorAssets.cs
 //      reads) and <output>\export_done.txt (the result), then closes the game a few seconds later.
 // Without the variable this component is never created: normal play is not affected.
@@ -54,7 +55,7 @@ public partial class GameFilesExport : MonoBehaviour
     private const float SettleSeconds = 3f;          // the pilot is in the map this long: it has finished loading
     private const float ReadSeconds = 5f;            // the first lines of the chat are read while the game still runs smoothly
     private const float CloseDelaySeconds = 10f;     // the last line of the chat is read before the game closes
-    private const int ProgressSteps = 6;
+    private const int ProgressSteps = 7;
 
     // Far from any map, so nothing of the world is in front of the export camera.
     private static readonly Vector3 RenderPlace = new Vector3(20000f, 20000f, 0f);
@@ -305,6 +306,10 @@ public partial class GameFilesExport : MonoBehaviour
         // The same: a failure leaves the simulator with plain dots.
         yield return StartCoroutine(ExportBullets());
 
+        // Loot as it lies on the ground: what the video screens tell an AI is not an enemy (GameFilesExport.Items.cs). The same:
+        // a failure leaves them without that sheet.
+        yield return StartCoroutine(ExportItems());
+
         Restore();
 
         try
@@ -322,7 +327,8 @@ public partial class GameFilesExport : MonoBehaviour
         List<string> missing = MissingDataFiles();
         string detail = groundHalves.Count + " floor pictures, " + unitHalves.Count + " unit pictures, " + effectHalves.Count + " effect pictures, " +
             warningHalves.Count + " warning pictures, " +
-            emoteHalves.Count + " icon pictures, " + bulletPictures.Count + " bullet pictures, " + fxStrips.Count + " shot effects" +
+            emoteHalves.Count + " icon pictures, " + bulletPictures.Count + " bullet pictures, " + fxStrips.Count + " shot effects, " +
+            itemDrawn + " loot pictures" +
             (missing.Count > 0 ? "; data files not written in this run: " + string.Join(", ", missing.ToArray()) : "");
         Finish(result, detail);
     }
@@ -877,6 +883,7 @@ public partial class GameFilesExport : MonoBehaviour
         lines.Add("warnings=" + warningHalves.Count + "/" + warningTotal);
         lines.Add("emotes=" + emoteHalves.Count + "/" + emoteTotal);
         lines.Add("bullets=" + bulletPictures.Count + "/" + bulletTotal);
+        lines.Add("items=" + itemDrawn + "/" + itemTotal);
         lines.Add("shot_effects=" + fxStrips.Count);
         List<string> missing = MissingDataFiles();
         lines.Add("missing_data=" + (missing.Count == 0 ? "-" : string.Join(",", missing.ToArray())));

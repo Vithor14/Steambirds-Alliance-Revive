@@ -93,6 +93,45 @@ internal sealed class PhotoSheets
             .Select(g => g.OrderBy(u => u.Id, StringComparer.OrdinalIgnoreCase).ToList())
             .ToList();
 
+    // The loot as it lies on the ground, without numbers so that none can be answered: an AI takes these small glowing icons
+    // for small enemies. Null when this PC has no pictures of them (game files made with an export older than 1.48.0).
+    public byte[]? Loot()
+    {
+        var folder = new[] { GameUnits.PicturesFolder(_paths), Path.Combine(_paths.TestCopy, "editor-assets") }
+            .Select(f => Path.Combine(f, "items")).FirstOrDefault(Directory.Exists);
+        var files = folder == null ? [] : Directory.GetFiles(folder, "*.png").Order(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (files.Length == 0) return null;
+
+        const int columns = 12, cell = 80;
+        using var image = new Bitmap(columns * cell, TitleHeight + (files.Length + columns - 1) / columns * cell, PixelFormat.Format24bppRgb);
+        using var g = Graphics.FromImage(image);
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+        g.Clear(Color.FromArgb(58, 74, 94));
+        using var font = new Font("Segoe UI", 18, FontStyle.Bold, GraphicsUnit.Pixel);
+        using var red = new SolidBrush(Color.FromArgb(255, 150, 130));
+        g.DrawString("LOOT on the ground: NOT enemies. Never list any of these.", font, red, 8, 8);
+        for (int i = 0; i < files.Length; i++)
+        {
+            using var picture = System.Drawing.Image.FromFile(files[i]);
+            var scale = Math.Min((cell - 4f) / picture.Width, (cell - 4f) / picture.Height);
+            var (w, h) = (picture.Width * scale, picture.Height * scale);
+            g.DrawImage(picture, i % columns * cell + (cell - w) / 2, TitleHeight + i / columns * cell + (cell - h) / 2, w, h);
+        }
+
+        using var stream = new MemoryStream();
+        image.Save(stream, ImageFormat.Png);
+        var png = stream.ToArray();
+        try
+        {
+            var cache = Path.Combine(_paths.Data, "cache", "sheets");
+            Directory.CreateDirectory(cache);
+            File.WriteAllBytes(Path.Combine(cache, "loot.png"), png);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return png;
+    }
+
     // The floor of each open world zone, numbered: what tells the zone when its name is not on screen.
     public byte[] Ground(IReadOnlyList<(string Name, string File)> zones)
     {

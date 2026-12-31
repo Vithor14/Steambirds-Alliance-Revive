@@ -29,8 +29,8 @@ details*); it can also be run by hand at any time. **Steam must be open** for th
    the map (up to 90 s), says in the game's chat that the game will be very slow and closes by itself, and reports the progress
    there. Then it:
    - writes the data files to the BepInEx folder (a normal game session writes none);
-   - draws a top view of every floor piece and unit, and frames of the effects, warnings, chat icons and bullets, with the game's
-     own meshes, materials and a fixed light (flying around changes nothing);
+   - draws a top view of every floor piece and unit, and frames of the effects, warnings, chat icons, bullets and loot icons, with
+     the game's own meshes, materials and a fixed light (flying around changes nothing);
    - writes `thumbs.json` and `export_done.txt`, and closes the game 10 seconds later.
 6. **Stops the server it started** and copies the files. That server also wrote the item catalog (`server\catalog\`, from the
    `configBinary` of step 2; it does so at every start, so the catalog is not part of the project).
@@ -43,6 +43,7 @@ details*); it can also be run by hand at any time. **Steam must be open** for th
 | `effects\*.png` | `editor-assets\effects\` | effect pickers of the map editor, Enemy AI and Formation tabs |
 | `warnings\*.png` | `editor-assets\warnings\` | the *Warning effect* and *Repeated effect* pickers of the Enemy AI tab, and the simulator |
 | `emotes\*.png` | `editor-assets\emotes\` | the *Icon over the head* list of an AI state |
+| `items\*.png` | `editor-assets\items\` | the sheet of loot (not enemies) that goes to the AI reading a video (Release Tools, Video Analyser) |
 | `bullets\*.png`, `fx\*.png` | `editor-assets\bullets\`, `editor-assets\fx\` | the shots of the simulator: one picture per bullet config, palette and hue, and the frames of the muzzle flash, hit sparks and element trails. Which of them each gun mount uses is in six columns of `units_config.txt` |
 
 ## Where it writes

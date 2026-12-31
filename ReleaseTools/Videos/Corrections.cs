@@ -9,7 +9,8 @@ internal sealed record Corrections(string Ai, int Removed, int Added, int Swappe
     {
         if (reading.Checked == null) return null;
         List<string> models = reading.Models.Count > 0 ? reading.Models : [reading.Model];
-        int Units(string op) => reading.Edits.Where(e => e.Op == op).Select(e => e.I).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+        // "swapOne" and "removeOne" (one plane) count as a swap and a removal of their unit.
+        int Units(string op) => reading.Edits.Where(e => e.Op == op || e.Op == op + "One").Select(e => e.I).Distinct(StringComparer.OrdinalIgnoreCase).Count();
         return new Corrections(models.Count == 1 ? models[0] : "", Units("remove"), Units("add"), Units("swap"));
     }
 }

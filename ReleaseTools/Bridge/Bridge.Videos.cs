@@ -584,7 +584,8 @@ internal sealed partial class Bridge
         v.Id, v.Title, v.Channel, v.Duration, v.AgeText, v.Views, file = v.File != null, copy = v.Copy != null, v.Top, v.Revive,
     };
 
-    // One correction: swap, remove, add, ok, answer, scene (read this stretch after all) or close (checked).
+    // One correction: swap, remove, add, ok, answer, scene (read this stretch after all) or close (checked), and swapOne and
+    // removeOne, which change only the plane at one point of one frame.
     private object Edit(string id, JsonElement args)
     {
         var video = _videos.Find(id) ?? throw new InvalidOperationException(Strings.T("This video is not on the list."));
@@ -620,6 +621,15 @@ internal sealed partial class Bridge
                     break;
                 case "remove":
                     Add(new ReadingEdit { Op = "remove", I = Text(args, "unit"), T = Num(args, "t") });
+                    break;
+                // Their own names, so that a program that does not know them leaves the frame as the AI read it
+                // instead of changing every plane of the unit.
+                case "swapOne":
+                    var (one, into) = (Text(args, "from"), Text(args, "to"));
+                    if (one != into) Add(new ReadingEdit { Op = "swapOne", I = one, To = into, T = Num(args, "t"), P = [Num(args, "x"), Num(args, "y")] });
+                    break;
+                case "removeOne":
+                    Add(new ReadingEdit { Op = "removeOne", I = Text(args, "unit"), T = Num(args, "t"), P = [Num(args, "x"), Num(args, "y")] });
                     break;
                 case "add":
                     var at = Num(args, "t");

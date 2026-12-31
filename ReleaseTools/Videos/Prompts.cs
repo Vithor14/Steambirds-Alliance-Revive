@@ -34,6 +34,12 @@ internal static partial class Prompts
         ("text", Text()),
         ("ground", Whole())).Required("time", "scene")))).Required("frames");
 
+    // What an AI most often takes for a small enemy. The sheet of these goes with it where there is one (PhotoSheets.Loot).
+    public const string Loot =
+        "Loot lies on the ground and is not an enemy: a small glowing icon (a gun, an engine, a crystal, a crate) inside a " +
+        "coloured ring or over a sun, star or shield shape, often with a tier number, and the green (health) and cyan (steam) " +
+        "pickups. Loot shoots nothing and has no health bar: never list it.";
+
     public const string ReadSystem =
         "You read frames of a video of Steambirds Alliance, a top-down aerial shooter, to say which enemies are on screen. " +
         "The player's own plane stays in the middle of the screen: never list it, nor other players' planes, bullets, explosions, " +
@@ -42,6 +48,7 @@ internal static partial class Prompts
         "to something off the screen: do not list it, although its name is written there. An enemy really on screen has its own " +
         "label with its level, such as \"Surgeon L10\", over its health bar. Nothing on the minimap, the quest list or the chat " +
         "is an enemy either. " +
+        Loot + " " +
         "Enemies are recognised with the numbered photo sheets: each photo is one enemy seen from above, pointing up; in the game " +
         "they turn to where they fly, and several of one kind are often on screen together. " +
         "A name written above or near an enemy is the best clue, better than its look. When you are not sure, say so with a low " +

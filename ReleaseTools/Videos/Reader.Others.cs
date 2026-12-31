@@ -207,7 +207,10 @@ internal sealed partial class Reader
         var images = ImagesOf(ai);
         var pictures = sheets.Count <= Math.Max(1, images / 3) ? sheets.Select(s => Pictures.Jpeg(s.Png)).ToList() : [Pictures.Column(sheets.Select(s => s.Png).ToList())];
         if (OnOllama(ai)) pictures = pictures.Select(p => Pictures.Fit(p, LocalSheetPixels / pictures.Count)).ToList();
-        var room = Math.Max(1, images - pictures.Count);
+        // The loot sheet is left out for a model on this PC (a small one copies what it is shown) and where the pictures of a
+        // request are too few to give one up.
+        var loot = OnOllama(ai) || images - pictures.Count < 2 ? null : await _sheets.OneAtATime(_sheets.Loot, stop);
+        var room = Math.Max(1, images - pictures.Count - (loot != null ? 1 : 0));
         var batch = pending.Take(room * Math.Max(1, ai.Tiles)).ToList();
 
         var parts = new List<AiPart>();
@@ -221,6 +224,11 @@ internal sealed partial class Reader
         {
             parts.Add(new AiPart("Photo sheets of the places, one under the other:"));
             parts.Add(new AiPart("", pictures[0]));
+        }
+        if (loot != null)
+        {
+            parts.Add(new AiPart("Loot sheet (not enemies, never list them):"));
+            parts.Add(new AiPart("", Pictures.Jpeg(loot)));
         }
         var legend = "Legend of the photo sheets (number: name, size on screen, who it flies with):\n" + string.Join("\n", sheets.Select(s => s.Legend));
         // On this PC the legend goes with the sheets: what stays the same from one request to the next is not worked out again.

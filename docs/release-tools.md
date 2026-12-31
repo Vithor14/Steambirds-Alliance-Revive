@@ -153,6 +153,9 @@ video index (below) and `VideoData\`, the videos and analyses everybody gets (be
   and your corrections. A reading made by hand is kept apart, and the AI's answer is compared with it: how many of its units the
   AI found, and how many of the AI's are in it. In a narrow window the video keeps the smallest size YouTube's player allows
   (200 pixels tall) and the redraw gets narrower.
+- **Correcting one plane:** a correction is of a unit, so it changes every plane the AI gave that unit, in the frame or in the
+  video. Where it took two different units for one, click a plane in the redraw: under its unit, *Swap…* and *Not here* change
+  that plane alone, in that frame. *(reviewed 31/12/2026)*
 - **What you corrected, by AI:** *Mark as checked* closes a video. Beside each AI, on *Queue* and *Ground truth*, the program
   shows how many units you took out, added or swapped in the videos you checked. It is a count, not a score: what you did not
   look at may be wrong too. A reading made by hand, and a video two AIs read, count for none. *(reviewed 29/12/2026)*
@@ -182,6 +185,10 @@ video index (below) and `VideoData\`, the videos and analyses everybody gets (be
 - **Reading** sends only the fights: one frame every 5 s by default (1 to 30, for the queue or for one video) at high quality
   (low or medium take a quarter of the tokens a frame), with photo sheets of the units of the zone. Only the frames are sent,
   never the audio.
+- **Loot is not an enemy:** an AI takes the small glowing icons on the ground for small planes, so a sheet of them, with no
+  numbers, goes with the photo sheets (to every AI except a model on this PC, which copies what it is shown; the instructions
+  say it to all). Its pictures are `editor-assets\items\`, drawn from your game by the game files step (export 1.48.0 or
+  newer); without them only the instructions say it. *(reviewed 31/12/2026)*
 - **Dialog lines** of the game read on screen (bubbles, chat) confirm a unit known only by its look, and settle a doubt between
   look-alikes. They never add a unit: who speaks may be off the screen.
 - **Free plan** (the default): up to 8 hours of YouTube video a day; used up, the queue waits for midnight in California, when

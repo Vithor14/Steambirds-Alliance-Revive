@@ -257,12 +257,18 @@ internal sealed partial class Reader : IDisposable
             input.Add(TextPart("Photo sheet of " + _places.Get(sheet.Place).Name + ":"));
             input.Add(new JsonObject { ["type"] = "image", ["data"] = Convert.ToBase64String(sheet.Png), ["mime_type"] = "image/png", ["resolution"] = "high" });
         }
+        var loot = await _sheets.OneAtATime(_sheets.Loot, stop);
+        if (loot != null)
+        {
+            input.Add(TextPart("Loot sheet (not enemies, never list them):"));
+            input.Add(new JsonObject { ["type"] = "image", ["data"] = Convert.ToBase64String(loot), ["mime_type"] = "image/png", ["resolution"] = "high" });
+        }
         input.Add(await VideoPart(video, key, span.A, span.B, reading.Step, config.Quality, stop));
         var names = _places.All.Where(p => p.Kind != "event").Select(p => p.Name).Distinct().ToList();
         var prompt = Prompts.Read(span.A, span.B, reading.Step, names, sheets.Select(s => s.Legend).ToList());
         input.Add(TextPart(prompt));
         var count = (int)Math.Ceiling((span.B - span.A) / reading.Step);
-        var expect = new Expected(count * FrameTokens(config.Quality) + sheets.Count * 1120 + (Prompts.ReadSystem.Length + prompt.Length) / 4, count * 110);
+        var expect = new Expected(count * FrameTokens(config.Quality) + (sheets.Count + (loot != null ? 1 : 0)) * 1120 +(Prompts.ReadSystem.Length + prompt.Length) / 4, count * 110);
         Pace(expect.Input, config);
         var sent = DateTime.UtcNow;
         // Room enough for the whole answer: one cut short is thrown away, and its request with it.
