@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "id": "flakblimpexploderstrong_ai",
+  "name": "flakblimpexploderstrong_ai",
+  "author": "Vithor14",
+  "madeBy": "assisted",
+  "description": "A thrown strong mine of Big Red (flakblimpexploderstrong). It flies 3 units in 1 second, stops, spins faster and faster for 1 second, then fires its own ring once and blows up. Shot down at any point before that, it does not explode. It never holds a dungeon room open. Reconstruction from a description of the fight.",
+  "units": ["flakblimpexploderstrong"],
+  "excludeFromRoomClear": true,
+  "firstShotDelay": 0,
+  "initial": "fly",
+  "states": [
+    {
+      "id": "fly",
+      "graphX": 40,
+      "graphY": 60,
+      "move": {"mode": "toss", "distance": 3, "duration": 1},
+      "fire": {"enabled": false},
+      "transitions": [
+        {"to": "arm", "when": [{"type": "timeInState", "value": 1}]}
+      ]
+    },
+    {
+      "id": "arm",
+      "graphX": 260,
+      "graphY": 60,
+      "move": {"mode": "hold", "face": false, "spinRate": 180, "spinAccel": 1100},
+      "fire": {"enabled": false},
+      "transitions": [
+        {"to": "blast", "when": [{"type": "timeInState", "value": 1}]}
+      ]
+    },
+    {
+      // Long enough for one shot and shorter than the reload, so it fires once.
+      "id": "blast",
+      "graphX": 480,
+      "graphY": 60,
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": true, "always": true, "guns": [0]},
+      "transitions": [
+        {"to": "pop", "when": [{"type": "timeInState", "value": 0.12}]}
+      ]
+    },
+    {"id": "pop", "graphX": 700, "graphY": 60, "move": {"mode": "hold", "face": false}, "fire": {"enabled": false}, "selfDestruct": true}
+  ]
+}

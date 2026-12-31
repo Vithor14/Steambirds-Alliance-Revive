@@ -197,11 +197,13 @@ public static class DungeonMapData
     }
 
     // When a unit with this field goes off (dies), every other unit WITH this field within "radius" (world units) goes off
-    // "delaySeconds" later, and so on: one bomb sets the whole cluster off.
+    // "delaySeconds" later, and so on: one bomb sets the whole cluster off. "walls" > 0: the destroyable wall boxes within
+    // that many world units break at once.
     public sealed class ChainReaction
     {
         public float Radius { get; set; } = 14f;
         public float DelaySeconds { get; set; } = 0.25f;
+        public float Walls { get; set; }
     }
 
     // Big treasure (DPS chest of the low tier dungeons, patch of 2019): break it within "seconds" from the first hit

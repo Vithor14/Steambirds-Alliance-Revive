@@ -86,6 +86,10 @@ public sealed partial class AiMove
     // SpinRate were 0 (a hold keeps facing as it says). 0 = it always spins. (Kai turns clockwise from 50% health on.)
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public float SpinBelow { get; set; }
+    // Degrees per second added to SpinRate for each second the state has lasted, so the body winds up (a thrown bomb about to go off).
+    // AiMotion.MaxSpin caps it. 0 = a steady spin.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public float SpinAccel { get; set; }
     public float FaceOffset { get; set; }
     // orbit with lock: face along the circle, the way the center turns, instead of faceOffset.
     public bool FaceForward { get; set; }

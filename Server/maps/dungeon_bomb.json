@@ -390,18 +390,19 @@
     "bombbarrel": {
       "name": "Stored Bomb",
       "template": "bombbarrel",
-      "ai": "generic_idle",
-      "onDeath": "bombbarrelboom",
-      "note": "Visible barrel. When destroyed it releases the ring of bullets (bombbarrelboom).",
+      "ai": "bombbarrel_ai",
+      "excludeFromRoomClear": true,
+      "note": "Visible barrel. It blows up when a player comes near or when shot down: its AI leaves the ring of bullets (bombbarrelboom), and the blast sets off the bombs around it and breaks the destroyable walls.",
       "chainReaction": {
         "radius": 13,
-        "delaySeconds": 0.2
+        "delaySeconds": 0.2,
+        "walls": 6
       }
     },
     "bombbarrelboom": {
       "name": "Stored Bomb",
       "template": "bombbarrelboom",
-      "ai": "generic_turret",
+      "ai": "new_bombbarrelboom_ai",
       "aggroRadius": 0,
       "firstShotDelay": 0.0,
       "shotRange": 999,
@@ -429,7 +430,11 @@
       "preferredDistance": 6,
       "aggroRadius": 30,
       "onDeath": "bombbarrelboom",
-      "note": "Bomber jet: no weapon in the client. It dives at the player and explodes on touch."
+      "note": "Bomber jet: no weapon in the client. It dives at the player and explodes on touch.",
+      "chainReaction": {
+        "radius": 13,
+        "delaySeconds": 0.2
+      }
     },
     "homingbomblayer": {
       "name": "Bomb Carrier",
@@ -464,32 +469,18 @@
     "flakblimp": {
       "name": "Munitions Engineer",
       "template": "flakblimp",
-      "ai": "generic_chase",
+      "ai": "flakblimp_ai",
       "preferredDistance": 7,
       "aggroRadius": 28,
-      "periodicSummon": {
-        "type": "flakblimpexploder",
-        "seconds": 9,
-        "count": 1,
-        "max": 2,
-        "countsForRoomClear": false
-      },
-      "note": "No weapon in the client: it drops a robot mine every 9 s (reconstruction)."
+      "note": "Stands still until a player is within 10 units, then flies slowly at them and throws a mine ahead every 2.5 s (flakblimp_ai, reconstruction)."
     },
     "flakblimpbig": {
       "name": "Big Red",
       "template": "flakblimpbig",
-      "ai": "generic_chase",
+      "ai": "flakblimpbig_ai",
       "preferredDistance": 7,
       "aggroRadius": 28,
-      "periodicSummon": {
-        "type": "flakblimpexploderstrong",
-        "seconds": 9,
-        "count": 1,
-        "max": 2,
-        "countsForRoomClear": false
-      },
-      "note": "No weapon in the client: it drops a strong robot mine every 9 s (reconstruction)."
+      "note": "Stands still until a player is within 10 units, then flies slowly at them and throws two strong mines ahead every 2.5 s (flakblimpbig_ai, reconstruction)."
     },
     "bombdungeontreasureBIG_reward": {
       "name": "Big Treasure",

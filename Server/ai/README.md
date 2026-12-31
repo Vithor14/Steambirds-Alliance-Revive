@@ -110,7 +110,8 @@ else. With it, the unit type's `aggroRadius` still decides when it wakes (as wit
 unit's own speed (1.2 = a fifth faster). The launcher's simulator only approximates these flights.
 
 `speed` is a fraction of the unit's top speed (1 = top speed; the unit type's `speedMultiplier` applies).
-`spinBelow` (any move with `spinRate`): the body spins only while the unit's health is at or under that fraction (0.5 = half); above it the move runs as if `spinRate` were 0. 0 = it always spins.
+`spinAccel` (any move with `spinRate`): degrees per second added to `spinRate` for each second the state lasts, so the body winds up, to 1440 at most. It may be used with `spinRate` 0. Entering the state again starts over. The Munitions Engineer's thrown mine winds up this way before it blows (`flakblimpexploder_ai`).
+`spinBelow` (any move with `spinRate` or `spinAccel`): the body spins only while the unit's health is at or under that fraction (0.5 = half); above it the move runs as if both were 0. 0 = it always spins.
 
 `spin`: 1 clockwise, -1 counter-clockwise, 0 random per unit. `lead` and `interval` are seconds, `distance` is in units.
 

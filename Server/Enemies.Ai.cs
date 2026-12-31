@@ -31,7 +31,12 @@ public static partial class Enemies
 
         Steer(inst, now, log);
 
-        if (inst.Enemies.Count == 0) return;
+        if (inst.Enemies.Count == 0)
+        {
+            // The last unit's "deathSummons" (a barrel's ring) still come when nothing else is alive.
+            SummonOnDeath(inst, now, log);
+            if (inst.Enemies.Count == 0) return;
+        }
 
         // Shields that ended: the visual effect goes back to the normal one of the unit.
         foreach (Enemy enemy in inst.Enemies.Values)

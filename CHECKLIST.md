@@ -31,8 +31,8 @@
 | 15 | Base launcher — Client tab (intermediate goal) | 13 | 0 | 0 |
 | 16 | Launcher — Server tab | 23 | 0 | 0 |
 | 17 | Standalone launcher (final goal) | 10 | 0 | 0 |
-| 18 | Editors: maps, AI and formations | 69 | 0 | 0 |
-| | **Total** | **315** | **4** | **6** |
+| 18 | Editors: maps, AI and formations | 70 | 0 | 0 |
+| | **Total** | **316** | **4** | **6** |
 
 Notes and appendices are outside the count.
 
@@ -222,7 +222,7 @@ Docs: `docs/dungeon-server.md`, `docs/dungeons-190828.md`, `docs/tutorial.md`, `
 - [x] Server only uses a procedural dungeon and the Room editor tab makes it: the table (Map file / Rooms folder in one cell, Seed and Reroll only on procedural rows), the Procedural tab of the Server page (the host's file), and the Room editor tab (Rooms, Dungeon, Check, Preview, New dungeon); no window but the room editor of one room (checked in the real window)
 - [x] Room mode of the Map editor: a room of a procedural dungeon opens in the Map editor tab (Room and Encounters tabs, Door tool, unit types of the dungeon with only the room's fields open, Check room, Save in the dungeon's folder, Play test, neighbors of a door); the 20 pilot rooms round-trip unchanged (checked in the real window and with a test of all the rooms)
 - [x] Enemy view in the dungeons (`dungeons.json` `enemyView`): a player's game only knows the enemies of the room the plane is in, so the radar arrows do not give the way away
-- [x] Armed invisible units: an invisible unit with no gun is not created. Barrel shooters (`bombbarrelboom`, `firebarrelboom`) fire only from the barrel's `onDeath`. The other named traps stay as placed (`docs/dungeons-190828.md`)
+- [x] Armed invisible units: an invisible unit with no gun is not created. Barrel shooters (`bombbarrelboom`, `firebarrelboom`) fire only when their barrel dies (its `onDeath` or its AI's `deathSummons`). The other named traps stay as placed (`docs/dungeons-190828.md`)
 - [x] Settings of one placed unit (0.17.0): unit, exact position, delay after the trigger, how long a fly-in takes to reach the point, bullet limit, a second unit on the same spot; a unit type can attack another unit (`docs/map-format.md`; run on the server with a fake pilot, not played)
 - [x] The Dig drill (`docs/the-dig.md`): straight route, towers and turrets, enemies timed by the drill, a drone a pilot sends to heal it, the drill's death fails the run after 18 s, the "Defend the Drill" panel (plugin 1.41.0), layout by Ulisesvolador; the changes of 0.17.1 and 0.17.2 not played since 14/12; a new install has The Dig on
 - [ ] Special mechanics: Horus key and altar (The Vaults), altars with curses (Temple of Bast), ambush (Super Secret Base), conveyors (Venom Compound), nurse rails (Home for Special Children), heat vents
@@ -439,6 +439,7 @@ Docs: `docs/map-format.md`, `docs/enemy-ai.md`, `Launcher\Editor\README.md`.
 - [x] Weapon list: a card per mount (color, element, what its bullets do), pick all, none, inverse or one element, a wide view of the editor, and the effects a unit's shots carry in the Enemy AI strip (0.20.0)
 - [x] Enemy AI tab: Undo and Redo (Ctrl+Z, Ctrl+Y) per file, also for a behavior file changed from a state; one step for a burst of changes (0.20.0)
 - [x] Map editor: the Next dungeon section (next map, carrier point, condition) is read by the server (0.20.0)
+- [x] Enemy AI: a spin that winds up while a state lasts (`move.spinAccel`, 0.20.3)
 
 The global open-world map in the editor was **dropped on 24/11**; the open world is edited in the launcher's Open world page.
 

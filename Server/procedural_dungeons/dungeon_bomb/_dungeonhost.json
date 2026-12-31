@@ -23,11 +23,10 @@
       }
     },
     "bombbarrel": {
-      "ai": "generic_idle",
-      "onDeath": "bombbarrelboom"
+      "ai": "bombbarrel_ai"
     },
     "bombbarrelboom": {
-      "ai": "generic_turret",
+      "ai": "new_bombbarrelboom_ai",
       "durationSeconds": 1.5
     },
     "homingbomb": {
@@ -59,24 +58,10 @@
       }
     },
     "flakblimp": {
-      "ai": "generic_chase",
-      "periodicSummon": {
-        "type": "flakblimpexploder",
-        "seconds": 9,
-        "count": 1,
-        "max": 2,
-        "countsForRoomClear": false
-      }
+      "ai": "flakblimp_ai"
     },
     "flakblimpbig": {
-      "ai": "generic_chase",
-      "periodicSummon": {
-        "type": "flakblimpexploderstrong",
-        "seconds": 9,
-        "count": 1,
-        "max": 2,
-        "countsForRoomClear": false
-      }
+      "ai": "flakblimpbig_ai"
     },
     "bombdungeontreasureBIG_reward": {
       "ai": "generic_idle"

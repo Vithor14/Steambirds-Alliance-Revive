@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "id": "flakblimpbig_ai",
+  "name": "flakblimpbig_ai",
+  "author": "Vithor14",
+  "madeBy": "assisted",
+  "description": "Big Red (flakblimpbig). It stays still until a player comes within 10 units, then flies slowly at them and throws two strong mines ahead of itself every 2.5 seconds, one a little to each side. It stops again with the player more than 11 units away. Reconstruction from a description of the fight: the original AI lived only on the server and is lost.",
+  "units": ["flakblimpbig"],
+  "initial": "wait",
+  "states": [
+    {
+      "id": "wait",
+      "graphX": 40,
+      "graphY": 80,
+      "move": {"mode": "hold", "face": false},
+      "fire": {"enabled": false},
+      "transitions": [
+        {"to": "attack", "when": [{"type": "playerWithin", "value": 10}]}
+      ]
+    },
+    {
+      "id": "attack",
+      "graphX": 320,
+      "graphY": 80,
+      "move": {"mode": "approach", "speed": 1},
+      "fire": {"enabled": false},
+      "summons": [
+        // 25 degrees to each side of the nose: the two mines lie about 2.5 units apart, 3 units out. The first pair waits one
+        // second, the time the blimp needs to turn around to the player.
+        {"unit": "flakblimpexploderstrong", "ai": "flakblimpexploderstrong_ai", "role": "left", "place": "here", "facing": "same", "turn": -25, "count": 1, "every": 2.5, "delay": 1, "keepTimer": true},
+        {"unit": "flakblimpexploderstrong", "ai": "flakblimpexploderstrong_ai", "role": "right", "place": "here", "facing": "same", "turn": 25, "count": 1, "every": 2.5, "delay": 1, "keepTimer": true}
+      ],
+      "transitions": [
+        {"to": "wait", "when": [{"type": "playerBeyond", "value": 11}]},
+        {"to": "wait", "when": [{"type": "hasTarget", "not": true}]}
+      ]
+    }
+  ]
+}

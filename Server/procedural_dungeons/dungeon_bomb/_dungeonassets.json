@@ -49,10 +49,12 @@
     "bombbarrel": {
       "name": "Stored Bomb",
       "template": "bombbarrel",
-      "note": "Visible barrel. When destroyed it releases the ring of bullets (bombbarrelboom).",
+      "excludeFromRoomClear": true,
+      "note": "Visible barrel. It blows up when a player comes near or when shot down: its AI leaves the ring of bullets (bombbarrelboom), and the blast sets off the bombs around it and breaks the destroyable walls.",
       "chainReaction": {
         "radius": 13,
-        "delaySeconds": 0.2
+        "delaySeconds": 0.2,
+        "walls": 6
       }
     },
     "bombbarrelboom": {
@@ -80,7 +82,11 @@
       "template": "bomberjet",
       "preferredDistance": 6,
       "aggroRadius": 30,
-      "note": "Bomber jet: no weapon in the client. It dives at the player and explodes on touch."
+      "note": "Bomber jet: no weapon in the client. It dives at the player and explodes on touch.",
+      "chainReaction": {
+        "radius": 13,
+        "delaySeconds": 0.2
+      }
     },
     "homingbomblayer": {
       "name": "Bomb Carrier",
@@ -101,14 +107,14 @@
       "template": "flakblimp",
       "preferredDistance": 7,
       "aggroRadius": 28,
-      "note": "No weapon in the client: it drops a robot mine every 9 s (reconstruction)."
+      "note": "Stands still until a player is within 10 units, then flies slowly at them and throws a mine ahead every 2.5 s (flakblimp_ai, reconstruction)."
     },
     "flakblimpbig": {
       "name": "Big Red",
       "template": "flakblimpbig",
       "preferredDistance": 7,
       "aggroRadius": 28,
-      "note": "No weapon in the client: it drops a strong robot mine every 9 s (reconstruction)."
+      "note": "Stands still until a player is within 10 units, then flies slowly at them and throws two strong mines ahead every 2.5 s (flakblimpbig_ai, reconstruction)."
     },
     "bombdungeontreasureBIG_reward": {
       "name": "Big Treasure",

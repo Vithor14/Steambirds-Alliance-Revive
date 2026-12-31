@@ -8,6 +8,11 @@ On top of 0.20.2. Client **201219.1413**. Plugin **Steambirds Quieter 1.46.0**.
 
 - **A stray scroll bar is gone.** The first page no longer shows a sideways bar under the notes.
 
+## Bomb Factory
+
+- **The stored bombs work again.** They wear their red aura and blow up when you fly close, or when shot down, with a ring of 12 shots. The blast sets off the bombs nearby and breaks the walls you could shoot down.
+- **The bomb blimps throw their mines.** The Munitions Engineer throws one, Big Red two, every 2.5 seconds. A mine spins faster and faster before it blows up: shoot it down first and it does not explode.
+
 ## Room editor
 
 - **Play test walks into your room.** You start in a start room of the dungeon, your room is beside it, and copies of it hang on its other doors where they fit.

@@ -280,7 +280,7 @@ without them runs as before). What each field does in the **stock client** (buil
   (the Ambassador's cats, Jinn's small Flame Discs); a jump of more than 60 units a second counts as none. A place on the summoner's body (no `revolve`) is also aimed where the body will
   have turned after the lead (the summoner's turn rate from its last two ticks, `lockBaseRot`; above 720 degrees a second counts as none),
   so it does not trail a boss that turns (Jinn's Flame Disc, the Ambassador's cats, Meowza's health nodes). `move.accel` and `topSpeed` set how fast it gains and loses speed;
-  `AiMotion.BirthSpeed` gives a unit the speed of its first state at birth. `spinBelow` turns `spinRate` off while the health fraction is above it.
+  `AiMotion.BirthSpeed` gives a unit the speed of its first state at birth. `spinBelow` turns `spinRate` off while the health fraction is above it, and `spinAccel` adds to it for as long as the state lasts.
   `faceOffset` (degrees clockwise from the line that goes out of the center through the unit; 0 means the default 90, across the line;
   180 faces the center, 360 straight out) turns where a locked orbit points; `faceForward` wins over it. The AI editor has it as
   *Facing offset (degrees)* next to *Face the way it circles*. *(reviewed 22/12/2026)*

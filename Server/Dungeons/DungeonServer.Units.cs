@@ -296,32 +296,6 @@ public static partial class DungeonServer
         }
     }
 
-    // Chain reaction (the Bomb Factory's barrels and bombs): when one unit with "chainReaction" goes off, every other unit
-    // with "chainReaction" within its radius goes off a moment later; their own blasts set off the next ones, so a whole
-    // cluster of bombs fills the room with fire if the player shoots the wrong one.
-    private static void TriggerChainReaction(Session s, Tracked source, DungeonMapData.ChainReaction rule, double now,
-        Action<string, string> log)
-    {
-        int set = 0;
-        foreach (Tracked u in s.Units.Values.ToList())
-        {
-            if (u == source || u.Gone || u.Removed || u.ChainQueued) continue;
-            if (s.Data!.ExtrasOf(u.Type).ChainReaction == null) continue;
-            float dx = u.X - source.X;
-            float dy = u.Y - source.Y;
-            if (dx * dx + dy * dy > rule.Radius * rule.Radius) continue;
-            u.ChainQueued = true;
-            int id = u.Id;
-            set++;
-            Schedule(s, now + Math.Max(0.05f, rule.DelaySeconds), "chain reaction", time =>
-            {
-                if (s.Units.TryGetValue(id, out Tracked? target) && !target.Gone) Enemies.RemoveUnit(s.Connection, id, true, time);
-            });
-        }
-        if (set > 0)
-            log("DUNGEON", "[dungeon] chain reaction: " + source.Type + " set off " + set + " unit(s) within " + Maps.Num(rule.Radius) + " u");
-    }
-
     // ================================================================== end of the dungeon
 
     private static void CheckExit(Session s, double now, Action<string, string> log)

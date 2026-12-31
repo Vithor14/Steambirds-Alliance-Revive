@@ -128,9 +128,13 @@ internal static partial class AiFields
         yield return Number("move.spinRate", "Spin (degrees/s)", 0, -1440, 1440, 1,
             "How fast the body turns by itself, up to 1440. On hold, the unit stays put and spins. On a path, the body spins while it slides. On toss, it tumbles in the air. A piece of a formation spins in place on top of its place. The Turn multiplier of this state and of the unit type scale it.",
             UsedBy("hold", "path", "orbit", "toss"), _ => AiUnitBase.UnitTurn());
+        yield return Number("move.spinAccel", "Spin speeds up (degrees/s²)", 0, -5000, 5000, 50,
+            "Degrees per second added to Spin for each second the state lasts, so the body winds up, to 1440 at most. 0 = a steady spin. Entering the state again starts over from Spin. A bomb about to go off can use Spin 180 and 1100 here.",
+            UsedBy("hold", "path", "orbit", "toss"));
         yield return Number("move.spinBelow", "Spin only under health (0-1)", 0, 0, 1, 0.05,
-            "The body spins only while the unit's health is at or under this fraction (0.5 = half); above it the state runs as if Spin were 0, so a hold keeps facing the way it says. 0 = it always spins. Kai turns clockwise from 50% health on this way. Gray while Spin is 0.",
-            data => UsedBy("hold", "path", "orbit", "toss")(data) && Json.Num(Json.ObjOrNull(data, "move"), "spinRate") != 0);
+            "The body spins only while the unit's health is at or under this fraction (0.5 = half); above it the state runs as if Spin were 0, so a hold keeps facing the way it says. 0 = it always spins. Kai turns clockwise from 50% health on this way. Gray while Spin and Spin speeds up are both 0.",
+            data => UsedBy("hold", "path", "orbit", "toss")(data) &&
+                (Json.Num(Json.ObjOrNull(data, "move"), "spinRate") != 0 || Json.Num(Json.ObjOrNull(data, "move"), "spinAccel") != 0));
         yield return new FieldSpec("move.facing", "Heading (hold, dash, path, toss)", FieldKind.Choice)
         {
             Placeholder = "(by the face switch)",

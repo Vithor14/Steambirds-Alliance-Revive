@@ -17,7 +17,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Open world: City Ruins | 15 | 12 | 12 | 7 |
 | Open world: Mecha Hunting Grounds | 7 | 6 | 6 | 0 |
 | Open world: Local Guard Post | 8 | 8 | 8 | 2 |
-| Open world: Poison Farms | 8 | 7 | 5 | 2 |
+| Open world: Poison Farms | 8 | 7 | 7 | 2 |
 | Open world: Dog Base | 9 | 8 | 8 | 2 |
 | Open world: Graveyard | 27 | 26 | 25 | 17 |
 | Open world: Fishing Zone | 8 | 8 | 7 | 0 |
@@ -29,7 +29,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Open world: Event bosses | 7 | 6 | 6 | 0 |
 | Open world: Tutorial missions | 11 | 6 | 6 | 2 |
 | Dungeon: Iron Lair | 5 | 3 | 3 | 0 |
-| Dungeon: Bomb Factory | 26 | 10 | 3 | 0 |
+| Dungeon: Bomb Factory | 26 | 10 | 5 | 0 |
 | Dungeon: Laser Playground | 28 | 21 | 2 | 0 |
 | Dungeon: The Arena | 32 | 11 | 1 | 0 |
 | Dungeon: Home for Special Children | 32 | 23 | 2 | 0 |
@@ -69,7 +69,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 | Leftover: Tests | 12 | 1 | 0 | 0 |
 | Leftover: Other enemies | 112 | 112 | 5 | 0 |
 | Leftover: Other units | 72 | 0 | 0 | 0 |
-| **Whole game (each unit once)** | **1637** | **860** | **212** | **46** |
+| **Whole game (each unit once)** | **1637** | **860** | **216** | **46** |
 
 ## Open world: City Ruins
 
@@ -130,14 +130,14 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Open world: Poison Farms
 
-`lowlands3`, tier 2 - 8 units, 5 of 7 armed units and bosses have an AI.
+`lowlands3`, tier 2 - 8 units, 7 of 7 armed units and bosses have an AI.
 
 **Armed units** (7)
 
 - [x] `beehex` - Worker Bee - AI `beehex`
 - [x] `centipede01` - Catipede - AI `centipede_ai` - **leads formation** `centipede`
-- [ ] `centipede02` - Catipede - AI in its formation: `generic_orbit_leader` - **part of formation** `centipede`
-- [ ] `centipede03` - Catipede - AI in its formation: `generic_orbit_leader` - **part of formation** `centipede`
+- [x] `centipede02` - Catipede - AI `centipede02` - **part of formation** `centipede`
+- [x] `centipede03` - Catipede - AI `centipede03` - **part of formation** `centipede`
 - [x] `navi` - Defense Bug - AI `navi_defense_bugai`
 - [x] `navileader` - Poison Farmer - AI `poison_farmer_navileader_ai`
 - [x] `willowisp` - Poison Sprayer - AI `willowisp_ai`
@@ -427,7 +427,7 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 
 ## Dungeon: Bomb Factory
 
-`bomb` - 26 units, 3 of 10 armed units and bosses have an AI.
+`bomb` - 26 units, 5 of 10 armed units and bosses have an AI.
 
 **Bosses** (1)
 
@@ -442,8 +442,8 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `bombfactoryworker` - Factory Worker
 - [ ] `bombguard` - Ammunitions Guard
 - [ ] `bombturret` - Factory Turret
-- [ ] `flakblimpexploder` - Munitions Engineer
-- [ ] `flakblimpexploderstrong` - Munitions Engineer
+- [x] `flakblimpexploder` - Munitions Engineer - AI `flakblimpexploder_ai`
+- [x] `flakblimpexploderstrong` - Munitions Engineer - AI `flakblimpexploderstrong_ai`
 
 **Walls and scenery** (2)
 
@@ -461,8 +461,8 @@ the types of the dungeon maps and `Server/enemies.json`. Run it again after maki
 - [ ] `bombdungeontreasureBIG_reward` - Big Treasure
 - [ ] `bomberjet`
 - [ ] `fatblimp` - Overseer Charles
-- [ ] `flakblimp` - Munitions Engineer
-- [ ] `flakblimpbig` - Big Red
+- [x] `flakblimp` - Munitions Engineer - AI `flakblimp_ai`
+- [x] `flakblimpbig` - Big Red - AI `flakblimpbig_ai`
 - [x] `homingbomb` - Loose Bomb - AI `homingbomb_ai`
 - [ ] `homingbomblayer` - Bomb Carrier
 - [ ] `homingbomblayercenter` - Bomb Carrier

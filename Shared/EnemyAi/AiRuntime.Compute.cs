@@ -74,8 +74,10 @@ public sealed partial class AiRuntime
         o.Accel = Math.Max(0f, m.Accel);
         float top = o.TopSpeed > 0f ? o.TopSpeed : Math.Max(0f, s.VelMax);
         // spinBelow: the body spins only once health is down to that fraction (Kai from 50% on); above it the move runs without the spin.
-        o.SpinRate = m.SpinBelow > 0f && s.HealthFraction > m.SpinBelow ? 0f : m.SpinRate;
-        o.Slide = o.SpinRate != 0f;
+        // spinAccel: the spin grows from spinRate for as long as the state lasts.
+        bool spins = !(m.SpinBelow > 0f && s.HealthFraction > m.SpinBelow);
+        o.SpinRate = spins ? m.SpinRate + m.SpinAccel * (float)(s.Now - enteredAt) : 0f;
+        o.Slide = spins && (m.SpinRate != 0f || m.SpinAccel != 0f);
         o.FaceRot = float.NaN;
         float speed = Math.Max(0f, m.Speed);
         float ahead = 8f;
