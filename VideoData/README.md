@@ -18,3 +18,6 @@ to `retired` in `videos.json` and remove its line and its files. *(reviewed 30/1
 
 Left out of every file: the videos' own files, tokens and costs, warnings and the lines heard in a video. Videos that are
 not on YouTube (files of your own) are never written. *(reviewed 30/12/2026)*
+
+What players send with *Send my analyses* does not arrive here by itself: the maintainer takes it in first, in the Release Tools
+(*Received*). More: `docs\video-analyser.md`. *(reviewed 30/12/2026)*

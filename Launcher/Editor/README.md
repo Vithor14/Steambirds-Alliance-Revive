@@ -2,127 +2,305 @@
 
 Last reviewed: 20/12/2026.
 
-The **Map editor** tab of the launcher creates, opens, edits and saves the map files the server uses (`server\maps\*.json`, format described in `docs\map-format.md`). It draws the map with the game's pieces, so what you see is what the server will build.
+The **Map editor** tab of the launcher creates, opens, edits and saves the map files the server uses (`server\maps\*.json`, format in
+`docs\map-format.md`). It draws them with the game's pieces, so what you see is what the server will build.
+
+**Contents:** [Using it](#using-it) · [Room mode](#room-mode) · [Saving](#saving) · [Pictures and pickers](#pictures-and-pickers) ·
+[Enemy AI](#the-enemy-ai-of-a-unit-type) · [Code](#code)
 
 ## Using it
 
-- **File → New map...** starts from a dungeon of the game (a copy of its map, the original file is not touched) or from an **empty dungeon**. **Open...** loads any `.json` map; **Open a map of the server** lists `server\maps` (the Server tab, *Maps and dungeons*, has **Open in the editor** buttons for the Nexus, the tutorial and the selected dungeon; the Nexus and tutorial maps can be edited here and chosen there). Dragging a map `.json` onto the launcher window does the same. A file that is not already in `server\maps` stays unsaved until **Save**, which writes it there (if that id is already a map, Save asks for a name). **Save** / **Save as...** write the file (the file name becomes the map id: lowercase letters, digits and `_`). `Ctrl+N`, `Ctrl+O`, `Ctrl+S`.
-- **Left side**: the tools, in groups with their own color (`ToolIcons.cs` draws each tool's icon): Select / move and Measure, then *Terrain* (Floor, Walls, Invisible walls, Door in room mode), *Start and end* (Entrance, Exit, Checkpoint), *Gates* (Destroyable box, Shielded box, Gate, Shielded gate: first the two that put one box per click, then the two that draw a whole gate by dragging), *Enemies and objects* (Enemy, Storage carrier, the *Auto rooms* button) and *Markers* (Point, Group point, Area, Line, Route, Sign). A tool that needs something the map does not have yet is greyed out, and its tip says what (Walls need floor, Gate needs a unit type, Enemy needs a unit type and a room). The *Rooms* tab is greyed out until the map has an area.
-- **Over the map** (`MapEditorTab.Tools.cs`): the chosen tool, its options and a line on how to use it. Only the options that tool uses are shown (enemy type and room for Enemy, gate type for Gate, wall for Destroyable box and Shielded box, group name for Group point, rectangle for Floor and Walls, walls by tile for Walls, the snap step for the tools that place, move or measure), and in room mode *Back to the Room editor*. Hover an option to see what it changes.
-- **Grids, guides and snapping** (`ViewAids.cs`; the bar over the top right corner of the map, `ViewAidsBar.cs`, its panel `ViewAidsPanel.cs`, and *View > Grids and guides*). Nothing of it goes into the map file.
-  - **Grid:** lines at tiles (12 u), half tiles (6 u), wall cells (3 u) and the snap step; over the whole view, only the floor or only the open floor (it stops at the walls); solid, dashed or dots; six colors, a strength, an optional heavier line every few tiles and the tile numbers. Layers too close to tell apart are left out until zoomed in; the wall and gate tools show the wall cells by themselves.
-  - **Rulers and guides:** rulers along the top and the left (`R`); drag out of one for a guide line (`H` shows or hides them), drag it with Select to move it, right-click it or drag it back to the ruler to remove it, *Lock them* to protect them. Kept per map and per room in `<data>\map-editor-guides.json`. Also a wall outline, a striped margin of 1.5 to 6 u beside the walls, the center lines of the floor and a crosshair (`X`).
-  - **Snapping:** step of 0.25 to 12 u (or off), optionally to the middle of the cells, and catching on guides, on the u or v of other objects (a dashed line shows which) and on wall edges. `Shift` while dragging keeps one axis, `Ctrl` does not snap.
-  - **Measure** (`M`): drag to read a distance in u and tiles, with its u and v parts.
-  - Four presets (Default, Wall work, Precise placement, Clean view). The settings are kept in `<data>\map-editor-view.json`.
-- **Tracing image** (*View > Tracing image*; `TracingImage.cs`, `MapCanvas.Tracing.cs`, `MapEditorTab.Tracing.cs`): a picture
-  drawn under the walls to trace over, such as the outline Release Tools reads from a dungeon's radar (its scale comes with
-  it, from the `.json` saved beside it). *Move* drags it (`Ctrl`: free) or nudges it with the arrows (a wall cell of 3 u;
-  `Shift`: a tile) until `Esc`; *Its width in the map* scales it; *Paint its floor and walls into the map* turns an outline
-  into floor tiles and wall cells where the picture is (what the map has stays, one undo step). A view setting kept per map
-  file in `<data>\map-editor-tracing.json`: nothing of it goes into the map. *(reviewed 29/12/2026)*
-- **Invisible walls**: the Terrain tool drags a solid collision rectangle aligned to 3 u sub-cells. Select one on the canvas to move or resize it, or edit its name and bounds in *Objects > Invisible walls*. This also works on maps with no floor, such as the Nexus.
-- **Destroyable box** and **Shielded box** (Gates, also in room mode): a click puts one box of a destroyable wall of the dungeon (a gate of one sub-cell), the right button takes it away. The *Wall* option picks the variant, found by the terrain (`Shared\Maps\DungeonWalls.cs`; the Training Grounds and the two tutorial mission dungeons included). A shielded box has `shielded: true`: no damage, the enemy shield (`MapCanvas.Gates.cs`, `MapEditorTab.Gates.cs`).
-- **Shielded gate** (Gates) and **Storage carrier** (Enemies and objects): *Shielded gate* is the Gate tool made easy: drag along a row (or a column), or click for one tile, and the map gets a gate of invulnerable boxes wearing the enemy shield (`shielded: true`; the pink boxes of the room before Meowza) that opens by the gate's *Opens when* (Gates tab); the unit type is made by itself (`shielded_box`, the game unit `meowzadungeondestroyablewall`) or the map's own type with that unit is used. *Storage carrier* places the carrier where the players dock to open their storage (the room before a boss in the original game): a `buildings` entry with prefab 21, drawn at its real size, with *Leaves after (s)* and *Leaves when* in *Objects > Buildings*. Code: `MapCanvas.CreateGate` / `EnsureShieldBoxType` / `PlaceWithTool`, `MapCanvas.Paint.DrawStorageCarrier`, `PointsPage.BuildingFields`, `MapValidator.Buildings`; the rule of which prefab a dungeon accepts is `Shared\Maps\DungeonBuildings.cs`.
-- **Middle**: the map. Left button uses the tool, middle button (or right button with Select, or `Space`+drag) moves the view, the wheel zooms. `Delete` removes, `Q`/`E` rotate (enemies, decoration, points and the entrance turn on the map by their `rot`; floor pieces of `floor.pieces` are drawn with their rotation, counter-clockwise relative to the tile) (`Shift` = 45°), arrows nudge, `Ctrl+D` duplicates, `Ctrl+Z`/`Ctrl+Y` undo and redo, `F` fits the map, `Esc` goes back to Select.
-- **Right side**: one tab per kind of data — *Map* (name, the *Appearance* block with the terrain, music and sky and the floor pieces with their frequencies, entrance, exit, floor; `docs/map-format.md`), *Rooms* (rooms, their enemies and waves), *Units* (unit types: combat, AI, death and summons), *Gates*, *Objects* (everything else placed on the map: points, groups of points, areas, lines, routes, signs, checkpoints, invisible walls, decoration, floor pieces, buildings) and *Script* (how the map plays: the rules, the units that appear, the variables of the map, the stages and speakers and the `/step` jumps; `docs/map-script.md`). *Objects* and *Script* choose what they show with a row of buttons, each with its icon and how many the map has (`CategoryBar.cs`; an empty kind is dimmed and the row wraps in a narrow panel). The **variables** are the map's `values`, named numbers the server reads (the tier, `maxEnemies`, the drill of The Dig), with a note under each one it knows (`VariableHelp.cs`). The AI of an enemy is chosen in *Units → Enemy AI* and edited in the Enemy AI tab (see below). Those tabs are always visible, and their titles count what the map has. A seventh tab, **Selection** (`SelectionPage.cs`), is at the end of the strip only while enemies are selected, in the color of the enemy tools, with how many when more than one; it opens by itself with the Select tool (the Enemy tool leaves the panel where it is) and gives the panel back to the previous tab when the selection ends. It edits those enemies, each on its own: unit type (*Edit type* goes to *Units*), room, a button that selects every unit of the type, exact position and heading with 15 degree turns, arrows laid out as a cross with their step, what the unit waits for before it appears and a delay after it, its bullet limit (inherited, none or its own: `BulletLimitBox.cs`) and a second unit on the same spot; a change applies to every selected unit, and a field where they differ says so. The *Map* page is in sections that open and close (Map, Appearance, Floor pieces, Floor edge, Dungeon, Entrance, Exit and ending, Next dungeon, Notes), each with a summary; the lists draw what matters on each row (`MapRows.cs`), an empty list says what to do, check boxes that go together sit side by side (one per line in a narrow panel), and the fields a choice does not read are hidden or gray (*Settings > General > Editors*). When an object is selected on the map, the first tab that has its fields is selected by itself (an enemy: Selection; a gate: Gates; a point, area, line, route, checkpoint, sign or decoration: Objects; the entrance: Map). Hover a field or its name for a tip about what it changes.
-- **Appearance** (Map tab; `AppearanceBox.cs`): the terrain (`territory`, the game's tile kind) decides the palette, the walls, the light, the fog and the ground, so it is one card (`TerrainCard.cs`: palette strip, `#32 dungeon_2`, where the game uses it, the floor and the walls with pictures; walls and palette are view-only). **Change terrain...** opens the picker (`TerrainPickerForm.cs`, table in `TerrainTable.cs`: colors, number, name, floor, walls, where it is used; sortable headers; a search box and filters for the floor, the walls and the place) and the map takes the choice at once (`TerrainCatalog.Apply`: `territory`, the client terrain when the terrain belongs to one place, no `wallSets`, no `worldTile`, the ground's pieces and the game's frequencies); it is one undo step. **Music and sky** is the client terrain. **Floor pieces** (`FloorPieceList.cs`, data in `FloorPieceSettings.cs`): one line per piece with a bar for how often it comes up and its share; drag the bar, wheel or arrows to change it, click the picture to switch it off, *Add or remove pieces...* and *Game frequencies* below. The file gets `floor.drawingPieces` and `floor.pieceWeights` (`Shared\Maps\FloorPieces.cs`, the same pick on the server and in the canvas).
-- **Hints tab** (`ClientInfoPage.cs`, 0.20.0): what the game's client is told about the map, the `clientInfo` section of the file (`docs/map-format.md`, "Hints and events"). Top: the checks of the server (errors and warnings, in plain words). *Flags and keys*: whether the game's own hints stay, the teleport locks, the "any key" screen and the starting plane. *Events*: **Add** offers templates (a hint, a speech bubble, a conversation or fireworks when the pilot reaches a spot; a chat message when the pilot joins; a tip at the first pickup) or a blank event; the selected event is edited with drop-downs taken from the client's own lists: when it happens (the trigger, with what it means), once or every N seconds, *Only if all of these are true* (a list of conditions, each with *not*) and *Then it does* (reactions with their fields). A spot is a point of the map (*New point* makes one at the entrance: drag it where it should be) or u and v. *Advanced* holds the whole section as JSON, checked before it is applied (for an "any of" condition). *Check map...* lists the same problems (`ClientInfoValidator.cs`). The same editor is in Server > Open world (`UI\WorldClientInfoPage.cs`). *(reviewed 21/12/2026)*
-- **Play test** (button at the top right, `F5`, or **Tools → Play test**; `MapTestRunner.cs`): saves the map, starts `SteambirdsServer.exe --test-map "<file>"` and opens the game logging in to it. That server has nothing but this map (no Nexus visit, no tutorial, no open world, no server search, `dungeons.json` and `network.json` ignored), listens on this PC only on its own ports (HTTP 6543, Nexus 1511, dungeon 1513: `Shared\Network\MapTestPorts.cs`, `Server\Dungeons\MapTest.cs`), so the normal server can stay on. After the login the Nexus sends the game straight to the map; the test pilot is a new walker in `server\maptest\accounts` with tier 10 guns, god items and max plane upgrades (unless Test loadout turns those off) and the EULA and privacy policy already accepted (made by the server, nothing to set up; a death or `/leave` brings the pilot back into the map). Needs Steam open and the game folder of the Client tab; the game can only be open once. After changing the map: save and type `/restart` in the game's chat. The test server closes when the game closes (or with **Tools → Stop the test server**); its output shows in the Server tab console marked `[map test]` and in `logs\maptest-*.log`. A map saved as a draft (errors) is not tested. **Tools → Test loadout...** (`MapTestLoadoutForm.cs`, `Core\MapTestLoadoutFile.cs`) picks the plane, equipment, God mode (no health loss), speed multiplier (1–5x), god items and a level for each plane upgrade (the line under the name is the percent that level adds; all at the cap unless changed). A card per slot (main gun, alternate main gun, secondary attack, engine, armor: `LoadoutSlotList.cs`) and, for the slot picked, the list of every item the plane can wear there (`LoadoutItemPicker.cs`: search by name, id, type, element or tier, weapon type, tier and element pills (a Medic or Engineer lists Blasters and Wasps, a Raptor Snipers and Lasers), sortable columns, a panel with the item's text and stats, **Strongest** and **Use default**). Equipment is read by the test server; God mode is applied by the test server, and the launcher passes the speed multiplier to the client plugin only for Play test. Choices apply on the next game launch.
-- **Help** (menu, or `F1`) opens a window with a topic for every menu, tool, option and tab, and what each one does in the game (`MapEditorHelp.cs` and `MapEditorHelp.Tabs.cs`; the window is in `UI\Help\`, shared with the Room editor, Enemy AI, Formation and Settings > Units). The first topic is a tutorial with **Load the example** (`MapExample.cs`, a finished dungeon that is not saved) and **Show me** buttons (`MapEditorTab.Help.cs`). The box at the top searches every topic: each word has to appear, matches are marked in the text, and F3 / Shift+F3 move through them.
-- The lists of unit types, rooms' enemy groups, decoration and floor pieces, and the drop-downs that pick a game unit, a unit type or a ground asset, show the picture of each one (`ThemedComboBox.ItemImage`, `CollectionPanel` picture, `FieldSpec.Picture`); without `editor-assets` they stay plain text.
-- **View → Game pictures** switches between the pictures of the game and plain shapes. **Tools → Edit the file text...** shows the JSON as it will be saved.
-- **Lists on the right** (`CollectionPanel.cs`, the source behind each list in `ItemSources.cs`): every row is drawn by `MapRows.cs` over `UI\Controls\RowPaint.cs` (`CollectionPanel.UseRows`), an empty list shows `CollectionPanel.EmptyText` instead, and under every list, Add, Duplicate, Delete, then **Move up**, **Move down** and **Sort by name**, and a thin bar (`ListGrip.cs`) to drag the list taller (double click: the default height; the height of each list is kept in `<data>\map-editor-lists.json` by `CollectionPanel.SizeKey`, `ListSizes`). Moving and sorting rewrite the order of the keys or of the array (`ItemSource.Reorder`, `Json.ReorderProperties` / `Json.ReorderObjects`), are one undo step, and keep the selection. Sort by name is natural and case-insensitive (`NameOrder.cs`) and is hidden on a list where the order means something (`ItemSource.OrderMatters`: script rules and spawns, rooms, waves, checkpoints); those only move. A move stays among the rows of the same `Container` (a room's own enemies, a group of waves), never across them.
-- **Export and import fields** (**Tools → Export fields to the clipboard** / **Import fields from the clipboard...**; `MapFieldTransfer.cs`, `ImportFieldsDialog.cs`): the export is JSON on the clipboard (`format: "steambirds-map-fields"`, `version: 1`, `from`: the map id, `fields`: the lists of the map: types, encounters, gates, sideGates, points, groups, areas, collisions, lines, values, routes, checkpoints, signs, decor, buildings, `floor.pieces` and the script's spawns, rules, steps, speakers, stages and completion rule). The Map tab (name, id, terrain, floor, entrance, exit) is not copied. The import window has one tick per list that the clipboard holds, **Add** (keeps what the map has; an entry with the same name, or one identical to a row the map has, is left out; a missing single key is written) or **Replace** (the ticked list becomes the copied one). The whole import is one undo step and a report says what was added, left out or replaced. Both items are off in room mode.
+**Help** (menu, or `F1`) has a topic for every menu, tool, option and tab, and what each does in the game (`MapEditorHelp.cs`,
+`MapEditorHelp.Tabs.cs`; the window is in `UI\Help\`, shared with the Room editor, Enemy AI, Formation and Settings > Units). The
+first topic is a tutorial with **Load the example** (`MapExample.cs`, a finished dungeon that is not saved) and **Show me** buttons
+(`MapEditorTab.Help.cs`). The box at the top searches every topic: each word has to appear, and F3 / Shift+F3 move through matches.
 
-- **Conditions** (gate *Opens when*, *Exit opens when*, room *Wakes up*, group *Appears when*) are drop-downs (`ConditionEditor.cs`): for each condition a kind (a room is cleared, a unit type dies, a quest is done) and what it points to. A field that takes several conditions has a button to add more (all must be true; written joined with `+` in the file). Nothing has to be typed or remembered.
-- **Checkpoints** work once a plane passes a line: a height (`activeAtV`, the default) or a column (`activeAtU`; when it is there the server uses it instead of `activeAtV`). Select a checkpoint to see its line drawn across the map; the *Works when the plane passes* field switches between the two.
-- **Empty choices** say what empty means: a choice field shows `FieldSpec.Placeholder` (else `EmptyText`, else "(not set)" or "(type or pick)") in muted text when nothing is chosen, in the closed box and in the empty row of the list. Write it with parentheses, like the other hints. *(reviewed 22/12/2026)*
-- **Fields that depend on something**: a field that does not apply is greyed out (the line of a checkpoint that is not used). The *Next dungeon* section (next map, carrier point, the condition that opens it) is read by the server since 0.20.0 (`docs/dungeon-server.md`, *The chain carrier*). `FieldSpec.EnabledWhen` and `FieldSpec.Disabled` do it; `Reader` / `Writer` make a field that is not stored under its own key.
+### Opening and saving files
+
+- **File → New map...** starts from a dungeon of the game (a copy; the original file is not touched) or from an **empty dungeon**.
+  **Open...** loads any `.json` map and **Open a map of the server** lists `server\maps`. The Server tab (*Maps and dungeons*) has
+  **Open in the editor** buttons for the Nexus, the tutorial and the selected dungeon, and dragging a map onto the launcher window
+  opens it too.
+- **Save** / **Save as...** write the file; the file name becomes the map id (lowercase letters, digits and `_`). A file that was not
+  in `server\maps` stays unsaved until **Save** writes it there (if that id is taken, Save asks for a name). `Ctrl+N`, `Ctrl+O`,
+  `Ctrl+S`.
+
+### The window
+
+- **Left: the tools**, in groups with their own color (`ToolIcons.cs`): Select / move and Measure; *Terrain* (Floor, Walls,
+  Invisible walls, Door in room mode); *Start and end* (Entrance, Exit, Checkpoint); *Gates* (Destroyable box, Shielded box, Gate,
+  Shielded gate); *Enemies and objects* (Enemy, Storage carrier, the *Auto rooms* button); *Markers* (Point, Group point, Area, Line,
+  Route, Sign). A tool that needs something the map does not have yet is greyed out and its tip says what (Walls need floor, Gate a
+  unit type, Enemy a unit type and a room).
+- **Over the map** (`MapEditorTab.Tools.cs`): the chosen tool, how to use it and only the options it uses (enemy type and room, gate
+  type, wall, group name, rectangle or tile, snap step...). In room mode also *Back to the Room editor*.
+- **Middle: the map.** Left button uses the tool; middle button (or right with Select, or `Space`+drag) moves the view; the wheel
+  zooms; `F` fits the map. `Delete` removes, `Q` / `E` rotate (`Shift` = 45°), arrows nudge, `Ctrl+D` duplicates, `Ctrl+Z` /
+  `Ctrl+Y` undo and redo, `Esc` goes back to Select. Enemies, decoration, points and the entrance turn by their `rot`; floor pieces
+  of `floor.pieces` are drawn with their rotation, counter-clockwise relative to the tile.
+- **Right: the pages**, one per kind of data (below).
+
+### The pages on the right
+
+*(reviewed 30/12/2026)*
+
+| Page | What it holds |
+|---|---|
+| *Map* | name, *Appearance* (terrain, music and sky, floor pieces), entrance, exit, floor, dungeon, next dungeon, notes (`docs/map-format.md`), in sections that open and close, each with a summary |
+| *Rooms* | rooms, their enemies and waves (greyed out until the map has an area) |
+| *Units* | unit types: combat, AI, death and summons |
+| *Gates* | the gates |
+| *Objects* | everything else placed: points, groups of points, areas, lines, routes, signs, checkpoints, invisible walls, decoration, floor pieces, buildings |
+| *Script* | how the map plays: rules, the units that appear, the map's variables, stages and speakers and the `/step` jumps (`docs/map-script.md`) |
+| *Hints* | what the game's client is told about the map ([below](#hints)) |
+| *Selection* | only while enemies are selected ([below](#selected-enemies)) |
+
+- The titles count what the map has. *Objects* and *Script* choose what they show with a row of icon buttons, each with its count
+  (`CategoryBar.cs`; an empty kind is dimmed, and the row wraps in a narrow panel).
+- Selecting an object on the map opens the first page that has its fields (an enemy: Selection; a gate: Gates; a point, area, line,
+  route, checkpoint, sign or decoration: Objects; the entrance: Map).
+- Hover a field or its name for a tip about what it changes. Fields a choice does not read are hidden or greyed (*Settings > General
+  > Editors*).
+- **Lists** (`CollectionPanel.cs`, rows drawn by `MapRows.cs`): an empty list says what to do. Under each one: Add, Duplicate,
+  Delete, **Move up**, **Move down**, **Sort by name**, and a bar (`ListGrip.cs`) to drag it taller (double click: default height;
+  kept per list in `<data>\map-editor-lists.json`). Moving and sorting rewrite the order in the file, are one undo step and keep the
+  selection. Sort by name is natural and case-insensitive and is hidden where order means something (script rules and spawns, rooms,
+  waves, checkpoints). A move stays inside its group (a room's own enemies, a group of waves).
+- **Variables** are the map's `values`: named numbers the server reads (the tier, `maxEnemies`, the drill of The Dig), with a note
+  under each one it knows (`VariableHelp.cs`).
+
+### Selected enemies
+
+The *Selection* page (`SelectionPage.cs`, in the color of the enemy tools, with the count when more than one) opens by itself with the
+Select tool and gives the previous page back when the selection ends. Each selected enemy has its unit type (*Edit type* goes to
+*Units*), room, exact position and heading (15° turns), arrows with a step, what it waits for before it appears and a delay after it,
+its bullet limit (inherited, none or its own) and a second unit on the same spot. A button selects every unit of the type. A change
+applies to every selected unit, and a field where they differ says so.
+
+### Grids, guides and snapping
+
+In the bar over the top right corner of the map, its panel and *View > Grids and guides* (`ViewAids.cs`). Nothing of it goes into the
+map file.
+
+- **Grid:** lines at tiles (12 u), half tiles (6 u), wall cells (3 u) and the snap step, over the whole view, only the floor or only
+  the open floor (it stops at the walls); solid, dashed or dots; six colors, a strength, an optional heavier line every few tiles and
+  tile numbers. Layers too close to tell apart are left out until you zoom in; the wall and gate tools show the wall cells by
+  themselves.
+- **Rulers and guides:** rulers on the top and left (`R`); drag out of one for a guide line (`H` shows or hides them), drag it with
+  Select to move it, right-click it or drag it back to remove it, *Lock them* to protect them. Kept per map and room in
+  `<data>\map-editor-guides.json`. Also a wall outline, a striped margin of 1.5 to 6 u beside the walls, the floor's center lines and
+  a crosshair (`X`).
+- **Snapping:** step of 0.25 to 12 u (or off), optionally to the middle of cells, catching on guides, on the u or v of other objects
+  (a dashed line shows which) and on wall edges. While dragging, `Shift` keeps one axis and `Ctrl` does not snap.
+- **Measure** (`M`): drag to read a distance in u and tiles, with its u and v parts.
+- Four presets (Default, Wall work, Precise placement, Clean view). Settings are kept in `<data>\map-editor-view.json`.
+
+### Looks and tracing
+
+- **Appearance** (Map page; `AppearanceBox.cs`): the terrain (`territory`, the game's tile kind) decides palette, walls, light, fog
+  and ground, so it is one card (`TerrainCard.cs`; walls and palette are view-only). **Change terrain...** opens a searchable table
+  (`TerrainPickerForm.cs`, `TerrainTable.cs`: colors, number, name, floor, walls, where it is used) and applies the choice as one
+  undo step: `territory`, the client terrain when the terrain belongs to one place, no `wallSets`, no `worldTile`, and the ground's
+  pieces and game frequencies. **Music and sky** is the client terrain.
+- **Floor pieces** (`FloorPieceList.cs`): one line per piece with a bar for how often it comes up and its share. Drag the bar (or
+  wheel or arrows), click the picture to switch it off, or use *Add or remove pieces...* and *Game frequencies*. The file gets
+  `floor.drawingPieces` and `floor.pieceWeights` (`Shared\Maps\FloorPieces.cs`, the same pick on the server).
+- **View → Floor and wall look** (`MapLook.cs`): fog tint, wall contrast and shadow, outline and light edge, optionally on gates too.
+  The editor's view only; the Room editor's list uses the same settings.
+- **View → Game pictures** switches between the game's pictures and plain shapes.
+- **View → Tracing image** (`TracingImage.cs`): a picture drawn under the walls to trace over, such as the outline Release Tools reads
+  from a dungeon's radar (its scale comes with it, from the `.json` saved beside it). *Move* drags it (`Ctrl`: free) or nudges it
+  with the arrows (3 u; `Shift`: a tile) until `Esc`; *Its width in the map* scales it; *Paint its floor and walls into the map* turns
+  an outline into floor tiles and wall cells (what the map has stays, one undo step). Kept per map file in
+  `<data>\map-editor-tracing.json`.
+
+### Walls, gates and special objects
+
+- **Invisible walls:** the Terrain tool drags a solid collision rectangle aligned to 3 u sub-cells; move, resize, name it in *Objects
+  > Invisible walls*. It also works on maps with no floor, such as the Nexus.
+- **Destroyable box** and **Shielded box** (also in room mode): a click puts one box of a destroyable wall of the dungeon (a gate of
+  one sub-cell), the right button takes it away. *Wall* picks the variant, found by the terrain (`Shared\Maps\DungeonWalls.cs`). A
+  shielded box has `shielded: true`: no damage, the enemy shield.
+- **Shielded gate:** drag along a row or column (or click one tile) for a gate of invulnerable boxes with the enemy shield (the pink
+  boxes before Meowza), opened by the gate's *Opens when*. The unit type is made by itself (`shielded_box`, game unit
+  `meowzadungeondestroyablewall`) or the map's own type with that unit is used.
+- **Storage carrier:** where the players dock to open their storage (the room before a boss in the original game): a `buildings` entry
+  with prefab 21, drawn at its real size, with *Leaves after (s)* and *Leaves when* in *Objects > Buildings*. Which prefab a dungeon
+  accepts is in `Shared\Maps\DungeonBuildings.cs`.
+
+### Conditions, checkpoints and empty fields
+
+- **Conditions** (gate *Opens when*, *Exit opens when*, room *Wakes up*, group *Appears when*) are drop-downs
+  (`ConditionEditor.cs`): a kind (a room is cleared, a unit type dies, a quest is done) and what it points to. A field that takes
+  several has a button to add more (all must be true; joined with `+` in the file).
+- **Checkpoints** work once a plane passes a line: a height (`activeAtV`, the default) or a column (`activeAtU`, which the server uses
+  instead when present). Selecting one draws its line; *Works when the plane passes* switches between the two.
+- **Empty choices** show in muted text what empty means.
+- A field that does not apply is greyed out. *Next dungeon* (next map, carrier point, the condition that opens it) is read by the
+  server (`docs/dungeon-server.md`, *The chain carrier*).
+
+### Hints
+
+The *Hints* page (`ClientInfoPage.cs`) edits the `clientInfo` section of the file (`docs/map-format.md`, *Hints and events*). The top
+shows the server's checks. *Flags and keys*: whether the game's own hints stay, teleport locks, the "any key" screen, the starting
+plane. *Events*: **Add** offers templates (a hint, speech bubble, conversation or fireworks at a spot; a chat message on joining; a
+tip at the first pickup) or a blank one; the selected event is edited with drop-downs from the client's own lists (the trigger, once
+or every N seconds, *Only if all of these are true*, *Then it does*). A spot is a point of the map (*New point* makes one at the
+entrance) or u and v. *Advanced* holds the section as JSON, checked before it is applied (for an "any of" condition). *Check map...*
+lists the same problems (`ClientInfoValidator.cs`). The same editor is in Server > Open world (`UI\WorldClientInfoPage.cs`).
+
+### Play test and the tools menu
+
+- **Play test** (top right, `F5` or **Tools → Play test**; `MapTestRunner.cs`) saves the map, starts
+  `SteambirdsServer.exe --test-map "<file>"` and opens the game on it. That server has only this map (no Nexus, tutorial, open world
+  or server search; `dungeons.json` and `network.json` ignored), on this PC only and on its own ports (HTTP 6543, Nexus 1511, dungeon
+  1513: `Shared\Network\MapTestPorts.cs`, `Server\Dungeons\MapTest.cs`), so the normal server can stay on.
+  - The test pilot is a new walker in `server\maptest\accounts` with tier 10 guns, god items and max plane upgrades (unless Test
+    loadout says otherwise), EULA and privacy policy already accepted. A death or `/leave` brings it back into the map.
+  - Needs Steam open and the Client tab's game folder; the game can only be open once. After changing the map, save and type
+    `/restart` in the game's chat.
+  - The test server closes with the game (or **Tools → Stop the test server**); its output is in the Server tab console marked
+    `[map test]` and in `logs\maptest-*.log`. A draft map is not tested.
+- **Tools → Test loadout...** (`MapTestLoadoutForm.cs`) picks the plane, the item of each slot (main gun, alternate main gun,
+  secondary, engine, armor; `LoadoutItemPicker.cs` searches by name, id, type, element or tier, with pills and sortable columns, and
+  **Strongest** / **Use default**), a level for each plane upgrade, god items, God mode (no health loss) and a speed multiplier
+  (1–5x, only for Play test). Applies on the next game launch.
+- **Tools → Export fields to the clipboard** / **Import fields from the clipboard...** (`MapFieldTransfer.cs`): copies the map's lists
+  (types, encounters, gates, points, areas, routes, decor, buildings, `floor.pieces`, the script's spawns, rules, steps... — not the
+  *Map* page) as JSON (`format: "steambirds-map-fields"`) into another map. Each list has a tick and **Add** (keeps what the map has;
+  same name or identical entries are left out) or **Replace**. The import is one undo step with a report. Off in room mode.
+- **Tools → Edit the file text...** shows the JSON as it will be saved.
 
 ## Room mode
 
-The Map editor also edits one **room** of a procedural dungeon (`docs/procedural-dungeons.md`, "Room mode of the Map editor"). The Room editor tab opens a room here (*Edit...*, *New room*, *Copy from a map*); `RoomDocument.cs` turns the room file into a map-format document (the room's own sections, plus the terrain, the territory, the floor art and the unit types of its dungeon, with the room's `typeOverrides` on top) and back (`ToText`: the types become `typeOverrides`, the floor keeps its drawing and pieces, the room is moved so its lowest tile is 0, 0). `MapDocument.Room` is not null in that mode and `MapEditorTab.ApplyMode` follows it: the **Room** tab (`RoomSettingsPage.cs`) replaces *Map*, *Rooms* is called *Encounters*, the Objects page leaves out lines, invisible walls, checkpoints and signs and the Script page leaves out variables and steps, the tools that a room has no use for are hidden (Entrance, Checkpoint, Line, Sign, Shielded gate; Exit outside a boss room) and the **Door** tool (`RoomDoors.cs`, drawn by `MapCanvas.Room.cs`) puts and takes away door markers, showing under the cursor what a click would do (a see-through door, orange when it would leave the room out of the draw, or a cross on the one that would go; the click and the preview both ask `RoomDoors.TargetAt`, and the orange is `RoomDoor.Check`, the rule the server reads rooms with). The Units tab locks the game unit and the host's fields (`JsonForm.Locked`) and the list of types (`CollectionPanel.ListLocked`). *Save* writes the room in its folder after the server's own parser (`RoomFile.Parse`) says what is wrong (*Tools > Check room*); *Play test* opens the game on the room alone (`Core\RoomPlayTest.cs`). The file label shows `dungeon\type\id.json`, and *File > Back to the Room editor* goes back.
+The Map editor also edits one **room** of a procedural dungeon (`docs/procedural-dungeons.md`, *Room mode of the Map editor*). The
+Room editor tab opens a room here (*Edit...*, *New room*, *Copy from a map*), and *File > Back to the Room editor* returns. The file
+label shows `dungeon\type\id.json`.
+
+- `RoomDocument.cs` turns the room file into a map-format document (the room's sections plus the terrain, territory, floor art and
+  unit types of its dungeon, with the room's `typeOverrides` on top) and back (`ToText`: types become `typeOverrides`, the floor keeps
+  its drawing and pieces, the room is moved so its lowest tile is 0, 0).
+- What changes: the **Room** page (`RoomSettingsPage.cs`) replaces *Map*; *Rooms* is called *Encounters*; *Objects* drops lines,
+  invisible walls, checkpoints and signs; *Script* drops variables and steps; *Hints* and the tools a room has no use for are hidden
+  (Entrance, Checkpoint, Line, Sign, Shielded gate; Exit outside a boss room). The *Units* page locks the game unit, the host's fields
+  and the list of types.
+- The **Door** tool (`RoomDoors.cs`, `MapCanvas.Room.cs`) puts and removes door markers and shows what a click would do: a
+  see-through door (orange when it would leave the room out of the draw) or a cross on the one that would go.
+- *Save* runs the server's own parser first (`RoomFile.Parse`, also *Tools > Check room*). *Play test* opens the game on the room
+  alone (`Core\RoomPlayTest.cs`).
 
 ## Saving
 
 Saving checks the map first (**Tools → Check map** shows the same list):
 
-- **Errors** (the dungeon would not work): no floor or floor pieces, floor outside the game grid, no entrance, no exit point, nothing that ends the dungeon, rooms without name or area, groups or gates pointing to a unit type, room or area that does not exist, bad conditions (`cleared:`, `death:`, `quest:`), empty terrain.
-- **Warnings** (it works, but look at it): entrance or exit off the floor, rooms without units, gates that never open, no checkpoints, a unit outside the area of its room.
+- **Errors** (the dungeon would not work): no floor or floor pieces, floor outside the game grid, no entrance, no exit point, nothing
+  that ends the dungeon, rooms without name or area, groups or gates pointing to a unit type, room or area that does not exist, bad
+  conditions (`cleared:`, `death:`, `quest:`), empty terrain.
+- **Warnings** (it works, but look): entrance or exit off the floor, rooms without units, gates that never open, no checkpoints, a unit
+  outside its room's area.
 
-A map with errors is not saved as a normal map. The dialog offers **Save as draft anyway**, which writes `"draft": true` in the file so you can keep working. The mark is only for the editor (the server does not read it), so a draft may not work on the server until the errors are fixed. Before the first save of a session the old file is copied to `server\_backup\maps-<date>`.
+A map with errors is not saved as a normal map: **Save as draft anyway** writes `"draft": true` so you can keep working. Only the
+editor reads that mark, so a draft may not work on the server. Before the first save of a session the old file is copied to
+`server\_backup\maps-<date>`.
 
-## Game pictures
+## Pictures and pickers
 
-The tab reads `editor-assets\` next to the launcher: `ground\<id>.png` (floor pieces), `units\<name>.png` and `thumbs.json`, plus `ground_assets.txt` (names of the floor pieces). They are drawn by `SteambirdsGameFiles.exe` from your own copy of the game, and `Build launcher.ps1` copies them to `dist\editor-assets`. `effects\<name>.png` (plugin 1.24.0 and later) are the pictures of the looping visual effects, used by the effect picker (below), and `emotes\<id>.png` (plugin 1.34.0 and later) the icons of the Enemy AI's *Icon over the head* list. Without the folder the editor still works and draws shapes and flat colors. The pictures are *previews* (shape and vertex colors of the meshes, not the textures); units without a picture are drawn as a letter.
+**Game pictures** come from `editor-assets\` next to the launcher (`ground\<id>.png`, `units\<name>.png`, `thumbs.json`,
+`ground_assets.txt`, `effects\<name>.png`, `emotes\<id>.png`), drawn by `SteambirdsGameFiles.exe` from your own copy of the game;
+`Build launcher.ps1` copies them to `dist\editor-assets`. Without the folder the editor still works with shapes and flat colors. They
+are previews (mesh shape and vertex colors, not textures); a unit without a picture is drawn as a letter. Lists and drop-downs of
+unit types, decoration, floor pieces and game units show them too.
 
-## Ground assets: the picker with big pictures
-
-The *Ground asset* field of *Objects > Decoration* and *Objects > Floor pieces* and the *Floor pieces* field of the *Map* tab open a big window (pictures of 150 px) instead of a drop-down of 641 names. On the left, a tree: All, Open world, Bosses, Dungeons, Rebel City, Other, and under each one the grounds (`lowlands`, `dungeonfactory2`...). On top, a name filter and a filter by kind (floor, walls, cliffs, decoration, props, other pieces). Inside one ground the tiles are under the kind headings; over several, under the name of the ground. The area and the kind come from the regular names of the game (`<ground>_<kind>_NN`, `AssetCatalog.cs`). The window opens on the ground of the current value. In *Map > Floor pieces* a click ticks and unticks (OK / Clear all) and the order is kept; the file still holds ids.
-
-## Units: the unit picker
-
-Every field that picks a unit (*Units > Game unit (template)*, the unit fields that open the unit list, the leader and members of the Formation tab, *Add enemy...* of the open world, and the unit list of the Enemy AI tab) uses the same picker as the ground assets, over the folders of the Enemy AI tab (`EnemyAi\UnitCatalog.cs`): Dungeons > each dungeon, World > each biome, Generic, All game units. Each entry shows the name the files use and, when the game has a text for it, the name the unit has in the game, and for an enemy type its AI. The filter looks at all of that in every folder. **Size:** Ctrl + wheel, + and - (or the small buttons) go from big pictures to a plain list and back.
-
-The fields that name a **unit type of the map** (room groups, gates, *Leaves*, *Summons*, the chest rewards, and the *Enemy type* and *Gate type* of the palette) open the same picker over the types (`MapTypeCatalog.cs`), with the picture of each type's game unit.
-
-## Visual effects: the effect picker
-
-Every place that chooses a visual effect of the client (`statefulEffects`) is a field with a picture: *Units > Death and summons > Visual effect* of a unit type here, and in the Enemy AI tab the *Visual effect from here on* and *Shield look* of a state (the Formation tab has the same for a shield link). The field shows the picture of the effect it holds; click it (or press Enter / Space / Down) and a window opens under it with a tile for every effect: its picture on a dark square, its name, grouped under headings (shields and fields, detection zones, detection cones, enemy effects, Paladin swords, other). Click a tile to pick it, or type to filter (Enter picks when one is left), or move with the arrow keys. Pointing at a tile shows how far the effect reaches from the unit. The empty tile is what the field calls "none" (for a state it keeps the effect the unit has). The pictures are drawn by the game itself, so they look like the effect in play; without them (an export made before plugin 1.24.0) the tiles show a dotted square and the picker still works by name: run `SteambirdsGameFiles.exe` again.
+- **Ground asset picker** (*Objects > Decoration* and *Floor pieces*, and *Map > Floor pieces*): a window with big pictures instead
+  of a list of hundreds of names. A tree on the left (All, Open world, Bosses, Dungeons, Rebel City, Other, then each ground), a name
+  filter and a kind filter (floor, walls, cliffs, decoration, props, other) on top; the groups come from the game's names
+  (`<ground>_<kind>_NN`, `AssetCatalog.cs`). It opens on the current value's ground. In *Floor pieces* a click ticks and unticks, and
+  the order is kept; the file holds ids.
+- **Unit picker** (every field that picks a unit, the Formation tab, *Add enemy...* of the open world and the Enemy AI tab's list):
+  the same picker over the folders Dungeons > each dungeon, World > each biome, Generic and All game units
+  (`EnemyAi\UnitCatalog.cs`). Each entry shows the file name, the game's name for the unit when it has one and, for an enemy type, its
+  AI; the filter searches all of that. Ctrl + wheel or + / - go from big pictures to a plain list. Fields that name a **unit type of
+  the map** (room groups, gates, *Leaves*, *Summons*, chest rewards, *Enemy type*, *Gate type*) open it over the types
+  (`MapTypeCatalog.cs`).
+- **Effect picker** (`statefulEffects`: *Units > Death and summons > Visual effect*; *Visual effect from here on* and *Shield look*
+  of an AI state; a formation's shield link): a tile per effect with its picture and name, grouped (shields and fields, detection
+  zones, detection cones, enemy effects, Paladin swords, other). Click, type to filter or use the arrows; pointing shows how far it
+  reaches. The empty tile is the field's "none". Without pictures (an export made before plugin 1.24.0) it works by name: run
+  `SteambirdsGameFiles.exe` again.
 
 ## The enemy AI of a unit type
 
-A unit type may name an AI with `"ai": "<id>"`: the id (file name) of a file of `server\ai\brains`, made in the launcher's **Enemy AI** tab (format: `server\ai\README.md`). The AI is **not stored in the map**: it is its own file, so the same AI serves many maps and can be shared. *Units → Enemy AI* has the field (its list shows the AIs made for the unit type's game unit first, then the generic ones) and the button **Load unit in the AI editor** (also *Tools → Enemy AI editor...*, which only goes to the tab). The button changes to the Enemy AI tab with this unit type already in the simulator (`map type: ...` in its unit list: the game unit of its `template`, its speed / turn / fire rate multipliers, aim lead and free aim, and its AI open in the editor).
+A unit type may name an AI with `"ai": "<id>"`, a file of `server\ai\brains` made in the launcher's **Enemy AI** tab (format:
+`server\ai\README.md`). The AI is **not stored in the map**, so one serves many maps and can be shared. *Units → Enemy AI* has the
+field (AIs made for the type's game unit first, then generic ones) and **Load unit in the AI editor**, which opens the Enemy AI tab
+with this type in the simulator (its game unit, speed / turn / fire rate multipliers, aim lead, free aim and AI).
 
-How a unit moves, when it shoots, which guns it uses and when it blows up belong to the AI editor, so they are **not** in the Units tab any more: the old built-in `behavior`, `aggroRadius`, `preferredDistance`, `contactRadius`, `shotRange`, `aimLead` and `guns` fields of the *Combat* tab. The values already in a map are kept and still work when the type has no AI; they are just not shown. Boss `phases` (and `barks.phase`) are different: the server does not read them any more and the *Phases* tab is gone. A boss that changes with its health is an AI now, a state per phase with a transition by health between them, made in the Enemy AI tab (the 24 bosses of the shipped maps were converted into `Server/ai/brains/dungeons/<dungeon>/`). What stays in *Combat* is what an AI file does not say, in this order: role; health and the multipliers; shooting (delay of the first shot, free aim, homing bullets, bullet limit, shot range, contact radius); *Attacks another unit* (the damage fields show once a unit is chosen: `DamageBox.cs`, points or percent of its health, written as `targetDamage` or `targetDamageShare`); and two sections that stay closed until the type uses them or you open them, *Escort missions* and *Built-in behaviors (escort and patrol)* (route and target). A room's enemy group has no `behavior` field in the editor any more (a `behavior` already in a map is kept and still works).
-
-- The editor keeps the `ai` field when it opens and saves a map, undo/redo and renames included. An old `"ai"` that is not text is ignored by the server.
-- A new unit type starts with *Use this unit's default AI* (`"ai": "unit_default"`): it runs what Settings > Units shows for the unit, so nothing has to be picked unit by unit (`Shared\Units\UnitAiChoice.cs`). *(reviewed 27/12/2026)*
-- *Check map* warns when a unit type names an AI that is not in the `ai` folder (the server then uses the type's normal behavior).
-- Code: `EnemyAiHook.cs` (`IEnemyAiEditor`, implemented by `EnemyAi\AiEditorBridge`), the AI page of `UnitTypesPage.cs`, the check in `MapValidator.cs`.
+- How a unit moves, shoots and blows up belongs to the AI editor, so the old `behavior`, `aggroRadius`, `preferredDistance`,
+  `contactRadius`, `shotRange`, `aimLead` and `guns` fields are not shown any more. Values already in a map are kept and still work
+  when the type has no AI (a room group's `behavior` too).
+- Boss `phases` and `barks.phase` are not read any more: a boss that changes with its health is an AI with a state per phase (the
+  shipped bosses are in `Server/ai/brains/dungeons/<dungeon>/`).
+- *Combat* holds what an AI file does not say: role; health and multipliers; shooting (first-shot delay, free aim, homing bullets,
+  bullet limit, shot range, contact radius); *Attacks another unit* (`DamageBox.cs`: points or percent, `targetDamage` /
+  `targetDamageShare`); and, closed until used, *Escort missions* and *Built-in behaviors (escort and patrol)*.
+- The editor keeps `ai` through open, save, undo, redo and renames. A new type starts with *Use this unit's default AI*
+  (`"ai": "unit_default"`): what Settings > Units shows for the unit (`Shared\Units\UnitAiChoice.cs`).
+- *Check map* warns about an AI that is not in the `ai` folder (the server then uses the type's normal behavior).
+- Code: `EnemyAiHook.cs` (`IEnemyAiEditor`, implemented by `EnemyAi\AiEditorBridge`), the AI page of `UnitTypesPage.cs`,
+  `MapValidator.cs`.
 
 ## Code
+
+*(reviewed 30/12/2026)*
 
 | File | What it is |
 |---|---|
 | `MapEditorTab.cs` | the tab: pages, status bar, room mode, keys, closing |
-| `MapEditorTab.Menu.cs`, `MapEditorTab.Files.cs`, `MapEditorTab.Actions.cs`, `MapEditorTab.Events.cs` | the menu bar; open, drop and save of maps and rooms (undo and redo are the session's); the test play, the check, the field export and import and the text edit; what happens when the canvas, the session or the game data change |
-| `MapEditorTab.Tools.cs`, `ToolIcons.cs`, `MapRows.cs` | the palette in groups, the tool bar over the map and the tab counts; the icon and color of each tool; how the rows of the lists on the right are drawn |
-| `SettledRefresh.cs` | the rule for work that follows the whole map (the form page on screen, the palette lists, the Script summary, the room check): it runs once the edit is finished, i.e. the map stopped changing for a moment and no mouse button is held. While a drag, a paint stroke or a held spin button goes on, only the map is drawn again |
-| `MapDocument.cs` | the map as a JSON tree (`MapDocument`) and its session: undo/redo snapshots, dirty flag, file |
-| `MapCanvas.cs`, `MapCanvas.Paint.cs`, `MapCanvas.Hover.cs`, `MapCanvas.Tip.cs`, `HoverTip.cs` | the view: tools, mouse and keyboard, drawing, the text of the status bar (the cursor position and what is under it) and the Alt tooltip that shows the same lines one under the other (`HoverTip` is its window: owned, never focused, the mouse goes through it) |
-| `MapObjects.cs` | the things on the map that can be selected, moved and deleted (one class per kind) |
-| `FloorGrid.cs`, `MapCoords.cs` | the floor drawing and the units (tile 12 u, slot 6 u, sub-cell 3 u) |
-| `MapValidator.cs`, `MapFactory.cs`, `MapTransforms.cs`, `MapRefactor.cs`, `Territories.cs` | checks, new maps, moving/centering, renaming with references, terrains and territories of the client |
-| `EditorAssets.cs` | the pictures and name lists of `editor-assets` |
-| `WorldFloors.cs` | the territory looks and the color strips of each territory (the palette strip of the terrain card and table). `floor.wallSets` lists the wall sets mixed across tiles (`Shared\Maps\WallMix.cs`) |
-| `AppearanceBox.cs`, `TerrainCard.cs`, `TerrainTable.cs`, `TerrainPickerForm.cs`, `TerrainCatalog.cs` | the Appearance block of the Map tab: the card, the picker window (table and filters) and the rows of the game's terrains and territories |
-| `FloorPieceList.cs`, `FloorPieceSettings.cs` | the floor pieces list (frequency bars) and how it reads and writes `drawingPieces` and `pieceWeights` |
-| `MapLook.cs`, `MapLookPanel.cs`, `MapCanvas.Look.cs` | View > Floor and wall look: the settings (kept in `map-editor-look.json` of the data folder), the sliders in the menu, and what the canvas draws with them (a fog tint on the floor, wall contrast, the shadow of the walls, an outline and a light edge; with *Also on gates* the gates get them too; the editor's view only). The Room editor's room list draws with the same settings |
-| `ViewAids.cs`, `ViewAidsBar.cs`, `ViewAidsPanel.cs`, `MapEditorTab.Aids.cs` | grids, guides and snapping: the settings and presets, the bar over the map, its panel, the View menu entries |
-| `MapCanvas.Grid.cs`, `MapCanvas.Rulers.cs`, `MapCanvas.Snap.cs`, `MapGuides.cs` | what the canvas draws with them (grid layers, wall guides, center lines), the rulers with the user's guides, crosshair and Measure, how a position is snapped, and the file of the guides |
-| `TracingImage.cs`, `MapCanvas.Tracing.cs`, `MapEditorTab.Tracing.cs` | View > Tracing image: the picture under the walls, moving it, painting an outline's floor and walls |
-| `MapCanvas.Multi.cs` | several enemies selected at once (Shift / Ctrl + click, rectangle): dragged, deleted, duplicated and moved to a room together |
-| `UnitRooms.cs`, `MapEditorTab.Rooms.cs`, `OutsideRoomsDialog.cs` | the room of an enemy: the *Room* list of the Selection tab, *Auto rooms* (by the area each one stands in), its warning, and the enemies of no room (`freeEnemies`) |
-| `RoomPainter.cs`, `MapCanvas.Offscreen.cs` | the game's floor, walls, gates and enemies of a room drawn for the Room editor's room list, by a canvas that is never shown (`MapLayers` says what is drawn) |
-| `JsonForm.cs`, `JsonForm.Commits.cs`, `JsonForm.Folds.cs`, `JsonForm.Data.cs`, `FieldSpec.cs`, `CollectionPanel.cs`, `ItemSources.cs`, `EditorContext.cs` | table-driven forms: a page lists its fields (`FieldSpec`, with the kinds in `FieldKind`) and the form edits the JSON directly; `JsonForm.Folds.cs` holds the folds of a form (they scroll into view when opened) and `JsonForm.Data.cs` the JSON reading and writing helpers *(reviewed 22/12/2026)* |
-| `MapSettingsPage.cs`, `RoomsPage.cs`, `UnitTypesPage.cs`, `GatesPage.cs`, `PointsPage.cs` | the tabs on the right (`PointsPage.cs` is *Objects*) |
-| `SelectionPage.cs`, `BulletLimitBox.cs`, `DamageBox.cs` | the Selection tab of the selected enemies, and the two small controls it shares with the Units tab (bullet limit, damage to the attacked unit) |
-| `UnitTypeFields.cs` | the fields of a unit type that the Unit types page and the Enemy types list of the Enemy AI tab share (the game's data for the unit, roles and flags, target and life span, effect immunities, the wreck of a death, aim lead and the built-in ranges), written once |
-| `GunMountList.cs`, `GunMountDetails.cs`, `GunBulletText.cs`, `GunPalette.cs`, `WideEditor.cs` | the weapon list of the Enemy AI tab (`FieldKind.GunMounts`): one owner-drawn control with a card per mount, its bar, the element row and the chips of the small lists; the words of a mount's data and of what its bullets do; the simulator's color of each mount; and the *Wide view* that hides the simulator (`docs/enemy-ai.md`) |
-| `CategoryBar.cs` | the row of buttons that chooses what *Objects* and *Script* show |
-| `ScriptPage.cs`, `ScriptRulesPanel.cs`, `ScriptSpawnsPanel.cs`, `ScriptVariablesPanel.cs`, `ScriptStepsPanel.cs`, `ScriptSpeakersEditor.cs` | the Script tab: its buttons, rules, spawns, variables, steps and speakers |
-| `ClientInfoPage.cs`, `ClientInfoEditor.cs`, `ClientEventBody.cs`, `ClientInfoFields.cs`, `ClientInfoHost.cs` | the Hints tab: the page, the editor (flags, list of events, JSON box), the editor of one event (trigger, conditions, reactions), the small controls that write into the JSON, and what the editor needs from the place (the map file, or `world.json` for Server > Open world). The tables (triggers, conditions, reactions, templates, checks) are in `Shared\Maps\ClientInfo*.cs`, shared with the server |
-| `VariableHelp.cs` | the note *Script > Variables* shows under a known variable (what it does, what the server uses without it, and the older names): the tier, `maxEnemies`, `bossTerritory` and The Dig's drill; the drill names are the ones `DungeonMapData.cs` and `DungeonServer.Drill.cs` read |
-| `ScriptConditionEditor.cs`, `ScriptActionList.cs`, `ScriptTerms.cs`, `ScriptVerbs.cs`, `ScriptBinder.cs` | the condition and action editors; the lists of condition kinds and verbs (one table each, with their fields) and the widgets that write straight into the JSON |
-| `ScriptWords.cs` | the words the AI files tell the script (an AI state's *Tell a word* aimed at the entrances or the exits), listed in the `heard` condition (*A unit told the script a word*) of the script editor; any other word can be typed |
-| `ScriptNames.cs`, `ScriptRefs.cs`, `ScriptRefactor.cs`, `ScriptValidator.cs`, `ScriptJson.cs` | the names the map has, which field holds which kind of name, renaming with references, the check (same rules as the server's `MapScript.Validate`, plus warnings) and the path helpers |
-| `RoomDocument.cs`, `RoomSettingsPage.cs`, `RoomDoors.cs`, `MapCanvas.Room.cs` | room mode: a room of a procedural dungeon as a document, its tab, the door markers and the neighbors drawn on the canvas |
-| `MapEditorHelp.cs`, `MapEditorHelp.Tabs.cs` | the topics of the Help window (the tutorial first) |
-| `MapEditorTab.Help.cs`, `MapExample.cs` | what the help can photograph, point at and do; the example dungeon of the tutorial |
-| `EditorDialogs.cs`, `EditorTheme.cs`, `Json.cs`, `EnemyAiHook.cs` | dialogs, light/dark theme of the menu and buttons, JSON helpers, the AI slot |
+| `MapEditorTab.Menu.cs`, `.Files.cs`, `.Actions.cs`, `.Events.cs` | menu bar; open, drop and save; play test, check, field export / import, text edit; reacting to canvas, session and game data changes |
+| `MapEditorTab.Tools.cs`, `ToolIcons.cs`, `MapRows.cs` | tool groups, the bar over the map and tab counts; tool icons and colors; list rows |
+| `MapDocument.cs` | the map as a JSON tree and its session: undo / redo snapshots, dirty flag, file |
+| `SettledRefresh.cs` | work that follows the whole map (the form on screen, palette lists, Script summary, room check) runs once an edit is finished |
+| `MapCanvas.cs`, `.Paint.cs`, `.Hover.cs`, `.Tip.cs`, `HoverTip.cs` | the view: tools, mouse and keyboard, drawing, status bar text and the Alt tooltip |
+| `MapObjects.cs` | the things on the map that can be selected, moved and deleted (a class per kind) |
+| `MapCanvas.Multi.cs` | several enemies selected at once (Shift / Ctrl + click, rectangle) |
+| `FloorGrid.cs`, `MapCoords.cs` | floor drawing and units (tile 12 u, slot 6 u, sub-cell 3 u) |
+| `MapValidator.cs`, `MapFactory.cs`, `MapTransforms.cs`, `MapRefactor.cs`, `Territories.cs` | checks, new maps, moving / centering, renaming with references, client terrains and territories |
+| `EditorAssets.cs`, `.Shots.cs`, `.Warnings.cs` | the pictures and name lists of `editor-assets`, bullet and warning pictures |
+| `WorldFloors.cs` | territory looks and color strips (`floor.wallSets`: `Shared\Maps\WallMix.cs`) |
+| `AppearanceBox.cs`, `TerrainCard.cs`, `TerrainTable.cs`, `TerrainPickerForm.cs`, `TerrainCatalog.cs` | the Appearance block and the terrain picker |
+| `FloorPieceList.cs`, `FloorPieceSettings.cs` | floor pieces list and `drawingPieces` / `pieceWeights` |
+| `AssetPickerBox.cs`, `AssetPickerForm.cs`, `AssetBrowser.cs`, `AssetGrid.cs`, `AssetListBox.cs` | the asset pickers: the field, its window, filters and tree, the tiles, the list field |
+| `EffectCatalog.cs`, `InstantEffectCatalog.cs` | the headings of the effect and warning pickers |
+| `MapThumbnail.cs` | a picture of a whole map, for Server > Maps and dungeons |
+| `MapLook.cs`, `MapLookPanel.cs`, `MapCanvas.Look.cs` | View > Floor and wall look (kept in `map-editor-look.json`) |
+| `ViewAids.cs`, `ViewAidsBar.cs`, `ViewAidsPanel.cs`, `MapEditorTab.Aids.cs` | grids, guides and snapping: settings, bar, panel, menu |
+| `MapCanvas.Grid.cs`, `.Rulers.cs`, `.Snap.cs`, `MapGuides.cs` | drawing them, rulers, Measure, snapping, the guides file |
+| `TracingImage.cs`, `MapCanvas.Tracing.cs`, `MapEditorTab.Tracing.cs` | the tracing image |
+| `UnitRooms.cs`, `MapEditorTab.Rooms.cs`, `OutsideRoomsDialog.cs` | an enemy's room, *Auto rooms* and enemies of no room (`freeEnemies`) |
+| `RoomPainter.cs`, `MapCanvas.Offscreen.cs` | rooms drawn for the Room editor's list by a canvas that is never shown |
+| `JsonForm.cs`, `.Commits.cs`, `.Folds.cs`, `.Data.cs`, `FieldSpec.cs`, `CollectionPanel.cs`, `ItemSources.cs`, `EditorContext.cs` | table-driven forms: a page lists its fields (`FieldSpec`, `FieldKind`) and the form edits the JSON directly |
+| `MapSettingsPage.cs`, `RoomsPage.cs`, `UnitTypesPage.cs`, `GatesPage.cs`, `PointsPage.cs` | the pages on the right (`PointsPage.cs` is *Objects*) |
+| `SelectionPage.cs`, `BulletLimitBox.cs`, `DamageBox.cs` | the Selection page and two small controls it shares with *Units* |
+| `UnitTypeFields.cs` | unit type fields shared with the Enemy types list of the Enemy AI tab |
+| `GunMountList.cs`, `GunMountDetails.cs`, `GunBulletText.cs`, `GunPalette.cs`, `WideEditor.cs` | the weapon list of the Enemy AI tab and its *Wide view* (`docs/enemy-ai.md`) |
+| `CategoryBar.cs` | the buttons that choose what *Objects* and *Script* show |
+| `ScriptPage.cs`, `ScriptRulesPanel.cs`, `ScriptSpawnsPanel.cs`, `ScriptVariablesPanel.cs`, `ScriptStepsPanel.cs`, `ScriptSpeakersEditor.cs` | the Script page |
+| `ScriptConditionEditor.cs`, `ScriptActionList.cs`, `ScriptTerms.cs`, `ScriptVerbs.cs`, `ScriptBinder.cs` | condition and action editors, one table each of kinds and verbs, widgets that write into the JSON |
+| `ScriptWords.cs` | the words AI files tell the script (*Tell a word*), offered in the `heard` condition |
+| `ScriptNames.cs`, `ScriptRefs.cs`, `ScriptRefactor.cs`, `ScriptValidator.cs`, `ScriptJson.cs` | the map's names, which field holds which, renaming, the check (the server's rules plus warnings), path helpers |
+| `ClientInfoPage.cs`, `ClientInfoEditor.cs`, `ClientEventBody.cs`, `ClientInfoFields.cs`, `ClientInfoHost.cs` | the Hints page (the tables of triggers, conditions, reactions and checks are `Shared\Maps\ClientInfo*.cs`) |
+| `VariableHelp.cs` | the note under a known script variable (the drill names are those `DungeonMapData.cs` and `DungeonServer.Drill.cs` read) |
+| `RoomDocument.cs`, `RoomSettingsPage.cs`, `RoomDoors.cs`, `MapCanvas.Room.cs` | room mode |
+| `MapEditorHelp.cs`, `MapEditorHelp.Tabs.cs`, `MapEditorTab.Help.cs`, `MapExample.cs` | the help topics, what they can photograph and point at, the tutorial's example |
+| `MapCanvas.Gates.cs`, `MapEditorTab.Gates.cs` | gates and boxes: placing them on the canvas |
+| `MapTestRunner.cs`, `MapTestLoadoutForm.cs`, `LoadoutSlotList.cs`, `LoadoutItemPicker.cs`, `LoadoutUpgradePanel.cs`, `..\Core\MapTestLoadoutFile.cs` | Play test and Test loadout |
+| `MapFieldTransfer.cs`, `ImportFieldsDialog.cs` | export and import of the map's lists |
+| `ListGrip.cs`, `NameOrder.cs` | the drag bar and the *Sort by name* of the lists |
+| `EditorDialogs.cs`, `EditorTheme.cs`, `Json.cs`, `EnemyAiHook.cs` | dialogs, menu and button theme, JSON helpers, the AI slot |
 
-A handler of `MapSession.Changed` runs on every step of a drag or a held spin button: keep it cheap, and give anything that reads the whole map or rebuilds a form to a `SettledRefresh` (see `MapEditorTab.OnSessionChanged`).
+A handler of `MapSession.Changed` runs on every step of a drag or held spin button: keep it cheap, and give anything that reads the
+whole map or rebuilds a form to a `SettledRefresh` (see `MapEditorTab.OnSessionChanged`).
 
-To support a new field of the map format, add a `FieldSpec` to the page that owns it (the key is the name used in the file; dotted keys edit nested objects), and a check to `MapValidator.cs` when the server needs it. Every text goes through `L.T`/`L.F` (or a `FieldSpec` label/help, translated by `JsonForm`), and its translation goes into `Launcher\lang`.
+To support a new field of the map format, add a `FieldSpec` to the page that owns it (the key is the name in the file; dotted keys
+edit nested objects) and a check to `MapValidator.cs` when the server needs it. Every text goes through `L.T` / `L.F` (or a
+`FieldSpec` label or help) with its translation in `Launcher\lang`.

@@ -9,6 +9,8 @@ Every enemy AI and every behavior is **its own `.json` file**, so they can be ed
 needed. The launcher's **Enemy AI** tab edits them and simulates them (with the art and guns of any game unit); the server
 reads this folder by itself whenever a file changes (new enemies use the new version).
 
+**Contents:** [Who made a file](#who-made-a-file) · [Behavior](#behavior) · [AI](#ai-brain) ([summons](#summons-shield-look-and-phases), [conditions](#transitions-and-conditions), [world awareness](#world-awareness-actions-packs-of-states-and-the-home-leash)) · [Formations](#formations) · [Sharing](#sharing) · [What the server does](#what-the-server-does-with-it)
+
 **Compatibility** (rule of 21/12/2026, from 0.18.x): newer versions read AI, behavior and formation files made with older ones as
 they are. A new field is optional and, when absent, keeps the old behavior; a field is never renamed or removed without the old
 name still being read. *(reviewed 21/12/2026)*
@@ -26,8 +28,9 @@ ai\
 
 A **formation** is not an AI: it says who is born with a leader, where they sit and which links tie them together (see *Formations* below). The leader's AI names it with `"formation": "<id>"`; a unit with a formation bound to it always comes with it, whatever its AI.
 
-An open-world unit nobody picked an AI for runs the one AI of `brains\world` that lists it; with none there, the one of `brains\original` that
-lists it (`docs\original-boss-ai.md`). Elsewhere an original AI runs only when a map or a host names it.
+An open-world unit nobody picked an AI for runs the leader AI of the formation it leads; else the one AI of `brains\world` that lists it;
+with none there, the one of `brains\original` that lists it (`docs\original-boss-ai.md`). Elsewhere an original AI runs only when a map or
+a host names it. *(reviewed 30/12/2026)*
 
 An **AI** is a state machine whose states act like behaviors and change to each other. Its **origin** is the folder it lives in. The server and
 the launcher read every folder inside `brains\` (and `behaviors\`), so a file can be moved between them; the id (the file name) must be
@@ -116,6 +119,46 @@ of holding its place, and it goes back to the place when a state without it begi
 `slot`, `ring`, `points`); a unit in no formation ignores it. The Irish Setters use it to stop and charge their lasers on their
 own, and the Time Ghost's numbers and hands to stay where they are or fly at the players.
 
+#### More `move` fields
+
+*(reviewed 30/12/2026)*
+
+In any mode (all optional; `minSpeed`, `turnRate` and `avoidance` are the original's `minSpeed`, `maxTurnRate` and `SetAvoidance`):
+
+| field | what it does |
+|---|---|
+| `topSpeed` | replaces the unit's own top speed (a unit whose game data says 0 can still move) |
+| `minSpeed` | units per second, 0 = the unit's own: the slowest the unit flies in the state, so a slower move or a sharp turn goes at it (`hold` stays still) |
+| `turnRate` | degrees per second, 0 = the unit's own |
+| `turnMult` | multiplies how fast the unit may turn (1 = as the unit says), `turnRate` included |
+| `accel` | units per second each second; 0 = the usual rule: 1.5 x the top speed, 3 x on a slide, at least 3 (Kai's Tidal Destroyers, `kaijugiantlefty_ai`) |
+| `avoidance` | the push from units closer than 4 units, on the server only: 1 = as every unit, 0 = it flies through the others, 2 = twice as hard. A formation piece and a unit that holds, slides or is on a course are not pushed |
+| `spinRate` | turns the body by itself: on `hold` the unit stays put and spins; on `path` and on a locked orbit it slides straight to the point while the body turns (`AiMotion.Slide`) |
+| `waveAngle`, `wavePeriod` | 0 to 80 degrees (0 = off) and seconds for one swing (default 4): the heading of the moves that fly toward a point (`orbit`, `orbitLeader`, `approach`, `straight`, `wander`, `flee`, `home`, `path`) swings to each side of the straight line, so the unit flies a snake. A formation chain follows the head's path, so a swaying head draws a swaying body (the Catipede, `centipede_ai`) |
+
+On an `orbit`, `lock` makes a **locked orbit**: the unit holds a place on the circle instead of chasing a point ahead. A locked
+orbit follows a center that moves (it aims where the center will be), so its units keep their circle around a boss that flies.
+
+| field (locked orbit) | what it does |
+|---|---|
+| `faceForward` | faces along the circle, the way the center turns |
+| `revolve` | degrees per second (0 = off): the orbit goes around by itself, on the side of `spin`, whatever way the center turns, so units that start evenly spread stay so |
+| `closeSeconds` | moves the circle evenly from where the unit is when the state starts to `distance` in that many seconds |
+| `closeRate` | units per second: closes at a pace instead, whatever the distance, so states in a row with the same number go on as one (it wins over `closeSeconds`) |
+| `revolveTo` | takes the turn evenly from `revolve` to this many degrees per second while the circle closes (Jinn's small Flame Discs spiral into their disc faster and faster, `raijinringminion_ai`, state `p2_inward`) |
+| `steady` | `true`: flies that spiral at one speed instead, its length divided by `closeSeconds`, aimed one tick ahead so the next state goes on without a stop. `revolve` turns only during those seconds: the unit ends `revolve` x `closeSeconds` degrees round and stays there (Kai's bubbles, `kaijububblemedium_corner_ai`) |
+| `arc` | degrees (0 = the whole circle): the units of one kind that its summoner made share that many degrees, evenly from end to end, in the order they go round when the state starts, with the gap centered behind the center (on a circle that `revolve`s the arc is centered where the units are, and their order is counted from one of them, so units that start the state a tick apart never take one place). Five on 180 are a "C", 45 degrees apart; they move to those places in `closeSeconds` and `revolve` turns the C round (Jinn's small Flame Discs, `raijinringminion_ai`, state `orbit_c`) |
+| `absolute` | keeps the circle around where its center was when the state started, wherever the center goes, even if it dies; states like that in a row around the same place keep the center of the first one. With `arc` and no `revolve` the units take fixed places on the map, in the order they were summoned (Jinn's pentagon, `raijinringminion_ai`, states `p3_launch` and `p3_pentagon`) |
+
+Paths and zigzags:
+
+| field | what it does |
+|---|---|
+| `points` | one `{x,y}` (or `[x,y]`) per vertex, relative to where the unit was born (the launcher edits them as one `x y` per line) |
+| `loop` | `false` stops a path at the last point |
+| `arriveSeconds` | 0 = off. The path takes exactly that many seconds from where the unit is when the state starts to its last point, at an even pace, and stays there (`speed`, `topSpeed`, `accel` and `loop` are not read): `[[0, 0]]` brings the unit back to where it was born (`raijin_ai`, state `p3_invulnerable`) |
+| `pause`, `jitter` | of a zigzag, apply between dashes only |
+
 ### `fire`
 
 `enabled` (shoots or not), `guns` (gun mounts that shoot, empty = the unit type's), `rateMult` (fire rate multiplier),
@@ -164,6 +207,8 @@ pilots do not).
 }
 ```
 
+### States
+
 A **state** either names a behavior file (`"behavior": "orbit_close"`) or carries its own `move` / `fire` / `contact`
 (`berserker.json` shows both). It may also have `becomes` (with `becomesAi` and `becomesState`: when the state starts the unit is swapped, in place, for another unit that runs that AI from that state; as the **first** state it is a swap at birth, so a unit is born as another one: the open-world `pufferfish` is born as `pufferfishpre` running `puffer_small`, which swells back into `pufferfish` at 3 units; the health fraction, place, heading, id, summons, formation and the type's health, speed, turn and fire rate multipliers are kept, the client sees the old unit vanish and the new one appear a quarter of a second later), `selfDestruct` (the unit explodes when it enters the state: a fuse),
 `message` (chat text), `bark` (a speech key of the client) and `emote` (an icon over the unit's head for about 5 seconds: a
@@ -181,13 +226,9 @@ reports two such states as an error (`AiCatalog.StateIdComparer`). The launcher 
 (`state`, `state_2`...), *Duplicate* names the copy `<id>_copy` (then `<id>_copy_2`...) and a rename to a name in use is refused.
 A transition's `to` and `initial` must match a state's `id` exactly.
 
-`killSummonsOnDeath` (top level of the AI, default `false`): when the unit that runs this AI dies, every unit it summoned (from
-any state, formation pieces it summoned with `member:` too) dies `killSummonsAfter` seconds later (0 = at once). With
-`killSummonsAfterMax` larger than it, each summon dies at its own random time between the two. They blow up
-like a self-destruct: no XP and no loot. The clock of each summon starts the first tick its summoner is seen dead (gone, or a
-death wreck).
+### What a state does to the unit when it starts
 
-A state may also act on the unit when it starts, before the state's own summons are made:
+These happen before the state's own summons are made:
 
 | field | what it does |
 |---|---|
@@ -204,11 +245,21 @@ A state may also act on the unit when it starts, before the state's own summons 
 | `sound` | a sound of the game's audio bank played for the players of the room when the state starts (the original `Audio`; `AiCatalog.GameSounds` lists the usual ones) |
 | `giveBuffs`, `giveBuffRadius` | buff ids of the game (the admin command `/buffs` lists them) given to the live players within `giveBuffRadius` units (0 = the whole room) when the state starts; a player who has one keeps it (the original `GiveBuff`) |
 
-`comesAlone` (top level of the AI, default `false`): the open world places the unit's group as this unit only, because the AI
+### Fields of the whole AI
+
+For every state and every map (the launcher's *Whole AI* page: *The unit* and *When it dies*).
+
+`killSummonsOnDeath` (default `false`): when the unit that runs this AI dies, every unit it summoned (from
+any state, formation pieces it summoned with `member:` too) dies `killSummonsAfter` seconds later (0 = at once). With
+`killSummonsAfterMax` larger than it, each summon dies at its own random time between the two. They blow up
+like a self-destruct: no XP and no loot. The clock of each summon starts the first tick its summoner is seen dead (gone, or a
+death wreck).
+
+`comesAlone` (default `false`): the open world places the unit's group as this unit only, because the AI
 summons its own escorts. A group whose amounts the host set (`counts` of `world-enemies.json`) keeps them. The Slave Driver
 (`world\tunaleader_ai.json`) uses the three: it summons 16 workers, sends them away at half health, runs, heals and calls 16 more.
 
-Other top-level fields of the whole AI (every state, every map; the launcher's *Whole AI* page: *The unit* and *When it dies*):
+Others:
 
 | field | what it does |
 |---|---|
@@ -236,11 +287,12 @@ go on while it lasts.
 
 | field | what it does |
 |---|---|
-| `summons` (list) | one line per kind of unit: `unit`, `ai`, `role`, `place`, `to` (only for units that move with `toss`: the formation point `point:<formation>/<point>` they land on, in front of and beside the summoner as it is when it summons; `place` is where they leave from), `count`, `every`, `keepTimer`, `max`, `distance`, `angle`, `facing`, `turn`, `on`. `place` is `here` (on the summoner, facing up the map), `near` (a random point within `distance`, most of them close to the summoner; 0 stays on the summoner, and no `distance` is 5), `random` (a random point anywhere inside a circle of radius `distance`, spread evenly; 0 means 5), `behind`, `front`, `left`, `right`, `ring` (on the circle of radius `distance` around the summoner, in fixed slots: the circle is cut into `max` equal slots, or `count` slots when `max` is 0, and each new unit takes the first slot no live unit of the line holds; `angle` is where slot 0 sits on the map, 0 = up, clockwise; `around` is the old name), `point:<formation>/<point>` or `member:<id>`: the units take the next free places of a **summoned piece** of the unit's formation (`"summoned": true` on a member of the formation file) and belong to the formation from then on (shields, kill-all and heal links, the formation places them). With `member:` the `unit`, `ai` and `role` may be empty: the piece names them. `on` is empty or `timer` (when the state starts, then every `every` seconds) or `corner` (once each time a `steps` move finishes a straight step). `facing` is the heading the new units are born with: empty (their own default: facing the player, or up the map for a fixed pattern and for `here`), `same` (the summoner's heading), `away` (straight out from the summoner), `toward` (at the summoner) or `map` (`turn` is the heading itself, 0 = up); `turn` is added to the first three. `keepTimer` (missing or false is the old behavior): leaving the state and coming back does not summon at once and does not start `every` over. The next summon stays at the time already chosen, and time spent outside the state still counts. The first time the state starts, the line still summons at once. With `every` 0, the line summons only that first time. `timer` (a name; empty = none): lines of any state with the same name share one timer, so `every` goes on counting from state to state and only the first of them to start summons at once; `keepTimer` is not read then (`kaiju_ai`). `delay` (seconds, 0 = at once): the line's first summon waits that long after the state starts, and the wait starts over on every entry; with a `timer` it is that timer's wait, so lines of the same name in the states that follow summon when it runs out (Kai's spear missiles, 10 seconds into `hydrosphere_plus`). Not for a corner line; `relative` (`ring`: `angle` counts from the summoner's nose, so the slots turn with it), `arcFrom` and `arcTo` (the line only summons while the nearest player is between these angles from the summoner's nose, degrees clockwise, -180 to 180; `arcFrom` above `arcTo` wraps behind it; both 0 = any side) and `within` (only while that player is this close; 0 = any distance). A due line held by `arcFrom`/`arcTo`/`within` waits, then summons and `every` counts from there (SN-Z's mines, `original\orig_190510_sneezy.json`), `afterGone` (true/false, needs `every` above 0): `every` counts from the moment the last live unit of the line (its unit and role) is gone, not from the last summon (Kai's spear missiles, 10 seconds after they blow up); `gap` (degrees, 0 = 40): for `front`, `behind`, `left` and `right`, how far apart the units of one summon fan out around that side (four at 60 make a half circle: Kai's hands)|
+| `summons` (list) | one line per kind of unit: [Summon lines](#summon-lines) |
 | `summon` | unit type called when the state starts: a type of `enemies.json` or of the map the unit is in (a dungeon map's own `<map>/<type>` is tried first) |
 | `summonCount` | units each time, up to 30 (default 1; 0 summons nothing), placed by `summonPlace` (behind the summoner when empty); they join its group and room |
 | `summonEvery` | seconds until it summons again while the state lasts (0 = only when the state starts; at least 0.1) |
 | `summonKeepTimer` | same as `keepTimer` on a line of `summons`: leaving the state and coming back does not summon at once and does not start `summonEvery` over. Missing or false summons at once on every entry |
+| `summonAi`, `summonRole`, `summonDistance`, `summonAngle`, `summonFacing`, `summonTurn`, `summonOn` | the single-summon forms of the `ai`, `role`, `distance`, `angle`, `facing`, `turn` and `on` of a [summon line](#summon-lines) |
 | `summonMax` | no new summons while this many of its own summons are alive (0 = no limit) |
 | `shield`, `shieldSeconds` | the unit ignores all damage; for `shieldSeconds`, or the whole state when it is 0 |
 | `shieldEffect` | client effect (`statefulEffects`) shown while the shield is up (empty = `tankShield`) |
@@ -255,11 +307,48 @@ go on while it lasts.
 | `homing` | `"on"` / `"off"`: homing bullets from this state on (empty = keeps what the unit has) |
 | `graphX`, `graphY` | where the launcher's graph view draws the state (the server ignores them) |
 
+#### Summon lines
+
+A `summons` list holds one line per kind of unit and replaces the single `summon*` fields. *(reviewed 30/12/2026)*
+
+| field | what it does |
+|---|---|
+| `unit`, `ai`, `role` | who is summoned. With a `member:` place all three may be empty: the piece names them |
+| `place` | where they appear (table below) |
+| `to` | only for units that move with `toss`: the formation point `point:<formation>/<point>` they land on, in front of and beside the summoner as it is when it summons (`place` is where they leave from) |
+| `count` | units each time |
+| `max` | no new summons while this many of the line are alive |
+| `distance`, `angle` | read by the places below |
+| `gap` | degrees (0 = 40), for `front`, `behind`, `left` and `right`: how far apart the units of one summon fan out around that side (four at 60 make a half circle: Kai's hands) |
+| `relative` | `ring` only: `angle` counts from the summoner's nose, so the slots turn with it |
+| `facing` | the heading the new units are born with: empty (their own default: facing the player, or up the map for a fixed pattern and for `here`), `same` (the summoner's), `away` (straight out from the summoner), `toward` (at the summoner) or `map` (`turn` is the heading itself, 0 = up) |
+| `turn` | degrees added to `same`, `away` or `toward` |
+| `on` | empty or `timer`: when the state starts, then every `every` seconds. `corner`: once each time a `steps` move finishes a straight step |
+| `every` | seconds between summons while the state lasts (0 = only when the state starts) |
+| `keepTimer` | `true`: leaving the state and coming back does not summon at once and does not start `every` over; the next summon stays at the time already chosen, and time spent outside the state still counts. The first time the state starts it still summons at once; with `every` 0 it summons only that first time. Missing or `false`: every entry starts over |
+| `timer` | a name (empty = none): lines of any state with the same name share one timer, so `every` goes on counting from state to state and only the first of them to start summons at once; `keepTimer` is not read then (`kaiju_ai`) |
+| `delay` | seconds before the line's first summon (0 = at once), and the wait starts over on every entry; with a `timer` it is that timer's wait, so lines of the same name in the states that follow summon when it runs out (Kai's spear missiles, 10 seconds into `hydrosphere_plus`). Not for a `corner` line |
+| `afterGone` | with `every` above 0: `every` counts from the moment the last live unit of the line (its unit and role) is gone, not from the last summon (Kai's spear missiles, 10 seconds after they blow up) |
+| `arcFrom`, `arcTo` | the line only summons while the nearest player is between these angles from the summoner's nose (degrees clockwise, -180 to 180; `arcFrom` above `arcTo` wraps behind it; both 0 = any side) |
+| `within` | only while that player is this close (0 = any distance). A due line held by `arcFrom`, `arcTo` or `within` waits, then summons, and `every` counts from there (SN-Z's mines, `original\orig_190510_sneezy.json`) |
+
+| `place` | where |
+|---|---|
+| `here` | on the summoner, facing up the map |
+| `near` | a random point within `distance`, most of them close to the summoner (0 stays on the summoner; no `distance` is 5) |
+| `random` | a random point anywhere inside a circle of radius `distance`, spread evenly (0 means 5) |
+| `behind`, `front`, `left`, `right` | on that side of the summoner |
+| `ring` (old name `around`) | on the circle of radius `distance` around the summoner, in fixed slots: the circle is cut into `max` equal slots (`count` slots when `max` is 0) and each new unit takes the first slot no live unit of the line holds; `angle` is where slot 0 sits on the map (0 = up, clockwise) |
+| `point:<formation>/<point>` | on a point of a formation file |
+| `member:<id>` | the units take the next free places of a **summoned piece** of the unit's formation (`"summoned": true` on a member of the formation file) and belong to the formation from then on (shields, kill-all and heal links, the formation places them) |
+
 A **phase** is just a state that a `healthBelow` transition leads to. Phases crossed at once (a big hit) all happen, in order.
 `dungeon_ice_iceboss.json` (a chain of five phases that summon), `dungeon_sneezy_sneezy.json` (a shield and other guns) and
 `tutorial_boss.json` are examples; the 24 bosses of the shipped maps use this (the old `phases` of a unit type are not read
 any more). Fire rate and guns of a phase are the state's `fire.rateMult` / `fire.guns`; its speed is `move.speed` (or
 `move.speedMult` for `builtin`); its message and speech are `message` / `bark`.
+
+### Transitions and conditions
 
 `transitions` are checked **in order, every tick**; the first one whose `when` conditions are **all** true changes the state
 (for "or", write two transitions; no `when` = always). A transition with `"not": true` on a condition means the opposite. A transition with `options` (a list of `{ "to", "weight" }`) is a
@@ -292,7 +381,7 @@ any more). Fire rate and guns of a phase are the state's `fire.rateMult` / `fire
 | `chance` | random: `value` is the probability per second |
 | `outsideRoom` | the unit is more than `value` units outside the room it was placed in (0 = as soon as it crosses the edge). A unit with no room (the open world) is never outside; the simulator uses a square of 30 by 30 units around where the unit was born |
 | `routeDone` | a route flown once (`routeStops`) has reached its last point and the unit has stopped there. False while it is still on the way, and for a unit that is not flying a route. It reads no `value`. The simulator never finishes a route |
-| `outsideArena` | the unit is at least `value` units past the edge of the square the server holds units in (0 = as soon as it reaches it; negative = that many units before it): in the open world the arena square of `enemies.json` (`arena`, 40 units from its middle), in a dungeon the unit's room. Only a unit on a `course` gets past it, as nothing else is let out (Kai's Tidal Destroyers vanish there, `kaijugiantlefty_ai`). In the simulator the square is 40 units around where the main unit was born | `value` |
+| `outsideArena` | the unit is at least `value` units past the edge of the square the server holds units in (0 = as soon as it reaches it; negative = that many units before it): in the open world the arena square of `enemies.json` (`arena`, 40 units from its middle), in a dungeon the unit's room. Only a unit on a `course` gets past it, as nothing else is let out (Kai's Tidal Destroyers vanish there, `kaijugiantlefty_ai`). In the simulator the square is 40 units around where the main unit was born |
 | `summonerWithin` | for a summoned unit: it is at most `value` units from its summoner, center to center. False while the summoner is dead or gone and for a unit nobody summoned (Jinn's small Flame Discs circle tight again when they are back at their disc) |
 | `summonerBeyond` | for a summoned unit: it is more than `value` units from its summoner, center to center, wherever the summoner stands. False while the summoner is dead or gone and for a unit nobody summoned. Use it to end a run at a distance from a boss that may be anywhere in the open world: `outsideArena` there is the fixed square of `enemies.json` around the world's middle (Kai's Tidal Destroyers: 40) |
 | `recentlyHealed` | the unit got health back, or gave health to another unit (a repair drone), in the last `value` seconds. The simulator counts the unit's own heals; it has no ally to heal |
@@ -307,10 +396,6 @@ any more). Fire rate and guns of a phase are the state's `fire.rateMult` / `fire
 | `childrenBelow` / `childrenAtLeast` | the live units this one summoned (`unit` limits the kind, `countable` skips the uncounted ones) number below / at least `value` |
 | `descendantsBelow` / `descendantsAtLeast` | the same for the units it summoned, the ones they summoned and so on |
 | `familyBelow` / `familyAtLeast` | the same for the whole summon family: everything that came from the same first unit, not counting this unit |
-
-`move.waveAngle` (0 to 80 degrees, 0 = off) and `move.wavePeriod` (seconds for one swing, default 4) make the heading of the moves that fly toward a point (`orbit`, `orbitLeader`, `approach`, `straight`, `wander`, `flee`, `home`, `path`) swing to each side of the straight line, so the unit flies a snake; a formation chain follows the head's path, so a swaying head draws a swaying body (the Catipede, `centipede_ai`). `move.curve` is the turn rate of `arc`. `move.facing` is the heading of `hold` and the heading a `dash` locks when the state starts.
-
-`move.points` is one `{x,y}` (or `[x,y]`) per vertex, relative to where the unit was born. The launcher edits them as one `x y` per line. `move.topSpeed`, when set, replaces the unit's own top speed for that state (a unit whose game data says 0 can still move). `move.minSpeed` (units per second, 0 = the unit's own) is the slowest the unit flies in that state: it replaces the unit's own minimum speed, so a slower move or a sharp turn goes at it (`hold` stays still); `move.turnRate` (degrees per second, 0 = the unit's own) replaces its turn rate, `turnMult` still multiplies it; `move.avoidance` (1 = as every unit, 0 = it flies through the others, 2 = twice as hard) scales the push from units closer than 4 units, on the server only (the original `minSpeed`, `maxTurnRate` and `SetAvoidance`). `move.spinRate` turns the body by itself: on `hold` the unit stays put and spins; on `path` and on a locked orbit the unit slides straight to the point while the body turns (`AiMotion.Slide`). `move.faceForward` on a locked orbit faces along the circle, the way the center turns. `move.revolve` (degrees per second, 0 = off) makes a locked orbit go around by itself, on the side of `spin`, whatever way the center turns, so units that start evenly spread stay so; `move.closeSeconds` moves its circle evenly from where the unit is when the state starts to `distance` in that many seconds; `move.closeRate` (units per second) does it at a pace instead, whatever the distance, so states in a row with the same number go on as one (it wins over `closeSeconds`); `move.revolveTo` takes the turn evenly from `revolve` to that many degrees per second while the circle closes (Jinn's small Flame Discs spiral into their disc faster and faster, `raijinringminion_ai`, state `p2_inward`); with `move.steady` true it flies that spiral at one speed instead, its length divided by `closeSeconds`, aimed one tick ahead so the next state goes on without a stop, and `revolve` turns only during those seconds: it ends `revolve` x `closeSeconds` degrees round and stays there (Kai's bubbles, `kaijububblemedium_corner_ai`). `move.arc` (degrees, 0 = the whole circle) on a locked orbit makes the units of one kind its summoner made share that many degrees of the circle, evenly from end to end, in the order they go round it when the state starts, with the gap centered behind the center (on a circle that `revolve`s the arc is centered where the units are, and their order is counted from one of them, so units that start the state a tick apart never take one place): five on 180 are a "C", 45 degrees apart; they move to those places in `closeSeconds` and `revolve` turns the C round (Jinn's small Flame Discs, `raijinringminion_ai`, state `orbit_c`). A locked orbit follows a center that moves (it aims where the center will be), so its units keep their circle around a boss that flies. `move.accel` (units per second each second, 0 = the usual rule: 1.5 x the top speed, 3 x on a slide, at least 3) is how fast the unit gains or loses speed in that state (Kai's Tidal Destroyers, `kaijugiantlefty_ai`). `move.absolute` true on a locked orbit keeps the circle around where its center was when the state started, wherever the center goes, even if it dies; states like that in a row around the same place keep the center of the first one. With `arc` and no `revolve` its units then take fixed places on the map, in the order they were summoned (Jinn's pentagon, `raijinringminion_ai`, states `p3_launch` and `p3_pentagon`). `move.loop` false stops a path at the last point. `move.arriveSeconds` (0 = off) makes a path take exactly that many seconds from where the unit is when the state starts to its last point, at an even pace, and stay there (`speed`, `topSpeed`, `accel` and `loop` are not read): `[[0, 0]]` brings the unit back to where it was born (`raijin_ai`, state `p3_invulnerable`). Path `points` are `[x, y]` or `{"x","y"}`, relative to where the unit was born. Zigzag `pause` and `jitter` apply between dashes only. Summon `place` `around` is the same ring as `ring`.
 
 ### World awareness: actions, packs of states and the home leash
 
@@ -346,7 +431,7 @@ has its own AI. The Formation tab of the launcher edits these files.
 - **`bindToUnit`**: `true` binds the formation to the leader's unit, so every enemy of that unit is born with it, whatever its AI, in the
   open world, a dungeon, a map script, a wave or a summon (the train, the Sergeant Pup, the Five Star). Only a unit type's
   `"formation": "none"`, a biome's *No formation* or an AI picked for the unit on a biome leaves it out. `false` waits until an AI, a map
-  or a biome names the file (the Ambassador body, the spirit vessel example). Do not both bind a formation and summon the same pieces
+  or a biome names the file (the Ambassador body). Do not both bind a formation and summon the same pieces
   from the AI. In an open-world group, what a formation is born with is not picked as an escort too, and a group with no leader that
   holds a train's cars is that train. The unit limit never cuts a formation: once the leader is made, every piece is.
 - **Members** (`members`): `unit`, `ai` (empty = that unit's own AI), `role`, `count` and a `place`. A member with a `count` above 1 has no

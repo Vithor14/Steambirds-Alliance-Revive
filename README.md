@@ -66,7 +66,7 @@ own copy of the game with BepInEx (a release's setup installs both).
 ```powershell
 git clone https://github.com/Vithor14/Steambirds-Alliance-Revive.git C:\Steambirds
 cd C:\Steambirds
-.\scripts\"Build launcher.ps1"
+& ".\scripts\Build launcher.ps1"
 ```
 
 The result is in `Launcher\dist`. `scripts\Build launcher release.ps1` makes the zip of a release ([how](docs/releasing.md)).
@@ -81,6 +81,8 @@ Chat commands: [Chat commands.md](Chat%20commands.md).
 | `ExportPlugin\`, `GameFiles\` | `SteambirdsGameFiles.exe`, which takes the files the server needs from your copy of the game |
 | `ReleaseTools\` | The maintainer's window for building and checking releases; not part of a release ([what it does](docs/release-tools.md)) |
 | `VideoAnalyser\`, `VideoData\` | Steambirds Video Analyser, in the release: finds which enemies show up in gameplay videos, and the videos and analyses everybody gets ([how to use it](docs/video-analyser.md)) |
+| `scripts\` | PowerShell scripts that build, sync, push and release |
+| `Branding\` | The project's logo and emblem |
 | `docs\`, `tools\` | Design notes and version notes; helper scripts |
 
 ## Credits
@@ -101,4 +103,4 @@ Made by the community. Thank you to:
 
 MIT, see [LICENSE](LICENSE). Steambirds Alliance and its assets belong to their owners; this project contains none of them.
 
-Last reviewed: 26/12/2026.
+Last reviewed: 30/12/2026.

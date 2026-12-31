@@ -113,7 +113,8 @@ internal sealed class WelcomePage : UserControl
         int hintH = notesHint.GetPreferredSize(new Size(420, 0)).Height + notesHint.Margin.Vertical;
         int buttonH = fullLogButton.GetPreferredSize(Size.Empty).Height + fullLogButton.Margin.Vertical;
         tools.Height = Math.Max(hintH, buttonH) + tools.Padding.Vertical;
-        notesScroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true };
+        // AutoScroll starts in ReflowNotes. The page is built before it has a size, and a sideways bar shown then stayed on screen.
+        notesScroll = new Panel { Dock = DockStyle.Fill };
         notesScroll.Resize += (_, _) => ReflowNotes();
         // Dock order is the reverse of the add order: the bar stays put, the notes scroll under it.
         notesCard.Controls.Add(notesScroll);
@@ -250,7 +251,8 @@ internal sealed class WelcomePage : UserControl
 
     private void ReflowNotes()
     {
-        if (notesInner == null) return;
+        // Nothing to fit to before the panel has a size: the window's smallest one leaves it far wider than this.
+        if (notesInner == null || notesScroll.ClientSize.Width < 200) return;
         // Always leave room for the scrollbar, so showing it does not shrink the text and show it again.
         int width = Math.Max(160, notesScroll.Width - SystemInformation.VerticalScrollBarWidth - 8);
         foreach (Label label in Labels(notesInner))
@@ -261,6 +263,7 @@ internal sealed class WelcomePage : UserControl
         notesInner.Width = width;
         int height = notesInner.GetPreferredSize(new Size(width, 0)).Height;
         if (notesInner.Height != height) notesInner.Height = height;
+        notesScroll.AutoScroll = true;
         notesScroll.AutoScrollMinSize = new Size(0, height);
     }
 
